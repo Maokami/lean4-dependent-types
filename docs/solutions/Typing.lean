@@ -23,4 +23,7 @@ theorem app_inv (h : HasType Γ (.app f a) B) :
   cases h with
   | app hf ha => exact ⟨_, hf, ha⟩
 
+example : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit :=
+  .app bitId .lit
+
 end Workbook
