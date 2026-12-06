@@ -11,6 +11,6 @@ operator만 켰을 때 box에서 box로 가는 곱과 box에서 star로 가는 �
 첫 곱은 operator 필드를 읽고 둘째는 poly 필드를 읽는다. 둘째의 유도를 가정하면 false = true가 나온다.
 
 ```lean
-example : Forms ⟨false,true,false⟩ .box .box ∧ ¬ Forms ⟨false,true,false⟩ .box .star :=
+theorem operatorOnly : Forms ⟨false,true,false⟩ .box .box ∧ ¬ Forms ⟨false,true,false⟩ .box .star :=
   ⟨.operator rfl, fun h => by cases poly_iff.mp h⟩
 ```

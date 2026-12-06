@@ -224,6 +224,7 @@ def fixed_header_ok(unit, submission):
 
 
 def audit_module(unit, module, folder, env):
+    checkpoint = ROOT / "tools/checkpoints" / (unit + ".lean")
     if unit in FIXED_PREFIX:
         reference = Path(folder) / "WorkbookReference.lean"
         if unit == "Signals":
@@ -236,11 +237,14 @@ def audit_module(unit, module, folder, env):
             ["lean", "--run", str(ROOT / "tools/DeclarationAudit.lean"), unit, module],
             cwd=ROOT, env=env,
         )
-        if result.returncode or unit == "Signals":
+        if result.returncode or (unit == "Signals" and not checkpoint.exists()):
             return result.returncode
     audit = Path(folder) / "WorkbookCheck.lean"
     script = (ROOT / "tools/Audit.lean").read_text().replace("Submission", module)
-    audit.write_text(script + "\n" + CONTRACTS[unit])
+    contract = CONTRACTS[unit] or ""
+    if checkpoint.exists():
+        contract += "\n" + checkpoint.read_text()
+    audit.write_text(script + "\n" + contract)
     return subprocess.run(["lean", str(audit)], cwd=ROOT, env=env).returncode
 
 
