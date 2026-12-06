@@ -1,0 +1,35 @@
+name: Textbook pilot
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '37 1 * * 1'
+permissions:
+  contents: read
+concurrency:
+  group: textbook-pilot
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      HF_HUB_DISABLE_XET: '1'
+      OMP_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+          pip install transformers==4.51.3 accelerate==1.6.0
+      - run: python tools/pilot.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: textbook-pilot
+          path: report.json
+          if-no-files-found: error
+          retention-days: 14

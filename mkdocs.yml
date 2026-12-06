@@ -1,0 +1,18 @@
+site_name: Lean 4와 의존 타입
+theme:
+  name: mkdocs
+  locale: ko
+nav:
+  - 읽기 지도: index.md
+  - 값과 타입: values.md
+  - 길이와 위치: slots.md
+  - 힌트:
+      - 값과 타입: hints/values.md
+      - 길이와 위치: hints/slots.md
+  - 풀이:
+      - 값과 타입: solutions/values.md
+      - 길이와 위치: solutions/slots.md
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn

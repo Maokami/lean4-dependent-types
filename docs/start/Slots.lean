@@ -1,0 +1,10 @@
+def stamps := #v[11, 23, 47]
+def readStamp {n : Nat} (row : Vector Nat n) (pos : Fin n) := row.get pos
+
+-- 길이 3에서 마지막 위치의 val과 증명을 채우고 그 칸을 읽는다.
+-- def lastSlot : Fin 3 := ⟨_, by decide⟩
+-- #eval readStamp stamps lastSlot
+
+-- 같은 방식으로 바로 다음 위치를 만들고 진단을 기록한다.
+-- 새 벡터 stamps.push 59의 타입을 확인한다.
+-- 같은 위치 숫자를 새 길이의 Fin으로 만들어 추가된 칸을 읽는다.
