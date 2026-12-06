@@ -111,14 +111,7 @@ example : subst (plug (.var 0)) (.lam .bit (.var 1)) = .lam .bit (.var 1) := fre
 example : subst (plug (.lit true)) (.lam .bit (.var 0)) = .lam .bit (.var 0) := rfl
 example : subst (plug (.var 2)) (.lam .bit (.var 1)) ≠ .lam .bit (.var 2) := by decide
 """,
-    "Signals": """
-open Signals
-example : Step probe middle := firstTick
-example : Step middle (.lit false) := lastTick
-example {b u} : ¬ Step (.lit b) u := literalStops
-example : ¬ Step probe (.lit false) := noShortcut
-example {t u v} : Step t u → Step t v → u = v := deterministic
-""",
+    "Signals": None,  # Checked against reference declarations in SignalsAudit.lean.
     "FirstProof": """
 example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchTerm
 example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchSteps
@@ -168,7 +161,8 @@ def grade(unit, source):
     if unit in FIXED_PREFIX:
         starter = (ROOT / "docs/start" / (unit + ".lean")).read_text()
         fixed, _, _ = starter.partition(FIXED_PREFIX[unit])
-        if not submission.startswith(fixed.rstrip()):
+        header = fixed.rstrip("\n").split("\n")
+        if submission.split("\n", len(header))[:len(header)] != header:
             print(f"{unit}의 고정 정의 머리말을 시작 파일 그대로 두세요.")
             return 1
     with tempfile.TemporaryDirectory() as folder:
@@ -180,6 +174,15 @@ def grade(unit, source):
         )
         if result.returncode:
             return result.returncode
+        if unit == "Signals":
+            reference = ROOT / "docs/solutions/Signals.lean"
+            subprocess.run(
+                ["lean", "--root", str(reference.parent), "-o", str(Path(folder) / "Signals.olean"),
+                 str(reference)], cwd=ROOT, check=True,
+            )
+            return subprocess.run(
+                ["lean", "--run", str(ROOT / "tools/SignalsAudit.lean")], cwd=ROOT, env=env,
+            ).returncode
         audit = Path(folder) / "WorkbookCheck.lean"
         audit.write_text((ROOT / "tools/Audit.lean").read_text() + "\n" + CONTRACTS[unit])
         return subprocess.run(["lean", str(audit)], cwd=ROOT, env=env).returncode

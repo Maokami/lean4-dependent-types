@@ -2,7 +2,7 @@
 
 두 갈래 선로의 표시판이 한 번 깜빡일 때 조건 하나를 읽는다. 조건 자체가 다른 표시판이라면 먼저 안쪽 조건을 처리한다. 한 번 깜빡인 다음 화면을 그려 보고, 같은 화면에서 서로 다른 다음 화면이 나올 수 있는지 증명해 보자.
 
-4장에서 목록의 생성자로 귀납했고 6장에서 검사 결과에 따라 분기했다. 이번에는 실행 규칙을 적용한 **유도**에 귀납한다. Mimram의 §1.4.3 그림 1.1에서 조건식의 세 규칙을, §3.2.3–5에서는 한 번의 축약과 여러 번 잇는 경로의 차이를, Pierce의 §3.5에서는 평가 규칙의 전제와 결론을 읽는다. 어느 규칙이 어디에서 한 번 적용됐는지 표시하면서 읽는다. [주교재 저자 PDF](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=122) · [TAPL 출판사 목차](https://mitpress.ublish.com/book/types-and-programming-languages)
+4장에서 목록의 생성자로 귀납했고 6장에서 검사 결과에 따라 분기했다. 이번에는 실행 규칙을 적용한 **유도**에 귀납한다. Mimram의 §1.4.3 그림 1.1(35쪽)은 정수 덧셈·비교와 조건식의 축약 규칙을 함께 제시한다. 이 장은 불 리터럴과 if만 골라, 조건이 참일 때와 거짓일 때의 선택 및 조건 자리의 한 걸음을 Lean으로 옮긴다. Pierce §3.5에서는 이런 규칙의 전제와 결론을 읽고, Mimram §3.2.5에서는 여러 걸음을 이은 경로의 길이를 확인한다. [조건식 규칙 · 그림 1.1](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=35) · [β 경로 · §3.2.5](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=123) · [TAPL 출판사 목차](https://mitpress.ublish.com/book/types-and-programming-languages)
 
 ## 화면과 깜빡임
 

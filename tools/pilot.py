@@ -31,7 +31,7 @@ sections = {
     'Cube': '8.1.10 (comparison); cube: Nederpelt and Geuvers 6.2',
     'SystemF': '8.1.10 (comparison); primary System F source: TAPL 23.3',
     'Normalization': '4.2.5',
-    "Signals": "1.4.3 (conditional strategy), 3.2.3–5 (beta paths)", "Binding": "3.1.4, 3.6.2", "Typing": "4.1.2–5",
+    "Signals": "1.4.3, Fig. 1.1, p. 35 (workbook uses Boolean literals and the three if rules; figure also includes integer addition and comparison); 3.2.5, p. 123 (beta paths)", "Binding": "3.1.4, 3.6.2", "Typing": "4.1.2–5",
     "Transport": "4.1.5", "Safety": "1.4.3, 4.1.8", "Inference": "4.1.6",
 }
 if unit in sections:

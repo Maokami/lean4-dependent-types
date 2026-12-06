@@ -109,6 +109,21 @@ print("채점 회귀 통과: 대안 조회, 다른 칸 조회, 합성 정리 누
 
 signals = (ROOT / "docs/solutions/Signals.lean").read_text()
 expect_grade("Signals", signals.replace("exact .test .no", "apply Step.test\n  exact Step.no"), True)
+# Ordinary submissions exercise the independent declaration and axiom checks.
+alternative = signals.replace("exact .test .no", "-- syntax and macro are also ordinary comment words\n  exact Step.test Step.no")
+expect_grade("Signals", alternative.replace("\n", "\r\n"), True)
+expect_grade("Signals", signals.replace("theorem lastTick", "theorem anotherTick"),
+             False, "제출 선언 누락: Signals.lastTick")
+expect_grade("Signals", signals.replace("Step middle (.lit false) := by\n  exact .yes",
+                                         "True := by\n  trivial"),
+             False, "선언 타입 불일치: Signals.lastTick")
+expect_grade("Signals", signals.replace("  exact .test .no", "  sorry"), False, "sorryAx")
+expect_grade("Signals", signals.replace("theorem firstTick",
+                                         "axiom assumed : Step probe middle\ntheorem firstTick")
+             .replace("exact .test .no", "exact assumed"), False, "Signals.assumed")
+expect_grade("Signals", signals.replace("(.lit true)\n\ntheorem firstTick",
+                                         "(.lit true) -- changed header line\n\ntheorem firstTick"),
+             False, "고정 정의")
 for changed in [signals.replace("def probe :=", "def probe := Term.gate (.lit true) (.lit false) (.lit true)\ndef previous :="),
                 signals.replace("| yes : Step", "| shortcut : Step probe (.lit false)\n  | yes : Step")]:
     expect_grade("Signals", changed, False, "고정 정의")
