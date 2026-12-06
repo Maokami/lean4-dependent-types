@@ -9,6 +9,6 @@ bit 하나인 문맥 앞에 함수 타입을 넣으면 원래 변수의 인덱�
 weaken은 원래 문맥의 유도에 rename Nat.succ를 적용한다. 확장 후 0번은 함수이고 원래 bit는 1번이다.
 
 ```lean
-example : HasType [.arr .bit .bit, .bit] (.var 1) .bit :=
+theorem weakenBit : HasType [.arr .bit .bit, .bit] (.var 1) .bit :=
   weaken (HasType.var (i := 0) (by rfl))
 ```

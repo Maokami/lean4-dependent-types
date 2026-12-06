@@ -1,5 +1,7 @@
 # 10. 약화와 치환
 
+**시작 파일을 열기 전에** 문맥 맨 앞에 바인딩을 추가한 뒤 기존 변수의 타입을 추적한다. bit 하나인 문맥 앞에 함수 타입을 넣으면 원래 변수의 인덱스는 얼마인가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/16)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 9장의 HasType에서 같은 유도를 더 큰 문맥으로 옮긴다. P §4.1.5와 N §2.10에서 문맥 변경의 전제를 읽는다. [판본과 절](curriculum.md#object)
 
 ## 손으로 따라가기
@@ -13,7 +15,7 @@
 ```sh
 python3 tools/prepare.py Transport
 export LEAN_PATH="$PWD/.workbook/Transport"
-cp docs/start/Transport.lean TrialTransport.lean
+cp -n docs/start/Transport.lean TrialTransport.lean
 lean TrialTransport.lean
 ```
 
@@ -27,8 +29,6 @@ plug true로 [bit]의 #0을 빈 문맥으로 옮길 때 필요한 유도는 무�
 
 11장의 β 걸음에서 betaType을 호출한다. [단서](hints/transport.md) · [변형 문제 풀이](solutions/transport.md)
 
-## 예측을 검증하는 추가 실습
+## 확인 문제 채점과 복기
 
-문맥 맨 앞에 바인딩을 추가한 뒤 기존 변수의 타입을 추적한다. **bit 하나인 문맥 앞에 함수 타입을 넣으면 원래 변수의 인덱스는 얼마인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/16)에 예측과 이유를 먼저 한 줄로 적는다.
-
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Transport TrialTransport.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/transport.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+작업본 끝의 `weakenBit` 정리를 완성한다. `python3 tools/grade.py Transport TrialTransport.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/transport.md)와 예측을 대조해 결과를 설명한다.
