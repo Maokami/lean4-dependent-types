@@ -13,6 +13,6 @@ i < n이면 검사 결과는 some이고 n ≤ i는 거짓이다. 반대 가지�
 검사는 위치가 길이보다 작은지 본다. 0 < 0은 거짓이고 0 < 1은 참이므로 같은 위치에서도 두 결과가 갈린다.
 
 ```lean
-example : (lookupStamp (#v[] : Vector String 0) 0, lookupStamp #v["x"] 0) = (none, some "x") :=
+theorem lookupAtZero : (lookupStamp (#v[] : Vector String 0) 0, lookupStamp #v["x"] 0) = (none, some "x") :=
   rfl
 ```
