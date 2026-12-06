@@ -20,4 +20,4 @@ P §3.1.4·3.6.2, T §6.1–2와 N §1.4–6에서 자유 변수와 대입을 �
 
 람다 아래에서 묶인 변수와 자유 변수의 이동량을 비교한다. **rename Nat.succ가 람다 본문의 인덱스 0과 1을 각각 어디로 보내는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/12)에 예측과 이유를 먼저 한 줄로 적는다.
 
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Binding Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/binding.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Binding TrialBinding.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/binding.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
