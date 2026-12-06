@@ -8,7 +8,7 @@ P §3.1.4·3.6.2, T §6.1–2와 N §1.4–6에서 자유 변수와 대입을 �
 
 ## 독립 실습
 
-[시작 파일](start/Binding.lean)을 TrialBinding.lean으로 복사한다. liftRen의 0과 후속자 가지를 작성한다. 0은 새 바인더가 소유한다. liftSub에서는 바깥에서 들고 온 항 전체에 rename Nat.succ를 적용한다. rename_id는 항의 구조에 귀납하고, free_stays_free는 계산으로 확인한다.
+[시작 파일](start/Binding.lean)을 TrialBinding.lean으로 복사한다. Ty와 Tm의 고정 머리말을 보존한다. liftRen의 0과 후속자 가지를 작성한다. 0은 새 바인더가 소유한다. liftSub에서는 바깥에서 들고 온 항 전체에 rename Nat.succ를 적용한다. rename_id는 항의 구조에 귀납하고, free_stays_free는 계산으로 확인한다.
 
 저장소 루트에서 `python3 tools/grade.py Binding TrialBinding.lean`을 실행한다. 채점기는 필요한 선행 장을 임시 디렉터리에서 컴파일한다. 입력과 결론 사이에 있는 문맥을 종이에 따로 적어 본다.
 

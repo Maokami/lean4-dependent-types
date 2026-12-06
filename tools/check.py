@@ -113,3 +113,15 @@ for changed in [signals.replace("def probe :=", "def probe := Term.gate (.lit tr
                 signals.replace("| yes : Step", "| shortcut : Step probe (.lit false)\n  | yes : Step")]:
     expect_grade("Signals", changed, False, "고정 정의")
 print("Signals 고정 입력·규칙 교체 거절, 대안 유도 통과")
+
+binding = (ROOT / "docs/solutions/Binding.lean").read_text()
+begin = binding.index("def liftRen")
+end = binding.index("def rename", begin)
+for body in ["ρ", "id"]:
+    changed = binding[:begin] + f"def liftRen (ρ : Nat → Nat) : Nat → Nat := {body}\n\n" + binding[end:]
+    expect_grade("Binding", changed, False)
+alternative = binding.replace("| i+1 => ρ i + 1", "| Nat.succ i => Nat.succ (ρ i)")
+expect_grade("Binding", alternative, True)
+typing = (ROOT / "docs/solutions/Typing.lean").read_text()
+expect_grade("Typing", typing.replace("(A :: Γ)", "(Γ ++ [A])"), False, "고정 정의")
+print("바인더 renaming 두 변이와 문맥 방향 교체 거절, 대안 정의 통과")

@@ -1,12 +1,29 @@
 """Check a learner's declarations with the same public contracts used in CI."""
 import argparse
-import os
+from prepare import prepare
 from pathlib import Path
 import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = {
+    "Soundness": """
+open Core
+example (h : inferCore d k Γ t = .ok A) : WF Path Γ ∧ Has Path Γ t A := inferSound h
+example (h : checkCore d k Γ t A = .ok ()) : WF Path Γ ∧ (∃ i, Has Path Γ A (.univ i)) ∧ Has Path Γ t A := checkSound h
+example : ¬ WF Path [.var 0] := badContext
+example : ¬ Has Path [] (.univ 0) (.univ 0) := noSelf 0
+example : ¬ Join Path (.name 0) (.univ 1) := badConversion
+example : checkCore 24 2 familyCtx familyUse (.pi (.univ 0) (.var 0)) = .error .mismatch := rejectCapture
+""",
+    "Checker": """
+open Core
+example : checkCore 12 1 [.name 0] (.var 0) (.univ 0) = .ok () := aliasAccepted
+example : checkCore 12 0 [.name 0] (.var 0) (.univ 0) = .error .exhausted := aliasExhausted
+example : inferCore 16 2 [.pi (.univ 1) (.var 0)] (.app (.var 0) (.univ 0)) = .ok (.univ 0) := piResult
+example : checkCore 16 2 [] (.lam (.var 0)) (.pi (.univ 0) (.univ 0)) = .ok () := rfl
+example : inferCore 16 2 [] (.lam (.var 0)) = .error .mismatch := rfl
+""",
     "Universes": """
 open Core
 example : Has Path [] (.univ i) (.univ (i+1)) := higher
@@ -86,6 +103,9 @@ example (h : HasType Γ (.app f a) B) : ∃ A, HasType Γ f (.arr A B) ∧ HasTy
 """,
     "Binding": """
 open Workbook
+example (ρ : Nat → Nat) : liftRen ρ 0 = 0 := by simp [liftRen]
+example (ρ : Nat → Nat) (i : Nat) : liftRen ρ (i+1) = ρ i + 1 := by simp [liftRen]
+example : rename Nat.succ (.lam .bit (.var 0)) = .lam .bit (.var 0) := rfl
 example (t : Tm) : rename id t = t := rename_id t
 example : subst (plug (.var 0)) (.lam .bit (.var 1)) = .lam .bit (.var 1) := free_stays_free
 example : subst (plug (.lit true)) (.lam .bit (.var 0)) = .lam .bit (.var 0) := rfl
@@ -135,33 +155,24 @@ example : lookupStamp (#v[] : Vector Bool 0) 0 = none := rfl
 }
 
 
-PREREQUISITES = {
-    'Universes': ['Products', 'Conversion'],
-    'Conversion': ['Products'],
-    'Products': [],
-    'Cube': [],
-    'SystemF': ['Binding'],
-    'Normalization': ['Binding', 'Typing', 'Transport', 'Safety'],'Typing': ['Binding'], 'Transport': ['Binding', 'Typing'], 'Safety': ['Binding', 'Typing', 'Transport'], 'Inference': ['Binding', 'Typing']}
+FIXED_PREFIX = {
+    "Signals": "theorem firstTick",
+    "Binding": "def liftRen",
+    "Typing": "theorem bitId",
+    "Safety": "theorem progressAux",
+}
 
 
 def grade(unit, source):
     submission = source.read_text()
-    if unit == "Signals":
-        starter = (ROOT / "docs/start/Signals.lean").read_text()
-        fixed, _, _ = starter.partition("theorem firstTick")
+    if unit in FIXED_PREFIX:
+        starter = (ROOT / "docs/start" / (unit + ".lean")).read_text()
+        fixed, _, _ = starter.partition(FIXED_PREFIX[unit])
         if not submission.startswith(fixed.rstrip()):
-            print("Signals의 고정 정의 머리말을 시작 파일 그대로 두세요.")
+            print(f"{unit}의 고정 정의 머리말을 시작 파일 그대로 두세요.")
             return 1
     with tempfile.TemporaryDirectory() as folder:
-        env = os.environ.copy()
-        env["LEAN_PATH"] = os.pathsep.join(filter(None, [folder, env.get("LEAN_PATH")]))
-        for dependency in PREREQUISITES.get(unit, []):
-            source_dir = ROOT / "docs/solutions"
-            subprocess.run(
-                ["lean", "--root", str(source_dir), "-o", str(Path(folder) / (dependency + ".olean")),
-                 str(source_dir / (dependency + ".lean"))],
-                cwd=ROOT, env=env, check=True,
-            )
+        env = prepare(unit, Path(folder))
         path = Path(folder) / "Submission.lean"
         path.write_text(submission)
         result = subprocess.run(

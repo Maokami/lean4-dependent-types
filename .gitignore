@@ -1,3 +1,4 @@
 site/
 Trial*.lean
 __pycache__/
+.workbook/

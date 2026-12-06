@@ -24,6 +24,8 @@ nav:
   - 문맥과 의존 곱: products.md
   - β와 δ로 타입 바꾸기: conversion.md
   - 자기 타입화를 배제하는 우주: universes.md
+  - 타입을 추론하는 방향과 확인하는 방향: checker.md
+  - 성공 응답에서 유도 복원하기: soundness.md
   - 보충 실험: values.md
   - 힌트:
       - 첫 증명: hints/first.md
@@ -44,6 +46,8 @@ nav:
       - 문맥과 의존 곱: hints/products.md
       - β와 δ로 타입 바꾸기: hints/conversion.md
       - 자기 타입화를 배제하는 우주: hints/universes.md
+      - 타입을 추론하는 방향과 확인하는 방향: hints/checker.md
+      - 성공 응답에서 유도 복원하기: hints/soundness.md
       - 보충 실험: hints/values.md
   - 풀이:
       - 첫 증명: solutions/first.md
@@ -64,6 +68,8 @@ nav:
       - 문맥과 의존 곱: solutions/products.md
       - β와 δ로 타입 바꾸기: solutions/conversion.md
       - 자기 타입화를 배제하는 우주: solutions/universes.md
+      - 타입을 추론하는 방향과 확인하는 방향: solutions/checker.md
+      - 성공 응답에서 유도 복원하기: solutions/soundness.md
       - 보충 실험: solutions/values.md
 validation:
   links:

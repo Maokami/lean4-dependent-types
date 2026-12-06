@@ -23,14 +23,16 @@ reference = {
     "scope": "Author PDF compiled 2026-12-03, checked by editor. The Lean program is original.",
 }
 sections = {
+    'Soundness': '8.1.5–11',
+    'Checker': '4.4.5, 8.1.10',
     'Universes': '8.2.1, 8.2.3–4',
     'Conversion': '8.1.4, 8.1.7',
     'Products': '8.1.2, 8.1.6, 8.1.10',
     'Cube': '8.1.10 (comparison); cube: Nederpelt and Geuvers 6.2',
     'SystemF': '8.1.10 (comparison); primary System F source: TAPL 23.3',
     'Normalization': '4.2.5',
-    "Signals": "3.2.3–5", "Binding": "3.1.4", "Typing": "4.1.2–5",
-    "Transport": "4.1.5", "Safety": "4.1.8", "Inference": "4.1.6",
+    "Signals": "1.4.3 (conditional strategy), 3.2.3–5 (beta paths)", "Binding": "3.1.4, 3.6.2", "Typing": "4.1.2–5",
+    "Transport": "4.1.5", "Safety": "1.4.3, 4.1.8", "Inference": "4.1.6",
 }
 if unit in sections:
     reference["chapters"] = [sections[unit]]
