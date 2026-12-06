@@ -89,6 +89,11 @@ example : ¬ (Value (.var 0) ∨ ∃ u, Step (.var 0) u) := by
 """,
     "Transport": """
 open Workbook
+example (Γ Δ : Ctx) (ρ : Nat → Nat) :
+    RenOK Γ Δ ρ = (∀ {i A}, Γ[i]? = some A → Δ[ρ i]? = some A) := rfl
+example (Γ Δ : Ctx) (σ : Nat → Tm) :
+    SubOK Γ Δ σ = (∀ {i A}, Γ[i]? = some A → HasType Δ (σ i) A) := rfl
+example (h : HasType Γ e A) (k : RenOK Γ Δ ρ) : HasType Δ (rename ρ e) A := renames h k
 example (h : HasType Γ e A) : HasType (B :: Γ) (rename Nat.succ e) A := weaken h
 example (h : HasType Γ e A) (k : SubOK Γ Δ σ) : HasType Δ (subst σ e) A := substitutes h k
 example (h : HasType (A :: Γ) b B) (k : HasType Γ a A) : HasType Γ (subst (plug a) b) B := betaType h k
@@ -103,8 +108,8 @@ example (h : HasType Γ (.app f a) B) : ∃ A, HasType Γ f (.arr A B) ∧ HasTy
 """,
     "Binding": """
 open Workbook
-example (ρ : Nat → Nat) : liftRen ρ 0 = 0 := by simp [liftRen]
-example (ρ : Nat → Nat) (i : Nat) : liftRen ρ (i+1) = ρ i + 1 := by simp [liftRen]
+example (ρ : Nat → Nat) : liftRen ρ 0 = 0 := by first | rfl | simp [liftRen]
+example (ρ : Nat → Nat) (i : Nat) : liftRen ρ (i+1) = ρ i + 1 := by first | rfl | simp [liftRen]
 example : rename Nat.succ (.lam .bit (.var 0)) = .lam .bit (.var 0) := rfl
 example (t : Tm) : rename id t = t := rename_id t
 example : subst (plug (.var 0)) (.lam .bit (.var 1)) = .lam .bit (.var 1) := free_stays_free
