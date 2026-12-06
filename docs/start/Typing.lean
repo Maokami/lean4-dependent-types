@@ -21,7 +21,7 @@ theorem app_inv (h : HasType Γ (.app f a) B) :
   skip
 
 -- 확인 문제 · bitId에 true를 적용하면 마지막 규칙에 필요한 두 전제는 무엇인가?
--- example : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit := by
---   _
+theorem applyBitId : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit := by
+  skip
 
 end Workbook

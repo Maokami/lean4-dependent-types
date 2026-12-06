@@ -9,6 +9,6 @@ bitId에 true를 적용하면 마지막 규칙에 필요한 두 전제는 무엇
 함수 전제는 bit에서 bit로 가는 화살표이고 인자 전제는 bit다. 두 전제의 순서를 바꾸면 함수 자리에 리터럴 유도가 온다.
 
 ```lean
-example : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit :=
+theorem applyBitId : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit :=
   .app bitId .lit
 ```
