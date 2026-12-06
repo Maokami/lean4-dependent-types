@@ -48,4 +48,4 @@ example (P : Prop) [Decidable P] : P ↔ (if P then True else False) := by
 
 빈 문자열 벡터와 한 칸짜리 벡터에서 같은 위치를 조회한다. **길이가 0에서 1이 되면 위치 0의 검사 결과는 어떻게 달라지는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/10)에 예측과 이유를 먼저 한 줄로 적는다.
 
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Bound Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/bound.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Bound TrialBound.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/bound.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
