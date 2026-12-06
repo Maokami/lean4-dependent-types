@@ -106,3 +106,10 @@ for assumption, culprit in [("axiom helper : False", "helper"),
     expect_grade("Cases", prefix + cases_source.split(" := by")[0] + " := indirect.elim\n",
                  False, culprit)
 print("채점 회귀 통과: 대안 조회, 다른 칸 조회, 합성 정리 누락, 직접·간접 공리와 sorry")
+
+signals = (ROOT / "docs/solutions/Signals.lean").read_text()
+expect_grade("Signals", signals.replace("exact .test .no", "apply Step.test\n  exact Step.no"), True)
+for changed in [signals.replace("def probe :=", "def probe := Term.gate (.lit true) (.lit false) (.lit true)\ndef previous :="),
+                signals.replace("| yes : Step", "| shortcut : Step probe (.lit false)\n  | yes : Step")]:
+    expect_grade("Signals", changed, False, "고정 정의")
+print("Signals 고정 입력·규칙 교체 거절, 대안 유도 통과")

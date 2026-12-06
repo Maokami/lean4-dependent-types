@@ -16,11 +16,11 @@
 | no | 조건이 거짓 리터럴인 모양 | 둘째 후보 그대로 |
 | test | 조건 c에서 d로 가는 한 걸음 | d를 조건 자리에 넣고 두 후보를 그대로 둔 화면 |
 
-F와 T를 리터럴로, 괄호 (c ? y : n)를 gate로 읽자. 실습의 probe는 ((F ? F : T) ? F : T)다. 안쪽 no를 바깥 test로 감싸면 (T ? F : T)가 된다. 이제 yes가 F를 고른다. F에서 시작하는 규칙은 없다. 따라서 처음부터 F까지의 경로에는 깜빡임 두 번이 필요하다.
+F와 T를 리터럴로, 괄호 (c ? y : n)를 gate로 읽자. 실습의 probe는 ((F ? F : T) ? F : T)다. 안쪽 no를 바깥 test로 감싸면 (T ? F : T)가 된다. 이제 yes가 F를 고른다. probe의 조건은 gate여서 바깥 yes와 no를 쓸 수 없다. test의 결과는 여전히 gate이므로 F로 바로 갈 수도 없다. 첫 화면에서는 test(no), 둘째 화면에서는 yes만 가능하다. F에서는 출발 규칙이 없어 경로가 끝난다. Mimram §3.2.4의 일반 β 축약은 여러 redex를 선택할 수 있다. 이 표시판의 합동 규칙은 조건 위치 하나만 열어 두므로 선택지가 겹치지 않는다.
 
 ## 독립 실습
 
-[시작 파일](start/Signals.lean)을 TrialSignals.lean으로 복사한다. `skip`을 둔 다섯 자리를 채운다.
+[시작 파일](start/Signals.lean)을 TrialSignals.lean으로 복사한다. `skip`을 둔 다섯 자리를 채운다. 첫 정리 앞의 고정 정의 머리말은 원문 그대로 둔다.
 
 1. firstTick과 lastTick에서 위 경로를 증거 두 개로 나누자. 안쪽 no의 결론과 바깥 test의 전제가 어떻게 맞물리는지 확인한다.
 2. literalStops에서 한 걸음이 있다고 가정하고 그 증거의 마지막 생성자를 검사한다. noShortcut에서도 출발점뿐 아니라 도착점의 모양까지 대조한다.

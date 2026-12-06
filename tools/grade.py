@@ -94,6 +94,13 @@ PREREQUISITES = {'Typing': ['Binding'], 'Transport': ['Binding', 'Typing'], 'Saf
 
 
 def grade(unit, source):
+    submission = source.read_text()
+    if unit == "Signals":
+        starter = (ROOT / "docs/start/Signals.lean").read_text()
+        fixed, _, _ = starter.partition("theorem firstTick")
+        if not submission.startswith(fixed.rstrip()):
+            print("Signals의 고정 정의 머리말을 시작 파일 그대로 두세요.")
+            return 1
     with tempfile.TemporaryDirectory() as folder:
         env = os.environ.copy()
         env["LEAN_PATH"] = os.pathsep.join(filter(None, [folder, env.get("LEAN_PATH")]))
@@ -105,7 +112,7 @@ def grade(unit, source):
                 cwd=ROOT, env=env, check=True,
             )
         path = Path(folder) / "Submission.lean"
-        path.write_text(source.read_text())
+        path.write_text(submission)
         result = subprocess.run(
             ["lean", "--root", folder, "-o", str(path.with_suffix(".olean")), str(path)], cwd=ROOT, env=env
         )
