@@ -57,4 +57,7 @@ theorem unbound {T} : ¬ Has 0 [] (.tapp polyId (.var 0)) T := by
   cases h with
   | tapp _ scope => exact Nat.not_lt_zero _ scope
 
+example : Has 0 [] (.tapp polyId (.arr .bit .bit)) (.arr (.arr .bit .bit) (.arr .bit .bit)) :=
+  Has.tapp universal ⟨trivial, trivial⟩
+
 end Poly
