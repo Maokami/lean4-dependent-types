@@ -1,17 +1,34 @@
-site_name: Lean 4로 읽는 The Little Typer
+site_name: Lean 4 실습집 · 명세에서 증명까지
 theme:
   name: mkdocs
   locale: ko
 nav:
-  - 읽기 지도: index.md
-  - 값과 타입: values.md
+  - 시작: index.md
+  - 과정표: curriculum.md
+  - 원서 읽기: sources.md
+  - 첫 증명: first.md
+  - 도입과 제거: cases.md
+  - 계산과 동등성: equal.md
+  - 귀납과 재귀: induction.md
   - 길이와 위치: slots.md
+  - 검사를 거친 조회: bound.md
+  - 보충 실험: values.md
   - 힌트:
-      - 값과 타입: hints/values.md
+      - 첫 증명: hints/first.md
+      - 도입과 제거: hints/cases.md
+      - 계산과 동등성: hints/equal.md
+      - 귀납과 재귀: hints/induction.md
       - 길이와 위치: hints/slots.md
+      - 검사를 거친 조회: hints/bound.md
+      - 보충 실험: hints/values.md
   - 풀이:
-      - 값과 타입: solutions/values.md
+      - 첫 증명: solutions/first.md
+      - 도입과 제거: solutions/cases.md
+      - 계산과 동등성: solutions/equal.md
+      - 귀납과 재귀: solutions/induction.md
       - 길이와 위치: solutions/slots.md
+      - 검사를 거친 조회: solutions/bound.md
+      - 보충 실험: solutions/values.md
 validation:
   links:
     anchors: warn
