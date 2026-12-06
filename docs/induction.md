@@ -24,3 +24,9 @@
 [힌트](hints/induction.md) · [풀이](solutions/induction.md) · [5장](slots.md)
 
 [응용편 3장 시작 파일 · 비공개 저장소](https://github.com/Maokami/lean4-compiler-verification/blob/9d92df64d7bb8a4b24089129962604f9518d2000/pilot/Chapter03/Start.lean)
+
+## 예측을 검증하는 추가 실습
+
+목록 끝에 라벨 하나를 붙일 때 개수의 변화를 증명한다. **새 라벨의 숫자를 0으로 바꾸면 증가량도 바뀌는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/5)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Induction Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/induction.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
