@@ -4,3 +4,7 @@ variable {Seal Barcode Signed : Prop}
 theorem acceptRecord (record : Seal ∧ (Barcode ∨ Signed)) (stamp : Barcode → Signed) :
     Seal ∧ Signed := by
   skip
+
+-- 확인 문제 · 서명으로 도착한 기록에서도 바코드 증빙이 필요한가?
+-- example (s : Seal) (sig : Signed) (stamp : Barcode → Signed) : Signed := by
+--   _

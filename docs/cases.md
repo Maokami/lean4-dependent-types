@@ -26,3 +26,9 @@ example {A B : Prop} (pair : A ∧ B) : A := by
 [시작 파일](start/Cases.lean)을 `TrialCases.lean`으로 복사한다. record의 왼쪽과 오른쪽 타입을 써 보고, 오른쪽이 왼쪽 생성자인 경우와 오른쪽 생성자인 경우의 종착지를 각각 그린다. 예컨대 이미 서명이 들어온 경로에서는 변환 규칙을 쓸 필요가 없다. 정리 이름 `acceptRecord`와 인자 순서 `record`, `stamp`를 유지한다. skip을 지우고 두 경로를 구현한다. `obtain`으로 꺼낸 봉인 증빙에는 `mark` 같은 이름을 붙인다. 소문자 `seal`은 Lean 4.36의 예약어다. 출력 목표의 왼쪽 증빙이 어디서 왔는지도 주석에 적는다.
 
 `python3 tools/grade.py Cases TrialCases.lean`으로 검사한다. 완성 후 한 분기만 삭제하고 다시 실행해 누락된 생성자 이름을 찾는다. 실험을 되돌린 뒤 어떤 줄이 ∧ 도입, 어떤 줄이 ∨ 제거인지 가리킬 수 있으면 통과다. [힌트](hints/cases.md) · [풀이](solutions/cases.md) · [3장](equal.md)
+
+## 예측을 검증하는 추가 실습
+
+접수 증빙에서 서명만 꺼낸다. **서명으로 도착한 기록에서도 바코드 증빙이 필요한가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/3)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Cases Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/cases.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
