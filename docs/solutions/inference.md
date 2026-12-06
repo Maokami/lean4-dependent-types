@@ -9,6 +9,6 @@ none이다. 한 경로의 도착값을 알아도 정적 규칙은 두 후보 모
 실행은 오른쪽 가지를 택하지만 타입 추론은 양쪽 가지를 검사한다. 화살표와 bit 사이의 불일치로 none이 된다.
 
 ```lean
-example : infer [] (.gate (.lit false) (.lam .bit (.var 0)) (.lit true)) = none :=
+theorem mixedBranches : infer [] (.gate (.lit false) (.lam .bit (.var 0)) (.lit true)) = none :=
   rfl
 ```
