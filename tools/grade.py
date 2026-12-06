@@ -7,6 +7,14 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = {
+    "Signals": """
+open Signals
+example : Step probe middle := firstTick
+example : Step middle (.lit false) := lastTick
+example {b u} : ¬ Step (.lit b) u := literalStops
+example : ¬ Step probe (.lit false) := noShortcut
+example {t u v} : Step t u → Step t v → u = v := deterministic
+""",
     "FirstProof": """
 example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchTerm
 example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchSteps

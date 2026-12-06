@@ -1,6 +1,12 @@
 name: Textbook pilot
 on:
   workflow_dispatch:
+    inputs:
+      chapter:
+        description: 검토할 장
+        type: choice
+        options: [Bound, Signals]
+        default: Bound
   schedule:
     - cron: '37 1 * * 1'
 permissions:
@@ -27,6 +33,8 @@ jobs:
           pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
           pip install transformers==4.51.3 accelerate==1.6.0
       - run: python tools/pilot.py
+        env:
+          WORKBOOK_CHAPTER: ${{ inputs.chapter }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: textbook-pilot

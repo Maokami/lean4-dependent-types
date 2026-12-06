@@ -12,6 +12,7 @@ nav:
   - 귀납과 재귀: induction.md
   - 길이와 위치: slots.md
   - 검사를 거친 조회: bound.md
+  - 조건 신호: signals.md
   - 보충 실험: values.md
   - 힌트:
       - 첫 증명: hints/first.md
@@ -20,6 +21,7 @@ nav:
       - 귀납과 재귀: hints/induction.md
       - 길이와 위치: hints/slots.md
       - 검사를 거친 조회: hints/bound.md
+      - 조건 신호: hints/signals.md
       - 보충 실험: hints/values.md
   - 풀이:
       - 첫 증명: solutions/first.md
@@ -28,6 +30,7 @@ nav:
       - 귀납과 재귀: solutions/induction.md
       - 길이와 위치: solutions/slots.md
       - 검사를 거친 조회: solutions/bound.md
+      - 조건 신호: solutions/signals.md
       - 보충 실험: solutions/values.md
 validation:
   links:
