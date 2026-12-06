@@ -9,6 +9,6 @@ bit 대신 bit → bit를 대입하면 결과 함수의 정의역과 공역은 �
 전칭 본문의 두 변수 자리에 같은 화살표 타입이 들어간다. 타입 인자의 양쪽 bit는 빈 타입 문맥에서도 범위 안에 있다.
 
 ```lean
-example : Has 0 [] (.tapp polyId (.arr .bit .bit)) (.arr (.arr .bit .bit) (.arr .bit .bit)) :=
+theorem arrowSpecialization : Has 0 [] (.tapp polyId (.arr .bit .bit)) (.arr (.arr .bit .bit) (.arr .bit .bit)) :=
   Has.tapp universal ⟨trivial, trivial⟩
 ```

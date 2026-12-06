@@ -1,5 +1,7 @@
 # 14. 타입을 받는 항등 함수
 
+**시작 파일을 열기 전에** 형식 인자에 화살표 타입을 넣어 다형 항등 함수를 특수화한다. bit 대신 bit → bit를 대입하면 결과 함수의 정의역과 공역은 무엇인가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/24)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 14장의 두 바인더를 구분하자. T §23.3과 N §3.1–5가 명시적 타입 추상화·적용의 직접 자료다. P §8.1.10의 의존 함수 예와 결과 타입을 비교할 수 있다. [판본과 절](curriculum.md#object)
 
 ## 계산과 유도
@@ -13,7 +15,7 @@
 ```sh
 python3 tools/prepare.py SystemF
 export LEAN_PATH="$PWD/.workbook/SystemF"
-cp docs/start/SystemF.lean TrialSystemF.lean
+cp -n docs/start/SystemF.lean TrialSystemF.lean
 lean TrialSystemF.lean
 ```
 
@@ -25,8 +27,6 @@ lean TrialSystemF.lean
 
 `python3 tools/grade.py SystemF TrialSystemF.lean`으로 확인한다. 타입 인자 자리에 참 리터럴을 넣어 보자. Poly.Tm.tapp로 구문을 만드는 단계와 Poly.Has.tapp로 유도를 만드는 단계 중 어디에서 막히는가? [단서](hints/systemf.md) · [풀이](solutions/systemf.md)
 
-## 예측을 검증하는 추가 실습
+## 확인 문제 채점과 복기
 
-형식 인자에 화살표 타입을 넣어 다형 항등 함수를 특수화한다. **bit 대신 bit → bit를 대입하면 결과 함수의 정의역과 공역은 무엇인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/24)에 예측과 이유를 먼저 한 줄로 적는다.
-
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py SystemF TrialSystemF.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/systemf.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+작업본 끝의 `arrowSpecialization` 정리를 완성한다. `python3 tools/grade.py SystemF TrialSystemF.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/systemf.md)와 예측을 대조해 결과를 설명한다.
