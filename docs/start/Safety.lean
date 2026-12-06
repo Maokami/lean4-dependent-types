@@ -34,7 +34,7 @@ theorem safe (ss : Steps e v) (h : HasType [] e A) : Value v ∨ ∃ u, Step v u
   skip
 
 -- 확인 문제 · 항등 함수에 true를 넣은 뒤 남는 항은 어떤 유도를 물려받는가?
--- example (h : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit) : HasType [] (.lit true) .bit := by
---   _
+theorem betaBit (h : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit) : HasType [] (.lit true) .bit := by
+  skip
 
 end Workbook

@@ -9,6 +9,6 @@
 인자가 값이어서 β 단계가 성립하고 본문의 0번이 true로 치환된다. preservation은 이 한 단계와 출발점의 타입 유도를 받는다.
 
 ```lean
-example (h : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit) : HasType [] (.lit true) .bit :=
+theorem betaBit (h : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit) : HasType [] (.lit true) .bit :=
   preservation (.beta .lit) h
 ```
