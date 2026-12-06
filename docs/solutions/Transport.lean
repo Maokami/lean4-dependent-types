@@ -46,4 +46,7 @@ theorem betaType (body : HasType (A :: Γ) b B) (arg : HasType Γ a A) :
   | zero => simp at look; cases look; exact arg
   | succ i => exact .var look
 
+example : HasType [.arr .bit .bit, .bit] (.var 1) .bit :=
+  weaken (HasType.var (i := 0) (by rfl))
+
 end Workbook
