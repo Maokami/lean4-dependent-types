@@ -11,6 +11,6 @@ probe에서 한 걸음으로 갈 수 있는 임의의 u는 middle과 어떤 관�
 두 유도가 같은 probe에서 출발한다. lastTick은 middle에서 출발하므로 이 자리에 쓸 수 없다.
 
 ```lean
-example (h : Step probe u) : u = middle :=
+theorem firstTarget (h : Step probe u) : u = middle :=
   deterministic h firstTick
 ```

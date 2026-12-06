@@ -43,7 +43,7 @@ theorem deterministic {t u v} (left : Step t u) (right : Step t v) : u = v := by
     | no => exact (literalStops h).elim
     | test k => rw [ih k]
 
-example (h : Step probe u) : u = middle :=
+theorem firstTarget (h : Step probe u) : u = middle :=
   deterministic h firstTick
 
 end Signals

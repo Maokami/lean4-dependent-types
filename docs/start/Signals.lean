@@ -29,7 +29,7 @@ theorem deterministic {t u v} (left : Step t u) (right : Step t v) : u = v := by
   skip
 
 -- 확인 문제 · probe에서 한 걸음으로 갈 수 있는 임의의 u는 middle과 어떤 관계인가?
--- example (h : Step probe u) : u = middle := by
---   _
+theorem firstTarget (h : Step probe u) : u = middle := by
+  skip
 
 end Signals
