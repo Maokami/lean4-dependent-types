@@ -6,3 +6,6 @@ theorem acceptRecord (record : Seal ∧ (Barcode ∨ Signed)) (stamp : Barcode �
   cases channel with
   | inl code => exact ⟨mark, stamp code⟩
   | inr signature => exact ⟨mark, signature⟩
+
+example (s : Seal) (sig : Signed) (stamp : Barcode → Signed) : Signed :=
+  (acceptRecord ⟨s, Or.inr sig⟩ stamp).2
