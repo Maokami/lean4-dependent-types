@@ -20,4 +20,7 @@ theorem changeType (h : Has Path Γ t (.name 0)) : Has Path Γ t (.univ 0) :=
 
 theorem syntaxDiffers : E.name 0 ≠ E.univ 0 := by decide
 
+example : Join Path (.app (.lam (.var 0)) (.name 0)) (.univ 0) :=
+  ⟨_, aliasBeta, .refl⟩
+
 end Core
