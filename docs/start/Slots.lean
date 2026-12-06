@@ -11,5 +11,6 @@ def readStamp {n : Nat} (row : Vector Nat n) (pos : Fin n) := row.get pos
 -- 같은 위치 숫자를 새 길이의 Fin으로 만들어 추가된 칸을 읽는다.
 
 -- 확인 문제 · 길이가 4가 된 뒤 위치 2를 다시 읽으면 어떤 값인가?
--- example : readStamp longer ⟨2, by decide⟩ = 47 := by
---   _
+-- longer를 정의한 뒤 아래 두 줄의 주석을 풀고 증명한다.
+-- theorem previousLast : readStamp longer ⟨2, by decide⟩ = 47 := by
+--   skip

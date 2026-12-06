@@ -9,5 +9,5 @@ def newLast : Fin 4 := ⟨3, by decide⟩
 example : readStamp stamps lastSlot = 47 := rfl
 example : readStamp longer newLast = 59 := rfl
 
-example : readStamp longer ⟨2, by decide⟩ = 47 :=
+theorem previousLast : readStamp longer ⟨2, by decide⟩ = 47 :=
   rfl
