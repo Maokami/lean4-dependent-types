@@ -5,7 +5,7 @@ on:
       chapter:
         description: 검토할 장
         type: choice
-        options: [Bound, Signals]
+        options: [Bound, Signals, Binding, Typing, Transport, Safety, Inference]
         default: Bound
   schedule:
     - cron: '37 1 * * 1'

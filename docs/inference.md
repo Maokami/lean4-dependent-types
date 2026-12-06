@@ -1,0 +1,17 @@
+# 12. 주석으로 단순 타입 추론하기
+
+9장에서 유도를 손으로 쌓았다. P §4.1.6, N §2.8을 읽고 주석 있는 람다의 타입을 계산하는 함수를 만든다. [판본과 절](curriculum.md#object)
+
+## 손으로 따라가기
+
+λx:bit.x의 몸을 [bit]에서 계산하면 some bit다. 함수 타입을 씌우면 some (bit → bit)다. true false는 함수 자리에 bit가 나와 실패한다. 조건이 참이라도 두 후보의 타입이 다르면 gate의 유도를 만들 수 없어 실패한다.
+
+## 독립 실습
+
+[시작 파일](start/Inference.lean)을 TrialInference.lean으로 복사한다. infer의 람다 가지에서는 주석을 문맥 앞에 둔다. 적용에서는 함수의 정의역과 인자 결과를 비교한다. infer_complete는 유도에 귀납하고 infer_sound는 항에 귀납해 성공한 하위 계산을 유도로 바꾼다. 마지막에 두 방향을 묶는다.
+
+저장소 루트에서 `python3 tools/grade.py Inference TrialInference.lean`을 실행한다. 채점기는 필요한 선행 장을 임시 디렉터리에서 컴파일한다. 입력과 결론 사이에 있는 문맥을 종이에 따로 적어 본다.
+
+gate true false (λx:bit.x)를 실행하면 false에 도달한다. 타입 추론 결과도 성공하는가?
+
+13장에서는 닫힌 유도로부터 실행의 값 도달을 얻는다. [단서](hints/inference.md) · [변형 문제 풀이](solutions/inference.md)

@@ -7,6 +7,45 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = {
+    "Inference": """
+open Workbook
+example : infer Γ e = some A ↔ HasType Γ e A := infer_iff
+example : infer [] (.lam .bit (.var 0)) = some (.arr .bit .bit) := rfl
+example : infer [] (.app (.lit true) (.lit false)) = none := rfl
+example : infer [] (.gate (.lit true) (.lit false) (.lam .bit (.var 0))) = none := rfl
+""",
+    "Safety": """
+open Workbook
+example (h : HasType [] e A) : Value e ∨ ∃ u, Step e u := progress h
+example (s : Step e u) (h : HasType Γ e A) : HasType Γ u A := preservation s h
+example (s : Steps e v) (h : HasType [] e A) : Value v ∨ ∃ u, Step v u := safe s h
+example : Step (.app (.lam .bit (.var 0)) (.lit true)) (.lit true) := .beta .lit
+example : ¬ (Value (.var 0) ∨ ∃ u, Step (.var 0) u) := by
+  rintro (v | ⟨u, s⟩)
+  · cases v
+  · cases s
+""",
+    "Transport": """
+open Workbook
+example (h : HasType Γ e A) : HasType (B :: Γ) (rename Nat.succ e) A := weaken h
+example (h : HasType Γ e A) (k : SubOK Γ Δ σ) : HasType Δ (subst σ e) A := substitutes h k
+example (h : HasType (A :: Γ) b B) (k : HasType Γ a A) : HasType Γ (subst (plug a) b) B := betaType h k
+example : HasType [.arr .bit .bit, .bit] (.var 1) .bit := weaken (HasType.var (i := 0) (by rfl))
+example : ¬ HasType [.arr .bit .bit, .bit] (.var 0) .bit := by intro h; cases h with | var h => cases h
+""",
+    "Typing": """
+open Workbook
+example : HasType [] (.lam .bit (.var 0)) (.arr .bit .bit) := bitId
+example {A} : ¬ HasType [] (.var 0) A := emptyVar
+example (h : HasType Γ (.app f a) B) : ∃ A, HasType Γ f (.arr A B) ∧ HasType Γ a A := app_inv h
+""",
+    "Binding": """
+open Workbook
+example (t : Tm) : rename id t = t := rename_id t
+example : subst (plug (.var 0)) (.lam .bit (.var 1)) = .lam .bit (.var 1) := free_stays_free
+example : subst (plug (.lit true)) (.lam .bit (.var 0)) = .lam .bit (.var 0) := rfl
+example : subst (plug (.var 2)) (.lam .bit (.var 1)) ≠ .lam .bit (.var 2) := by decide
+""",
     "Signals": """
 open Signals
 example : Step probe middle := firstTick
@@ -51,17 +90,27 @@ example : lookupStamp (#v[] : Vector Bool 0) 0 = none := rfl
 }
 
 
+PREREQUISITES = {'Typing': ['Binding'], 'Transport': ['Binding', 'Typing'], 'Safety': ['Binding', 'Typing', 'Transport'], 'Inference': ['Binding', 'Typing']}
+
+
 def grade(unit, source):
     with tempfile.TemporaryDirectory() as folder:
+        env = os.environ.copy()
+        env["LEAN_PATH"] = os.pathsep.join(filter(None, [folder, env.get("LEAN_PATH")]))
+        for dependency in PREREQUISITES.get(unit, []):
+            source_dir = ROOT / "docs/solutions"
+            subprocess.run(
+                ["lean", "--root", str(source_dir), "-o", str(Path(folder) / (dependency + ".olean")),
+                 str(source_dir / (dependency + ".lean"))],
+                cwd=ROOT, env=env, check=True,
+            )
         path = Path(folder) / "Submission.lean"
         path.write_text(source.read_text())
         result = subprocess.run(
-            ["lean", "--root", folder, "-o", str(path.with_suffix(".olean")), str(path)], cwd=ROOT
+            ["lean", "--root", folder, "-o", str(path.with_suffix(".olean")), str(path)], cwd=ROOT, env=env
         )
         if result.returncode:
             return result.returncode
-        env = os.environ.copy()
-        env["LEAN_PATH"] = os.pathsep.join(filter(None, [folder, env.get("LEAN_PATH")]))
         audit = Path(folder) / "WorkbookCheck.lean"
         audit.write_text((ROOT / "tools/Audit.lean").read_text() + "\n" + CONTRACTS[unit])
         return subprocess.run(["lean", str(audit)], cwd=ROOT, env=env).returncode

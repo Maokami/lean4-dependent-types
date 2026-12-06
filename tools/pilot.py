@@ -22,13 +22,19 @@ reference = {
                  "8.1.10, p. 377 (dependent functions)"],
     "scope": "Author PDF compiled 2026-12-03, checked by editor. The Lean program is original.",
 }
-if unit == "Signals":
-    reference["chapters"] = ["3.2.3–5, pp. 122–123 (reduction steps and paths)"]
+sections = {
+    "Signals": "3.2.3–5", "Binding": "3.1.4", "Typing": "4.1.2–5",
+    "Transport": "4.1.5", "Safety": "4.1.8", "Inference": "4.1.6",
+}
+if unit in sections:
+    reference["chapters"] = [sections[unit]]
 lean_source = Path(f"docs/start/{unit}.lean").read_text()
 context = path.read_text() + "\nSTART FILE\n" + lean_source + "\nEDITOR READING NOTES\n" + str(reference)
 focus = (
     "Compare firstTick, noShortcut and deterministic with the two-step example. "
     if unit == "Signals" else
+    "Compare the worked example and counterexample with the public proof goals. "
+    if unit != "Bound" else
     "Compare the universal lookup_some contract and boundary cases (n=0 and i=n) with the Lean starter. "
 )
 messages = [

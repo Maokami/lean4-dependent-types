@@ -13,6 +13,11 @@ nav:
   - 길이와 위치: slots.md
   - 검사를 거친 조회: bound.md
   - 조건 신호: signals.md
+  - 바인더 아래의 거리: binding.md
+  - 문맥에서 유도 읽기: typing.md
+  - 약화와 치환: transport.md
+  - 실행 중 타입 지키기: safety.md
+  - 주석으로 단순 타입 추론하기: inference.md
   - 보충 실험: values.md
   - 힌트:
       - 첫 증명: hints/first.md
@@ -22,6 +27,11 @@ nav:
       - 길이와 위치: hints/slots.md
       - 검사를 거친 조회: hints/bound.md
       - 조건 신호: hints/signals.md
+      - 바인더 아래의 거리: hints/binding.md
+      - 문맥에서 유도 읽기: hints/typing.md
+      - 약화와 치환: hints/transport.md
+      - 실행 중 타입 지키기: hints/safety.md
+      - 주석으로 단순 타입 추론하기: hints/inference.md
       - 보충 실험: hints/values.md
   - 풀이:
       - 첫 증명: solutions/first.md
@@ -31,6 +41,11 @@ nav:
       - 길이와 위치: solutions/slots.md
       - 검사를 거친 조회: solutions/bound.md
       - 조건 신호: solutions/signals.md
+      - 바인더 아래의 거리: solutions/binding.md
+      - 문맥에서 유도 읽기: solutions/typing.md
+      - 약화와 치환: solutions/transport.md
+      - 실행 중 타입 지키기: solutions/safety.md
+      - 주석으로 단순 타입 추론하기: solutions/inference.md
       - 보충 실험: solutions/values.md
 validation:
   links:

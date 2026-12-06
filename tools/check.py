@@ -44,11 +44,8 @@ for unit in CONTRACTS:
     solution = ROOT / "docs/solutions" / (unit + ".lean")
     if grade(unit, solution):
         raise SystemExit(f"풀이 실패: {unit}")
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / "Trial.lean"
-        path.write_text((ROOT / "docs/start" / solution.name).read_text() + CONTRACTS[unit])
-        if lean(path).returncode == 0:
-            raise SystemExit(f"빈 시작 파일이 채점을 통과했습니다: {unit}")
+    if grade(unit, ROOT / "docs/start" / solution.name) == 0:
+        raise SystemExit(f"빈 시작 파일이 채점을 통과했습니다: {unit}")
     print("완성본 통과 / 시작 파일 미완성 확인", unit)
 
 negative = [
