@@ -17,12 +17,13 @@ context는 오래된 가정부터 검사한다. 빈 문맥에서 #0은 조회할
 
 ## Lean에서 목표 열기
 
-저장소 루트에서 다음 명령을 실행한다. 아래 명령은 자신이 완성한 TrialChecker.lean을 Checker 모듈로 컴파일해 20장에서 불러온다. 마지막 명령의 미해결 목표를 보면서 사본을 편집한다. 같은 셸에서 Lean 편집기를 시작하면 아래 모듈 경로도 이어받는다.
+[19장 학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/37)의 고정판에서 먼저 `TrialChecker.lean`을 완성한다. 두 실습 디렉터리를 같은 상위 폴더에 둔다. 아래 명령은 20장 저장소 루트에서 그 사본을 가져와 Checker 모듈로 컴파일한다. 이미 작성한 파일은 보존한다. 마지막 명령의 미해결 목표를 보면서 사본을 편집한다. 같은 셸에서 Lean 편집기를 시작하면 아래 모듈 경로도 이어받는다.
 
 ```sh
-python3 tools/prepare.py Soundness --checker TrialChecker.lean
-export LEAN_PATH="$PWD/.workbook/Soundness"
-cp -n docs/start/Soundness.lean TrialSoundness.lean
+cp -n ../lean-study-ch19/TrialChecker.lean TrialChecker.lean &&
+python3 tools/prepare.py Soundness --checker TrialChecker.lean &&
+export LEAN_PATH="$PWD/.workbook/Soundness" &&
+cp -n docs/start/Soundness.lean TrialSoundness.lean &&
 lean TrialSoundness.lean
 ```
 
@@ -35,14 +36,19 @@ lean TrialSoundness.lean
 3. familyCtx는 머리부터 X : U0, f : Π A:U0.Π z:U0.A를 담는다. f X의 결과는 Π z:U0.X다. 이때 X는 바인더 아래 #1이다. freeResult와 rejectCapture에서 이 두 결과를 각각 확인한다. wrongSubstitution은 16장의 별개 입력이다. 열린 #2를 Π 아래로 대입하면 결과 몸은 #3이므로, #2를 그대로 둔 구문과의 Lean 등식을 부정한다.
 4. badConversion에서는 우주가 더 움직일 수 없다는 univNormal을 쓴다. 나머지 세 거부 응답을 계산하고 두 제출을 함께 채점한다. 19장 계약을 먼저 검사한 뒤 같은 제출로 만든 Checker에서 20장의 유도를 확인한다.
 
+<a id="grade-pair"></a>
+
+20장 루트에서 실행한다. 첫 명령은 옆 디렉터리에 있는 19장 채점기로 현재 폴더의 `TrialChecker.lean`을 검사한다. 통과하면 두 번째 명령이 바로 그 파일과 `TrialSoundness.lean`을 함께 채점한다.
+
 ```sh
+python3 ../lean-study-ch19/tools/grade.py Checker TrialChecker.lean &&
 python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean
 ```
 
-20장만 연습하려면 준비와 채점 명령에서 `--checker TrialChecker.lean`을 생략한다. 이때 두 명령은 기준 Checker를 사용한다고 표시한다.
+19장 사본 없이 20장만 연습할 때는 `python3 tools/prepare.py Soundness`와 `python3 tools/grade.py Soundness TrialSoundness.lean`을 쓴다. 이 모드는 기준 Checker로 20장만 평가한다. 학습 이슈의 두 제출을 완료할 때는 [연속 채점 명령](#grade-pair)을 사용한다.
 
 마지막 계약은 모든 depth와 fuel에서 **성공하면** 선언적 유도가 있다는 한 방향이다. 위 네 거부 예 중 구문 불일치는 항 전체의 선언적 타입 불가능성을 뜻하지 않는다. 소진에는 성공·거부 어느 쪽의 보장도 없다. 전체 CoC나 일반 변환 결정 절차로 범위를 확장하지 않는다. [단서](hints/soundness.md) · [풀이](solutions/soundness.md)
 
 ## 확인 문제 채점과 복기
 
-작업본 끝의 `checkedTyping` 정리를 완성한다. `python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/soundness.md)와 예측을 대조해 결과를 설명한다.
+작업본 끝의 `checkedTyping` 정리를 완성한다. [위의 연속 채점 명령](#grade-pair)을 다시 실행하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/soundness.md)와 예측을 대조해 결과를 설명한다.
