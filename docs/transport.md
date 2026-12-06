@@ -26,3 +26,9 @@ lean TrialTransport.lean
 plug true로 [bit]의 #0을 빈 문맥으로 옮길 때 필요한 유도는 무엇인가?
 
 11장의 β 걸음에서 betaType을 호출한다. [단서](hints/transport.md) · [변형 문제 풀이](solutions/transport.md)
+
+## 예측을 검증하는 추가 실습
+
+문맥 맨 앞에 바인딩을 추가한 뒤 기존 변수의 타입을 추적한다. **bit 하나인 문맥 앞에 함수 타입을 넣으면 원래 변수의 인덱스는 얼마인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/16)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Transport Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/transport.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
