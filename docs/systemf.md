@@ -24,3 +24,9 @@ lean TrialSystemF.lean
 위에서 복사한 [시작 파일](start/SystemF.lean)로 진행한다. universal에서 tabs로 타입 문맥 깊이를 1 늘린다. lam의 Scoped와 var의 문맥 조회를 따로 증명한다. specialized는 tapp의 두 전제를 채운다. unbound에서는 빈 타입 문맥의 #0에 대한 Scoped 전제가 어떤 수식인지 계산한다.
 
 `python3 tools/grade.py SystemF TrialSystemF.lean`으로 확인한다. 타입 인자 자리에 참 리터럴을 넣어 보자. Poly.Tm.tapp로 구문을 만드는 단계와 Poly.Has.tapp로 유도를 만드는 단계 중 어디에서 막히는가? [단서](hints/systemf.md) · [풀이](solutions/systemf.md)
+
+## 예측을 검증하는 추가 실습
+
+형식 인자에 화살표 타입을 넣어 다형 항등 함수를 특수화한다. **bit 대신 bit → bit를 대입하면 결과 함수의 정의역과 공역은 무엇인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/24)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py SystemF TrialSystemF.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/systemf.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
