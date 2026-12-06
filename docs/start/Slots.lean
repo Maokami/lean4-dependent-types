@@ -1,6 +1,7 @@
 def stamps := #v[11, 23, 47]
 def readStamp {n : Nat} (row : Vector Nat n) (pos : Fin n) := row.get pos
 
+-- 채점에 사용할 이름은 lastSlot, longer, newLast다.
 -- 길이 3에서 마지막 위치의 val과 증명을 채우고 그 칸을 읽는다.
 -- def lastSlot : Fin 3 := ⟨_, by decide⟩
 -- #eval readStamp stamps lastSlot

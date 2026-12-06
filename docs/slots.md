@@ -8,6 +8,8 @@ Mimram §6.4.7–8은 Agda의 Vec와 Fin을 생성자로 정의한다. 길이 n�
 
 ## 보조 읽기 · Pie
 
+원서 5장(108쪽)의 List는 원소 타입을 고정해도 길이가 달라질 수 있다. 6장의 Vec는 원소 타입과 함께 길이까지 지정한다. Lean의 List Nat과 Vector Nat n을 이 순서로 비교해 보자. [판본과 대체 목차](sources.md)
+
 [MIT Press 목차](https://mitpress.ublish.com/book/the-little-typer)의 6장(128쪽)에서는 길이를 타입에 담는 까닭을, 14장(294쪽)에서는 유효한 위치만 받는다는 생각을 읽는다. 같은 질문을 두 표기로 써 보자. 도장 하나가 들어간 줄은 어떤 타입인가?
 
 | Pie | Lean |
@@ -24,11 +26,11 @@ Mimram §6.4.7–8은 Agda의 Vec와 Fin을 생성자로 정의한다. 길이 n�
 
 ## 실습
 
-1. `cp docs/start/Slots.lean Trial2.lean`으로 [시작 파일](start/Slots.lean)을 복사한다. 길이 3인 stamps에서 마지막 위치 번호와 도장 값을 종이에 쓴다. lastSlot 정의의 주석을 풀고 밑줄을 위치 번호로 바꾼다. 사본 끝에 `#check stamps`와 `#check lastSlot`을 적어 두 타입 중 어느 쪽에 길이와 위치의 상한이 나타나는지 확인한다. 평가 줄도 활성화하고 `lean Trial2.lean`을 실행한다.
+1. `cp docs/start/Slots.lean TrialSlots.lean`으로 [시작 파일](start/Slots.lean)을 복사한다. 채점에 쓰는 이름은 stamps, readStamp, lastSlot, longer, newLast다. 길이 3인 stamps에서 마지막 위치 번호와 도장 값을 종이에 쓴다. lastSlot 정의의 주석을 풀고 밑줄을 위치 번호로 바꾼다. 사본 끝에 `#check stamps`와 `#check lastSlot`을 적어 두 타입 중 어느 쪽에 길이와 위치의 상한이 나타나는지 확인한다. 평가 줄도 활성화하고 `lean TrialSlots.lean`을 실행한다.
 2. lastSlot은 두고, 새 이름으로 위치 번호만 1 큰 Fin 3을 만들어 본다. 같은 명령을 실행해 Lean이 증명하지 못한 부등식을 기록한다. 실패한 정의만 주석 처리한다.
-3. `def longer := stamps.push 59`와 `#check longer`를 추가한다. 방금 거절된 위치 번호로 새 줄의 마지막 도장을 읽어 보자. 위치 타입의 경계를 직접 써서 정의하고 readStamp로 값을 평가한다.
+3. `def longer := stamps.push 59`와 `#check longer`를 추가한다. 방금 거절된 위치 번호로 새 줄의 마지막 도장을 읽어 보자. 새 위치 이름은 newLast로 하고 타입의 경계를 직접 써서 정의한 뒤 readStamp로 값을 평가한다.
 4. `def stale : Vector Nat 3 := longer`를 추가해 실행한다. 추론된 길이 식과 선언이 요구한 길이를 기록한 뒤 고친다. 변형 문제. 두 줄의 원소 타입은 같은데도 두 줄을 같은 타입의 인자에 건네지 못하는 이유를 한 문장으로 써 보자.
 
 ## 스스로 채점하기
 
-마지막 칸 두 개에서 읽은 값이 각 줄에 마지막으로 넣은 도장과 같은가? 두 실패를 따로 설명할 수 있어야 한다. 하나는 위치를 만들 때 필요한 부등식, 다른 하나는 줄 자체의 타입을 맞출 때 생긴다. 빈 줄도 직접 검사한다. 작업 파일에 `def blank : Vector Nat 0 := #v[]`와 `def first : Fin 0 := ⟨0, by decide⟩`를 차례로 넣는다. 빈 벡터 정의와 위치 정의 중 거절된 줄을 찾아 부등식을 기록하고 그 줄만 되돌린다. 마지막으로 `python3 tools/grade.py Slots Trial2.lean`을 실행한다. 채점기는 lastSlot, longer, 새 위치 newLast를 쓴다. 3단계에서 새 위치 이름을 newLast로 정한다. 다음 장에서는 실패를 값으로 돌려준다. [6장](bound.md). [힌트](hints/slots.md) · [실행 후 풀이](solutions/slots.md)
+마지막 칸 두 개에서 읽은 값이 각 줄에 마지막으로 넣은 도장과 같은가? 두 실패를 따로 설명할 수 있어야 한다. 하나는 위치를 만들 때 필요한 부등식, 다른 하나는 줄 자체의 타입을 맞출 때 생긴다. 빈 줄도 직접 검사한다. 작업 파일에 `def blank : Vector Nat 0 := #v[]`와 `def first : Fin 0 := ⟨0, by decide⟩`를 차례로 넣는다. 빈 벡터 정의와 위치 정의 중 거절된 줄을 찾아 부등식을 기록하고 그 줄만 되돌린다. 마지막으로 `python3 tools/grade.py Slots TrialSlots.lean`을 실행한다. 다음 장에서는 실패를 값으로 돌려준다. [6장](bound.md). [힌트](hints/slots.md) · [실행 후 풀이](solutions/slots.md)

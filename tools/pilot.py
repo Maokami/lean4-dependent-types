@@ -26,7 +26,7 @@ context = path.read_text() + "\nSTART FILE\n" + lean_source + "\nEDITOR READING 
 messages = [
     {"role": "system", "content": "Review a Korean Lean 4 exercise for a beginner. "
      "Return one specific suggestion supported by a short exact quote and a step number. "
-     "Compare the boundary cases (n=0 and i=n) and the stated success and failure contracts with the actual Lean starter. Cite a declaration or #eval line. Do not attribute workbook exercises to the textbook author. "
+     "Compare the universal lookup_some contract and boundary cases (n=0 and i=n) with the Lean starter. Check the alignment of the exercise steps and the declarations. Cite a declaration or #eval line. Do not attribute workbook exercises to the textbook author. "
      "If the excerpt needs no change, say so. Answer in English."},
     {"role": "user", "content": context},
 ]

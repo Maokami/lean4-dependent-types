@@ -1,5 +1,6 @@
 """Run the book's examples and check each intended failure in isolation."""
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -66,3 +67,35 @@ with tempfile.TemporaryDirectory() as folder:
         if result.returncode != 1 or diagnostic not in result.stdout:
             raise SystemExit(result.stdout)
         print("반례 확인", unit, diagnostic)
+
+# Regression cases for the assessor itself, including the universal lookup contract.
+def expect_grade(unit, source, success, diagnostic=""):
+    with tempfile.TemporaryDirectory() as folder:
+        trial = Path(folder) / "Trial.lean"
+        trial.write_text(source)
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools/grade.py"), unit, str(trial)],
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+    if (result.returncode == 0) != success or diagnostic not in result.stdout:
+        raise SystemExit(f"{unit} 채점 회귀\n{result.stdout}")
+
+
+bound = (ROOT / "docs/solutions/Bound.lean").read_text()
+lookup = bound.split("theorem lookup_some", 1)[0]
+expect_grade("Bound", lookup, False, "lookup_some")
+expect_grade("Bound", bound.replace("(checkedSlot n i).map xs.get", "xs.toList[0]?"),
+             False, "unsolved goals")
+alternative = bound.replace("(checkedSlot n i).map xs.get", "xs.toList[i]?")
+alternative = alternative.replace("  simp [lookupStamp, h]",
+                                  "  rw [← checked_value h]\n  simp [lookupStamp, p.isLt, Vector.get]")
+expect_grade("Bound", alternative, True)
+cases_source = (ROOT / "docs/solutions/Cases.lean").read_text()
+expect_grade("Cases", cases_source.replace("theorem acceptRecord", "axiom acceptRecord")
+             .split(" := by")[0], False, "허용되지 않은 공리")
+for assumption, culprit in [("axiom helper : False", "helper"),
+                            ("private theorem helper : False := by sorry", "sorryAx")]:
+    prefix = assumption + "\nprivate theorem indirect : False := helper\n"
+    expect_grade("Cases", prefix + cases_source.split(" := by")[0] + " := indirect.elim\n",
+                 False, culprit)
+print("채점 회귀 통과: 대안 조회, 다른 칸 조회, 합성 정리 누락, 직접·간접 공리와 sorry")

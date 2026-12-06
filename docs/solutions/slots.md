@@ -4,4 +4,4 @@
 
 push 뒤 타입은 Vector Nat (3 + 1)이고 계산하면 Vector Nat 4다. 이제 3 < 4이므로 같은 번호로 Fin 4를 만들 수 있고 새 도장 59를 얻는다. stale의 오른쪽에는 길이가 4인 줄이 있으므로 선언도 Vector Nat 4여야 한다. Nat이라는 원소 타입이 일치하더라도 길이 인덱스 3과 4는 같아지지 않는다. 빈 줄의 위치 0에서는 0 < 0의 증명을 만들 수 없다.
 
-[검산 파일](Slots.lean)을 `lean docs/solutions/Slots.lean`으로 실행해 두 도장과 새 길이 식을 확인한다. [읽기 지도로](../index.md)
+[검산 파일](Slots.lean)을 `lean docs/solutions/Slots.lean`으로 실행해 두 도장과 새 길이 식을 확인한다. [다음 장 · 범위 검사기](../bound.md)

@@ -1,5 +1,6 @@
 """Check a learner's declarations with the same public contracts used in CI."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -11,7 +12,8 @@ example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchTerm
 example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchSteps
 """,
     "Cases": """
-example {A B C : Prop} (r : A ∧ (B ∨ C)) (f : B → C) : A ∧ C := admit r f
+example {A B C : Prop} (r : A ∧ (B ∨ C)) (f : B → C) : A ∧ C := by
+  first | exact acceptRecord r f | exact admit r f
 """,
     "Equal": """
 example (i j : Nat) (h : i = j) : afterLabel i = afterLabel j := sameLabel i j h
@@ -32,6 +34,8 @@ example : readStamp longer newLast = 59 := rfl
 example {n i : Nat} {p : Fin n} (h : checkedSlot n i = some p) : p.val = i := checked_value h
 example {n i : Nat} (h : i < n) : ∃ p, checkedSlot n i = some p := checked_exists h
 example (n i : Nat) : checkedSlot n i = none ↔ n ≤ i := checked_none n i
+example {α : Type} {n i : Nat} (xs : Vector α n) {p : Fin n} (h : checkedSlot n i = some p) :
+    lookupStamp xs i = some (xs.get p) := lookup_some xs h
 example : lookupStamp #v["a", "b"] 1 = some "b" := rfl
 example : lookupStamp #v["a", "b"] 2 = none := rfl
 example : lookupStamp (#v[] : Vector Bool 0) 0 = none := rfl
@@ -41,10 +45,18 @@ example : lookupStamp (#v[] : Vector Bool 0) 0 = none := rfl
 
 def grade(unit, source):
     with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / source.name
-        path.write_text(source.read_text() + "\n" + CONTRACTS[unit])
-        result = subprocess.run(["lean", "-DwarningAsError=true", str(path)], cwd=ROOT)
-    return result.returncode
+        path = Path(folder) / "Submission.lean"
+        path.write_text(source.read_text())
+        result = subprocess.run(
+            ["lean", "--root", folder, "-o", str(path.with_suffix(".olean")), str(path)], cwd=ROOT
+        )
+        if result.returncode:
+            return result.returncode
+        env = os.environ.copy()
+        env["LEAN_PATH"] = os.pathsep.join(filter(None, [folder, env.get("LEAN_PATH")]))
+        audit = Path(folder) / "WorkbookCheck.lean"
+        audit.write_text((ROOT / "tools/Audit.lean").read_text() + "\n" + CONTRACTS[unit])
+        return subprocess.run(["lean", str(audit)], cwd=ROOT, env=env).returncode
 
 
 if __name__ == "__main__":
@@ -53,6 +65,5 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     args = parser.parse_args()
     status = grade(args.unit, args.source)
-    if status == 0:
-        print("통과", args.unit)
+    print("통과" if status == 0 else "실패", args.unit)
     raise SystemExit(status)

@@ -4,6 +4,8 @@
 
 ## 보조 읽기 · Pie
 
+Pie의 claim은 이름과 기대 타입을 먼저 알리고 define은 그 이름에 항을 붙인다. Lean의 `def nextTray (filled : Nat) : Nat := filled + 2`에서는 콜론 뒤의 결과 타입과 := 뒤의 항을 한 선언에서 확인한다.
+
 [MIT Press 목차](https://mitpress.ublish.com/book/the-little-typer)의 1장(2쪽)에서 식과 타입에 관한 판단을, 2장(32쪽)에서 자연수 계산을 읽는다. 다음 두 식에서 한 칸을 더 세면 값은 무엇이고 타입은 무엇일까?
 
 | Pie | Lean |

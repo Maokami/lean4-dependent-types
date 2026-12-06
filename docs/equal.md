@@ -6,8 +6,8 @@ afterLabel은 원래 번호에 1을 더한다. 출발 번호가 같은 두 라�
 
 ## 독립 실습
 
-[시작 파일](start/Equal.lean)을 복사한다. 첫 example은 그대로 두고 아래 정리에서 skip을 rfl로 바꿔 실행한다. 상수 2를 사용한 예제와 달라진 점을 진단의 두 식에서 찾는다. 이제 h를 이용해 증명을 고치고 `python3 tools/grade.py Equal Trial.lean`을 실행한다. 이어서 h의 방향을 뒤집은 사본에서 `rw [← h]`를 시험해 어느 이름이 남는지 예측한다.
+[시작 파일](start/Equal.lean)을 TrialEqual.lean으로 복사한다. afterLabel과 sameLabel의 이름을 유지한다. 첫 example은 그대로 두고 아래 정리에서 skip을 rfl로 바꿔 실행한다. 상수 2를 사용한 예제와 달라진 점을 진단의 두 식에서 찾는다. 이제 h를 이용해 증명을 고치고 `python3 tools/grade.py Equal TrialEqual.lean`을 실행한다. 이어서 h의 방향을 뒤집은 사본에서 `rw [← h]`를 시험해 어느 이름이 남는지 예측한다.
 
 다음에는 등식에 필요한 정보를 가설로 받는 대신, 입력을 잘게 나눠 직접 얻는다. 고정 입력 계산을 더 연습하고 싶다면 [쟁반 실험](values.md)을 이용한다. [힌트](hints/equal.md) · [풀이](solutions/equal.md) · [4장](induction.md)
 
-[관련 컴파일러 응용편의 실제 파일](curriculum.md)
+[응용편 1장 시작 파일 · 비공개 저장소](https://github.com/Maokami/lean4-compiler-verification/blob/9d92df64d7bb8a4b24089129962604f9518d2000/pilot/Chapter01/Start.lean)

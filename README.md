@@ -14,7 +14,7 @@ cp docs/start/FirstProof.lean Trial.lean
 lean Trial.lean
 ```
 
-미작성 명제에서 나는 첫 오류를 확인하고 1장에 따라 Trial.lean을 채운다. `python3 tools/grade.py FirstProof Trial.lean`이 통과하면 다음 장으로 간다.
+미작성 명제에서 발생하는 첫 오류를 확인하고 1장에 따라 Trial.lean을 채운다. `python3 tools/grade.py FirstProof Trial.lean`이 통과하면 다음 장으로 간다.
 
 ## 교재 검증
 

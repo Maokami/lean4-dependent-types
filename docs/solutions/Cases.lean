@@ -1,6 +1,6 @@
 variable {Seal Barcode Signed : Prop}
 
-theorem admit (record : Seal ∧ (Barcode ∨ Signed)) (stamp : Barcode → Signed) :
+theorem acceptRecord (record : Seal ∧ (Barcode ∨ Signed)) (stamp : Barcode → Signed) :
     Seal ∧ Signed := by
   obtain ⟨mark, channel⟩ := record
   cases channel with
