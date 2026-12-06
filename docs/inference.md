@@ -26,3 +26,9 @@ lean TrialInference.lean
 gate true false (λx:bit.x)를 실행하면 false에 도달한다. 타입 추론 결과도 성공하는가?
 
 13장에서는 닫힌 유도로부터 실행의 값 도달을 얻는다. [단서](hints/inference.md) · [변형 문제 풀이](solutions/inference.md)
+
+## 예측을 검증하는 추가 실습
+
+조건문의 가지 타입이 달라질 때 추론 결과를 구별한다. **거짓 조건의 선택되지 않는 가지에 함수를 넣으면 추론은 성공하는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/21)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Inference TrialInference.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/inference.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
