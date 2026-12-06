@@ -28,3 +28,9 @@ F와 T를 리터럴로, 괄호 (c ? y : n)를 gate로 읽자. 실습의 probe는
 4. `python3 tools/grade.py Signals TrialSignals.lean`을 실행한다. 마지막으로 두 후보를 맞바꾼 (T ? T : F)의 다음 화면을 그리고 그 화면으로 가는 생성자를 적는다.
 
 다음 장에서는 변수 이름을 거리로 바꾸고, 바인더 아래에 들어갈 때 그 거리를 조정한다. 11장에서는 조건을 먼저 평가하는 이 규칙에 함수 적용을 더한다. [단서](hints/signals.md) · [풀이와 변형 문제 검산](solutions/signals.md) · [과정표](curriculum.md#object)
+
+## 예측을 검증하는 추가 실습
+
+조건 신호에서 허용된 첫 도착점을 결정성으로 식별한다. **probe에서 한 걸음으로 갈 수 있는 임의의 u는 middle과 어떤 관계인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/11)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Signals Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/signals.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
