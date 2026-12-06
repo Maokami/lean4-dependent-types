@@ -9,6 +9,6 @@ t는 그대로이며 그 타입 표시가 바뀐다. 이 코어에는 객체 수
 공통 도착점을 univ 0으로 택한다. 왼쪽은 β 다음 δ로 도달하고 오른쪽은 이미 그 도착점에 있다.
 
 ```lean
-example : Join Path (.app (.lam (.var 0)) (.name 0)) (.univ 0) :=
+theorem betaJoin : Join Path (.app (.lam (.var 0)) (.name 0)) (.univ 0) :=
   ⟨_, aliasBeta, .refl⟩
 ```

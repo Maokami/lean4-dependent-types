@@ -23,7 +23,7 @@ theorem syntaxDiffers : E.name 0 ≠ E.univ 0 := by
   skip
 
 -- 확인 문제 · 함수 적용식과 univ 0이 합류할 때 오른쪽에서도 축약이 필요한가?
--- example : Join Path (.app (.lam (.var 0)) (.name 0)) (.univ 0) := by
---   _
+theorem betaJoin : Join Path (.app (.lam (.var 0)) (.name 0)) (.univ 0) := by
+  skip
 
 end Core
