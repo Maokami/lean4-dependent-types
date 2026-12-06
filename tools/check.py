@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory() as temp:
 
 # The unedited worksheets intentionally have open goals or missing declarations.
 from grade import CONTRACTS, grade
+from prepare import compile_module, prepare
 
 for unit in CONTRACTS:
     solution = ROOT / "docs/solutions" / (unit + ".lean")
@@ -167,3 +168,29 @@ for unit, declaration in [("Normalization", "def Good"), ("SystemF", "def Scoped
 soundness = (ROOT / "docs/solutions/Soundness.lean").read_text()
 expect_grade("Soundness", soundness.replace("theorem freeResult", "theorem otherResult"),
              False, "freeResult")
+
+# Exercise the schema comparator independently of worksheets and proof obligations.
+with tempfile.TemporaryDirectory() as folder:
+    directory = Path(folder)
+    env = prepare("Cube", directory)
+    reference = directory / "WorkbookReference.lean"
+    schema = "inductive Reading where\n  | count (n : Nat)\n  | empty\n"
+    reference.write_text(schema)
+    compile_module(reference, directory, env)
+    candidate = directory / "Candidate.lean"
+    for source, diagnostic in [
+        (schema + "def exampleReading := Reading.count 3\n", ""),
+        (schema.replace("  | empty\n", ""), "고정 귀납형 선언 불일치: Reading"),
+        (schema + "  | unknown\n", "고정 귀납형 선언 불일치: Reading"),
+        (schema.replace("(n : Nat)", "{n : Nat}"), "고정 생성자 타입 불일치: Reading.count"),
+        (schema.replace("(n : Nat)", "(n : Bool)"), "고정 생성자 타입 불일치: Reading.count"),
+    ]:
+        candidate.write_text(source)
+        compile_module(candidate, directory, env)
+        result = subprocess.run(
+            ["lean", "--run", str(ROOT / "tools/DeclarationAudit.lean"), "Fixture", "Candidate"],
+            cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if (result.returncode == 0) != (not diagnostic) or diagnostic not in result.stdout:
+            raise SystemExit("귀납형 대조 실패\n" + result.stdout)
+print("귀납형 대조 통과: 같은 선언 수용, 생성자 추가·누락·인자 타입 변경 거절")

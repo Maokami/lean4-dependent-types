@@ -1,6 +1,6 @@
 """Check a learner's declarations with the same public contracts used in CI."""
 import argparse
-from prepare import prepare
+from prepare import compile_module, prepare
 from pathlib import Path
 import subprocess
 import tempfile
@@ -154,7 +154,7 @@ example : subst (plug (.var 0)) (.lam .bit (.var 1)) = .lam .bit (.var 1) := fre
 example : subst (plug (.lit true)) (.lam .bit (.var 0)) = .lam .bit (.var 0) := rfl
 example : subst (plug (.var 2)) (.lam .bit (.var 1)) ≠ .lam .bit (.var 2) := by decide
 """,
-    "Signals": None,  # Checked against reference declarations in SignalsAudit.lean.
+    "Signals": None,  # Checked against reference declarations in DeclarationAudit.lean.
     "FirstProof": """
 example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchTerm
 example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchSteps
@@ -205,13 +205,18 @@ FIXED_PREFIX = {
 }
 
 
-def fixed_header_ok(unit, submission):
-    if unit not in FIXED_PREFIX:
-        return True
+def fixed_header(unit):
     starter = (ROOT / "docs/start" / (unit + ".lean")).read_text()
     fixed, marker, _ = starter.partition(FIXED_PREFIX[unit])
     if not marker:
         raise ValueError(f"{unit}: 시작 파일에서 고정 머리말 경계를 찾을 수 없습니다")
+    return fixed
+
+
+def fixed_header_ok(unit, submission):
+    if unit not in FIXED_PREFIX:
+        return True
+    fixed = fixed_header(unit)
     if submission.startswith(fixed.rstrip("\n") + "\n"):
         return True
     print(f"{unit}의 고정 정의 머리말을 시작 파일 그대로 두세요.")
@@ -219,6 +224,20 @@ def fixed_header_ok(unit, submission):
 
 
 def audit_module(unit, module, folder, env):
+    if unit in FIXED_PREFIX:
+        reference = Path(folder) / "WorkbookReference.lean"
+        if unit == "Signals":
+            # This chapter also compares theorem signatures against the reference.
+            reference.write_text((ROOT / "docs/solutions/Signals.lean").read_text())
+        else:
+            reference.write_text(fixed_header(unit))
+        compile_module(reference, Path(folder), env)
+        result = subprocess.run(
+            ["lean", "--run", str(ROOT / "tools/DeclarationAudit.lean"), unit, module],
+            cwd=ROOT, env=env,
+        )
+        if result.returncode or unit == "Signals":
+            return result.returncode
     audit = Path(folder) / "WorkbookCheck.lean"
     script = (ROOT / "tools/Audit.lean").read_text().replace("Submission", module)
     audit.write_text(script + "\n" + CONTRACTS[unit])
@@ -254,15 +273,6 @@ def grade(unit, source, checker=None):
         )
         if result.returncode:
             return result.returncode
-        if unit == "Signals":
-            reference = ROOT / "docs/solutions/Signals.lean"
-            subprocess.run(
-                ["lean", "--root", str(reference.parent), "-o", str(Path(folder) / "Signals.olean"),
-                 str(reference)], cwd=ROOT, check=True,
-            )
-            return subprocess.run(
-                ["lean", "--run", str(ROOT / "tools/SignalsAudit.lean")], cwd=ROOT, env=env,
-            ).returncode
         return audit_module(unit, "Submission", folder, env)
 
 
