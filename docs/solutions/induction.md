@@ -9,6 +9,6 @@
 한 원소 목록의 개수는 원소 값과 무관하게 1로 계산된다. xs가 변수여도 연결 법칙을 적용할 수 있다.
 
 ```lean
-example (xs : List Nat) (n : Nat) : labels (xs ++ [n]) = labels xs + 1 :=
+theorem labelsSnoc (xs : List Nat) (n : Nat) : labels (xs ++ [n]) = labels xs + 1 :=
   labels_join xs [n]
 ```

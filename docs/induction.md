@@ -1,5 +1,7 @@
 # 4. 두 묶음을 이어도 개수는 보존될까?
 
+**시작 파일을 열기 전에** 목록 끝에 라벨 하나를 붙일 때 개수의 변화를 증명한다. 새 라벨의 숫자를 0으로 바꾸면 증가량도 바뀌는가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/5)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 도장 번호 목록을 세는 labels는 같은 번호도 매번 한 장으로 센다. 두 묶음을 이은 뒤 센 수가 따로 센 수의 합이라는 계약을 증명하자. 원서 §6.4.3은 재귀 호출과 귀납가설이 같은 작은 입력을 참조하는 이유를 설명한다. §6.4.5에서 목록의 두 생성자를 확인한다. [원서 위치](sources.md)
 
 빈 목록의 개수는 0이다. `x :: tail`에서는 x의 값과 무관하게 꼬리의 개수에 1을 더한다. 따라서 [80, 80, 0]을 세는 과정은 빈 꼬리에서 0을 돌려준 뒤 세 번 증가해 3에서 끝난다. `xs ++ ys` 역시 왼쪽 목록을 따라 재귀하므로 왼쪽을 기준으로 나누면 두 재귀가 같은 방향으로 진행된다.
@@ -25,8 +27,6 @@
 
 [응용편 3장 시작 파일 · 비공개 저장소](https://github.com/Maokami/lean4-compiler-verification/blob/9d92df64d7bb8a4b24089129962604f9518d2000/pilot/Chapter03/Start.lean)
 
-## 예측을 검증하는 추가 실습
+## 확인 문제 채점과 복기
 
-목록 끝에 라벨 하나를 붙일 때 개수의 변화를 증명한다. **새 라벨의 숫자를 0으로 바꾸면 증가량도 바뀌는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/5)에 예측과 이유를 먼저 한 줄로 적는다.
-
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Induction TrialInduction.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/induction.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+작업본 끝의 `labelsSnoc` 정리를 완성한다. `python3 tools/grade.py Induction TrialInduction.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/induction.md)와 예측을 대조해 결과를 설명한다.

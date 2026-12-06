@@ -11,5 +11,5 @@ theorem labels_join (xs ys : List Nat) :
   | cons x tail ih =>
     simp only [List.cons_append, labels, ih, Nat.succ_add]
 
-example (xs : List Nat) (n : Nat) : labels (xs ++ [n]) = labels xs + 1 :=
+theorem labelsSnoc (xs : List Nat) (n : Nat) : labels (xs ++ [n]) = labels xs + 1 :=
   labels_join xs [n]

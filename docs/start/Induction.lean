@@ -9,5 +9,5 @@ theorem labels_join (xs ys : List Nat) :
   skip
 
 -- 확인 문제 · 새 라벨의 숫자를 0으로 바꾸면 증가량도 바뀌는가?
--- example (xs : List Nat) (n : Nat) : labels (xs ++ [n]) = labels xs + 1 := by
---   _
+theorem labelsSnoc (xs : List Nat) (n : Nat) : labels (xs ++ [n]) = labels xs + 1 := by
+  skip
