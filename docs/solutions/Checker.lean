@@ -113,4 +113,7 @@ theorem aliasExhausted : checkCore 12 0 [.name 0] (.var 0) (.univ 0) = .error .e
 theorem piResult : inferCore 16 2 [.pi (.univ 1) (.var 0)] (.app (.var 0) (.univ 0)) =
     .ok (.univ 0) := rfl
 
+example : head 0 (.univ 1) = .ok ⟨.univ 1, .refl⟩ ∧ head 0 (.name 0) = .error .exhausted :=
+  ⟨rfl, rfl⟩
+
 end Core
