@@ -16,4 +16,4 @@ afterLabel은 원래 번호에 1을 더한다. 출발 번호가 같은 두 라�
 
 변수 두 개에 같은 함수를 두 번 적용한 결과를 비교한다. **입력이 변수일 때 계산만으로 두 결과가 같아지는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/4)에 예측과 이유를 먼저 한 줄로 적는다.
 
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Equal Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/equal.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Equal TrialEqual.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/equal.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
