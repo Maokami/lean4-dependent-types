@@ -13,3 +13,9 @@ P §8.1.2·6·10과 N §5.2에서 Π 제거 결론에 나타나는 대입을 찾
 [시작 파일](start/Products.lean)을 TrialProducts.lean으로 복사한다. sampleCtx의 두 확장에 필요한 우주 유도를 적는다. identityFamily에서는 정의역과 공역이 각각 U1에 놓임을 보인다. identityTerm에서는 새 문맥의 #0을 조회해 함수를 도입한다. dependentApp은 app의 결론을 계산한다. captureBoundary에서는 Π의 결과로 들어갈 때만 치환을 들어 올린다. Has의 R은 타입을 공통 항으로 줄일 때 쓰는 관계 매개변수다.
 
 `python3 tools/grade.py Products TrialProducts.lean`으로 확인한다. Π U0.#1의 바깥 자유 변수에 #2를 대입할 때 몸에서 보이는 숫자는? [단서](hints/products.md) · [풀이](solutions/products.md)
+
+## 예측을 검증하는 추가 실습
+
+의존 곱의 공역 변수에 실제 인자가 들어가는 위치를 찾는다. **중첩 바인더 아래로 자유 변수 4를 대입하면 그 인덱스가 그대로인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/31)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Products TrialProducts.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/products.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.

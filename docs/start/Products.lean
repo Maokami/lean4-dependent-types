@@ -70,4 +70,8 @@ theorem captureBoundary : instantiate (.pi (.univ 0) (.var 1)) (.var 2) =
     .pi (.univ 0) (.var 3) := by
   skip
 
+-- 확인 문제 · 중첩 바인더 아래로 자유 변수 4를 대입하면 그 인덱스가 그대로인가?
+-- example : instantiate (.pi (.univ 0) (.var 1)) (.var 4) = .pi (.univ 0) (.var 5) := by
+--   _
+
 end Core
