@@ -46,7 +46,7 @@ theorem rename_id (t : Tm) : rename id t = t := by
 theorem free_stays_free :
     subst (plug (.var 0)) (.lam .bit (.var 1)) = .lam .bit (.var 1) := rfl
 
-example : rename Nat.succ (.lam .bit (.app (.var 0) (.var 1))) = .lam .bit (.app (.var 0) (.var 2)) :=
+theorem renameAcrossBinder : rename Nat.succ (.lam .bit (.app (.var 0) (.var 1))) = .lam .bit (.app (.var 0) (.var 2)) :=
   rfl
 
 end Workbook
