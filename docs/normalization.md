@@ -24,3 +24,9 @@ lean TrialNormalization.lean
 위에서 복사한 [시작 파일](start/Normalization.lean)로 진행한다. fundamental에서 임의의 문맥을 좋은 항으로 채우는 σ를 받는다. gate에서는 조건이 도달한 리터럴을 따르고, app에서는 함수와 인자의 유한 경로를 먼저 잇는다. lam에서는 extend로 방금 받은 인자를 0번에 넣고 plug_lift로 β 결과를 맞춘다. normalize에서 빈 문맥에 특수화한다.
 
 `python3 tools/grade.py Normalization TrialNormalization.lean`으로 확인한다. 본문 안에 축약 가능한 식을 가진 람다가 값에 도달하려면 몇 걸음이 필요한가? [단서](hints/normalization.md) · [풀이](solutions/normalization.md)
+
+## 예측을 검증하는 추가 실습
+
+닫힌 리터럴에 정규화 정리를 특수화한다. **이미 값인 true에도 정규화 결론이 요구하는 경로가 있는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/22)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Normalization TrialNormalization.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/normalization.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
