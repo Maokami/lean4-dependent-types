@@ -26,3 +26,9 @@ lean TrialTyping.lean
 (λx:bit.x) true의 유도에서 app_inv가 복원하는 증인은 무엇인가?
 
 10장에서 유도를 다른 문맥으로 운반한다. [단서](hints/typing.md) · [변형 문제 풀이](solutions/typing.md)
+
+## 예측을 검증하는 추가 실습
+
+함수 적용의 결과 타입을 유도로 확인한다. **bitId에 true를 적용하면 마지막 규칙에 필요한 두 전제는 무엇인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/15)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Typing Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/typing.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
