@@ -7,6 +7,51 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = {
+    "Universes": """
+open Core
+example : Has Path [] (.univ i) (.univ (i+1)) := higher
+example : ¬ Has Path Γ (.univ i) (.univ i) := noSelf i
+example (h : Join Path (.univ i) (.univ j)) : i = j := apart h
+""",
+    "Conversion": """
+open Core
+example : Path (.app (.lam (.var 0)) (.name 0)) (.univ 0) := aliasBeta
+example : ¬ Red (.name 1) u := opaqueName
+example (h : Has Path Γ t (.name 0)) : Has Path Γ t (.univ 0) := changeType h
+example : E.name 0 ≠ E.univ 0 := syntaxDiffers
+""",
+    "Products": """
+open Core
+example : WF Eq [.var 0,.univ 0] := sampleCtx
+example (h : Has R Γ f (.pi A (.var 0))) (k : Has R Γ a A) : Has R Γ (.app f a) a := dependentApp h k
+example : instantiate (.pi (.univ 0) (.var 1)) (.var 2) = .pi (.univ 0) (.var 3) := captureBoundary
+example : Has Eq [] (.pi (.univ 0) (.univ 0)) (.univ 1) := identityFamily
+example : Has Eq [] (.lam (.var 0)) (.pi (.univ 0) (.univ 0)) := identityTerm
+""",
+    "Cube": """
+open Cube
+example : Forms c .box .star ↔ c.poly = true := poly_iff
+example : Forms c .box .box ↔ c.operator = true := operator_iff
+example : Forms c .star .box ↔ c.family = true := family_iff
+example : Forms ⟨true,false,false⟩ .box .star := .poly rfl
+example : ¬ Forms ⟨true,false,false⟩ .star .box := by intro h; cases family_iff.mp h
+""",
+    "SystemF": """
+open Poly
+example : Has 0 [] polyId (.all (.arr (.var 0) (.var 0))) := universal
+example : Has 0 [] (.tapp polyId .bit) (.arr .bit .bit) := specialized
+example {T} : ¬ Has 0 [] (.tapp polyId (.var 0)) T := unbound
+""",
+    "Normalization": """
+open Workbook
+example (h : HasType [] t A) : ∃ v, Steps t v ∧ Value v := normalize h
+example (h : HasType Γ t A) (σ : Nat → Tm) (env : ∀ {i T}, Γ[i]? = some T → Good T (σ i)) : Good A (subst σ t) := fundamental h σ env
+example : ¬ Halts (.var 0) := by
+  rintro ⟨_, ss, v⟩
+  cases ss with
+  | refl => cases v
+  | next s _ => cases s
+""",
     "Inference": """
 open Workbook
 example : infer Γ e = some A ↔ HasType Γ e A := infer_iff
@@ -90,7 +135,13 @@ example : lookupStamp (#v[] : Vector Bool 0) 0 = none := rfl
 }
 
 
-PREREQUISITES = {'Typing': ['Binding'], 'Transport': ['Binding', 'Typing'], 'Safety': ['Binding', 'Typing', 'Transport'], 'Inference': ['Binding', 'Typing']}
+PREREQUISITES = {
+    'Universes': ['Products', 'Conversion'],
+    'Conversion': ['Products'],
+    'Products': [],
+    'Cube': [],
+    'SystemF': ['Binding'],
+    'Normalization': ['Binding', 'Typing', 'Transport', 'Safety'],'Typing': ['Binding'], 'Transport': ['Binding', 'Typing'], 'Safety': ['Binding', 'Typing', 'Transport'], 'Inference': ['Binding', 'Typing']}
 
 
 def grade(unit, source):

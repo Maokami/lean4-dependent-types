@@ -18,6 +18,12 @@ nav:
   - 약화와 치환: transport.md
   - 실행 중 타입 지키기: safety.md
   - 주석으로 단순 타입 추론하기: inference.md
+  - 값에 도달하는 닫힌 항: normalization.md
+  - 타입을 받는 항등 함수: systemf.md
+  - 세 종류의 의존을 켜기: cube.md
+  - 문맥과 의존 곱: products.md
+  - β와 δ로 타입 바꾸기: conversion.md
+  - 자기 타입화를 배제하는 우주: universes.md
   - 보충 실험: values.md
   - 힌트:
       - 첫 증명: hints/first.md
@@ -32,6 +38,12 @@ nav:
       - 약화와 치환: hints/transport.md
       - 실행 중 타입 지키기: hints/safety.md
       - 주석으로 단순 타입 추론하기: hints/inference.md
+      - 값에 도달하는 닫힌 항: hints/normalization.md
+      - 타입을 받는 항등 함수: hints/systemf.md
+      - 세 종류의 의존을 켜기: hints/cube.md
+      - 문맥과 의존 곱: hints/products.md
+      - β와 δ로 타입 바꾸기: hints/conversion.md
+      - 자기 타입화를 배제하는 우주: hints/universes.md
       - 보충 실험: hints/values.md
   - 풀이:
       - 첫 증명: solutions/first.md
@@ -46,6 +58,12 @@ nav:
       - 약화와 치환: solutions/transport.md
       - 실행 중 타입 지키기: solutions/safety.md
       - 주석으로 단순 타입 추론하기: solutions/inference.md
+      - 값에 도달하는 닫힌 항: solutions/normalization.md
+      - 타입을 받는 항등 함수: solutions/systemf.md
+      - 세 종류의 의존을 켜기: solutions/cube.md
+      - 문맥과 의존 곱: solutions/products.md
+      - β와 δ로 타입 바꾸기: solutions/conversion.md
+      - 자기 타입화를 배제하는 우주: solutions/universes.md
       - 보충 실험: solutions/values.md
 validation:
   links:

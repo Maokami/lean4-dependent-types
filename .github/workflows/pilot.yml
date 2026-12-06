@@ -5,7 +5,7 @@ on:
       chapter:
         description: 검토할 장
         type: choice
-        options: [Bound, Signals, Binding, Typing, Transport, Safety, Inference]
+        options: [Bound, Signals, Binding, Typing, Transport, Safety, Inference, Normalization, SystemF, Cube, Products, Conversion, Universes]
         default: Bound
   schedule:
     - cron: '37 1 * * 1'
