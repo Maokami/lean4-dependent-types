@@ -15,12 +15,20 @@ model = AutoModelForCausalLM.from_pretrained(
     MODEL, revision=REVISION, torch_dtype=torch.bfloat16, low_cpu_mem_usage=True,
     use_safetensors=True,
 )
+reference = {
+    "url": "https://mitpress.ublish.com/book/the-little-typer",
+    "chapters": ["6. Precisely How Many? (pg. 128)",
+                 "14. There’s Safety in Numbers (pg. 294)"],
+    "scope": "Publisher TOC checked during editing. Titles and start pages only.",
+}
+lean_source = Path("docs/start/Slots.lean").read_text()
+context = path.read_text() + "\nSTART FILE\n" + lean_source + "\nPUBLISHER TOC\n" + str(reference)
 messages = [
     {"role": "system", "content": "Review a Korean Lean 4 exercise for a beginner. "
      "Return one specific suggestion supported by a short exact quote and a step number. "
-     "Explain what a learner could misunderstand and how to test the clarification. "
+     "Compare chapter references with the provided publisher TOC and exercise instructions with the Lean starter. Cite the specific text or code you checked. "
      "If the excerpt needs no change, say so. Answer in English."},
-    {"role": "user", "content": section},
+    {"role": "user", "content": context},
 ]
 prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
 inputs = tokenizer(prompt, return_tensors="pt")
@@ -32,5 +40,6 @@ if not answer:
 Path("report.json").write_text(json.dumps({
     "sha": os.environ["GITHUB_SHA"], "event": os.environ["GITHUB_EVENT_NAME"],
     "model": MODEL, "revision": REVISION, "location": "docs/slots.md / 실습",
-    "excerpt": section, "response": answer,
+    "reference": reference, "starter": lean_source, "excerpt": section,
+    "limits": "One chapter excerpt and starter; model cannot run Lean or verify external pages.", "response": answer,
 }, ensure_ascii=False, indent=2) + "\n")

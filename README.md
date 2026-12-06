@@ -1,4 +1,14 @@
-# Lean 4와 의존 타입
+# Lean 4로 읽는 The Little Typer
+
+*Reading The Little Typer with Lean 4*  
+**Pie에서 Lean으로 옮겨 배우는 의존 타입**
+
+Daniel P. Friedman과 David Thrane Christiansen의 원서를 곁에 두고 공부하는 개인 학습용 독립 교재다. 예제와 실습은 이 교재를 위해 작성했다. 장 제목과 쪽수는 [MIT Press 공식 목차](https://mitpress.ublish.com/book/the-little-typer)에서 확인할 수 있다.
+
+| 원서에서 읽을 곳 | Lean에서 직접 열 파일 |
+| --- | --- |
+| 1장 *The More Things Change, the More They Stay the Same* (2쪽), 2장 *Doin’ What Comes Naturally* (32쪽) · 식의 타입과 자연수 | [값을 예측하는 시작 파일](docs/start/Values.lean) |
+| 6장 *Precisely How Many?* (128쪽), 14장 *There’s Safety in Numbers* (294쪽) · 길이에 맞는 위치 | [길이를 바꾸는 시작 파일](docs/start/Slots.lean) |
 
 [읽기 지도와 실행 준비](docs/index.md) → [1. 값과 타입](docs/values.md) → [2. 길이와 위치](docs/slots.md)
 

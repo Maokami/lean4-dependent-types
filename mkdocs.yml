@@ -1,4 +1,4 @@
-site_name: Lean 4와 의존 타입
+site_name: Lean 4로 읽는 The Little Typer
 theme:
   name: mkdocs
   locale: ko
