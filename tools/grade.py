@@ -12,8 +12,8 @@ example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchTerm
 example {A B C : Prop} : (B → C) → (A → B) → A → C := dispatchSteps
 """,
     "Cases": """
-example {A B C : Prop} (r : A ∧ (B ∨ C)) (f : B → C) : A ∧ C := by
-  first | exact acceptRecord r f | exact admit r f
+example {A B C : Prop} (record : A ∧ (B ∨ C)) (stamp : B → C) : A ∧ C :=
+  acceptRecord record stamp
 """,
     "Equal": """
 example (i j : Nat) (h : i = j) : afterLabel i = afterLabel j := sameLabel i j h

@@ -91,6 +91,16 @@ alternative = alternative.replace("  simp [lookupStamp, h]",
                                   "  rw [← checked_value h]\n  simp [lookupStamp, p.isLt, Vector.get]")
 expect_grade("Bound", alternative, True)
 cases_source = (ROOT / "docs/solutions/Cases.lean").read_text()
+for wrong_name in ("acceptRecords", "admit"):
+    expect_grade("Cases", cases_source.replace("acceptRecord", wrong_name),
+                 False, "Unknown identifier `acceptRecord`")
+record = "(record : Seal ∧ (Barcode ∨ Signed))"
+stamp = "(stamp : Barcode → Signed)"
+swapped = cases_source.replace(f"{record} {stamp}", f"{stamp} {record}")
+expect_grade("Cases", swapped, False, "acceptRecord record")
+cases_term = cases_source.split(" := by")[0] + " := ⟨record.1, record.2.elim stamp id⟩"
+expect_grade("Cases", cases_term, True)
+print("2장 계약 확인: 대안 증명 통과, 정리 이름·인자 순서 오류 거절")
 expect_grade("Cases", cases_source.replace("theorem acceptRecord", "axiom acceptRecord")
              .split(" := by")[0], False, "허용되지 않은 공리")
 for assumption, culprit in [("axiom helper : False", "helper"),

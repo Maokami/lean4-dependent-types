@@ -17,6 +17,8 @@
 | 펼친 뒤 | `(labels (tail ++ ys)).succ = (labels tail).succ + labels ys` | 이제 ih가 꼬리의 개수를 두 묶음의 합으로 다시 쓴다. |
 | ih 적용 뒤 | `(labels tail + labels ys).succ = (labels tail).succ + labels ys` | 오른쪽 덧셈에 `Nat.succ_add`를 적용해 양변을 같은 모양으로 만든다. |
 
+표는 cons의 계산식을 `(labels tail).succ`로 쓴 경우다. `labels tail + 1`로 정의했다면 펼친 직후 목표는 `labels (tail ++ ys) + 1 = (labels tail + 1) + labels ys`다. ih로 다시 쓰면 왼쪽은 `(labels tail + labels ys) + 1`이 된다. 자연수에서 `k + 1`은 `k.succ`로 계산되므로 마지막 줄에서도 같은 `Nat.succ_add`를 쓸 수 있다.
+
 `simp only [규칙1, 규칙2]`는 나열한 규칙으로 식을 정리한다. 각 시점에 한 규칙씩 적용하고 남은 목표를 살펴보자. `python3 tools/grade.py Induction TrialInduction.lean`으로 검사한다. 변형 문제로 정의에서 머리 한 장을 세지 않게 바꾸고, 합 정리는 여전히 참일 수 있는데도 구체 사례 검사에서 걸리는 이유를 설명한다.
 
 [힌트](hints/induction.md) · [풀이](solutions/induction.md) · [5장](slots.md)
