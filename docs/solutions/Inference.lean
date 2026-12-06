@@ -48,4 +48,7 @@ theorem infer_sound (e : Tm) {Γ A} (h : infer Γ e = some A) : HasType Γ e A :
 theorem infer_iff : infer Γ e = some A ↔ HasType Γ e A :=
   ⟨infer_sound e, infer_complete⟩
 
+example : infer [] (.gate (.lit false) (.lam .bit (.var 0)) (.lit true)) = none :=
+  rfl
+
 end Workbook
