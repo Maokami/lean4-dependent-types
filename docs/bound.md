@@ -43,3 +43,9 @@ example (P : Prop) [Decidable P] : P ↔ (if P then True else False) := by
 6. `lookup_some`에서 임의의 xs, i, p를 다룬다. 검사의 결과가 some p라고 주어지면 조회 결과가 바로 그 위치 xs.get p를 담는다는 등식을 증명한다. 다른 방식으로 조회를 구현해도 같은 계약을 만족해야 한다. 증명 뒤 `python3 tools/grade.py Bound TrialBound.lean`으로 실행한다.
 
 통과 후 반례 실험. 성공 분기에 원래 i 대신 0을 넣으면 어떤 정리가 가장 먼저 거부해야 하는지, 길이 3과 입력 2로 설명한다. 다음 과제는 검사가 none인 경우에도 조회가 none임을 증명하는 것이다. lookup_some을 증명할 때 사용한 가정과 새로 필요한 가정을 비교하자. [힌트](hints/bound.md) · [풀이](solutions/bound.md) · [응용편 진입 안내](curriculum.md)
+
+## 예측을 검증하는 추가 실습
+
+빈 문자열 벡터와 한 칸짜리 벡터에서 같은 위치를 조회한다. **길이가 0에서 1이 되면 위치 0의 검사 결과는 어떻게 달라지는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/10)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Bound Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/bound.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
