@@ -7,5 +7,5 @@ theorem acceptRecord (record : Seal ∧ (Barcode ∨ Signed)) (stamp : Barcode �
   | inl code => exact ⟨mark, stamp code⟩
   | inr signature => exact ⟨mark, signature⟩
 
-example (s : Seal) (sig : Signed) (stamp : Barcode → Signed) : Signed :=
+theorem signedReceipt (s : Seal) (sig : Signed) (stamp : Barcode → Signed) : Signed :=
   (acceptRecord (record := ⟨s, Or.inr sig⟩) (stamp := stamp)).2

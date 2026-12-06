@@ -97,6 +97,7 @@ stamp = "(stamp : Barcode → Signed)"
 swapped = cases_source.replace(f"{record} {stamp}", f"{stamp} {record}")
 expect_grade("Cases", swapped, False, "acceptRecord record")
 cases_term = cases_source.split(" := by")[0] + " := ⟨record.1, record.2.elim stamp id⟩"
+cases_term += "\n\n" + cases_source[cases_source.index("theorem signedReceipt"):]
 expect_grade("Cases", cases_term, True)
 print("2장 계약 확인: 대안 증명 통과, 정리 이름·인자 순서 오류 거절")
 expect_grade("Cases", cases_source.replace("theorem acceptRecord", "axiom acceptRecord")
@@ -194,3 +195,21 @@ with tempfile.TemporaryDirectory() as folder:
         if (result.returncode == 0) != (not diagnostic) or diagnostic not in result.stdout:
             raise SystemExit("귀납형 대조 실패\n" + result.stdout)
 print("귀납형 대조 통과: 같은 선언 수용, 생성자 추가·누락·인자 타입 변경 거절")
+
+
+# Each fixture supplies a second proof of the worksheet's final named theorem.
+for fixture in sorted((ROOT / "tools/checkpoint_tests").glob("*.lean")):
+    unit = fixture.stem
+    alternative = fixture.read_text()
+    name = alternative.split()[1]
+    complete = (ROOT / "docs/solutions" / fixture.name).read_text()
+    prefix, declaration, tail = complete.partition("theorem " + name + " ")
+    if not declaration:
+        raise ValueError(f"{unit}: 기준 풀이에서 {name}을 찾을 수 없습니다")
+    proof, end, namespace = tail.partition("\nend ")
+    suffix = end + namespace
+    signature = proof.split(" :=", 1)[0]
+    expect_grade(unit, prefix + suffix, False, "확인 정리 누락")
+    expect_grade(unit, prefix + declaration + signature + " := by sorry\n" + suffix, False, "sorryAx")
+    expect_grade(unit, prefix + declaration + ": True := trivial\n" + suffix, False, "확인 정리 타입 불일치")
+    expect_grade(unit, prefix + alternative + suffix, True)

@@ -9,6 +9,6 @@ record에서 mark와 channel을 꺼낸다. channel이 바코드면 stamp code가
 오른쪽 가지에는 이미 서명이 있다. 결과의 첫 성분은 봉인이고 두 번째가 서명이므로 두 성분의 타입을 대조한다.
 
 ```lean
-example (s : Seal) (sig : Signed) (stamp : Barcode → Signed) : Signed :=
+theorem signedReceipt (s : Seal) (sig : Signed) (stamp : Barcode → Signed) : Signed :=
   (acceptRecord (record := ⟨s, Or.inr sig⟩) (stamp := stamp)).2
 ```
