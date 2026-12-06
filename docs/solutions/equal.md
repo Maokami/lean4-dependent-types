@@ -9,6 +9,6 @@
 안쪽 적용의 등식을 먼저 얻으면 그 등식이 바깥 적용의 입력이 된다. 서로 독립인 i와 j 사이에는 h가 필요하다.
 
 ```lean
-example (i j : Nat) (h : i = j) : afterLabel (afterLabel i) = afterLabel (afterLabel j) :=
+theorem sameLabelTwice (i j : Nat) (h : i = j) : afterLabel (afterLabel i) = afterLabel (afterLabel j) :=
   sameLabel _ _ (sameLabel _ _ h)
 ```

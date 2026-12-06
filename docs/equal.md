@@ -1,5 +1,7 @@
 # 3. 같은 번호의 두 라벨
 
+**시작 파일을 열기 전에** 변수 두 개에 같은 함수를 두 번 적용한 결과를 비교한다. 입력이 변수일 때 계산만으로 두 결과가 같아지는가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/4)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 afterLabel은 원래 번호에 1을 더한다. 출발 번호가 같은 두 라벨은 처리 뒤에도 같은 번호를 가질까? 원서 §6.6.1–2의 등식과 §8.1.4의 정의적 동등성을 함께 읽는다. [원서 위치](sources.md)
 
 `example : afterLabel 2 = 3 := rfl`에서 함수를 펼치고 계산하면 좌우가 같은 값이다. rfl은 이렇게 정의적으로 같은 두 항 사이의 등식을 증명한다. 반면 old와 fresh가 변수이면 두 이름이 같은 수라는 정보는 계산식에 들어 있지 않다. 가설 `h : old = fresh`가 두 이름을 연결한다. `rw [h]`는 목표에서 왼쪽을 오른쪽으로 바꾸고, 같아진 목표를 닫을 수 있다.
@@ -12,8 +14,6 @@ afterLabel은 원래 번호에 1을 더한다. 출발 번호가 같은 두 라�
 
 [응용편 1장 시작 파일 · 비공개 저장소](https://github.com/Maokami/lean4-compiler-verification/blob/9d92df64d7bb8a4b24089129962604f9518d2000/pilot/Chapter01/Start.lean)
 
-## 예측을 검증하는 추가 실습
+## 확인 문제 채점과 복기
 
-변수 두 개에 같은 함수를 두 번 적용한 결과를 비교한다. **입력이 변수일 때 계산만으로 두 결과가 같아지는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/4)에 예측과 이유를 먼저 한 줄로 적는다.
-
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Equal TrialEqual.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/equal.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+작업본 끝의 `sameLabelTwice` 정리를 완성한다. `python3 tools/grade.py Equal TrialEqual.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/equal.md)와 예측을 대조해 결과를 설명한다.
