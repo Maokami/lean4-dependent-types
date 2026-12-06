@@ -39,4 +39,4 @@ Mimram §6.4.7–8은 Agda의 Vec와 Fin을 생성자로 정의한다. 길이 n�
 
 확장한 벡터에서 이전 마지막 칸과 새 마지막 칸을 구별한다. **길이가 4가 된 뒤 위치 2를 다시 읽으면 어떤 값인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/9)에 예측과 이유를 먼저 한 줄로 적는다.
 
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Slots Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/slots.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Slots TrialSlots.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/slots.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
