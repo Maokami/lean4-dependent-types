@@ -39,16 +39,14 @@ with tempfile.TemporaryDirectory() as temp:
 
 # The unedited worksheets intentionally have open goals or missing declarations.
 from grade import CONTRACTS, grade
+from prepare import compile_module, prepare
 
 for unit in CONTRACTS:
     solution = ROOT / "docs/solutions" / (unit + ".lean")
     if grade(unit, solution):
         raise SystemExit(f"풀이 실패: {unit}")
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / "Trial.lean"
-        path.write_text((ROOT / "docs/start" / solution.name).read_text() + CONTRACTS[unit])
-        if lean(path).returncode == 0:
-            raise SystemExit(f"빈 시작 파일이 채점을 통과했습니다: {unit}")
+    if grade(unit, ROOT / "docs/start" / solution.name) == 0:
+        raise SystemExit(f"빈 시작 파일이 채점을 통과했습니다: {unit}")
     print("완성본 통과 / 시작 파일 미완성 확인", unit)
 
 negative = [
@@ -109,3 +107,90 @@ for assumption, culprit in [("axiom helper : False", "helper"),
     expect_grade("Cases", prefix + cases_source.split(" := by")[0] + " := indirect.elim\n",
                  False, culprit)
 print("채점 회귀 통과: 대안 조회, 다른 칸 조회, 합성 정리 누락, 직접·간접 공리와 sorry")
+
+signals = (ROOT / "docs/solutions/Signals.lean").read_text()
+expect_grade("Signals", signals.replace("exact .test .no", "apply Step.test\n  exact Step.no"), True)
+# Ordinary submissions exercise the independent declaration and axiom checks.
+alternative = signals.replace("exact .test .no", "-- syntax and macro are also ordinary comment words\n  exact Step.test Step.no")
+expect_grade("Signals", alternative.replace("\n", "\r\n"), True)
+expect_grade("Signals", signals.replace("theorem lastTick", "theorem anotherTick"),
+             False, "제출 선언 누락: Signals.lastTick")
+expect_grade("Signals", signals.replace("Step middle (.lit false) := by\n  exact .yes",
+                                         "True := by\n  trivial"),
+             False, "선언 타입 불일치: Signals.lastTick")
+expect_grade("Signals", signals.replace("  exact .test .no", "  sorry"), False, "sorryAx")
+expect_grade("Signals", signals.replace("theorem firstTick",
+                                         "axiom assumed : Step probe middle\ntheorem firstTick")
+             .replace("exact .test .no", "exact assumed"), False, "Signals.assumed")
+expect_grade("Signals", signals.replace("(.lit true)\n\ntheorem firstTick",
+                                         "(.lit true) -- changed header line\n\ntheorem firstTick"),
+             False, "고정 정의")
+for changed in [signals.replace("def probe :=", "def probe := Term.gate (.lit true) (.lit false) (.lit true)\ndef previous :="),
+                signals.replace("| yes : Step", "| shortcut : Step probe (.lit false)\n  | yes : Step")]:
+    expect_grade("Signals", changed, False, "고정 정의")
+print("Signals 고정 입력·규칙 교체 거절, 대안 유도 통과")
+
+binding = (ROOT / "docs/solutions/Binding.lean").read_text()
+begin = binding.index("def liftRen")
+end = binding.index("def rename", begin)
+for body in ["ρ", "id"]:
+    changed = binding[:begin] + f"def liftRen (ρ : Nat → Nat) : Nat → Nat := {body}\n\n" + binding[end:]
+    expect_grade("Binding", changed, False)
+for body in [
+    "by\n  intro i\n  cases i with\n  | zero => exact 0\n  | succ j => exact ρ j + 1",
+    "fun i => Nat.casesOn i 0 (fun j => ρ j + 1)",
+    "fun i => if i = 0 then 0 else ρ (i - 1) + 1",
+    "fun i => match i with | .zero => 0 | .succ j => .succ (ρ j)",
+]:
+    alternative = binding[:begin] + f"def liftRen (ρ : Nat → Nat) : Nat → Nat := {body}\n\n" + binding[end:]
+    expect_grade("Binding", alternative, True)
+typing = (ROOT / "docs/solutions/Typing.lean").read_text()
+expect_grade("Typing", typing.replace("(A :: Γ)", "(Γ ++ [A])"), False, "고정 정의")
+print("바인더 renaming 두 변이와 문맥 방향 교체 거절, 대안 정의 통과")
+
+# A chapter-20 proof can use auxiliary lemmas from the learner's chapter 19.
+with tempfile.TemporaryDirectory() as folder:
+    checker = Path(folder) / "TrialChecker.lean"
+    proof = Path(folder) / "TrialSoundness.lean"
+    checker.write_text((ROOT / "docs/solutions/Checker.lean").read_text() +
+                       "\ntheorem myUniverse : Core.inferCore 4 0 [] (.univ 2) = .ok (.univ 3) := rfl\n")
+    proof.write_text((ROOT / "docs/solutions/Soundness.lean").read_text() +
+                     "\nexample : Core.Has Core.Path [] (.univ 2) (.univ 3) := (Core.inferSound myUniverse).2\n")
+    if grade("Soundness", proof, checker):
+        raise SystemExit("19장 제출을 불러오는 20장 채점 실패")
+
+for unit, declaration in [("Normalization", "def Good"), ("SystemF", "def Scoped"),
+                          ("Cube", "inductive Forms"), ("Products", "inductive WF"),
+                          ("Conversion", "inductive Path")]:
+    solution = (ROOT / "docs/solutions" / (unit + ".lean")).read_text()
+    expect_grade(unit, solution.replace(declaration, declaration + "Changed", 1),
+                 False, "고정 정의")
+soundness = (ROOT / "docs/solutions/Soundness.lean").read_text()
+expect_grade("Soundness", soundness.replace("theorem freeResult", "theorem otherResult"),
+             False, "freeResult")
+
+# Exercise the schema comparator independently of worksheets and proof obligations.
+with tempfile.TemporaryDirectory() as folder:
+    directory = Path(folder)
+    env = prepare("Cube", directory)
+    reference = directory / "WorkbookReference.lean"
+    schema = "inductive Reading where\n  | count (n : Nat)\n  | empty\n"
+    reference.write_text(schema)
+    compile_module(reference, directory, env)
+    candidate = directory / "Candidate.lean"
+    for source, diagnostic in [
+        (schema + "def exampleReading := Reading.count 3\n", ""),
+        (schema.replace("  | empty\n", ""), "고정 귀납형 선언 불일치: Reading"),
+        (schema + "  | unknown\n", "고정 귀납형 선언 불일치: Reading"),
+        (schema.replace("(n : Nat)", "{n : Nat}"), "고정 생성자 타입 불일치: Reading.count"),
+        (schema.replace("(n : Nat)", "(n : Bool)"), "고정 생성자 타입 불일치: Reading.count"),
+    ]:
+        candidate.write_text(source)
+        compile_module(candidate, directory, env)
+        result = subprocess.run(
+            ["lean", "--run", str(ROOT / "tools/DeclarationAudit.lean"), "Fixture", "Candidate"],
+            cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        )
+        if (result.returncode == 0) != (not diagnostic) or diagnostic not in result.stdout:
+            raise SystemExit("귀납형 대조 실패\n" + result.stdout)
+print("귀납형 대조 통과: 같은 선언 수용, 생성자 추가·누락·인자 타입 변경 거절")

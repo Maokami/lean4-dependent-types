@@ -1,0 +1,26 @@
+# 14. 타입을 받는 항등 함수
+
+14장의 두 바인더를 구분하자. T §23.3과 N §3.1–5가 명시적 타입 추상화·적용의 직접 자료다. P §8.1.10의 의존 함수 예와 결과 타입을 비교할 수 있다. [판본과 절](curriculum.md#object)
+
+## 계산과 유도
+
+Λα.λx:α.x의 몸에는 숫자 0이 두 번 나온다. lam의 주석 .var 0은 α, 몸의 .var 0은 x다. 바깥 타입은 ∀α.α→α이고 bit를 공급하면 inst가 화살표 양쪽을 bit로 바꾼다.
+
+## Lean에서 목표 열기
+
+저장소 루트에서 다음 명령을 실행한다. 준비 명령은 선행 장만 컴파일한다. 마지막 명령의 미해결 목표를 보면서 사본을 편집한다. 같은 셸에서 Lean 편집기를 시작하면 아래 모듈 경로도 이어받는다.
+
+```sh
+python3 tools/prepare.py SystemF
+export LEAN_PATH="$PWD/.workbook/SystemF"
+cp docs/start/SystemF.lean TrialSystemF.lean
+lean TrialSystemF.lean
+```
+
+## 독립 실습
+
+시작 파일에서 `universal` 앞까지는 제공된 정의·규칙이다. 이 머리말은 그대로 두고 아래의 미완성 증명을 작성한다.
+
+위에서 복사한 [시작 파일](start/SystemF.lean)로 진행한다. universal에서 tabs로 타입 문맥 깊이를 1 늘린다. lam의 Scoped와 var의 문맥 조회를 따로 증명한다. specialized는 tapp의 두 전제를 채운다. unbound에서는 빈 타입 문맥의 #0에 대한 Scoped 전제가 어떤 수식인지 계산한다.
+
+`python3 tools/grade.py SystemF TrialSystemF.lean`으로 확인한다. 타입 인자 자리에 참 리터럴을 넣어 보자. Poly.Tm.tapp로 구문을 만드는 단계와 Poly.Has.tapp로 유도를 만드는 단계 중 어디에서 막히는가? [단서](hints/systemf.md) · [풀이](solutions/systemf.md)
