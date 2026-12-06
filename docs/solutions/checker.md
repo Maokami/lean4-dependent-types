@@ -9,6 +9,6 @@ head의 연료가 0일 때 univ 1과 name 0이 같은 응답을 주는가?
 정규형은 추가 단계 없이 경로를 반환한다. 별칭에는 δ 단계가 필요해서 같은 연료로는 exhausted가 된다.
 
 ```lean
-example : head 0 (.univ 1) = .ok ⟨.univ 1, .refl⟩ ∧ head 0 (.name 0) = .error .exhausted :=
+theorem fuelBoundary : head 0 (.univ 1) = .ok ⟨.univ 1, .refl⟩ ∧ head 0 (.name 0) = .error .exhausted :=
   ⟨rfl, rfl⟩
 ```

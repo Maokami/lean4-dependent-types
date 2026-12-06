@@ -93,7 +93,7 @@ theorem piResult : inferCore 16 2 [.pi (.univ 1) (.var 0)] (.app (.var 0) (.univ
   skip
 
 -- 확인 문제 · head의 연료가 0일 때 univ 1과 name 0이 같은 응답을 주는가?
--- example : head 0 (.univ 1) = .ok ⟨.univ 1, .refl⟩ ∧ head 0 (.name 0) = .error .exhausted := by
---   _
+theorem fuelBoundary : head 0 (.univ 1) = .ok ⟨.univ 1, .refl⟩ ∧ head 0 (.name 0) = .error .exhausted := by
+  skip
 
 end Core
