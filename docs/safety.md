@@ -26,3 +26,9 @@ lean TrialSafety.lean
 람다의 몸 안에 gate가 남아 있으면 실행이 끝난 것인가?
 
 12장에서 타입 유도를 알고리즘의 결과와 연결한다. [단서](hints/safety.md) · [변형 문제 풀이](solutions/safety.md)
+
+## 예측을 검증하는 추가 실습
+
+β 단계 전후의 타입을 보존 정리로 연결한다. **항등 함수에 true를 넣은 뒤 남는 항은 어떤 유도를 물려받는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/19)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Safety TrialSafety.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/safety.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
