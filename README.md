@@ -29,3 +29,9 @@ python3 .github/check_template_drift.py --root . --strict
 Python 3.12에서 검증한다. 로컬 렌더 진입점은 site/index.html이다. Maokami/textbook-template v0.3.0 (811685c426c3a4a67bc15d398c2fcdae9c91ffc4)의 release.py init과 static-pages 프로필에서 생성한 관리 파일을 사용한다. 비공개 저장소에서 실습을 검증하며 외부 게시 워크플로는 없다.
 
 Actions의 Workbook checks가 고정 Lean으로 결정적 검사를 실행한다. Textbook pilot은 수동 또는 월요일 01:37 UTC에 GitHub 호스트에서 실행되어 6장 명세와 시작 파일을 검토한다. textbook-pilot/report.json에 모델·판본·SHA·입력 발췌·실제 응답을 저장한다. 제안의 채택 여부는 해당 SHA의 Lean 실행 결과와 대조한다.
+
+## 객체언어와 의존 타입 이론 · 7–20장
+
+6장까지 사용한 Lean을 이제 작은 언어의 문법과 규칙을 기술하는 메타언어로 쓴다. 7–12장은 평가·치환·타입 안전성과 주석 있는 검사, 13–18장은 값 도달·다형성·의존 곱과 우주, 19–20장은 작은 코어의 검사와 건전성으로 이어진다. [장별 예와 증명 계약, 구현 상태](docs/curriculum.md#object)
+
+주교재는 Mimram의 *Program = Proof* 2026-12-03 편집본이다. 객체언어의 평가와 논리관계는 Pierce의 *Types and Programming Languages* (MIT Press, 2002), 의존 규칙은 Nederpelt와 Geuvers의 *Type Theory and Formal Proof: An Introduction* (Cambridge, 2014)과 대조한다. 앞 과정에서 인용한 Thompson의 *Type Theory and Functional Programming*은 별도 저서다.
