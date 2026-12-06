@@ -29,3 +29,9 @@ lean TrialChecker.lean
 4. aliasAccepted와 aliasExhausted를 비교한다. 문맥 [name0]의 #0은 name0 타입을 갖는다. 기대 타입 U0과 비교하려면 δ 한 걸음이 필요하다. 변환 연료 1이면 성공하고 0이면 소진이다. piResult를 검산하고 `python3 tools/grade.py Checker TrialChecker.lean`을 실행한다.
 
 첫 수 depth는 추론·검사·우주 확인이 서로 호출할 수 있는 깊이, 둘째 fuel은 각 머리 축약의 한도다. exhausted는 둘 중 필요한 예산을 넘겼다는 결과다. 충분한 연료를 자동으로 찾는 정리는 제공하지 않는다. [단서](hints/checker.md) · [풀이](solutions/checker.md) · [20장](soundness.md)
+
+## 예측을 검증하는 추가 실습
+
+축약 예산 0에서 이미 정규형인 항과 별칭을 구별한다. **head의 연료가 0일 때 univ 1과 name 0이 같은 응답을 주는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/37)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Checker TrialChecker.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/checker.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
