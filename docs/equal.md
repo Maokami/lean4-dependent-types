@@ -11,3 +11,9 @@ afterLabel은 원래 번호에 1을 더한다. 출발 번호가 같은 두 라�
 다음에는 등식에 필요한 정보를 가설로 받는 대신, 입력을 잘게 나눠 직접 얻는다. 고정 입력 계산을 더 연습하고 싶다면 [쟁반 실험](values.md)을 이용한다. [힌트](hints/equal.md) · [풀이](solutions/equal.md) · [4장](induction.md)
 
 [응용편 1장 시작 파일 · 비공개 저장소](https://github.com/Maokami/lean4-compiler-verification/blob/9d92df64d7bb8a4b24089129962604f9518d2000/pilot/Chapter01/Start.lean)
+
+## 예측을 검증하는 추가 실습
+
+변수 두 개에 같은 함수를 두 번 적용한 결과를 비교한다. **입력이 변수일 때 계산만으로 두 결과가 같아지는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/4)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Equal Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/equal.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
