@@ -1,5 +1,7 @@
 # 18. 자기 타입화를 배제하는 우주
 
+**시작 파일을 열기 전에** 서로 다른 두 우주의 합류 가정을 반박한다. univ 1과 univ 2 사이에 공통 축약 결과가 있다면 어떤 자연수 등식이 필요한가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/33)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 P §8.2.1·3–4에서 계층의 역할을 읽는다. N §4.2는 두 sort의 규칙을 비교하는 자료다. Level은 Lean의 Nat을 빌려 객체언어 안에 표현한다. [판본과 절](curriculum.md#object)
 
 ## 계산과 유도
@@ -13,7 +15,7 @@ U0를 분류하는 직접 규칙은 U1을 돌려준다. 마지막 규칙이 conv
 ```sh
 python3 tools/prepare.py Universes
 export LEAN_PATH="$PWD/.workbook/Universes"
-cp docs/start/Universes.lean TrialUniverses.lean
+cp -n docs/start/Universes.lean TrialUniverses.lean
 lean TrialUniverses.lean
 ```
 
@@ -23,8 +25,6 @@ lean TrialUniverses.lean
 
 `python3 tools/grade.py Universes TrialUniverses.lean`으로 확인한다. U2와 U3에서 시작하는 경로가 같은 항에 도달할 수 있는가? [단서](hints/universes.md) · [풀이](solutions/universes.md)
 
-## 예측을 검증하는 추가 실습
+## 확인 문제 채점과 복기
 
-서로 다른 두 우주의 합류 가정을 반박한다. **univ 1과 univ 2 사이에 공통 축약 결과가 있다면 어떤 자연수 등식이 필요한가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/33)에 예측과 이유를 먼저 한 줄로 적는다.
-
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Universes TrialUniverses.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/universes.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+작업본 끝의 `apartOneTwo` 정리를 완성한다. `python3 tools/grade.py Universes TrialUniverses.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/universes.md)와 예측을 대조해 결과를 설명한다.

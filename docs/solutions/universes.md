@@ -6,9 +6,9 @@
 
 univ 1과 univ 2 사이에 공통 축약 결과가 있다면 어떤 자연수 등식이 필요한가?
 
-두 우주는 모두 정규형이라 apart가 수준 1 = 2를 준다. 생성자가 다른 자연수 사이에는 그런 등식이 없다.
+두 우주는 모두 정규형이라 apart가 수준 1 = 2를 준다. 1과 2는 모두 succ로 시작한다. succ의 단사성을 적용하면 0 = 1이 되고, 여기서 zero와 succ가 충돌한다.
 
 ```lean
-example : ¬ Join Path (.univ 1) (.univ 2) :=
+theorem apartOneTwo : ¬ Join Path (.univ 1) (.univ 2) :=
   fun h => by cases apart h
 ```

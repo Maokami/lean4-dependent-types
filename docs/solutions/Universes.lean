@@ -47,7 +47,7 @@ theorem noSelf (i : Nat) : ¬ Has Path Γ (.univ i) (.univ i) := by
   have bad := E.univ.inj (univNormal (sortClass h rfl))
   omega
 
-example : ¬ Join Path (.univ 1) (.univ 2) :=
+theorem apartOneTwo : ¬ Join Path (.univ 1) (.univ 2) :=
   fun h => by cases apart h
 
 end Core
