@@ -1,5 +1,7 @@
 # 20. 성공 응답에서 유도 복원하기
 
+**시작 파일을 열기 전에** 검사 성공에서 실제 항의 타입 유도를 꺼낸다. checkSound의 결론에서 문맥의 적합성과 기대 타입의 분류 증거를 지나면 무엇이 남는가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/38)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 P §8.1.5–11의 문맥·판단·Π 규칙과 N §9.7–9의 변환 규칙을 앞 장의 프로그램과 대조한다. `inferCore`가 돌려주는 공개 결과에는 타입 구문만 있고 `checkCore`는 성공 표시만 돌려준다. 입력 문맥을 믿지 않고 확인하므로 두 정리 모두 WF를 **결론**으로 돌려줘야 한다. [판본과 절](curriculum.md#object)
 
 ## 증거는 어느 가지에서 생겼는가
@@ -20,7 +22,7 @@ context는 오래된 가정부터 검사한다. 빈 문맥에서 #0은 조회할
 ```sh
 python3 tools/prepare.py Soundness --checker TrialChecker.lean
 export LEAN_PATH="$PWD/.workbook/Soundness"
-cp docs/start/Soundness.lean TrialSoundness.lean
+cp -n docs/start/Soundness.lean TrialSoundness.lean
 lean TrialSoundness.lean
 ```
 
@@ -41,8 +43,6 @@ python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean
 
 마지막 계약은 모든 depth와 fuel에서 **성공하면** 선언적 유도가 있다는 한 방향이다. 위 네 거부 예 중 구문 불일치는 항 전체의 선언적 타입 불가능성을 뜻하지 않는다. 소진에는 성공·거부 어느 쪽의 보장도 없다. 전체 CoC나 일반 변환 결정 절차로 범위를 확장하지 않는다. [단서](hints/soundness.md) · [풀이](solutions/soundness.md)
 
-## 예측을 검증하는 추가 실습
+## 확인 문제 채점과 복기
 
-검사 성공에서 실제 항의 타입 유도를 꺼낸다. **checkSound의 결론에서 문맥의 적합성과 기대 타입의 분류 증거를 지나면 무엇이 남는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/38)에 예측과 이유를 먼저 한 줄로 적는다.
-
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/soundness.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+작업본 끝의 `checkedTyping` 정리를 완성한다. `python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/soundness.md)와 예측을 대조해 결과를 설명한다.

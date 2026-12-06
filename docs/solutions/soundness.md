@@ -11,6 +11,6 @@ checkSound의 결론에서 문맥의 적합성과 기대 타입의 분류 증거
 첫 성분은 문맥 적합성이다. 둘째 성분의 첫째는 기대 타입의 우주이고 마지막 성분이 항 t의 유도다. 오류 응답에는 성공 등식 h를 만들 수 없다.
 
 ```lean
-example (h : checkCore d k Γ t A = .ok ()) : Has Path Γ t A :=
+theorem checkedTyping (h : checkCore d k Γ t A = .ok ()) : Has Path Γ t A :=
   (checkSound h).2.2
 ```
