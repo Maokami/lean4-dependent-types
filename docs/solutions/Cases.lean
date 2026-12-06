@@ -8,4 +8,4 @@ theorem acceptRecord (record : Seal ∧ (Barcode ∨ Signed)) (stamp : Barcode �
   | inr signature => exact ⟨mark, signature⟩
 
 example (s : Seal) (sig : Signed) (stamp : Barcode → Signed) : Signed :=
-  (acceptRecord ⟨s, Or.inr sig⟩ stamp).2
+  (acceptRecord (record := ⟨s, Or.inr sig⟩) (stamp := stamp)).2

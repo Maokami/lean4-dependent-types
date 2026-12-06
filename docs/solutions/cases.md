@@ -10,5 +10,5 @@ record에서 mark와 channel을 꺼낸다. channel이 바코드면 stamp code가
 
 ```lean
 example (s : Seal) (sig : Signed) (stamp : Barcode → Signed) : Signed :=
-  (acceptRecord ⟨s, Or.inr sig⟩ stamp).2
+  (acceptRecord (record := ⟨s, Or.inr sig⟩) (stamp := stamp)).2
 ```
