@@ -9,6 +9,6 @@
 안쪽 바인더가 새 0번을 차지한다. 바깥 4번을 계속 가리키려면 공역에서 5번이 되어야 한다.
 
 ```lean
-example : instantiate (.pi (.univ 0) (.var 1)) (.var 4) = .pi (.univ 0) (.var 5) :=
+theorem nestedIndex : instantiate (.pi (.univ 0) (.var 1)) (.var 4) = .pi (.univ 0) (.var 5) :=
   rfl
 ```

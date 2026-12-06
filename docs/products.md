@@ -1,5 +1,7 @@
 # 16. 문맥과 의존 곱
 
+**시작 파일을 열기 전에** 의존 곱의 공역 변수에 실제 인자가 들어가는 위치를 찾는다. 중첩 바인더 아래로 자유 변수 4를 대입하면 그 인덱스가 그대로인가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/31)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 P §8.1.2·6·10과 N §5.2에서 Π 제거 결론에 나타나는 대입을 찾는다. 이제 타입과 항을 한 객체 문법 E에 넣고 문맥의 각 칸에는 그보다 오래된 가정만 참조하도록 한다. [판본과 절](curriculum.md#object)
 
 ## 계산과 유도
@@ -14,8 +16,6 @@ P §8.1.2·6·10과 N §5.2에서 Π 제거 결론에 나타나는 대입을 찾
 
 `python3 tools/grade.py Products TrialProducts.lean`으로 확인한다. Π U0.#1의 바깥 자유 변수에 #2를 대입할 때 몸에서 보이는 숫자는? [단서](hints/products.md) · [풀이](solutions/products.md)
 
-## 예측을 검증하는 추가 실습
+## 확인 문제 채점과 복기
 
-의존 곱의 공역 변수에 실제 인자가 들어가는 위치를 찾는다. **중첩 바인더 아래로 자유 변수 4를 대입하면 그 인덱스가 그대로인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/31)에 예측과 이유를 먼저 한 줄로 적는다.
-
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Products TrialProducts.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/products.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+작업본 끝의 `nestedIndex` 정리를 완성한다. `python3 tools/grade.py Products TrialProducts.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/products.md)와 예측을 대조해 결과를 설명한다.

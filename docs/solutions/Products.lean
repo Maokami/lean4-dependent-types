@@ -66,7 +66,7 @@ theorem dependentApp (f : Has R Γ fn (.pi A (.var 0))) (a : Has R Γ arg A) :
 theorem captureBoundary : instantiate (.pi (.univ 0) (.var 1)) (.var 2) =
     .pi (.univ 0) (.var 3) := rfl
 
-example : instantiate (.pi (.univ 0) (.var 1)) (.var 4) = .pi (.univ 0) (.var 5) :=
+theorem nestedIndex : instantiate (.pi (.univ 0) (.var 1)) (.var 4) = .pi (.univ 0) (.var 5) :=
   rfl
 
 end Core
