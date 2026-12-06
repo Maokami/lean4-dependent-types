@@ -22,3 +22,9 @@ lean TrialUniverses.lean
 위에서 복사한 [시작 파일](start/Universes.lean)로 진행한다. univNormal에서 우주로부터의 비어 있지 않은 경로를 제거한다. apart에서 두 우주 경로의 공통 끝을 이용한다. sortClass는 유도에 귀납해 분류 타입이 U(i+1)로 가는 경로를 얻는다. noSelf에서 우주 숫자가 자기 후속자와 같아지는 모순을 낸다.
 
 `python3 tools/grade.py Universes TrialUniverses.lean`으로 확인한다. U2와 U3에서 시작하는 경로가 같은 항에 도달할 수 있는가? [단서](hints/universes.md) · [풀이](solutions/universes.md)
+
+## 예측을 검증하는 추가 실습
+
+서로 다른 두 우주의 합류 가정을 반박한다. **univ 1과 univ 2 사이에 공통 축약 결과가 있다면 어떤 자연수 등식이 필요한가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/33)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Universes TrialUniverses.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/universes.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
