@@ -8,6 +8,8 @@ P §8.1.2·6·10과 N §5.2에서 Π 제거 결론에 나타나는 대입을 찾
 
 ## 독립 실습
 
+시작 파일에서 `sampleCtx` 앞까지는 제공된 정의·규칙이다. 이 머리말은 그대로 두고 아래의 미완성 증명을 작성한다.
+
 [시작 파일](start/Products.lean)을 TrialProducts.lean으로 복사한다. sampleCtx의 두 확장에 필요한 우주 유도를 적는다. identityFamily에서는 정의역과 공역이 각각 U1에 놓임을 보인다. identityTerm에서는 새 문맥의 #0을 조회해 함수를 도입한다. dependentApp은 app의 결론을 계산한다. captureBoundary에서는 Π의 결과로 들어갈 때만 치환을 들어 올린다. Has의 R은 타입을 공통 항으로 줄일 때 쓰는 관계 매개변수다.
 
 `python3 tools/grade.py Products TrialProducts.lean`으로 확인한다. Π U0.#1의 바깥 자유 변수에 #2를 대입할 때 몸에서 보이는 숫자는? [단서](hints/products.md) · [풀이](solutions/products.md)

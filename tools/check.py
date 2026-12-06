@@ -146,3 +146,24 @@ for body in [
 typing = (ROOT / "docs/solutions/Typing.lean").read_text()
 expect_grade("Typing", typing.replace("(A :: Γ)", "(Γ ++ [A])"), False, "고정 정의")
 print("바인더 renaming 두 변이와 문맥 방향 교체 거절, 대안 정의 통과")
+
+# A chapter-20 proof can use auxiliary lemmas from the learner's chapter 19.
+with tempfile.TemporaryDirectory() as folder:
+    checker = Path(folder) / "TrialChecker.lean"
+    proof = Path(folder) / "TrialSoundness.lean"
+    checker.write_text((ROOT / "docs/solutions/Checker.lean").read_text() +
+                       "\ntheorem myUniverse : Core.inferCore 4 0 [] (.univ 2) = .ok (.univ 3) := rfl\n")
+    proof.write_text((ROOT / "docs/solutions/Soundness.lean").read_text() +
+                     "\nexample : Core.Has Core.Path [] (.univ 2) (.univ 3) := (Core.inferSound myUniverse).2\n")
+    if grade("Soundness", proof, checker):
+        raise SystemExit("19장 제출을 불러오는 20장 채점 실패")
+
+for unit, declaration in [("Normalization", "def Good"), ("SystemF", "def Scoped"),
+                          ("Cube", "inductive Forms"), ("Products", "inductive WF"),
+                          ("Conversion", "inductive Path")]:
+    solution = (ROOT / "docs/solutions" / (unit + ".lean")).read_text()
+    expect_grade(unit, solution.replace(declaration, declaration + "Changed", 1),
+                 False, "고정 정의")
+soundness = (ROOT / "docs/solutions/Soundness.lean").read_text()
+expect_grade("Soundness", soundness.replace("theorem freeResult", "theorem otherResult"),
+             False, "freeResult")

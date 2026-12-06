@@ -19,6 +19,8 @@ lean TrialSystemF.lean
 
 ## 독립 실습
 
+시작 파일에서 `universal` 앞까지는 제공된 정의·규칙이다. 이 머리말은 그대로 두고 아래의 미완성 증명을 작성한다.
+
 위에서 복사한 [시작 파일](start/SystemF.lean)로 진행한다. universal에서 tabs로 타입 문맥 깊이를 1 늘린다. lam의 Scoped와 var의 문맥 조회를 따로 증명한다. specialized는 tapp의 두 전제를 채운다. unbound에서는 빈 타입 문맥의 #0에 대한 Scoped 전제가 어떤 수식인지 계산한다.
 
-`python3 tools/grade.py SystemF TrialSystemF.lean`으로 확인한다. 타입 인자로 참 리터럴을 주면 어떤 생성자에서 막히는가? [단서](hints/systemf.md) · [풀이](solutions/systemf.md)
+`python3 tools/grade.py SystemF TrialSystemF.lean`으로 확인한다. 타입 인자 자리에 참 리터럴을 넣어 보자. Poly.Tm.tapp로 구문을 만드는 단계와 Poly.Has.tapp로 유도를 만드는 단계 중 어디에서 막히는가? [단서](hints/systemf.md) · [풀이](solutions/systemf.md)

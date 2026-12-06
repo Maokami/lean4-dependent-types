@@ -23,7 +23,7 @@ lean TrialChecker.lean
 
 위에서 복사한 [시작 파일](start/Checker.lean)로 진행한다. tick의 결과에는 다음 항과 Red 증거가 함께 들어 있다.
 
-1. head를 구현한다. tick이 none이면 남은 연료가 0이어도 빈 경로를 반환한다. 다음 걸음이 있는데 연료가 0이면 exhausted다. 한 걸음 뒤 남은 경로와 첫 증거를 잇는다.
+1. 중간 항과 증거를 함께 반환하는 head를 구현한다. Failure·Result·tick은 제공된 머리말이다. tick이 none이면 남은 연료가 0이어도 빈 경로를 반환한다. 다음 걸음이 있는데 연료가 0이면 exhausted다. 한 걸음 뒤 남은 경로와 첫 증거를 잇는다.
 2. compareHeads에서는 두 항의 구문이 같으면 즉시 공통 끝점을 준다. 다르면 각 항의 머리를 계산해 비교한다. 람다 몸이나 Π 내부까지 줄이는 규칙은 추가하지 않는다.
 3. synth의 적용 가지에서 함수 타입의 머리가 Π인지 확인하고 checks에 정의역을 건넨다. 성공할 때 공역에 인자를 치환한다. checks의 람다 가지에서는 기대 Π를 열어 몸을 검사한다. 오류 전파와 독립적으로 Has의 생성자를 골라야 성공 결과를 만들 수 있다.
 4. aliasAccepted와 aliasExhausted를 비교한다. 문맥 [name0]의 #0은 name0 타입을 갖는다. 기대 타입 U0과 비교하려면 δ 한 걸음이 필요하다. 변환 연료 1이면 성공하고 0이면 소진이다. piResult를 검산하고 `python3 tools/grade.py Checker TrialChecker.lean`을 실행한다.

@@ -9,6 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = {
     "Soundness": """
 open Core
+example : familyCtx = [.univ 0, .pi (.univ 0) (.pi (.univ 0) (.var 1))] := rfl
+example : familyUse = E.app (.var 1) (.var 0) := rfl
+example : inferCore 16 2 [.var 0] (.univ 0) = .error .mismatch := rejectContext
+example : instantiate (.pi (.univ 0) (.var 1)) (.var 2) ≠ .pi (.univ 0) (.var 2) := wrongSubstitution
+example : inferCore 24 2 familyCtx familyUse = .ok (.pi (.univ 0) (.var 1)) := freeResult
+example : checkCore 16 2 [] (.univ 0) (.univ 0) = .error .mismatch := rejectUniverse
+example : checkCore 16 2 [.name 0] (.var 0) (.univ 1) = .error .mismatch := rejectConversion
 example (h : inferCore d k Γ t = .ok A) : WF Path Γ ∧ Has Path Γ t A := inferSound h
 example (h : checkCore d k Γ t A = .ok ()) : WF Path Γ ∧ (∃ i, Has Path Γ A (.univ i)) ∧ Has Path Γ t A := checkSound h
 example : ¬ WF Path [.var 0] := badContext
@@ -18,6 +25,36 @@ example : checkCore 24 2 familyCtx familyUse (.pi (.univ 0) (.var 0)) = .error .
 """,
     "Checker": """
 open Core
+example (k : Nat) (t : E) : Result {u // Path t u} := head k t
+example (k : Nat) (a b : E) : Result (PLift (Join Path a b)) := compareHeads k a b
+example (d k : Nat) (Γ : List E) : Result (PLift (WF Path Γ)) := context d k Γ
+example (Γ : List E) (t : E) : Synth Γ t = {A // Has Path Γ t A} := rfl
+example (Γ : List E) (A : E) : Classifies Γ A = {i // Has Path Γ A (.univ i)} := rfl
+example (d k : Nat) (Γ : List E) (t : E) : Result (Synth Γ t) := synth d k Γ t
+example (d k : Nat) (Γ : List E) (t A : E) : Result (PLift (Has Path Γ t A)) := checks d k Γ t A
+example (d k : Nat) (Γ : List E) (A : E) : Result (Classifies Γ A) := classify d k Γ A
+example (d k : Nat) : context d k [] = .ok ⟨.nil⟩ := rfl
+example (d k : Nat) (Γ : List E) (A : E) : context d k (A :: Γ) = (do
+    let wf ← context d k Γ
+    let ⟨_, h⟩ ← classify d k Γ A
+    pure ⟨.cons wf.down h⟩) := rfl
+example (i : Nat) : head 0 (.univ i) = .ok ⟨.univ i, .refl⟩ := rfl
+example : head 0 (.name 0) = .error .exhausted := rfl
+example (d k : Nat) (Γ : List E) (t : E) : inferCore d k Γ t = (do
+    let _ ← context d k Γ
+    let ans ← synth d k Γ t
+    pure ans.val) := rfl
+example (d k : Nat) (Γ : List E) (t A : E) : checkCore d k Γ t A = (do
+    let _ ← context d k Γ
+    let _ ← classify d k Γ A
+    let _ ← checks d k Γ t A
+    pure ()) := rfl
+example (i k : Nat) : inferCore 4 k [] (.univ i) = .ok (.univ (i+1)) := rfl
+example (k : Nat) (t : E) : inferCore 0 k [] t = .error .exhausted := rfl
+example : inferCore 16 2 [.var 0] (.univ 0) = .error .mismatch := rfl
+example : checkCore 16 2 [.var 0] (.univ 0) (.univ 1) = .error .mismatch := rfl
+example : inferCore 16 2 [.pi (.univ 1) (.var 0)] (.app (.var 0) (.univ 5)) = .error .mismatch := rfl
+example : checks 16 2 [] (.lam (.var 0)) (.pi (.var 0) (.var 0)) = .error .mismatch := rfl
 example : checkCore 12 1 [.name 0] (.var 0) (.univ 0) = .ok () := aliasAccepted
 example : checkCore 12 0 [.name 0] (.var 0) (.univ 0) = .error .exhausted := aliasExhausted
 example : inferCore 16 2 [.pi (.univ 1) (.var 0)] (.app (.var 0) (.univ 0)) = .ok (.univ 0) := piResult
@@ -26,6 +63,7 @@ example : inferCore 16 2 [] (.lam (.var 0)) = .error .mismatch := rfl
 """,
     "Universes": """
 open Core
+example (p : Path (.univ i) v) : v = .univ i := univNormal p
 example : Has Path [] (.univ i) (.univ (i+1)) := higher
 example : ¬ Has Path Γ (.univ i) (.univ i) := noSelf i
 example (h : Join Path (.univ i) (.univ j)) : i = j := apart h
@@ -155,23 +193,60 @@ example : lookupStamp (#v[] : Vector Bool 0) 0 = none := rfl
 
 FIXED_PREFIX = {
     "Signals": "theorem firstTick",
+    "Normalization": "theorem fundamental",
+    "SystemF": "theorem universal",
+    "Cube": "theorem poly_iff",
+    "Products": "theorem sampleCtx",
+    "Conversion": "theorem aliasBeta",
+    "Checker": "def head",
     "Binding": "def liftRen",
     "Typing": "theorem bitId",
     "Safety": "theorem progressAux",
 }
 
 
-def grade(unit, source):
+def fixed_header_ok(unit, submission):
+    if unit not in FIXED_PREFIX:
+        return True
+    starter = (ROOT / "docs/start" / (unit + ".lean")).read_text()
+    fixed, marker, _ = starter.partition(FIXED_PREFIX[unit])
+    if not marker:
+        raise ValueError(f"{unit}: 시작 파일에서 고정 머리말 경계를 찾을 수 없습니다")
+    if submission.startswith(fixed.rstrip("\n") + "\n"):
+        return True
+    print(f"{unit}의 고정 정의 머리말을 시작 파일 그대로 두세요.")
+    return False
+
+
+def audit_module(unit, module, folder, env):
+    audit = Path(folder) / "WorkbookCheck.lean"
+    script = (ROOT / "tools/Audit.lean").read_text().replace("Submission", module)
+    audit.write_text(script + "\n" + CONTRACTS[unit])
+    return subprocess.run(["lean", str(audit)], cwd=ROOT, env=env).returncode
+
+
+def grade(unit, source, checker=None):
     submission = source.read_text()
-    if unit in FIXED_PREFIX:
-        starter = (ROOT / "docs/start" / (unit + ".lean")).read_text()
-        fixed, _, _ = starter.partition(FIXED_PREFIX[unit])
-        header = fixed.rstrip("\n").split("\n")
-        if submission.split("\n", len(header))[:len(header)] != header:
-            print(f"{unit}의 고정 정의 머리말을 시작 파일 그대로 두세요.")
-            return 1
+    if not fixed_header_ok(unit, submission):
+        return 1
     with tempfile.TemporaryDirectory() as folder:
-        env = prepare(unit, Path(folder))
+        if checker is not None:
+            print(f"19장 제출 검사기와 함께 채점: {checker}", flush=True)
+            snapshot = Path(folder) / "Checker.lean"
+            snapshot.write_text(checker.read_text())
+            checker = snapshot
+            if not fixed_header_ok("Checker", checker.read_text()):
+                return 1
+        elif unit == "Soundness":
+            print("20장 단독 채점: 기준 Checker 사용", flush=True)
+        try:
+            env = prepare(unit, Path(folder), checker)
+        except subprocess.CalledProcessError as error:
+            return error.returncode
+        if checker is not None:
+            status = audit_module("Checker", "Checker", folder, env)
+            if status:
+                return status
         path = Path(folder) / "Submission.lean"
         path.write_text(submission)
         result = subprocess.run(
@@ -188,16 +263,17 @@ def grade(unit, source):
             return subprocess.run(
                 ["lean", "--run", str(ROOT / "tools/SignalsAudit.lean")], cwd=ROOT, env=env,
             ).returncode
-        audit = Path(folder) / "WorkbookCheck.lean"
-        audit.write_text((ROOT / "tools/Audit.lean").read_text() + "\n" + CONTRACTS[unit])
-        return subprocess.run(["lean", str(audit)], cwd=ROOT, env=env).returncode
+        return audit_module(unit, "Submission", folder, env)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("unit", choices=CONTRACTS)
     parser.add_argument("source", type=Path)
+    parser.add_argument("--checker", type=Path, help="20장과 함께 검증할 19장 제출 파일")
     args = parser.parse_args()
-    status = grade(args.unit, args.source)
+    if args.checker is not None and args.unit != "Soundness":
+        parser.error("--checker는 Soundness와 함께 사용하세요")
+    status = grade(args.unit, args.source, args.checker)
     print("통과" if status == 0 else "실패", args.unit)
     raise SystemExit(status)

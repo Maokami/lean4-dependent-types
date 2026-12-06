@@ -19,6 +19,8 @@ lean TrialConversion.lean
 
 ## 독립 실습
 
+시작 파일에서 `aliasBeta` 앞까지는 제공된 정의·규칙이다. 이 머리말은 그대로 두고 아래의 미완성 증명을 작성한다.
+
 위에서 복사한 [시작 파일](start/Conversion.lean)로 진행한다. aliasBeta는 두 증거를 Path.cons로 잇는다. opaqueName에서는 등록되지 않은 name1을 출발점으로 하는 Red의 생성자를 찾는다. changeType에서 공통 도착점을 제시하고 syntaxDiffers는 구문에 대한 부정을 증명한다.
 
 `python3 tools/grade.py Conversion TrialConversion.lean`으로 확인한다. 명제적 동등성을 가진 이론에서 p : Id A x y라는 판단은 p라는 항을 요구한다. 이 실습의 conv는 동일한 t에 붙이는 타입을 바꾸는 유도 규칙이며 p를 결과로 내지 않는다. Lean의 E.name 0 = E.univ 0은 또 다른 층위에서 두 구문 나무를 비교하는 명제다. changeType에서 항 t에도 δ 걸음이 필요할까? [단서](hints/conversion.md) · [풀이](solutions/conversion.md)
