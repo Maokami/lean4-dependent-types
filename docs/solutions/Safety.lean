@@ -64,4 +64,7 @@ theorem reachableType (ss : Steps e v) (h : HasType Γ e A) : HasType Γ v A := 
 theorem safe (ss : Steps e v) (h : HasType [] e A) : Value v ∨ ∃ u, Step v u :=
   progress (reachableType ss h)
 
+example (h : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit) : HasType [] (.lit true) .bit :=
+  preservation (.beta .lit) h
+
 end Workbook
