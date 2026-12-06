@@ -9,5 +9,5 @@ theorem dispatchSteps : ?_ := by
   skip
 
 -- 확인 문제 · 출고 규칙을 한 번 더 합성하면 가장 바깥 호출의 입력 타입은 무엇인가?
--- example {A B C D : Prop} (f : A → B) (g : B → C) (receipt : C → D) (a : A) : D := by
---   _
+theorem dispatchReceipt {A B C D : Prop} (f : A → B) (g : B → C) (receipt : C → D) (a : A) : D := by
+  skip

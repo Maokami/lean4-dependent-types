@@ -9,5 +9,5 @@ theorem dispatchSteps : (Packed → Sent) → (Scanned → Packed) → Scanned �
   apply pack
   exact scan
 
-example {A B C D : Prop} (f : A → B) (g : B → C) (receipt : C → D) (a : A) : D :=
+theorem dispatchReceipt {A B C D : Prop} (f : A → B) (g : B → C) (receipt : C → D) (a : A) : D :=
   receipt (dispatchTerm g f a)
