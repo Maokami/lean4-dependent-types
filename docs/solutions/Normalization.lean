@@ -143,7 +143,7 @@ theorem normalize (h : HasType [] t A) : ∃ v, Steps t v ∧ Value v := by
   rw [subst_id] at g
   exact halts_of_good g
 
-example : ∃ v, Steps (.lit true) v ∧ Value v :=
+theorem literalHalts : ∃ v, Steps (.lit true) v ∧ Value v :=
   normalize (HasType.lit (b := true))
 
 end Workbook

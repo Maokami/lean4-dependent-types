@@ -9,6 +9,6 @@
 값에 도달하는 경로는 길이 0도 허용한다. 목표의 존재 증인은 true 리터럴이고 Steps.refl과 Value.lit가 그 이유다.
 
 ```lean
-example : ∃ v, Steps (.lit true) v ∧ Value v :=
+theorem literalHalts : ∃ v, Steps (.lit true) v ∧ Value v :=
   normalize (HasType.lit (b := true))
 ```

@@ -1,5 +1,7 @@
 # 13. 값에 도달하는 닫힌 항
 
+**시작 파일을 열기 전에** 닫힌 리터럴에 정규화 정리를 특수화한다. 이미 값인 true에도 정규화 결론이 요구하는 경로가 있는가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/22)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 11장의 safe는 실행 중 막힘을 배제한다. 몇 걸음을 걸어야 값이 나오는지 알려면 별도의 논증이 필요하다. P §4.2.5와 T §12.1에서 타입에 대한 재귀를 찾아본다. [판본과 절](curriculum.md#object)
 
 ## 계산과 유도
@@ -13,7 +15,7 @@
 ```sh
 python3 tools/prepare.py Normalization
 export LEAN_PATH="$PWD/.workbook/Normalization"
-cp docs/start/Normalization.lean TrialNormalization.lean
+cp -n docs/start/Normalization.lean TrialNormalization.lean
 lean TrialNormalization.lean
 ```
 
@@ -25,8 +27,6 @@ lean TrialNormalization.lean
 
 `python3 tools/grade.py Normalization TrialNormalization.lean`으로 확인한다. 본문 안에 축약 가능한 식을 가진 람다가 값에 도달하려면 몇 걸음이 필요한가? [단서](hints/normalization.md) · [풀이](solutions/normalization.md)
 
-## 예측을 검증하는 추가 실습
+## 확인 문제 채점과 복기
 
-닫힌 리터럴에 정규화 정리를 특수화한다. **이미 값인 true에도 정규화 결론이 요구하는 경로가 있는가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/22)에 예측과 이유를 먼저 한 줄로 적는다.
-
-시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Normalization TrialNormalization.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/normalization.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
+작업본 끝의 `literalHalts` 정리를 완성한다. `python3 tools/grade.py Normalization TrialNormalization.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/normalization.md)와 예측을 대조해 결과를 설명한다. 길이 0인 경로를 직접 만들 수도 있다. 이슈에는 normalize에 필요한 닫힌 항의 타입 유도와 그 결론의 존재 증인을 각각 적는다.

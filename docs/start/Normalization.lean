@@ -116,7 +116,7 @@ theorem normalize (h : HasType [] t A) : ∃ v, Steps t v ∧ Value v := by
   skip
 
 -- 확인 문제 · 이미 값인 true에도 정규화 결론이 요구하는 경로가 있는가?
--- example : ∃ v, Steps (.lit true) v ∧ Value v := by
---   _
+theorem literalHalts : ∃ v, Steps (.lit true) v ∧ Value v := by
+  skip
 
 end Workbook
