@@ -34,3 +34,9 @@ Mimram §6.4.7–8은 Agda의 Vec와 Fin을 생성자로 정의한다. 길이 n�
 ## 스스로 채점하기
 
 마지막 칸 두 개에서 읽은 값이 각 줄에 마지막으로 넣은 도장과 같은가? 두 실패를 따로 설명할 수 있어야 한다. 하나는 위치를 만들 때 필요한 부등식, 다른 하나는 줄 자체의 타입을 맞출 때 생긴다. 빈 줄도 직접 검사한다. 작업 파일에 `def blank : Vector Nat 0 := #v[]`와 `def first : Fin 0 := ⟨0, by decide⟩`를 차례로 넣는다. 빈 벡터 정의와 위치 정의 중 거절된 줄을 찾아 부등식을 기록하고 그 줄만 되돌린다. 마지막으로 `python3 tools/grade.py Slots TrialSlots.lean`을 실행한다. 다음 장에서는 실패를 값으로 돌려준다. [6장](bound.md). [힌트](hints/slots.md) · [실행 후 풀이](solutions/slots.md)
+
+## 예측을 검증하는 추가 실습
+
+확장한 벡터에서 이전 마지막 칸과 새 마지막 칸을 구별한다. **길이가 4가 된 뒤 위치 2를 다시 읽으면 어떤 값인가?** [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/9)에 예측과 이유를 먼저 한 줄로 적는다.
+
+시작 파일을 복사한 작업본에서 마지막 확인 문제의 주석을 풀고 빈 증명을 완성한다. `python3 tools/grade.py Slots Trial.lean`로 검사한 뒤 첫 진단이나 통과한 식을 기록한다. [풀이](solutions/slots.md)의 근거와 대조해 예측을 유지하거나 고친 이유를 이슈에 남긴다.
