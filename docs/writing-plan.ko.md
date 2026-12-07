@@ -61,7 +61,7 @@
 - **브랜치와 workspace.** PM이 통합 브랜치에서 그 장의 시작 조건을 만족한 커밋 SHA로부터 `Maokami/newed-chNN`(NN은 새 장 번호, 예: `Maokami/newed-ch01`) 브랜치와 worktree를 만들고 그 workspace에 쓰기 담당 한 명을 시작한다. brief에 기준 SHA를 적는다.
 - **커밋.** 장 담당은 자기 장 파일만 커밋한다: `verso/DTBook/ChNN.lean`, `Translations/ChNN.lean`, `Demo/ChNN.lean`(두 판이 함께 가져온다), `Sheets/ChNN/`·`Translations/Sheets/ChNN/`의 여섯 파일. 장 브랜치는 origin에 push해 둔다(백업과 owner 열람용).
 - **통합 브랜치 따라가기.** 총괄이 공유 파일을 바꾸면 해당 장 담당에게 알리고, 장 담당은 통합 브랜치를 자기 브랜치에 merge한다(rebase 대신 merge: 리뷰가 읽은 SHA를 보존한다).
-- **장 PR.** 리뷰 요청 시점에 총괄이 장 브랜치에서 **통합 브랜치를 base로 하는** PR을 연다. owner는 그 PR에서 장 하나의 diff만 읽고 의견을 남긴다. GitHub CI는 main 대상 PR에서만 돌므로 장 PR에는 로컬 검사 결과를 본문에 적는다.
+- **장 PR.** 리뷰 요청 시점에 총괄이 장 브랜치에서 **통합 브랜치를 base로 하는** PR을 연다. owner는 그 PR에서 장 하나의 diff만 읽고 의견을 남긴다. 통합 브랜치를 base로 하는 PR에도 Textbook verification과 Template drift가 돈다(`feedback-tests.yml`, `template-drift.yml`의 `pull_request` 대상에 통합 브랜치를 넣었다. 교체 때 뺀다). 장 PR 본문에는 CI 결과와 함께 로컬 검사 결과를 적는다.
 - **합치기.** 수정 한정 확인이 끝나면 총괄이 장 PR의 파일 경계를 확인(`git diff --name-only <base>..<head>`에 자기 장 파일만 있는지)하고, 통합 브랜치에 merge commit으로 합친 뒤 검사 목록 전체를 돌려 push한다. 그 push에서 PR #58의 CI가 돈다. 통합 브랜치로의 병합은 main 병합이나 게시가 아니다. owner의 최종 판단은 PR #58의 ready 전환과 병합이다.
 
 **공유 파일 경계.** 다음은 총괄만 고친다: `verso/DTBook/Lang/`, `Glossary.lean`, `term-evidence.json`, `docs/style.ko.md`·이 문서·제안서, `DTBook.lean`·`Korean.lean`, 도구(`verso/*.py`, `lakefile.toml`, `scripts/`), 다른 장의 파일. 장 담당이 공유 변경이 필요하면 직접 고치지 않고 총괄에게 요청한다.
@@ -81,6 +81,25 @@
 | 7. 수정 | 쓰기 담당 | 필수 지적 전부와 채택한 개선. |
 | 8. 수정 한정 확인 | 같은 리뷰어 | 수정 diff만. 남는 이견은 owner 결정 항목으로 올린다(제안서 「리뷰 한도」). |
 | 9. 합치기 | 총괄 | 통합 브랜치 merge, 검사 목록, push, PR #58 CI 확인. |
+
+## 총괄의 일관성 대조 체크리스트
+
+「장 한 편의 흐름」 3단계에서 총괄이 장 브랜치의 고정 SHA를 **읽기 전용**으로 대조할 때 쓰는 목록이다. 장 브랜치는 고치지 않는다. 별도 detached worktree(`git worktree add --detach <임시 경로> <sha>`, `verso/.lake/packages`는 기존 checkout의 것을 심볼릭 링크)에서 빌드하고 검사한다. 지적은 `파일:줄 — 무엇이 — 고칠 방향`으로 쓰고 **필수**(정확성, 고정 번호·진술, 앞 장 인용, 경계 위반)와 **권장**(문체, 출처 보강)으로 나눠 PM에게 보낸다. PM이 쓰기 담당에게 전달한다.
+
+1. **파일 경계.** `git diff --name-only <기준>..<sha>`에 그 장의 파일(영·한 본문, 데모, 시트 여섯)만 있다.
+2. **머리와 절.** `tag := "chSS"`, `file := "chapter-SS"`, `number := false`. 절 제목은 `# N.k …`, 절 tag는 `chSS-sk`. 절 구성이 brief의 절 목록과 같고, 각 절이 brief 표의 12단계 항목을 실제로 채운다(①–⑫ 하나씩 위치를 적어 본다).
+3. **이 장의 번호와 진술.** brief 「수학 내용」의 번호·진술·Lean 이름과 원고가 같다. 정의 번호를 다른 장의 정의와 혼동하지 않는다(예: 6장은 정의 6.1이 Σ의 형성과 **도입**, 정의 6.2가 사영이다).
+4. **앞 장 인용.** 원고가 인용하는 앞 장 번호마다 해당 장 brief의 「수학 내용」 진술과 대조한다. 아직 쓰지 않은 장은 번호로만 부르고 링크하지 않는다. 뒤 장을 예고할 때도 번호와 질문만 쓴다.
+5. **관통 예제와 표기.** `docs/style.ko.md`의 관통 예제 표(정의·이름·처음 나오는 장)와 기호 표를 그대로 쓴다(예: `Packet = Σb:Bool.T(b)`). 규칙 이름이 장 사이에서 같다: 실행 규칙 If-Cond·If-True·If-False·App-Fun·App-Arg·β, 제거자의 Case-Cond·Case-True·Case-False, 타입 규칙 Var·Lit·If·Lam·App(1부), Π-Form·Π-Intro·Π-Elim·Conv(2부), 이후 장이 새로 붙이는 이름은 그 장 brief와 이 문서에 먼저 올린다.
+6. **Lean 도입 순서.** 원고와 데모·시트가 쓰는 Lean 구성 요소를 제안서 Lean 기능 표와 대조한다. 그 장 행에 있는 것은 처음 쓰는 자리에서 구문·하는 일·위험한 경우를 설명하고, 장 끝 「New Lean Constructs」 표가 그 행과 같다. 뒤 장 행의 기능은 쓰지 않고, 앞 장 행의 기능은 다시 설명하지 않는다.
+7. **Lean 이름과 블록.** Lean 네임스페이스에 칸 번호(`Ch23` 등)를 쓰지 않는다(교체 때 칸 번호가 바뀐다). 뒤 장이 쓰는 이름은 brief대로다. 다른 장 모듈(예: 5장의 `read`)에 기대는 본문 블록은 `-keep`으로 표시해 독립 시트 파일에서 뺀다. 공유 모듈과 같은 선언을 다시 정의하지 않는다.
+8. **손 계산 재계산.** 원고에 보인 실행 경로, 유도 트리, 치환·인덱스 계산, 변환 사슬을 직접 다시 계산한다. 가능한 것은 Lean으로 확인한다(임시 파일 또는 원고의 해당 `example`이 실제로 그 식을 증명하는지 본다).
+9. **실수 사례(⑧).** 성질의 동기인 실수 사례를 실제로 계산하거나 덧붙인 판단(예: `HasBadApp`, `HasBadRefl`)으로 Lean에서 보였는지, 그 판단이 원래 규칙을 모두 포함하는지(`ofHas`) 확인한다.
+10. **범위 진술.** 증명하지 않은 일반 성질(진행·보존·합류성·무모순성 등)을 증명한 것처럼 쓰지 않았는지, 의도적 단순화를 밝히고 바로잡는 곳을 가리키는지 본다(제안서 「의도적 단순화」, 「진술을 잘못 넓히기 쉬운 곳」).
+11. **출처.** 원전의 장·절·쪽이 원문과 맞고 링크가 열린다. 확인하지 못한 강의 사이트 사본 링크보다 출판사·저자 페이지를 쓴다.
+12. **문체와 분량.** `docs/style.ko.md`의 영어 문체(산문이 이끈다, 편집 메타데이터 없음, 기호를 처음 읽어 줌)와 brief의 분량 범위.
+13. **시트.** 문제 번호가 N.1부터 이어지고, brief의 시트 의도와 같으며, 해답이 같은 선언 머리를 증명한다. 독립 시트 파일이 elaboration된다(`sheets.py --check`).
+14. **검사.** detached worktree에서 `lake build`, `sheets.py --check`, `workbook.py --check`, `axiom_audit.py`, 그리고 사이트를 바꾸는 장이면 `build_site.py`·`check_study.py`. 장 PR이 열렸으면 그 CI 결과도 본다.
 
 ## 장별 brief 템플릿
 
@@ -139,8 +158,8 @@
 | 명령 | 확인하는 것 |
 |---|---|
 | `cd verso && lake build` | 영·한 원고, 데모, `Lang`, 시트 전체 elaboration |
-| `python3 verso/check_translation.py --strict` | 영·한 단위 대응, 수식·코드·링크·결과 번호, 용어 지문 |
-| `python3 verso/sheets.py --check` | 문제마다 같은 머리의 해답, 해답에 `sorry` 없음, 두 판 Lean 코드 동일, 독립 시트 파일 elaboration |
+| `python3 verso/check_translation.py --strict` | 영·한 단위 대응, 수식·코드·링크·결과 번호, 용어 지문. 영어만 쓴 단계에서는 한국어 장이 stale이므로 `--strict` 없이 실행한다(CI도 `--strict` 없이 돈다) |
+| `python3 verso/sheets.py --check` | 문제마다 같은 머리의 해답, 해답에 `sorry` 없음, 두 판 Lean 코드 동일, 독립 시트 파일 elaboration. 한국어 장이 current가 되기 전에는 영어 시트만 검사하고, current가 되면 한국어 시트 세 개를 요구한다 |
 | `python3 verso/workbook.py --check` | 모든 장의 starter와 시트 |
 | `python3 verso/build_site.py` 후 `python3 verso/check_study.py` | 사이트 생성, 시트 패널과 게시 파일 |
 | `cd verso && python3 axiom_audit.py && python3 axiom_audit.py --mutation-test` | 공리 감사(표준 공리 셋만) |
