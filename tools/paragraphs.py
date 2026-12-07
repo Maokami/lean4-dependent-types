@@ -25,7 +25,7 @@ class Feedback(Treeprocessor):
         if slug is None:
             return
         counts = {}
-        for paragraph in root.iter("p"):
+        for paragraph in list(root.iter("p")) + [li for li in root.iter("li") if li.find("p") is None and li.find("ul") is None and li.find("ol") is None]:
             quote = "".join(paragraph.itertext()).strip()
             if not quote or "\x02" in quote or len(quote) < 12:
                 continue
