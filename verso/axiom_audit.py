@@ -44,8 +44,9 @@ run_cmd do
 
 
 def shared_modules():
-    """The shared language modules of the new edition and the solutions of separate sheets."""
-    return [f'DTBook.Lang.{p.stem}' for p in sorted((BOOK / 'Lang').glob('*.lean'))]
+    """The shared language modules of the new edition and the chapters' companion files."""
+    return ([f'DTBook.Lang.{p.stem}' for p in sorted((BOOK / 'Lang').glob('*.lean'))]
+            + [f'DTBook.Demo.{p.stem}' for p in sorted((BOOK / 'Demo').glob('*.lean'))])
 
 
 def chapter_modules(edition):

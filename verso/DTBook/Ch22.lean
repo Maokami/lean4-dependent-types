@@ -1,6 +1,7 @@
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
+import DTBook.Demo.Ch22
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
@@ -11,20 +12,20 @@ file := "chapter-22"
 number := false
 %%%
 
-If the conversion of Chapter 4 is an executor that runs inside types, the dependent product is the contract that lets a function's result type run on the function's own argument. A simple function type promises “give me an element of $`A` and I return an element of $`B`”; a dependent function type promises “give me an element $`a` of $`A` and I return an element of the type that $`a` selects”. Chapter 4 built the expression $`T(b)` that selects the type of the reader's answer from its mode $`b`. This chapter builds the function $`\mathsf{read}` that returns an answer of that type, proves $`\Gamma\vdash\mathsf{read}\ q:T(q)` for every mode $`q`, and shows why the application rule must substitute the argument into the result type. The rules follow Samuel Mimram's _Program = Proof_, [§8.1.10 “Rules for Π-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377) for the product and [§8.3.6 “Booleans”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398) for the eliminator, whose rule $`\mathrm{ite}(t, x\mapsto A, u, v):A[t/x]` is the dependent eliminator of this chapter; _The Hitchhiker's Guide to Logical Verification_ gives the same application and abstraction rules as App′ and Fun′ in its §4.6.
+The reader of Chapter 4 answers in one of two modes, and a caller who receives an answer must decide one thing: may the answer be called as a function? Chapter 4 wrote the type of the answer as $`T(b)`, computed from the mode $`b`; this chapter writes the type of the function that returns such answers. Chapter 4's conversion lets computation happen inside types, and the dependent product lets that computation use the function's argument. We build $`\mathsf{read}`, prove $`\Gamma\vdash\mathsf{read}\ q:T(q)` whenever $`\Gamma\vdash q:\mathsf{Bool}`, and show why the application rule must substitute the argument into the result type. The rules follow Samuel Mimram's _Program = Proof_, [§8.1.10 “Rules for Π-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377) for the product and [§8.3.6 “Booleans”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398) for the eliminator, whose rule $`\mathrm{ite}(t, x\mapsto A, u, v):A[t/x]` is the dependent eliminator of this chapter. The rules App′ and Fun′ in §4.6 of _The Hitchhiker's Guide to Logical Verification_ treat the dependent codomain in the same way, although their abstractions carry a type annotation and ours do not.
 
 :::disclosure
 Notation from Chapters 1–4
 
-One grammar contains terms and types (Lean: `E`): de Bruijn indices $`\#0,\#1,\ldots` counted outward from the innermost binder, universes $`\mathsf{U}_0,\mathsf{U}_1,\ldots`, the type $`\mathsf{Bool}` with $`\mathsf{true}` and $`\mathsf{false}`, the product $`\Pi x{:}A.\,B`, the abstraction $`\lambda x.\,b`, the application $`f\,a`, the conditional $`\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e`, and the eliminator of this chapter. The substitution $`B[a/x]` is `inst B a`, and the arrow $`A\to B` is `arr A B`. All Lean names are in the namespace `Dep`.
+One grammar `E` contains terms and types: de Bruijn indices counted outward from the innermost binder, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its two literals, products, abstractions, applications, conditionals and the eliminator of this chapter. The substitution $`B[a/x]` is `inst B a`, the arrow $`A\to B` is `arr A B`, and all Lean names are in the namespace `Dep`.
 
 The running examples are the input line $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}` (`m`, typed by `m_typed`), the function $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}` (`flipBit`, with $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}` by `flipBit_typed`), and the type $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})` (`T`), a conditional of the object language whose condition may be any term.
 
-The judgment $`\Gamma\vdash t:A` is `Has Γ t A`. A context is a list with the newest assumption first, and the variable rule looks up a position (`Lookup`). Well-formed contexts are a separate judgment, `WF`. Conversion $`A\equiv B` (`Conv A B`) is the least congruence and equivalence that contains β and the computation rules of the conditionals. Execution $`t\to_v u` (`Step t u`) is call by value; values (`Value`) are literals and λ-abstractions, and $`t\to_v^{*}u` (`Steps t u`) is a finite execution. The conversion rule (`Has.conv`) is
+The judgment $`\Gamma\vdash t:A` is `Has Γ t A`. A context is a list with the newest assumption first, and the variable rule looks up a position (`Lookup`). Well-formed contexts are a separate judgment, `WF`. Conversion $`A\equiv B` (`Conv A B`) is the least congruence and equivalence that contains β and the computation rules of the conditionals. Execution $`t\to_v u` (`Step t u`) is call by value; values (`Value`) are literals, λ-abstractions, universes, $`\mathsf{Bool}` and products, and $`t\to_v^{*}u` (`Steps t u`) is a finite execution. The conversion rule (`Has.conv`) is
 
 $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Gamma\vdash t:B}\;\textsf{Conv}`
 
-Chapter 4 proves Theorem 4.3: if $`\Gamma\vdash b:\mathsf{Bool}` then $`\Gamma\vdash T(b):\mathsf{U}_0` (`T_typed`), and $`T(\mathsf{true})\equiv\mathsf{Bool}` (`T_true`), $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}` (`T_false`). It also computes $`T(m)\equiv T(\mathsf{true})` (`T_m`). Chapter 4 states the theorem for well-formed contexts; the Lean form needs no such premise, for the reason given in Section 5.4.
+Chapter 4 proves Theorem 4.3: if $`\Gamma\vdash b:\mathsf{Bool}` then $`\Gamma\vdash T(b):\mathsf{U}_0` (`T_typed`), and $`T(\mathsf{true})\equiv\mathsf{Bool}` (`T_true`), $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}` (`T_false`). It also computes $`T(m)\equiv T(\mathsf{true})` (`T_m`).
 :::
 
 # 5.1 Two Kinds of Callers
@@ -39,11 +40,9 @@ The obvious program, $`\lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\
 
 The judgment $`\Gamma\vdash f:\Pi x{:}A.\,B` reads: for every element $`a` of $`A`, applying $`f` to $`a` gives an element of $`B` with $`a` in place of $`x`. The variable $`x` is bound in $`B`; it names the argument so that the result type can mention it. For the reader: for every mode $`q`, $`\mathsf{read}\ q` is an element of $`T(q)`, which conversion turns into $`\mathsf{Bool}` for $`q=\mathsf{true}` and into $`\mathsf{Bool}\to\mathsf{Bool}` for $`q=\mathsf{false}`. The type tells each caller what it may do with the answer, provided the caller knows the mode.
 
-The term needs a conditional whose result type may depend on the condition, written $`\mathsf{case}\ q\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t\mid\mathsf{false}\Rightarrow e`. It computes like $`\mathsf{if}`, but it carries a *family* $`z.P`, a type with a bound variable $`z` that stands for the value of the condition. With the family $`z.T(z)` the reader is
+The term needs a conditional whose result type may depend on the condition, written $`\mathsf{case}\ q\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t\mid\mathsf{false}\Rightarrow e`. It computes like $`\mathsf{if}`, but it carries a *family* $`z.P`: the variable $`z` stands for the value of the condition, and $`P` may mention it. With the family $`z.T(z)` the reader is
 
 $$`\mathsf{read}=\lambda b.\,\mathsf{case}\ b\ \mathsf{return}\ z.T(z)\ \mathsf{of}\ \mathsf{true}\Rightarrow\mathsf{true}\mid\mathsf{false}\Rightarrow\mathsf{flip}`
-
-The family uses its own variable $`z`: it describes the result type for any condition, and the condition here happens to be $`b`.
 
 *Example 5.1.* Execution is call by value, as in Chapter 2: a function and then its argument are evaluated to values before a β step. Since $`\mathsf{true}` is a value, $`\mathsf{read}\ \mathsf{true}` takes a β step at once:
 
@@ -73,15 +72,13 @@ Execution of applications is that of Chapter 2, and conversion contains $`(\lamb
 
 $$`\dfrac{f\to_v f'}{f\,a\to_v f'\,a}\;\textsf{App-Fun}\qquad\dfrac{v\ \text{value}\qquad a\to_v a'}{v\,a\to_v v\,a'}\;\textsf{App-Arg}\qquad\dfrac{v\ \text{value}}{(\lambda x.\,b)\,v\to_v b[v/x]}\;\beta`
 
-The second premise of Π-Form is a judgment in the extended context $`\Gamma,x{:}A`; this is what allows $`B` to mention $`x`. The product lands in the larger of the two levels. For the reader both are $`0`, so $`\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_0`. In $`\Pi X{:}\mathsf{U}_0.\,X\to X` the domain $`\mathsf{U}_0` is an element of $`\mathsf{U}_1`, so the product is in $`\mathsf{U}_{\max(1,0)}=\mathsf{U}_1`.
+The second premise of Π-Form is a judgment in the extended context $`\Gamma,x{:}A`; this is what allows $`B` to mention $`x`. The product lands in the larger of the two levels; for the reader both are $`0`, so $`\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_0`.
 
 Π-Intro borrows the assumption $`x{:}A`, checks the body under it, and discharges it by binding $`x`. Its first premise asks that the whole product be a type: the abstraction has no annotation, so nothing else would check that $`A` is a type and that $`B` is a type for every $`x`.
 
 Π-Elim is the rule that is new compared with Chapter 2. It reads: if (1) $`f` returns, for every $`x` in $`A`, an element of $`B`, and (2) $`a` is an element of $`A`, then $`f\,a` is an element of $`B` with the argument $`a` in place of $`x`. The result type of an application is not read off the function's type; it is computed from that type and the argument. Section 5.7 shows what goes wrong without the substitution.
 
-Another view of the product is as a generalized arrow. The arrow $`A\to B` of Chapter 4 is the product in which $`x` does not occur in $`B`. Then $`B[a/x]=B`, Π-Elim becomes the application rule of Chapter 2, and Π-Intro becomes the λ rule with an explicit domain check. With de Bruijn indices, $`A\to B` is the product whose codomain is $`B` with every free index raised by one, so that $`B` does not see the new bound variable; Section 5.9 checks that instantiating such a codomain gives $`B` back.
-
-Because types now contain variables, the order of a context matters. In $`b{:}\mathsf{Bool},\ r{:}T(b)` the type of $`r` mentions $`b`, and the context is well formed because each type is a type in the context of the older assumptions. The reversal $`r{:}T(b),\ b{:}\mathsf{Bool}` would need $`T(b)` to be a type in the empty context, where there is no $`b` to look up; Section 5.9 proves that it is not well formed.
+Another view of the product is as a generalized arrow. The arrow $`A\to B` of Chapter 4 is the product in which $`x` does not occur in $`B`. In named notation $`B[a/x]=B`, so Π-Elim becomes the application rule of Chapter 2 and Π-Intro becomes the λ rule with an explicit domain check. With de Bruijn indices, $`A\to B` is the product whose codomain is $`B` with every free index raised by one, so that $`B` does not see the new bound variable; instantiating this codomain with an argument lowers the indices again and gives $`B` back (Section 5.9). The two views part when $`B` has free variables: copying the raised codomain unchanged is wrong, as Section 5.7 shows.
 
 # 5.3 Branches of Different Types
 %%%
@@ -103,9 +100,7 @@ Conversion contains the two selections as equations and is a congruence for all 
 
 Bool-Elim reads: if (1) $`P` is a type for every Boolean $`z`, (2) $`q` is a Boolean, (3) $`t` is an element of the type that $`P` gives for $`\mathsf{true}`, and (4) $`e` is an element of the type that $`P` gives for $`\mathsf{false}`, then the eliminator is an element of the type that $`P` gives for $`q`. Each branch is checked against its own instance of the family, so the branches may have different types. The conclusion keeps the condition, because for an open $`q` nobody knows yet which branch will run.
 
-For the reader the family is $`z.T(z)`. Premise (1) is Theorem 4.3. Premise (3) asks for $`\mathsf{true}:T(\mathsf{true})` and premise (4) for $`\mathsf{flip}:T(\mathsf{false})`; both branches reach these types only through the conversion rule. The conclusion for the condition $`b` is $`T(z)[b/z]=T(b)`.
-
-No execution rule reduces inside the family or inside a branch, so the unselected branch is never run. The conditional of Part 1 is the special case of a constant family: if $`z` does not occur in $`P=A`, then all three instances of the family are $`A`, and the rule is the old one with both branches at type $`A`. The dependent eliminator keeps the discipline of the conditional and relaxes it exactly as far as the family allows.
+No execution rule reduces inside the family or inside a branch, so the unselected branch is never run. The conditional of Part 1 is the special case of a constant family. If $`z` does not occur in $`P=A`, the first premise still asks that $`A` be a type in the context extended by $`z`, and all three instances of the family are $`A`: both branches and the conclusion have the type $`A`, as in the old rule.
 
 # 5.4 Deriving the Type of the Reader
 %%%
@@ -115,15 +110,11 @@ number := false
 
 *Theorem 5.3 (Type of the reader).* For every context $`\Gamma` and every term $`q`, if $`\Gamma\vdash q:\mathsf{Bool}` then $`\Gamma\vdash\mathsf{read}\ q:T(q)`.
 
-The statement has no premise on $`\Gamma`. The typing judgment never inspects the context, since the variable rule only looks up a position, and well-formedness is the separate judgment of Chapter 4. The theorem therefore holds in every context, in particular in every well-formed one, where a derivation means what it says.
+The statement has no premise on $`\Gamma`. The variable rule reads a type from the context but does not check that the context is well formed; well-formedness is the separate judgment `WF` of Chapter 4. The theorem therefore holds in every context, in particular in every well-formed one, and only there does a derivation describe a program we mean.
 
 *Proof.* (1) The type. In $`\Gamma,b{:}\mathsf{Bool}` the variable rule gives $`b:\mathsf{Bool}` and Theorem 4.3 gives $`T(b):\mathsf{U}_0`. With $`\mathsf{Bool}:\mathsf{U}_0`, Π-Form gives $`\Gamma\vdash\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_{\max(0,0)}=\mathsf{U}_0`.
 
 (2) The branches, in $`\Gamma,b{:}\mathsf{Bool}`. From $`\mathsf{true}:\mathsf{Bool}`, $`\mathsf{Bool}\equiv T(\mathsf{true})` (Theorem 4.3 and symmetry) and $`T(\mathsf{true}):\mathsf{U}_0`, the conversion rule gives $`\mathsf{true}:T(\mathsf{true})`; the false branch is the same with $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}` and $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`. The two conversions use different computation rules of the conditional.
-
-$$`\dfrac{\Gamma,b{:}\mathsf{Bool}\vdash\mathsf{true}:\mathsf{Bool}\qquad\mathsf{Bool}\equiv T(\mathsf{true})\qquad\Gamma,b{:}\mathsf{Bool}\vdash T(\mathsf{true}):\mathsf{U}_0}{\Gamma,b{:}\mathsf{Bool}\vdash\mathsf{true}:T(\mathsf{true})}\;\textsf{Conv}`
-
-$$`\dfrac{\Gamma,b{:}\mathsf{Bool}\vdash\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}\qquad\mathsf{Bool}\to\mathsf{Bool}\equiv T(\mathsf{false})\qquad\Gamma,b{:}\mathsf{Bool}\vdash T(\mathsf{false}):\mathsf{U}_0}{\Gamma,b{:}\mathsf{Bool}\vdash\mathsf{flip}:T(\mathsf{false})}\;\textsf{Conv}`
 
 (3) The body. Write $`\mathsf{body}` for $`\mathsf{case}\ b\ \mathsf{return}\ z.T(z)\ \mathsf{of}\ \mathsf{true}\Rightarrow\mathsf{true}\mid\mathsf{false}\Rightarrow\mathsf{flip}`. The variable rule gives $`b:\mathsf{Bool}`, Theorem 4.3 gives the family $`\Gamma,b{:}\mathsf{Bool},z{:}\mathsf{Bool}\vdash T(z):\mathsf{U}_0`, and Bool-Elim with the branches of part (2) gives the body the type $`T(z)[b/z]=T(b)`.
 
@@ -133,7 +124,7 @@ $$`\dfrac{\Gamma,b{:}\mathsf{Bool},z{:}\mathsf{Bool}\vdash T(z):\mathsf{U}_0\qqu
 
 $$`\dfrac{\dfrac{\Gamma\vdash\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_0\qquad\Gamma,b{:}\mathsf{Bool}\vdash\mathsf{body}:T(b)}{\Gamma\vdash\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b)}\;\Pi\textsf{-Intro}\qquad\Gamma\vdash q:\mathsf{Bool}}{\Gamma\vdash\mathsf{read}\ q:T(q)}\;\Pi\textsf{-Elim}`
 
-The theorem gives each caller its permission. Conversion turns $`\mathsf{read}\ \mathsf{true}:T(\mathsf{true})` into $`\mathsf{read}\ \mathsf{true}:\mathsf{Bool}`, and $`\mathsf{read}\ \mathsf{false}:T(\mathsf{false})` into $`\mathsf{read}\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}`, which Π-Elim applies to $`\mathsf{true}`. For the input line, $`T(m)\equiv T(\mathsf{true})\equiv\mathsf{Bool}` lets the caller use $`\mathsf{read}\ m` as a Boolean without running $`m`. For a variable $`c{:}\mathsf{Bool}` of the context the theorem gives $`\mathsf{read}\ c:T(c)` and no more, because no computation rule matches a variable condition: the answer's type is exactly as well known as the mode.
+The theorem gives each caller its permission. Conversion turns $`\mathsf{read}\ \mathsf{true}:T(\mathsf{true})` into $`\mathsf{read}\ \mathsf{true}:\mathsf{Bool}`, and $`\mathsf{read}\ \mathsf{false}:T(\mathsf{false})` into $`\mathsf{read}\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}`, which Π-Elim applies to $`\mathsf{true}`. For the input line, $`T(m)\equiv T(\mathsf{true})\equiv\mathsf{Bool}` gives $`\mathsf{read}\ m` the type $`\mathsf{Bool}`. Deriving this type executes nothing; executing $`\mathsf{read}\ m` would first reduce $`m` by App-Arg (Exercise 5.1). For a variable $`c{:}\mathsf{Bool}` of the context the theorem gives $`\mathsf{read}\ c:T(c)` and no more, because neither computation equation of the conditional applies to a variable condition: the answer's type is exactly as well known as the mode.
 
 # 5.5 The Lean Encoding
 %%%
@@ -141,7 +132,7 @@ tag := "ch22-s5"
 number := false
 %%%
 
-The shared language declares `E`, `Has`, `Conv` and `Step` once, for Chapters 4–9, and each typing rule of Sections 5.2 and 5.3 is one constructor of `Has`. We display each rule as an `example` whose proof is the constructor itself:
+The shared language declares `E`, `Has`, `Conv` and `Step` once, for Chapters 4–9, and each typing rule of Sections 5.2 and 5.3 is one constructor of `Has`. We display each rule as an `example` whose proof is the constructor itself. The code uses Lean's *dot-constructor notation*: where an `E` is expected, `.univ i` and `.pi A B` mean `E.univ i` and `E.pi A B`, the constructors in the namespace of the expected type; where a `Has` proof is expected, `.conv` means `Has.conv`, and where a `Lookup` is expected, `.here` means `Lookup.here`. The notation needs an expected type whose head is known; otherwise the full name must be written.
 
 ```lean
 namespace Dep
@@ -168,11 +159,9 @@ example (hP : Has (.bool :: Γ) P (.univ i))
   Has.elim hP hq ht he
 ```
 
-A context is a list with the newest assumption at the head, so `A :: Γ` is $`\Gamma,x{:}A`, and the variable bound by a product, an abstraction or a family is `.var 0`. In `Has.pi` the first premise lives in `Γ` and the second in `A :: Γ`, as in Π-Form. In `Has.lam` the first premise is the formation of the whole product. In `Has.app` the conclusion `inst B a` replaces the index `#0` of the codomain by `a` and lowers every other free index by one, because one binder has disappeared. In `Has.elim` the family lives in `.bool :: Γ`, where `#0` is $`z`, and its three instances are all of the form `inst P _`. The execution rules are `Step.appFun`, `Step.appArg`, `Step.beta`, `Step.elimCond`, `Step.elimTrue` and `Step.elimFalse`; the conversion equations are `Conv.beta`, `Conv.elimTrue` and `Conv.elimFalse`.
+A context is a list with the newest assumption at the head, so `A :: Γ` is $`\Gamma,x{:}A`, and the variable bound by a product, an abstraction or a family is `.var 0`. In `Has.pi` the first premise lives in `Γ` and the second in `A :: Γ`, as in Π-Form. In `Has.lam` the first premise is the formation of the whole product. In `Has.app` the conclusion `inst B a` replaces the index `#0` of the codomain by `a` and lowers every other free index by one, because one binder has disappeared. In `Has.elim` the family lives in `.bool :: Γ`, where `#0` is $`z`, and its three instances are all of the form `inst P _`.
 
-Most derivations below use the *dot-constructor notation* `.c a₁ … aₙ`, which means the constructor or function `c` in the namespace of the expected type: `.conv` is `Has.conv` where a `Has` proof is expected, `.lit true` is `E.lit true` where an `E` is expected, and `.here` is `Lookup.here` where a `Lookup` is expected. It keeps derivations close to the rule names on paper, but it needs an expected type whose head is known; otherwise the full name must be written.
-
-Two design decisions deserve a reason. First, the eliminator carries its family, which Lean's own eliminators call the *motive*, because a checker cannot recover it from the branches. The branches $`\mathsf{true}` and $`\mathsf{false}` fit the constant family $`z.\mathsf{Bool}` and also $`z.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{Bool}`, and for a variable condition the two families give different result types:
+Two design decisions deserve a reason. First, the eliminator carries its family, which Lean's own eliminators call the *motive*, because the branches alone do not determine it. The branches $`\mathsf{true}` and $`\mathsf{false}` fit the constant family $`z.\mathsf{Bool}` and also $`z.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{Bool}`, and for a variable condition the two families give different result types:
 
 ```lean
 example : Has [.bool]
@@ -191,16 +180,7 @@ example : Has [.bool]
 
 The second result type is a conditional on a variable, to which no computation rule applies, so it does not compute to $`\mathsf{Bool}`. Which type the program has depends on which family we meant; writing the family makes the result type part of the program.
 
-Second, $`\mathsf{read}` is defined, not assumed. With an assumption $`f:\Pi b{:}\mathsf{Bool}.\,T(b)` in the context, $`f\,q:T(q)` takes one use of Π-Elim:
-
-```lean
-example (hf : Has Γ f (.pi .bool (T (.var 0))))
-    (hq : Has Γ q .bool) :
-    Has Γ (.app f q) (T q) :=
-  .app hf hq
-```
-
-The work has merely moved into the hypothesis `hf`. The example speaks about every function of this type, if there is one, but not about whether one exists, and an assumed $`f` has no execution. A reader with two branches has to be written, with an eliminator that combines them; defining $`\mathsf{read}` exhibits an element of the product, and the same term runs.
+Second, $`\mathsf{read}` is defined, not assumed. An assumption $`f:\Pi b{:}\mathsf{Bool}.\,T(b)` would give $`f\,q:T(q)` by one use of Π-Elim, but it says nothing about whether such a function exists, and an assumed $`f` has no execution. Defining $`\mathsf{read}` exhibits an element of the product, and the same term runs.
 
 Lean is itself dependently typed, and the reader can be written in Lean directly. The comparison shows what Lean does for us. The block lives outside `Dep` and uses Lean's own `Bool` and `Type`:
 
@@ -220,19 +200,18 @@ def read : (b : Bool) → T b
 noncomputable def readRec : (b : Bool) → T b :=
   fun b => Bool.rec (motive := fun z => T z) flip true b
 
+noncomputable def readInferred : (b : Bool) → T b :=
+  fun b => Bool.rec flip true b
+
 example : read true = true := rfl
 example : read false true = false := rfl
-example (b : Bool) : read b = readRec b := by
-  cases b
-  · rfl
-  · rfl
 
 end LeanSide
 ```
 
 `(b : Bool) → T b` is Lean's dependent function type, written `Bool → …` when the result does not mention `b`. Lean computes `T true` to `Bool` by unfolding definitions, so `read true = true` holds by `rfl` and `read false` can be applied at all. In the object language, $`T(\mathsf{true})\equiv\mathsf{Bool}` is a `Conv` derivation that we build ourselves.
 
-`Bool.rec` is Lean's dependent eliminator. It takes the motive, the case for `false`, the case for `true` (the order of Lean's constructors), and the Boolean. The motive is passed as a *named argument*: `f (x := e)` supplies the argument of `f` whose parameter is called `x`, explicit or implicit, here the implicit motive of `Bool.rec`, which Lean cannot infer for the reason just given. Lean's code generator does not compile recursors, so `readRec` is marked `noncomputable`: no executable code is generated, but the definition still computes in proofs. Pattern matching, as in `read`, is translated into an auxiliary function built from the same eliminator, which the compiler handles; the last example checks that the two definitions agree.
+`Bool.rec` is Lean's dependent eliminator. It takes the motive, the case for `false`, the case for `true` (the order of Lean's constructors), and the Boolean. In this example Lean could infer the motive itself, because the expected type `(b : Bool) → T b` determines it, and `readInferred` elaborates without it. We still pass it as a *named argument*, to show which argument corresponds to the family of the object language: `f (x := e)` supplies the argument of `f` whose parameter is called `x`, explicit or implicit. Lean 4.36's code generator does not compile a direct call of `Bool.rec`, so `readRec` is marked `noncomputable`: no executable code is generated, but the definition still computes in proofs.
 
 # 5.6 The Reader in Lean
 %%%
@@ -251,7 +230,7 @@ def read : E :=
 
 The λ binds `#0` in its body, so the condition `.var 0` is $`b`. The family `T (.var 0)` sits under one more binder, its own $`z`, so there `#0` is $`z` and $`b` would be `#1`.
 
-The proof is a `have` chain. The tactic `have name : type := proof` proves `type` and adds it to the local context as `name`. A chain of such lines builds the premises of a rule one at a time, a final `exact` applies the rule, and an error points at the premise that is wrong. Since `have` forgets how its proof was built, it suits derivations, which later steps use but never inspect.
+The proof is a `have` chain. The tactic `have name : type := proof` proves `type` and adds it to the local context as `name`. A chain of such lines builds the premises of a rule one at a time, a final `exact` applies the rule, and an error points at the premise that is wrong. Since `have` records only the statement and not how it was proved, it suits derivations, which later steps use but never inspect.
 
 ```lean
 theorem read_typed :
@@ -275,9 +254,9 @@ theorem readerAt (h : Has Γ q .bool) :
   .app read_typed h
 ```
 
-`piTyped` is part (1). The named arguments `(i := 0)` and `(j := 0)` fill the implicit levels of `Has.pi` and record that both are `0`, so the conclusion's `max 0 0` is the goal's level `0`. The risk of a named argument is that the call depends on parameter names, which are not part of the type: renaming `i` in the shared file would break this line.
+`piTyped` is part (1). The named arguments `(i := 0)` and `(j := 0)` fill the implicit levels of `Has.pi`, so the conclusion's `max 0 0` is the goal's level `0`. A named argument depends on a parameter name, which is not part of the type: renaming `i` in the shared file would break this line.
 
-`family` is premise (1) of Bool-Elim, in the context `.bool :: .bool :: Γ` whose head is $`z`. `onBranch` and `offBranch` are part (2); their types are the family's instances as `Has.elim` states them. Lean accepts `.conv .lit (.symm T_true) (T_typed .lit)` at the type `inst (T (.var 0)) (.lit true)` because `inst` computes that expression to `T (.lit true)`. That is Lean evaluating a function on syntax trees; the object-language conversion is the middle argument, `.symm T_true`. The final `exact` is part (3) followed by Π-Intro: the body's type `inst (T (.var 0)) (.var 0)` computes to the codomain `T (.var 0)` that `.lam` requires. `readerAt` is Theorem 5.3, one use of `Has.app`, whose conclusion `inst (T (.var 0)) q` computes to `T q`. The uses of Section 5.4 follow:
+`family` is premise (1) of Bool-Elim, in the context `.bool :: .bool :: Γ` whose head is $`z`. `onBranch` and `offBranch` are part (2). Lean accepts `.conv .lit (.symm T_true) (T_typed .lit)` at the type `inst (T (.var 0)) (.lit true)` because `inst` computes that expression to `T (.lit true)`; that is Lean evaluating a function on syntax trees, and the object-language conversion is the middle argument, `.symm T_true`. The final `exact` is part (3) followed by Π-Intro. `readerAt` is Theorem 5.3, one use of `Has.app`, whose conclusion `inst (T (.var 0)) q` computes to `T q`. The uses of Section 5.4 follow:
 
 ```lean
 example : Has [] (.app read (.lit true)) .bool :=
@@ -295,7 +274,7 @@ example : Has [.bool] (.app read (.var 0)) (T (.var 0)) :=
   readerAt (.var .here)
 ```
 
-In the first example the last argument `.bool` is the third premise of the conversion rule. In the second the named argument `(B := .bool)` fixes the codomain of the arrow; otherwise Lean would have to solve `inst ?B (.lit true) = .bool`, an equation of the kind discussed in Section 5.8. The third chains `T_m` and `T_true`, so the caller never runs $`m`. In the fourth the mode is the variable $`\#0` of the context $`[\mathsf{Bool}]`, and the type stays $`T(\#0)`.
+In the first example the last argument `.bool` is the third premise of the conversion rule. In the second the named argument `(B := .bool)` fixes the codomain of the arrow; otherwise Lean would have to solve `inst ?B (.lit true) = .bool`, an equation of the kind discussed in Section 5.8. The third chains `T_m` and `T_true`; the type is derived without executing $`m`. In the fourth the mode is the variable $`\#0` of the context $`[\mathsf{Bool}]`, and the type stays $`T(\#0)`.
 
 The executions of Examples 5.1 and 5.2 are finite step sequences; `Steps.head s rest` puts the step `s` in front of `rest`, and `Steps.refl` ends the sequence:
 
@@ -320,65 +299,40 @@ tag := "ch22-s7"
 number := false
 %%%
 
-It is tempting to see the substitution in Π-Elim as bookkeeping for exotic types. A realistic mistake shows otherwise. For arrows $`B[a/x]=B`, so an author thinking mainly of arrows might add a second application rule that saves the substitution:
+It is tempting to see the substitution in Π-Elim as bookkeeping for exotic types. A realistic mistake shows otherwise. For an arrow written with names, $`B[a/x]=B`, so an author thinking mainly of arrows might add a second application rule that saves the substitution:
 
 $$`\dfrac{\Gamma\vdash f:\Pi x{:}A.\,B\qquad\Gamma\vdash a:A}{\Gamma\vdash f\,a:B}\;\textsf{App-Shortcut}`
 
-For arrows the shortcut agrees with Π-Elim. For a dependent product it lets the bound variable escape into the context.
+With de Bruijn indices the shortcut agrees with Π-Elim only on arrows whose codomain is closed, such as $`\mathsf{Bool}\to\mathsf{Bool}`. In the context $`c{:}\mathsf{Bool}`, the function $`\lambda y.\,\mathsf{read}\ c` has the arrow type $`\mathsf{Bool}\to T(c)`, but the arrow stores its codomain as $`T(\#1)`, because the arrow's own binder sits between the codomain and $`c`. Π-Elim instantiates the codomain and lowers the index to $`T(\#0)`, which is $`T(c)`; the shortcut copies $`T(\#1)`, which points past the context:
 
-*Example 5.3.* In the context $`c{:}\mathsf{Bool}`, part (4) of the proof of Theorem 5.3 gives $`\mathsf{read}:\Pi c{:}\mathsf{Bool}.\,T(c)`, with the bound variable renamed to $`c`; with de Bruijn indices there is no name at all, only $`\#0`. App-Shortcut with $`\mathsf{true}` gives $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ \mathsf{true}:T(c)`, a result type that mentions the context's variable. Π-Intro gives $`\vdash\lambda c.\,\mathsf{read}\ \mathsf{true}:\Pi c{:}\mathsf{Bool}.\,T(c)`. The correct rule now gives $`(\lambda c.\,\mathsf{read}\ \mathsf{true})\ \mathsf{false}:T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`, and one more application gives $`(\lambda c.\,\mathsf{read}\ \mathsf{true})\ \mathsf{false}\ \mathsf{true}:\mathsf{Bool}`. Execution disagrees:
+```lean
+example : arr .bool (T (.var 0)) = .pi .bool (T (.var 1)) :=
+  rfl
+
+example : inst (T (.var 1)) (.lit true) = T (.var 0) :=
+  rfl
+```
+
+For a dependent product the shortcut does worse: it lets the bound variable escape into the context.
+
+*Example 5.3.* In the context $`c{:}\mathsf{Bool}`, part (4) of the proof of Theorem 5.3 gives $`\mathsf{read}:\Pi c{:}\mathsf{Bool}.\,T(c)`. App-Shortcut with $`\mathsf{true}` gives $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ \mathsf{true}:T(c)`, a result type that mentions the context's variable. Π-Intro gives $`\vdash\lambda c.\,\mathsf{read}\ \mathsf{true}:\Pi c{:}\mathsf{Bool}.\,T(c)`. The correct rule now gives $`(\lambda c.\,\mathsf{read}\ \mathsf{true})\ \mathsf{false}:T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`, and one more application gives $`(\lambda c.\,\mathsf{read}\ \mathsf{true})\ \mathsf{false}\ \mathsf{true}:\mathsf{Bool}`. Execution disagrees:
 
 $$`(\lambda c.\,\mathsf{read}\ \mathsf{true})\ \mathsf{false}\ \mathsf{true}\ \to_v\ \mathsf{read}\ \mathsf{true}\ \mathsf{true}\ \to_v\ (\mathsf{case}\ \mathsf{true}\ \mathsf{return}\ z.T(z)\ \mathsf{of}\ \mathsf{true}\Rightarrow\mathsf{true}\mid\mathsf{false}\Rightarrow\mathsf{flip})\ \mathsf{true}\ \to_v\ \mathsf{true}\ \mathsf{true}`
 
 The program ignores its mode and always answers in immediate mode, but the shortcut let its type promise query mode for $`\mathsf{false}`. The final term is not a value and no rule applies to it.
 
-The shortcut is added beside Π-Elim, not in its place. Had it replaced Π-Elim, the mistake would show at once: in the empty context $`\mathsf{read}\ \mathsf{false}` would get the type $`T(\#0)`, which mentions a variable that does not exist, and $`(\mathsf{read}\ \mathsf{false})\ \mathsf{true}` would lose the type it needs. The added rule is dangerous because every correct derivation survives and only some new ones are wrong. In Lean we copy the typing judgment, keep every rule, and add `appShortcut`:
+The shortcut is added beside Π-Elim, not in its place. Had it replaced Π-Elim, the mistake would show at once: in the empty context $`\mathsf{read}\ \mathsf{false}` would get the type $`T(\#0)`, which mentions a variable that does not exist, and $`(\mathsf{read}\ \mathsf{false})\ \mathsf{true}` would lose the type it needs. The added rule is dangerous because every correct derivation survives and only some new ones are wrong. The chapter's companion file `DTBook/Demo/Ch22.lean` defines `HasBadApp`, a copy of `Has` that keeps every rule and adds one, and proves `ofHas`, which sends each derivation of `Has` to the rule of the same name in the copy. The added rule is
 
 ```lean
 namespace BadApp
 
-inductive HasBadApp : List E → E → E → Prop where
-  | var : Lookup Γ i A → HasBadApp Γ (.var i) A
-  | univ : HasBadApp Γ (.univ l) (.univ (l+1))
-  | bool : HasBadApp Γ .bool (.univ 0)
-  | lit : HasBadApp Γ (.lit b) .bool
-  | pi : HasBadApp Γ A (.univ i) →
-      HasBadApp (A :: Γ) B (.univ j) →
-      HasBadApp Γ (.pi A B) (.univ (max i j))
-  | lam : HasBadApp Γ (.pi A B) (.univ i) →
-      HasBadApp (A :: Γ) b B →
-      HasBadApp Γ (.lam b) (.pi A B)
-  | app : HasBadApp Γ f (.pi A B) → HasBadApp Γ a A →
-      HasBadApp Γ (.app f a) (inst B a)
-  | appShortcut : HasBadApp Γ f (.pi A B) →
-      HasBadApp Γ a A →
-      HasBadApp Γ (.app f a) B
-  | ite : HasBadApp Γ c .bool → HasBadApp Γ t A →
-      HasBadApp Γ e A → HasBadApp Γ (.ite c t e) A
-  | elim : HasBadApp (.bool :: Γ) P (.univ i) →
-      HasBadApp Γ c .bool →
-      HasBadApp Γ t (inst P (.lit true)) →
-      HasBadApp Γ e (inst P (.lit false)) →
-      HasBadApp Γ (.elim P c t e) (inst P c)
-  | conv : HasBadApp Γ t A → Conv A B →
-      HasBadApp Γ B (.univ i) → HasBadApp Γ t B
-
-theorem ofHas (h : Has Γ t A) : HasBadApp Γ t A := by
-  induction h with
-  | var hl => exact .var hl
-  | univ => exact .univ
-  | bool => exact .bool
-  | lit => exact .lit
-  | pi _ _ ihA ihB => exact .pi ihA ihB
-  | lam _ _ ihP ihb => exact .lam ihP ihb
-  | app _ _ ihf iha => exact .app ihf iha
-  | ite _ _ _ ihc iht ihe => exact .ite ihc iht ihe
-  | elim _ _ _ _ ihP ihc iht ihe =>
-    exact .elim ihP ihc iht ihe
-  | conv _ hc _ iht ihB => exact .conv iht hc ihB
+example (hf : HasBadApp Γ f (.pi A B))
+    (ha : HasBadApp Γ a A) :
+    HasBadApp Γ (.app f a) B :=
+  HasBadApp.appShortcut hf ha
 ```
 
-`ofHas` sends each constructor of `Has` to the one of the same name, so every correct derivation, `read_typed` included, is also a derivation of the mistaken system. The derivation of Example 5.3 and its execution:
+Every correct derivation, `read_typed` included, is therefore also a derivation of the mistaken system. The derivation of Example 5.3 and its execution:
 
 ```lean
 def ignoresMode : E := .lam (.app read (.lit true))
@@ -426,19 +380,19 @@ end BadApp
 
 In `inner` the type `T (.var 0)` is the codomain of `read` taken as it is, so the index that meant the product's bound variable now means $`c`, the head of the context. Everything after it uses correct rules. In `stuck_no_step` the only candidates are `appFun` and `appArg`, and each needs a step from a literal, which no constructor provides; β needs a λ-abstraction in function position.
 
-This shows that the shortcut breaks the link between types and execution, not that the correct rules keep it. That would be the safety theorem for the whole language, which Section 5.10 places out of scope. What we prove is the ingredient that makes Π-Elim right.
+This shows that the shortcut breaks the link between types and execution, not that the correct rules keep it, which would be the safety theorem of Section 5.10. What we prove is the ingredient that makes Π-Elim right.
 
 *Lemma 5.4 (Dependent substitution).* If $`\Gamma\vdash a:A` and $`\Gamma,x{:}A\vdash t:B`, then $`\Gamma\vdash t[a/x]:B[a/x]`. In particular, if $`\Gamma,x{:}A\vdash B:\mathsf{U}_j` then $`\Gamma\vdash B[a/x]:\mathsf{U}_j`.
 
-The lemma makes the conclusion of Π-Elim agree with execution. If $`\Gamma,x{:}A\vdash b:B` and $`a:A`, Π-Elim gives $`(\lambda x.\,b)\,a` the type $`B[a/x]`, and the lemma gives the result $`b[a/x]` of its β step the same type. The second half is used whenever an instance of a family must be a type, as in the third premise of a conversion.
+The lemma makes the conclusion of Π-Elim agree with execution. If $`\Gamma\vdash\Pi x{:}A.\,B:\mathsf{U}_i`, $`\Gamma,x{:}A\vdash b:B` and $`\Gamma\vdash a:A`, then Π-Intro and Π-Elim give $`(\lambda x.\,b)\,a` the type $`B[a/x]`, and the lemma gives $`b[a/x]` the same type; when $`a` is a value, $`b[a/x]` is the result of the β step. The second half is used whenever an instance of a family must be a type, as in the third premise of a conversion.
 
 The lemma is a special case of a statement about simultaneous substitutions, which survives induction. A substitution $`\sigma` maps each index $`\#i` to an expression $`\sigma(i)`, and $`t[\sigma]` is its action. Say that $`\sigma` sends $`\Gamma` to $`\Delta` if $`\Delta\vdash\sigma(i):C[\sigma]` for every assumption $`\#i:C` of $`\Gamma`. The general statement: if $`\Gamma\vdash t:S` and $`\sigma` sends $`\Gamma` to $`\Delta`, then $`\Delta\vdash t[\sigma]:S[\sigma]`. Lemma 5.4 uses the substitution that sends $`\#0` to $`a` and $`\#(i+1)` to $`\#i`, which sends $`\Gamma,x{:}A` to $`\Gamma`.
 
 *Proof.* By induction on the derivation of $`\Gamma\vdash t:S`, for all $`\Delta` and $`\sigma`. The rules for universes, $`\mathsf{Bool}` and literals have no variables, and the conditional follows from its induction hypotheses.
 
-*Case var.* That $`\sigma` sends $`\Gamma` to $`\Delta` says exactly that $`\Delta\vdash\sigma(i):S[\sigma]`.
+*Case var.* That $`\sigma` sends $`\Gamma` to $`\Delta` says exactly that $`\Delta\vdash\sigma(i):S[\sigma]`. Here $`S` is the type that the variable rule reads in the whole context, not the stored entry: for the head of $`\Gamma,x{:}A` it is $`A` with its indices raised by one, and instantiating that with $`a` gives $`A` back (`inst_ren_succ`). This is why the substitution of Lemma 5.4 sends $`\Gamma,x{:}A` to $`\Gamma`.
 
-*Case Π-Form and Π-Intro.* The second premise lives in $`\Gamma,x{:}A`, so the induction hypothesis is used with the lifted substitution $`\sigma^{\uparrow}`, which keeps $`\#0` and sends $`\#(i+1)` to $`\sigma(i)` with its free indices raised by one. It sends $`\Gamma,x{:}A` to $`\Delta,x{:}A[\sigma]`: the new variable has the right type by a commutation law of renaming and substitution, and an old variable $`\#(i+1)` keeps its type in the larger context by *weakening*, the instance of the renaming lemma that adds one assumption, proved earlier by the same induction.
+*Case Π-Form and Π-Intro.* The second premise lives in $`\Gamma,x{:}A`, so the induction hypothesis is used with the lifted substitution $`\sigma^{\uparrow}`, which keeps $`\#0` and sends $`\#(i+1)` to $`\sigma(i)` with its free indices raised by one. It sends $`\Gamma,x{:}A` to $`\Delta,x{:}A[\sigma]`: the new variable has the right type by a commutation law of renaming and substitution, and an old variable $`\#(i+1)` keeps its type in the larger context by *weakening*, the instance of the renaming lemma that adds one assumption. Both are proved by the same induction just before the substitution lemma, as `Has.rename` and `Has.weaken` in `DTBook/Lang/DepMeta.lean`.
 
 *Case Π-Elim.* The induction hypotheses give $`f[\sigma]:\Pi x{:}A[\sigma].\,B[\sigma^{\uparrow}]` and $`a[\sigma]:A[\sigma]`, so Π-Elim gives the type $`B[\sigma^{\uparrow}][a[\sigma]/x]`. The goal is $`B[a/x][\sigma]`, and the two agree by the commutation law $`B[a/x][\sigma]=B[\sigma^{\uparrow}][a[\sigma]/x]`. Here the substitution in Π-Elim meets the substitution of the lemma.
 
@@ -446,7 +400,7 @@ The lemma is a special case of a statement about simultaneous substitutions, whi
 
 *Case Conv.* The rule needs $`A[\sigma]\equiv B[\sigma]`. Conversion is closed under substitution, by induction on $`A\equiv B`: congruence and equivalence steps and the conditional equations survive directly, and β survives by the commutation law.
 
-The Lean proof is in the companion file of the shared language. `Has.subst` is the general statement, with `SubOK Δ σ Γ` for “$`\sigma` sends $`\Gamma` to $`\Delta`”; `SubOK.lift` is the lifted substitution and uses `Has.weaken`, an instance of `Has.rename`; the commutation law is `sub_inst`; `Conv.sub` is closure of conversion under substitution; and Lemma 5.4 is `Has.inst`, with its second half `Has.inst_type`:
+The Lean proof is in `DTBook/Lang/DepMeta.lean`. `Has.subst` is the general statement, with `SubOK Δ σ Γ` for “$`\sigma` sends $`\Gamma` to $`\Delta`”; `SubOK.lift` is the lifted substitution and uses `Has.weaken`; the commutation law is `sub_inst`; `Conv.sub` is closure of conversion under substitution; and Lemma 5.4 is `Has.inst`, with its second half `Has.inst_type`:
 
 ```lean
 example (ha : Has Γ a A) (h : Has (A :: Γ) t B) :
@@ -458,7 +412,7 @@ example :
   Has.inst .lit (readerAt (Γ := [.bool]) (.var .here))
 ```
 
-The second example substitutes $`\mathsf{false}` into $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ c:T(c)`. Applied to the shortcut's judgment $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ \mathsf{true}:T(c)`, the same substitution would give $`\mathsf{read}\ \mathsf{true}:T(\mathsf{false})`, which execution refutes. The lemma is not at fault: the shortcut derived a premise that the correct rules never derive.
+The second example substitutes $`\mathsf{false}` into $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ c:T(c)`. Applied to the shortcut's judgment $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ \mathsf{true}:T(c)`, the same substitution would give $`\mathsf{read}\ \mathsf{true}:T(\mathsf{false})`, and with that type the stuck call of Example 5.3 could be built again. The lemma is not at fault: its premise came from the shortcut. That the correct rules derive no such premise is a negative statement, which this chapter does not prove; like the negative statements of Section 5.9, it needs the confluence of conversion (Section 5.10).
 
 # 5.8 Practical Lemmas and Pitfalls
 %%%
@@ -473,7 +427,7 @@ example : Has [] flipBit (T (.lit false)) :=
   .conv flipBit_typed (.symm T_false) (T_typed .lit)
 ```
 
-Case analysis on `Has Γ (.lam b) C` yields the cases `lam` and `conv`, and the `conv` case holds another derivation for the same term, which may end in `conv` again. What holds is that some product converts to the type, proved by induction:
+Case analysis on `Has Γ (.lam b) C` yields the cases `lam` and `conv`, and the `conv` case holds another derivation for the same term, which may end in `conv` again. What holds is that some product converts to the type. By induction on the derivation, the `lam` case gives the product itself with `Conv.refl`; the `conv` case has the induction hypothesis for the old type $`A` and a conversion from $`A` to $`C`, and composes them; every other rule builds a term that is not a λ-abstraction:
 
 ```lean
 theorem Has.lam_inv (h : Has Γ (.lam b) C) :
@@ -489,17 +443,11 @@ theorem Has.lam_inv (h : Has Γ (.lam b) C) :
 
 `generalize ht : E.lam b = t at h` replaces `.lam b` in `h` by a fresh variable `t` and records `ht`. Induction on a derivation needs the term to be a variable; afterwards each case whose term is not a λ-abstraction carries an impossible equation such as `E.lam b = E.var i`, which `cases ht` closes. In the `conv` case the induction hypothesis gives a product converting to the old type, and `Conv.trans` extends it. Forgetting `at h` generalizes only the goal, and the induction fails.
 
-The lemma gives $`\Pi x{:}A'.\,B'\equiv C`. For $`C=\Pi x{:}A.\,B` one would like $`A'\equiv A` and $`B'\equiv B`; that is the injectivity of Π under conversion, which Section 5.10 discusses and this book does not prove. So do not state “if $`\lambda x.\,b:\Pi x{:}A.\,B` then $`x{:}A\vdash b:B`” with `sorry` and add it to the simp set: an unproved rewrite makes every later `simp` proof as unreliable as itself. Use the true lemma `Has.lam_inv` by hand with `obtain`; its existential and conversion are of no use to `simp` anyway.
+The lemma gives $`\Pi x{:}A'.\,B'\equiv C`. For $`C=\Pi x{:}A.\,B` one would like $`A'\equiv A` and $`B'\equiv B`, the injectivity of Π under conversion, which this book does not prove (Section 5.10). So do not state “if $`\lambda x.\,b:\Pi x{:}A.\,B` then $`x{:}A\vdash b:B`” with `sorry` and add it to the simp set: an unproved rewrite makes every later `simp` proof as unreliable as itself. Use `Has.lam_inv` by hand with `obtain`.
 
-*The result type of an application is computed.* The conclusion `inst B a` of `Has.app` is a function application, and `apply Has.app` on the goal below must solve `inst ?B ?a = T (.lit true)` for unknown `?B`. Lean's unifier does not invert a recursive function:
+*The result type of an application is computed.* The conclusion `inst B a` of `Has.app` is a function application, so `apply Has.app` on the goal `Has [] (.app read (.lit true)) (T (.lit true))` must solve `inst ?B ?a = T (.lit true)` for unknown `?B`, and it fails: Lean's unifier does not invert a recursive function.
 
-```lean -keep +error
-example :
-    Has [] (.app read (.lit true)) (T (.lit true)) := by
-  apply Has.app
-```
-
-`exact .app read_typed .lit` succeeds, because `read_typed` fixes `?B` before the types are compared. When the order is less favourable, the goal can be restated with `change e`, which replaces the goal by `e` if the two are definitionally equal, that is, equal after Lean unfolds definitions and computes; `show e` does the same and records the goal reached. Neither can change what is proved.
+`exact .app read_typed .lit` succeeds, because `read_typed` fixes `?B` before the types are compared. When the order is less favourable, the goal can be restated with `change e`, which replaces the goal by `e` if the two are definitionally equal, that is, equal after Lean unfolds definitions and computes. It cannot change what is proved.
 
 ```lean
 example :
@@ -551,12 +499,16 @@ example (hf : Has Γ f (arr A B)) (ha : Has Γ a A) :
 
 `rfl` would not do here: `B` is a variable, so the instantiation cannot be computed, and the law is proved by induction on `B`.
 
-*A constant family forces equal branch types.* With the constant family `.bool` both branches must be Booleans; the body of $`\mathsf{flip}` is such an elimination:
+*A constant family forces equal branch types.* With the constant family `.bool` both branches must be Booleans, and the family must still be a type in the context extended by $`z`; the first argument `.bool` of the derivation below is that formation premise. The eliminator executes like the body of $`\mathsf{flip}`, but it is a different term, since the body of `flipBit` is the conditional `.ite`:
 
 ```lean
 example (h : Has Γ c .bool) :
     Has Γ (.elim .bool c (.lit false) (.lit true)) .bool :=
   .elim .bool h .lit .lit
+
+example : flipBit ≠
+    .lam (.elim .bool (.var 0) (.lit false) (.lit true)) := by
+  decide
 ```
 
 With this family the reader's branch $`\mathsf{flip}` would need $`\mathsf{Bool}\to\mathsf{Bool}\equiv\mathsf{Bool}`. No equation of conversion relates a product to $`\mathsf{Bool}`; that no chain of equations does is again a consequence of confluence (Section 5.10).
@@ -571,48 +523,25 @@ theorem elim_var_no_step :
   | elimCond h => cases h
 ```
 
-The same holds in types: $`T(b)` matches neither equation of the conditional, so conversion offers no step from it to $`\mathsf{Bool}` or to $`\mathsf{Bool}\to\mathsf{Bool}`, and a program that wants to use $`\mathsf{read}\ b` must branch on $`b` again.
+In types the situation is similar, but it must be said differently, because conversion is a symmetric and transitive relation, not a sequence of steps: neither computation equation of the conditional applies to $`T(b)` directly. A program that needs the answer as a Boolean or as a function must branch on $`b` again, and the branches of $`\mathsf{case}\ b` are checked in the original context, where $`b` is still a variable; only the instance of the family changes. A function that takes $`T(b)` as it is, such as $`\mathsf{post}` of Homework 5.6, accepts $`\mathsf{read}\ b` without branching.
 
 *Example 5.4.* Substitution under a binder raises the free indices of what it inserts. In $`B=\Pi z{:}\mathsf{U}_0.\,\#1`, the $`\#1` under $`z` is the variable that $`B[a/x]` replaces. For the argument $`\#2`, a free variable of the outer context, the same variable under $`z` is one binder further away, so $`B[\#2/x]=\Pi z{:}\mathsf{U}_0.\,\#3`:
 
 ```lean
 example : inst (.pi (.univ 0) (.var 1)) (.var 2) =
     .pi (.univ 0) (.var 3) := rfl
-
-example : lift (single (.var 2)) 1 = .var 3 := rfl
 ```
 
-`lift (single (.var 2))` sends `1` to `ren Nat.succ (.var 2)`, which is `.var 3`. Without the raise the result would be $`\Pi z{:}\mathsf{U}_0.\,\#2`, whose $`\#2` names the variable the outer context calls $`\#1`: a different variable, captured by the miscount. This lifting is the one used in the binder cases of Lemma 5.4.
+The lifted substitution `lift (single (.var 2))` sends `1` to `ren Nat.succ (.var 2)`, which is `.var 3`. Without the raise the result would be $`\Pi z{:}\mathsf{U}_0.\,\#2`, whose $`\#2` is still free but names a different outer variable, the one the outer context calls $`\#1`.
 
-*A reversed context is not well formed, but the typing judgment does not notice.* The context $`b{:}\mathsf{Bool},\ r{:}T(b)` is `[T (.var 0), .bool]`, newest first, and its reversal is `[.bool, T (.var 0)]`, whose oldest entry `T (.var 0)` would have to be a type in the empty context. Proving the negative uses the technique of Section 5.8 twice, because a derivation of `Has [] (T (.var 0)) _` may end in conversions:
+*A reversed context is not well formed, but the typing judgment does not check it.* The context $`b{:}\mathsf{Bool},\ r{:}T(b)` is `[T (.var 0), .bool]`, newest first, and its reversal is `[.bool, T (.var 0)]`, whose oldest entry `T (.var 0)` would have to be a type in the empty context. The companion file proves the negative, `reversed_not_wf`, with the technique of Section 5.8 applied twice, because a derivation of `Has [] (T (.var 0)) _` may end in conversions:
 
 ```lean
 example : WF [T (.var 0), .bool] :=
   .cons (.cons .nil .bool) (T_typed (.var .here))
 
-theorem Has.not_var_nil (h : Has [] (.var i) A) :
-    False := by
-  generalize hΓ : ([] : List E) = Γ at h
-  generalize ht : E.var i = t at h
-  induction h with
-  | var hl => cases hΓ; cases hl
-  | conv _ _ _ ih _ => exact ih hΓ ht
-  | _ => cases ht
-
-theorem Has.ite_cond (h : Has Γ (.ite c t e) A) :
-    Has Γ c .bool := by
-  generalize hx : E.ite c t e = x at h
-  induction h with
-  | ite hc _ _ => cases hx; exact hc
-  | conv _ _ _ ih _ => exact ih hx
-  | _ => cases hx
-
-theorem reversed_not_wf : ¬ WF [.bool, T (.var 0)] := by
-  intro h
-  cases h with
-  | cons hOld _ =>
-    cases hOld with
-    | cons _ hT => exact (Has.ite_cond hT).not_var_nil
+example : ¬ WF [.bool, T (.var 0)] :=
+  reversed_not_wf
 
 example : Has [.bool, T (.var 0)] (.var 1) (T (.var 2)) :=
   .var (.there .here)
@@ -620,7 +549,7 @@ example : Has [.bool, T (.var 0)] (.var 1) (T (.var 2)) :=
 end Dep
 ```
 
-In `Has.not_var_nil` both the context and the term are generalized, since the `var` case needs the empty context and the other cases need the term. In `reversed_not_wf` the two `cases` reach the oldest entry, whose premise `hT` claims that `T (.var 0)` is a type in the empty context. The last example is the warning: `Has` does not inspect the context, so in the reversed context `#1` still receives the type `T (.var 2)`, which refers to a position the context does not have. The derivation is valid and meaningless, which is why theorems are stated for every context but read for well-formed ones.
+The last example is the warning: `Has` does not inspect the context, so in the reversed context `#1` still receives the type `T (.var 2)`, which refers to a position the context does not have. The derivation is valid and meaningless, which is why theorems are stated for every context but read for well-formed ones.
 
 # 5.10 Beyond This Chapter
 %%%
@@ -628,9 +557,24 @@ tag := "ch22-s10"
 number := false
 %%%
 
-Section 5.7 showed that the shortcut lets a typed program get stuck. That no closed program typed by the correct rules gets stuck is the safety theorem of the whole dependent language. Its preservation half would follow Chapter 3, with Lemma 5.4 for the β case, but one step is missing. A derivation of $`\lambda x.\,b:\Pi x{:}A.\,B` may end in conversions, and `Has.lam_inv` returns only $`\Pi x{:}A'.\,B'\equiv\Pi x{:}A.\,B` with $`x{:}A'\vdash b:B'`. To substitute $`a:A` into $`b` and land at $`B[a/x]` we need $`A\equiv A'` and $`B'\equiv B`: the injectivity of Π under conversion. It follows from confluence (the Church–Rosser property): convertible expressions compute to a common expression, and a product computes only to products. Confluence also gives $`\mathsf{Bool}\to\mathsf{Bool}\not\equiv\mathsf{Bool}`, used informally in Section 5.9. For β, conditionals and dependent eliminators it is usually proved with parallel reduction; the proof is long and beyond the scope of this book.
+Section 5.7 showed that the shortcut lets a typed program get stuck. That no closed program typed by the correct rules gets stuck is the safety theorem of the whole dependent language, which this chapter does not prove. Even progress depends on details of execution: $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}:\mathsf{Bool}` is closed and well typed, since $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}:\mathsf{U}_1`, and if only literals and λ-abstractions were values, App-Arg and β would both wait for $`\mathsf{Bool}` to become a value. The shared language therefore counts universes, $`\mathsf{Bool}` and products as values, and a type argument is passed as it is:
 
-Chapter 3's safety theorem holds for the simple fragment of Part 1 only. The embedding of Chapter 4 carries Part 1's derivations into this language, not the theorem to programs that only this language can type, such as $`\mathsf{read}`. For those, this book offers the executions of Section 5.6 and the counterexample of Section 5.7.
+```lean
+namespace Dep
+
+example : Has [] (.app (.lam (.lit true)) .bool) .bool :=
+  .app (A := .univ 0) (B := .bool)
+    (.lam (Has.pi (i := 1) (j := 0) .univ .bool) .lit) .bool
+
+example : Step (.app (.lam (.lit true)) .bool) (.lit true) :=
+  .beta .bool
+
+end Dep
+```
+
+Progress still needs canonical forms, such as “a closed value whose type converts to a product is a λ-abstraction”, and these need separations such as $`\mathsf{Bool}\to\mathsf{Bool}\not\equiv\mathsf{Bool}`. Preservation would follow Chapter 3, with Lemma 5.4 for the β case, plus three obligations. `Has.lam_inv` returns only $`\Pi x{:}A'.\,B'\equiv\Pi x{:}A.\,B` with $`x{:}A'\vdash b:B'`, so the β case needs $`A\equiv A'` and $`B'\equiv B`, the injectivity of Π under conversion, and a lemma that lets $`x` keep a convertible type. Case-Cond changes the condition inside the result type $`P[q/z]`, so it needs that each execution step is a conversion and that conversion is a congruence in the family. Injectivity and the separations follow from confluence (the Church–Rosser property): convertible expressions compute to a common expression, and a product computes only to products. Confluence for β, conditionals and eliminators is usually proved with parallel reduction, as in Masako Takahashi's “Parallel Reductions in λ-Calculus” (_Information and Computation_, 1995); the proof is long and beyond the scope of this book.
+
+Chapter 3's safety theorem holds for the simple fragment of Part 1 only; the embedding of Chapter 4 carries Part 1's derivations into this language, not the theorem to programs such as $`\mathsf{read}` that only this language can type.
 
 The product also quantifies over types: $`\Pi X{:}\mathsf{U}_0.\,X\to X`, the type of the polymorphic identity, lies in $`\mathsf{U}_1` because its domain does, whereas System F's $`\forall X.\,X\to X` is impredicative, a type of the same kind as those it quantifies over. For the comparison, see Pierce's _Types and Programming Languages_, Chapter 23, and Aspinall and Hofmann's chapter “Dependent Types” in _Advanced Topics in Types and Programming Languages_.
 
@@ -660,7 +604,7 @@ Later chapters use these constructs without further explanation.
   * Dot-constructor notation: the constructor or function `c` in the namespace of the expected type.
   * 5.5
 *
-  * `change e`, `show e`
+  * `change e`
   * Replace the goal by a definitionally equal one; this is Lean's computation, not object-language conversion.
   * 5.8
 *

@@ -45,7 +45,7 @@ of the same mode. Its family is `z ↦ T(z) → T(z)`. Write this family as an e
 Be careful with the index shift of Chapter 4. The codomain of the arrow lies under the
 arrow's own binder (the answer), so inside it the mode `z` is `#1`, not `#0`. `arr` performs
 this shift for you. Prove that the family instantiates correctly at `true` and at an
-arbitrary term `q`, and that it is a type in a context that ends with the mode. Then show
+arbitrary term `q`, and that it is a type in the context `.bool :: Γ`, whose newest assumption is the mode. Then show
 what goes wrong with the naive tree `.pi (T (.var 0)) (T (.var 0))`: instantiated at `true`,
 its codomain still mentions `#0`, which now means the answer, not the mode. -/
 

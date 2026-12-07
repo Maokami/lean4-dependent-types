@@ -30,9 +30,9 @@ theorem readM_bool : Has [] (.app read m) .bool :=
 
 def readSwap : E := .lam (.elim (T (.var 0)) (.var 0) flipBit (.lit true))
 
--- 참 가지는 `T(true) ≡ Bool`에 대해 검사하는데 `flip : Bool → Bool`이다. 거짓 가지는
--- `T(false) ≡ Bool → Bool`에 대해 검사하는데 `true : Bool`이다. Bool-Elim의 전제 (3)과
--- (4)가 실패한다. 인스턴스 자체는 `inst`가 계산한다.
+-- 참 가지는 `T(true) ≡ Bool`로 검사하는데 `flip : Bool → Bool`이고, 거짓 가지는
+-- `T(false) ≡ Bool → Bool`로 검사하는데 `true : Bool`이다. Bool-Elim의 전제 (3)과 (4)에는
+-- `Bool → Bool ≡ Bool`과 `Bool ≡ Bool → Bool`이 필요하다. 인스턴스는 `inst`가 계산한다.
 theorem readSwap_expected :
     inst (T (.var 0)) (.lit true) = T (.lit true) ∧
       inst (T (.var 0)) (.lit false) = T (.lit false) :=

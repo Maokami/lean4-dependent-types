@@ -34,7 +34,8 @@ LABELS = {
     False: {'Exercise': 'Exercise sheet', 'Homework': 'Homework sheet', 'Solutions': 'Solutions'},
     True: {'Exercise': '연습 시트', 'Homework': '과제 시트', 'Solutions': '해답'},
 }
-LANG_IMPORT = re.compile(r'^import (DTBook\.Lang\.\w+)[ \t]*$', re.M)
+# Shared language modules and the chapter's companion file (DTBook/Demo/ChNN.lean).
+LANG_IMPORT = re.compile(r'^import (DTBook\.(?:Lang|Demo)\.\w+)[ \t]*$', re.M)
 COMMENT = re.compile(r'/-.*?-/|--[^\n]*', re.S)
 
 
@@ -86,7 +87,7 @@ def standalone(n, kind, ko=False):
              f'-- Generated from verso/DTBook/{"Translations/" if ko else ""}Sheets/Ch{n:02}/{kind}.lean '
              f'for {toolchain()}.']
     for name in lang_modules(n):
-        parts.append(f'\n-- Shared language: {name}\n' + without_imports(module_path(name).read_text()))
+        parts.append(f'\n-- Imported module: {name}\n' + without_imports(module_path(name).read_text()))
     parts.append(f'\n-- The Lean blocks of the chapter')
     parts += [plain(b.code) for b in chapter.blocks if b.kept]
     parts.append(f'\n-- {LABELS[ko][kind]}\n' + without_imports(sheet_path(n, kind, ko).read_text()))

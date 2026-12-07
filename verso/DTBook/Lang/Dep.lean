@@ -108,10 +108,16 @@ inductive WF : List E → Prop where
   | nil : WF []
   | cons : WF Γ → Has Γ A (.univ i) → WF (A :: Γ)
 
-/-- Values of the call-by-value execution. -/
+/-- Values of the call-by-value execution: literals, abstractions and type formers. Type
+expressions are values so that a function applied to a type argument, such as
+`(λX. true) Bool`, can take its β step; with literals and abstractions alone that closed,
+well-typed term would be stuck. -/
 inductive Value : E → Prop where
   | lit : Value (.lit b)
   | lam : Value (.lam b)
+  | univ : Value (.univ l)
+  | bool : Value .bool
+  | pi : Value (.pi A B)
 
 /-- One step of call-by-value execution. It never enters a motive or an unselected branch. -/
 inductive Step : E → E → Prop where

@@ -32,7 +32,8 @@ def readSwap : E := .lam (.elim (T (.var 0)) (.var 0) flipBit (.lit true))
 
 -- The true branch is checked against `T(true) ≡ Bool`, but `flip : Bool → Bool`; the false
 -- branch against `T(false) ≡ Bool → Bool`, but `true : Bool`. Premises (3) and (4) of
--- Bool-Elim fail. The instances themselves are computed by `inst`:
+-- Bool-Elim would need `Bool → Bool ≡ Bool` and `Bool ≡ Bool → Bool`. The instances are computed
+-- by `inst`:
 theorem readSwap_expected :
     inst (T (.var 0)) (.lit true) = T (.lit true) ∧
       inst (T (.var 0)) (.lit false) = T (.lit false) :=
