@@ -99,9 +99,9 @@ PL 기준 1장은 `x+4`에서 7이 나오는 유도를 그린 뒤, 같은 식에
 |---|---|---|
 | 1 | `inductive`(데이터 타입), `inductive … : … → Prop`(규칙 = 생성자), `theorem`·`example`, `by`, `intro`, `apply`, `exact`, `cases`(역전), `induction … generalizing`(규칙 귀납), `contradiction`·`nomatch`, `rfl`, `simp`과 `@[simp]`, `·` 초점 | 1.4 규칙을 귀납 술어로, 1.5 뒤로 가는 증명, 1.6 결정성 |
 | 2 | 구조적 재귀 `def`와 패턴 매칭, `fun`과 함수 값(`Nat → Nat`), `simp [정의]`·`rw`, `funext`, `show`, `∃`·`∧`의 도입 `⟨_, _⟩`, `List`(문맥) | 2.6 Lean: 재귀 함수와 계산 등식 |
-| 3 | `Or`·`∃`·`∧`의 제거(`rcases`·`obtain` 패턴), `Or.inl`·`Or.inr`, 반사 추이 폐포를 직접 정의하는 귀납 술어, `rename_i`, `subst_vars`, `simp_all`, `simp at h` | 3.6 Lean: 논리합·존재의 제거와 실행 경로 |
+| 3 | 점 생성자 표기 `.c`(기대 타입의 네임스페이스에서 생성자를 찾는 `.lit true`, `.app f a`, `.lam`), `Or`·`∃`·`∧`의 제거(`rcases`·`obtain` 패턴), `Or.inl`·`Or.inr`, 반사 추이 폐포를 직접 정의하는 귀납 술어, `rename_i`, `subst_vars`, `simp_all`, `simp at h` | 3.1(점 생성자 표기의 첫 사용), 3.6 Lean: 논리합·존재의 제거와 실행 경로 |
 | 4 | 판단(`Has`)과 문맥 적형성(`WF`)을 두 귀납 정의로 나누는 방식, 우주 층을 나타내는 `Nat`과 `max`, `omega`, Lean 자신의 `Type`·`Sort u`(대조), Lean의 큰 제거 `def T (b : Bool) : Type := if b then Bool else (Bool → Bool)`(대조), `#reduce`, `decide` | 4.6 Lean: 판단과 적형성, 4.8 세 가지 같음 |
-| 5 | `have` 사슬로 유도를 항으로 조립하기, 명명 인자 `(i := 0)`, 점 생성자 표기 `.conv`, Lean 자신의 의존 함수 `(b : Bool) → T b`와 `Bool.rec (motive := …)`(대조), `noncomputable def`, `change`, 유도에 대한 귀납 전의 `generalize … at …` | 5.5–5.6, 5.8 |
+| 5 | `have` 사슬로 유도를 항으로 조립하기, 명명 인자 `(i := 0)`, Lean 자신의 의존 함수 `(b : Bool) → T b`와 `Bool.rec (motive := …)`(대조), `noncomputable def`, `change`, 유도에 대한 귀납 전의 `generalize … at …` | 5.5–5.6, 5.8 |
 | 6 | Lean의 `Sigma`와 `(b : Bool) × T b`, 익명 생성자 `⟨_, _⟩`와 `.1`·`.2`, `structure`, `Subtype` `{x // p}`, `Vector α n`·`Fin n`(응용) | 6.5, 6.7 |
 | 7 | `Eq`와 `rfl`, `▸`·`Eq.rec`·`cast`, 수송으로서의 `rw`, `subst`의 조건, `Eq.symm`·`Eq.trans` | 7.5, 7.6 |
 | 8 | 예산(연료)을 받는 구조적 재귀, `mutual def`, 결과 귀납 타입(`ok`·`mismatch`·`exhausted`), `if h : a = b then … else …`, `deriving DecidableEq, Repr`, `#eval` | 8.7 |
@@ -263,7 +263,7 @@ PL 기준 1장은 `x+4`에서 7이 나오는 유도를 그린 뒤, 같은 식에
 | 5.8 실용 보조정리와 함정 | ⑨ | 람다 유도의 역전이 단순하지 않다는 것: `Has Γ (lam t) A`에서 `A`가 곧바로 곱이라는 결론은 나오지 않는다(중간에 변환이 끼어든다). 단순한 역전 보조정리를 `simp`에 넣지 않는다. 결과 타입을 등식으로 받는 적용 규칙 판본(`inst b x = C → Has Γ (.app f x) C`)을 두어 `change` 없이 예를 증명하는 요령. | `Has.app` 판본 |
 | 5.9 한계와 경계 사례 | ⑩⑪ | 한계: 응답만 남기면 모드를 잃는다 → 6장. 경계: 비의존 곱은 화살표다. 가족을 상수로 두면 두 가지가 같은 타입이어야 한다. 열린 `q`에서는 두 계산식 어느 것도 쓸 수 없다. `Πz:U₀.#1`의 바깥 변수에 자유로운 `#2`를 넣으면 `Πz:U₀.#3`이 된다(포획 경계). 뒤집은 문맥 `r:T(b), b:Bool`은 적형이 아니다. | 포획·순서 예 |
 | 5.10 범위 밖 | ⑫ | 의존 언어 전체의 보존 정리는 Π의 단사성, 곧 변환의 합류성이 필요해 이 책의 범위를 넘는다. 3장의 안전성은 1부 단순 조각의 결과다. System F와의 비교(옛 14장)는 더 읽을거리. | — |
-| 5.11 새 Lean 구성 요소 | — | `have` 사슬, 명명 인자, 점 생성자 표기, `change`, Lean의 의존 함수와 `Bool.rec`. | — |
+| 5.11 새 Lean 구성 요소 | — | `have` 사슬, 명명 인자, `change`, Lean의 의존 함수와 `Bool.rec`. 점 생성자 표기는 3장에서 가르쳤다. | — |
 
 **정리 5.3의 증명 흐름.** (1) 적형인 `Γ`와 `q:Bool`의 유도를 고정한다. `Γ,b:Bool`에서는 4.3으로 `T(b):U₀`를 얻으므로 정의 5.1로 `Πb:Bool.T(b):U₀`를 만든다. (2) 본체의 두 가지에서 `true:Bool`, `flip:Bool→Bool`를 유도하고 4.2로 각각 `T(true)`, `T(false)`로 바꾼다. 거짓 가지의 변환에 참 조건의 계산식을 쓸 수 없다. (3) 같은 문맥에서 `b:Bool`을 조회하고 5.2로 본체의 타입 `T(b)`를 얻는다. (4) 람다 도입으로 `read`에 위의 곱 타입을 준 뒤 적용 규칙에 1단계의 `q`를 넣는다. 공역의 가장 안쪽 변수를 치환한 결과가 목표 `T(q)`다.
 
