@@ -1,5 +1,5 @@
--- English SHA-256: a37318360b306a168c0662510e4391193c9c00d9bbf7427af26e3718bf2aec2a
--- Terminology SHA-256: 7d5908caa48ccd3b3d3b0c47ff9d8ae134dadbf1b3c2ce85c128a71dd49bb17e
+-- English SHA-256: c095fe1f21f580e04f999666ef167d5cc8b364dab07416e7277f6f6f2bbd61be
+-- Terminology SHA-256: 8797a848ee513bb20e95f6572c73b87ef77f47fb38be204052cea70a61deed5e
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
@@ -14,14 +14,14 @@ file := "chapter-25"
 number := false
 %%%
 
-실행이 프로그램을 값으로 줄인다면, 변환은 타입을 같은 타입의 다른 모습으로 바꿔 읽는다. 이 장이 여는 2부는 결과의 타입이 입력에 따라 달라지는 프로그램에도 실행 전에 타입을 줄 수 있는지 묻는다. 1부의 조건식은 두 값 중 하나를 골랐다. 이 부에서는 조건식이 두 타입 중 하나를 고르고, 5–7장은 고른 타입의 값을 만들고, 보관하고, 옮긴다. 이 장은 항과 타입을 한 문법에 넣고, 타입을 우주로 나누고, 타입 안에서 계산이 일어나게 한다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.1.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374)는 정의상 같음이 왜 필요한지 설명하고, [§§8.1.6–8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375)은 문맥과 변환의 규칙을, [§8.2.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388)는 우주의 계층을 준다. _The Hitchhiker's Guide to Logical Verification_의 4.6절은 한 문법을 쓰는 이유를 말한다. 콜론 오른쪽의 타입도 왼쪽의 항과 같은 타입 체계로 검사해야 한다는 것이다. 같은 책의 12.1절은 Lean의 우주를 설명한다.
+실행이 프로그램을 값으로 줄인다면, 변환은 타입을 같은 타입으로 바꿔 읽는다. 이 장이 여는 2부는 결과의 타입이 입력에 따라 달라지는 프로그램에도 실행 전에 타입을 줄 수 있는지 묻는다. 1부의 조건식은 두 값 중 하나를 골랐다. 이 부에서는 조건식이 두 타입 중 하나를 고르고, 5–7장은 고른 타입의 값을 만들고, 보관하고, 옮긴다. 이 장은 항과 타입을 한 문법에 넣고, 타입을 우주로 나누고, 타입 안에서 계산이 일어나게 한다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.1.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374)는 정의상 같음이 왜 필요한지 설명하고, [§§8.1.6–8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375)은 문맥과 변환의 규칙을, [§8.2.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388)는 우주의 계층을 준다. _The Hitchhiker's Guide to Logical Verification_의 4.6절은 한 문법을 쓰는 이유를 말한다. 콜론 오른쪽의 타입도 왼쪽의 항과 같은 타입 체계로 검사해야 한다는 것이다. 같은 책의 12.1절은 Lean의 우주를 설명한다.
 
 :::disclosure
 1–3장의 표기
 
 1부는 리터럴, 조건식, de Bruijn 변수, 주석 없는 추상화, 적용의 문법 `Simple.Tm`과 단순 타입 `Simple.Ty`($`\mathsf{Bool}`과 화살표)를 쓴다. 실행 $`t\to_v u`는 값 호출이고, 값은 리터럴과 추상화다. 정의 2.2는 타입 판단 $`\Gamma\vdash t:A`(`Simple.HasType Γ t A`)이고, 그 조건식 규칙은 두 가지에 같은 타입을 요구한다. 정리 2.3은 치환의 타입 보존, 따름정리 3.4는 닫히고 타입이 있는 항이 막히지 않는다는 것이고, 3.7절은 조건식 규칙이 판독기의 두 모드를 금지함을 보였다.
 
-관통 예제는 셋이다. $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`는 1장에서 $`\mathsf{if}\ m\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{false}`로 실행된다. 함수는 $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}:\mathsf{Bool}\to\mathsf{Bool}`이다. $`\mathsf{let}\ s=m\ \mathsf{in}\ \mathsf{flip}\ s`는 $`(\lambda s.\,\mathsf{flip}\ s)\ m`의 약기다.
+관통 예제는 $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}:\mathsf{Bool}\to\mathsf{Bool}`, 그리고 $`(\lambda s.\,\mathsf{flip}\ s)\ m`의 약기인 $`\mathsf{let}\ s=m\ \mathsf{in}\ \mathsf{flip}\ s`다.
 :::
 
 # 4.1 두 가지, 두 타입
@@ -46,11 +46,11 @@ tag := "ch25-s2"
 number := false
 %%%
 
-2부와 3부의 언어에는 문법 범주가 하나뿐이다. 항과 타입을 모두 담는 *식*이다. 문법 전체를 여기서 한 번에 선언한다. 뒤 장들은 자기 생성자의 규칙을 설명할 뿐 생성자를 더하지 않는다.
+2부와 3부의 언어에는 문법 범주가 하나뿐이다. 항과 타입을 모두 담는 *식*이다. 문법 전체를 여기서 한 번에 선언한다.
 
 $$`\begin{aligned}e\ ::=\ &\#i\mid\mathsf{U}_i\mid\mathsf{Bool}\mid\mathsf{true}\mid\mathsf{false}\mid\Pi x{:}e.\,e\mid\lambda x.\,e\mid e\ e\mid\mathsf{if}\ e\ \mathsf{then}\ e\ \mathsf{else}\ e\\&\mid\mathsf{case}\ e\ \mathsf{return}\ z.e\ \mathsf{of}\ \mathsf{true}\Rightarrow e\mid\mathsf{false}\Rightarrow e\mid\Sigma x{:}e.\,e\mid\langle e,e\rangle\mid\mathsf{fst}\ e\mid\mathsf{snd}\ e\\&\mid\mathrm{Id}_e(e,e)\mid\mathsf{refl}\ e\mid\mathsf{transport}[z.e]\ e\ e\mid(e:e)\end{aligned}`
 
-변수는 2장처럼 de Bruijn 인덱스다. 이름 $`x`와 $`z`는 바인더의 자리만 표시한다. 첫 줄, 곧 변수, 우주 $`\mathsf{U}_i`, $`\mathsf{Bool}`과 두 리터럴, 곱, 추상화, 적용, 조건식이 이 장의 언어다. 나머지는 앞으로의 지도다. 공유 판단에 이미 규칙이 있지만 각각은 필요한 장에서 설명한다. 7장은 수송을 $`\mathsf{transport}[P]\ h\ r`로 쓰고, $`z`는 $`P` 안에서 묶인다. Lean에서 이 문법은 `DTBook/Lang/Dep.lean`의 `Dep.E`다. 아래 블록은 생성자마다 인자 개수를 적고 Lean이 검사한다.
+변수는 2장처럼 de Bruijn 인덱스다. 이름 $`x`와 $`z`는 바인더의 자리만 표시한다. 첫 줄, 곧 변수, 우주 $`\mathsf{U}_i`, $`\mathsf{Bool}`과 두 리터럴, 곱, 추상화, 적용, 조건식이 이 장의 언어다. 나머지는 앞으로의 지도다. 공유 모듈에는 모든 생성자의 규칙이 이미 들어 있고, 5–8장은 각 생성자를 처음 쓸 때 그 규칙을 펼쳐 보인다. 7장은 수송을 $`\mathsf{transport}[P]\ h\ r`로 쓰고, $`z`는 $`P` 안에서 묶인다. Lean에서 이 문법은 `DTBook/Lang/Dep.lean`의 `Dep.E`다. 아래 블록은 생성자마다 인자 개수를 적고 Lean이 검사한다.
 
 ```lean
 namespace Dep
@@ -65,7 +65,7 @@ example : E → E → E := E.app
 example : E → E → E → E := E.ite
 ```
 
-`E.pi A B`는 $`\Pi x{:}A.\,B`이고 $`x`는 `B` 안에서 묶인다. `E.lam b`는 $`\lambda x.\,b`이고, 1부처럼 타입 주석이 없다. 나머지 생성자는 뒤 장에서 규칙을 얻는다.
+`E.pi A B`는 $`\Pi x{:}A.\,B`이고 $`x`는 `B` 안에서 묶인다. `E.lam b`는 $`\lambda x.\,b`이고, 1부처럼 타입 주석이 없다. 나머지 생성자와 그것을 설명하는 장은 다음과 같다.
 
 ```lean
 example : E → E → E → E → E := E.elim       -- Chapter 5
@@ -95,14 +95,11 @@ example : flipBit =
 example (b : E) :
     T b = E.ite b E.bool (arr E.bool E.bool) :=
   rfl
-
-example : arr E.bool E.bool = E.pi E.bool E.bool :=
-  rfl
 ```
 
 `T`는 대상 언어의 함수가 아니라 트리를 만드는 Lean 함수이고, $`T(b)`는 $`b`마다 조건식 하나의 약기다. $`\mathsf{Bool}`의 인덱스를 올려도 바뀌는 것이 없으므로 $`\mathsf{Bool}\to\mathsf{Bool}`은 곱 $`\Pi x{:}\mathsf{Bool}.\,\mathsf{Bool}`이다.
 
-이름 바꾸기와 치환은 2장처럼 생성자마다 한 줄씩 정의한다. 새로운 것은 바인더의 수다. 1부에서는 λ만 변수를 묶었지만, 이제 바인더 자리는 다섯 곳이다. 추상화의 몸, 곱의 공역, 제거자의 가족, Σ 타입의 둘째 성분, 수송의 가족이다. 이 자리마다 이름 바꾸기는 `#0`을 두고 나머지를 올리는 `up ρ`를, 치환은 `lift σ`를 넘긴다. 다섯 중 두 곳을 보인다.
+이름 바꾸기와 치환은 2장처럼 생성자마다 한 줄씩 정의한다. 새로운 것은 바인더의 수다. 1부에서는 λ만 변수를 묶었지만, 이제 바인더 자리는 다섯 곳이다. 추상화의 몸, 곱의 공역, 제거자의 가족, Σ 타입의 둘째 성분, 수송의 가족이다. 이 자리마다 이름 바꾸기는 `#0`을 두고 `#(i+1)`을 `#(ρ i + 1)`로 보내는 `up ρ`를, 치환은 `#0`을 두고 `#(i+1)`을 `σ i`의 자유 인덱스를 올린 식으로 보내는 `lift σ`를 넘긴다. 다섯 중 두 곳을 보인다.
 
 ```lean
 example (ρ : Nat → Nat) (A B : E) :
@@ -138,11 +135,11 @@ tag := "ch25-s3"
 number := false
 %%%
 
-타입이 식이면 “$`A`는 타입이다”도 타입 판단이 되므로, 원소가 타입인 타입, 곧 *우주* $`\mathsf{U}_0,\mathsf{U}_1,\ldots`이 필요하다. 판단 $`\Gamma\vdash A:\mathsf{U}_i`는 “$`A`는 $`i`층 우주에 속하는 타입이다”로 읽는다. $`\mathsf{Bool}`과 $`\mathsf{Bool}\to\mathsf{Bool}`은 레벨 $`0`, $`\mathsf{U}_0`은 레벨 $`1`의 타입이다.
+타입이 식이면 “$`A`는 타입이다”도 원소가 타입인 타입에 관한 타입 판단이 된다. 그런 타입이 *우주* $`\mathsf{U}_0,\mathsf{U}_1,\ldots`이다. 판단 $`\Gamma\vdash A:\mathsf{U}_i`는 “$`A`는 $`i`층 우주에 속하는 타입이다”로 읽는다. $`\mathsf{Bool}`과 $`\mathsf{Bool}\to\mathsf{Bool}`은 레벨 $`0`, $`\mathsf{U}_0`은 레벨 $`1`의 타입이다.
 
 우주를 하나만 두고 $`\mathsf{U}:\mathsf{U}`로 하면 안 되는가? Mimram의 [§8.2.1](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=380)은 이것을 type-in-type 규칙이라 부르고, 이 규칙이 체계를 모순으로 만든다는 Girard의 결과를 소개한다. Russell 역설의 변형이다. 해결책은 계층 $`\mathsf{U}_0:\mathsf{U}_1:\mathsf{U}_2:\cdots`이다. 레벨 $`i`와 $`j`의 타입으로 만든 타입은 레벨 $`\max(i,j)`에 놓인다.
 
-두 번째 질문은 문맥이 언제 말이 되느냐다. 1부의 단순 타입은 변수를 언급하지 않으므로 어떤 타입 리스트든 문맥이 되었다. 이제는 타입이 앞선 변수를 언급할 수 있다. $`b{:}\mathsf{Bool},\ r{:}T(b)`에서 $`r`의 타입은 $`b`를 가리킨다. 순서가 중요하다. 뒤집은 문맥 $`r{:}T(b),\ b{:}\mathsf{Bool}`은 $`b`를 선언하기 전에 언급하고, $`b{:}\mathsf{U}_0,\ r{:}T(b)`는 $`T(b)`의 조건이 불 값이 아니게 선언한다. 각 타입이 자기보다 앞선 가정들의 문맥에서 타입일 때 문맥이 *적형*이라고 하고, $`\vdash\Gamma`로 쓴다.
+두 번째 질문은 문맥이 언제 말이 되느냐다. 1부에서는 어떤 타입 리스트든 문맥이 되었다. 이제는 타입이 앞선 변수를 언급할 수 있다. $`b{:}\mathsf{Bool},\ r{:}T(b)`에서 $`r`의 타입은 $`b`를 가리킨다. 순서가 중요하다. 뒤집은 문맥 $`r{:}T(b),\ b{:}\mathsf{Bool}`은 $`b`를 선언하기 전에 언급한다. 문맥 $`b{:}\mathsf{U}_0,\ r{:}T(b)`는 그 변수에 우주를 타입으로 주므로, 조건이 불 값이어야 하는 $`T(b)`가 여기서는 형성되지 않는다. 각 타입이 자기보다 앞선 가정들의 문맥에서 타입일 때 문맥이 *적형*이라고 하고, $`\vdash\Gamma`로 쓴다.
 
 *정의 4.1 (적형 문맥과 우주).* 빈 문맥은 적형이다. $`\Gamma`가 적형이고 어떤 레벨 $`i`에서 $`\Gamma\vdash A:\mathsf{U}_i`이면 $`\Gamma,x{:}A`는 적형이다. 다른 문맥은 적형이 아니다.
 
@@ -168,7 +165,7 @@ $$`\dfrac{\Gamma=\Gamma_1,x{:}A,\Gamma_2\qquad\Gamma_2\ \text{has}\ i\ \text{ent
 
 If 규칙은 1부의 규칙과 같지만, 이제 $`A`가 우주일 수 있다. $`A=\mathsf{U}_0`이면 조건식이 두 타입 중 하나를 고른다. 이것이 $`T(b)`의 발상 전부다.
 
-변수 규칙은 좀 더 자세히 읽어야 한다. $`A`의 자유 인덱스를 모두 하나씩 올린 식을 $`{\uparrow}A`(`ren Nat.succ A`)로 쓰고, $`k`번 올린 식을 $`{\uparrow}^{k}A`로 쓴다. $`x`의 타입 $`A`는 $`\Gamma_1`에서 쓰였고, 거기서 $`\#0`은 $`\Gamma_1`의 가장 새로운 가정을 뜻했다. 문맥 전체에서 보면 그 가정은 $`x`와 $`\Gamma_2`의 항목 $`i`개 뒤에 있다. 그래서 $`A`의 모든 인덱스를 $`i+1`번 올려야 한다. $`b{:}\mathsf{Bool},\ r{:}T(b)`는 가장 새로운 것부터 적으면 리스트 $`[T(\#0),\mathsf{Bool}]`이고, 변수 $`r`는 $`\#0`이며 타입 $`T(\#1)`을 받는다.
+변수 규칙은 좀 더 자세히 읽어야 한다. $`A`의 자유 인덱스를 모두 하나씩 올린 식을 $`{\uparrow}A`(`ren Nat.succ A`)로 쓰고, $`k`번 올린 식을 $`{\uparrow}^{k}A`로 쓴다. $`x`의 타입 $`A`는 $`\Gamma_1`에서 쓰였고, 거기서 $`\#0`은 $`\Gamma_1`의 가장 새로운 가정을 뜻했다. 문맥 전체에서 보면 그 가정은 $`x`와 $`\Gamma_2`의 항목 $`i`개 뒤에 있다. 그래서 $`A`의 모든 자유 인덱스를 $`i+1`번 올려야 한다. $`b{:}\mathsf{Bool},\ r{:}T(b)`는 가장 새로운 것부터 적으면 리스트 $`[T(\#0),\mathsf{Bool}]`이고, 변수 $`r`는 $`\#0`이며 타입 $`T(\#1)`을 받는다.
 
 타입 판단은 문맥 전체를 검사하지 않는다. 변수 규칙은 한 위치만 읽고, $`\vdash\Gamma`를 요구하는 규칙은 없다. 그 이유는 4.6절에서 설명한다.
 
@@ -180,7 +177,7 @@ number := false
 
 If 규칙은 $`T(\mathsf{true})`를 레벨 $`0`의 타입으로 만들 뿐 $`\mathsf{Bool}`과 같은 타입으로 만들지는 않는다. 그러나 $`T(\mathsf{true})` 타입의 값은 불 값이어야 하고, $`\mathsf{true}`는 $`T(\mathsf{true})` 타입이어야 한다. “$`A`와 $`B`는 계산으로 같다”로 읽는 관계 $`A\equiv B`와, $`A` 타입의 항을 $`B` 타입으로 쓰게 하는 규칙이 필요하다.
 
-*예 4.1.* 1장에서 입력선은 조건식 안에서 두 걸음 계산되었다. $`\mathsf{if}\ m\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{false}`이다. 타입 $`T(m)`도 가지에 타입이 들어 있을 뿐 같은 모양이고, 같은 두 계산이 적용된다.
+*예 4.1.* 1장에서 조건식 전체는 두 걸음에 계산되었다. 첫걸음은 조건 자리의 입력선을 계산하고, 둘째 걸음은 바깥 조건식의 가지를 고른다. $`\mathsf{if}\ m\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{false}`이다. 타입 $`T(m)`도 가지에 타입이 들어 있을 뿐 같은 모양이고, 같은 두 계산이 적용된다.
 
 $$`T(m)=\mathsf{if}\ m\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})\ \equiv\ \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})\ \equiv\ \mathsf{Bool}`
 
@@ -196,7 +193,7 @@ $$`(\lambda x.\,b)\,a\equiv b[a/x]\;\beta\qquad\mathsf{if}\ \mathsf{true}\ \math
 
 $$`\dfrac{c\equiv c'\qquad t\equiv t'\qquad e\equiv e'}{\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\equiv\mathsf{if}\ c'\ \mathsf{then}\ t'\ \mathsf{else}\ e'}\;\textsf{Cong-If}\qquad\dfrac{A\equiv A'\qquad B\equiv B'}{\Pi x{:}A.\,B\equiv\Pi x{:}A'.\,B'}\;\textsf{Cong-}\Pi`
 
-다른 모든 생성자에도 같은 규칙이 있다. 동치 관계라는 것은 다음 세 규칙을 뜻한다.
+다른 모든 생성자에도 같은 규칙이 있다. 리터럴, 변수, 우주에는 비교할 부분이 없으므로 Refl로 충분하다. 동치 관계라는 것은 다음 세 규칙을 뜻한다.
 
 $$`\dfrac{}{A\equiv A}\;\textsf{Refl}\qquad\dfrac{A\equiv B}{B\equiv A}\;\textsf{Sym}\qquad\dfrac{A\equiv B\qquad B\equiv C}{A\equiv C}\;\textsf{Trans}`
 
@@ -204,17 +201,17 @@ $$`\dfrac{}{A\equiv A}\;\textsf{Refl}\qquad\dfrac{A\equiv B}{B\equiv A}\;\textsf
 
 $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Gamma\vdash t:B}\;\textsf{Conv}`
 
-5–8장은 각자의 생성자에 대한 계산 등식을 더한다. 공유 정의에는 이미 들어 있다. “가장 작은”이라는 말은 이 규칙들로 만든 유한한 유도가 두 식을 이을 때만 두 식이 변환 가능하다는 뜻이다. 긍정적인 사실은 유도를 보여 증명한다. 반면 $`\mathsf{Bool}\not\equiv\mathsf{Bool}\to\mathsf{Bool}` 같은 부정적인 사실은 유도가 없다는 것을 보여야 하고, 4.9절은 이것을 범위 밖으로 둔다.
+5–8장은 각자의 생성자에 대한 계산 등식을 펼쳐 보이고, 공유 정의에는 그것이 이미 들어 있다. “가장 작은”은 이 규칙들의 유한한 유도가 두 식을 이을 때만 변환 가능하다는 뜻이다. 긍정적인 사실은 유도를 보여 증명한다. 반면 $`\mathsf{Bool}\not\equiv\mathsf{Bool}\to\mathsf{Bool}` 같은 부정적인 사실은 유도가 없다는 것을 보여야 하고, 4.9절은 이것을 범위 밖으로 둔다.
 
-Conv 규칙은 이렇게 읽는다. (1) $`t`가 $`A`의 원소이고 (2) $`A`와 $`B`가 계산으로 같고 (3) $`B`가 타입이면, $`t`는 $`B`의 원소다. 잊기 쉬운 전제 (3)이 필요한 것은 변환이 어느 식이 타입인지 모르기 때문이다. If-True를 거꾸로 읽으면 $`\mathsf{Bool}\equiv\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`이다. 전제 (3)이 없으면 Conv는 $`\vdash\mathsf{true}:\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`를 주는데, 오른쪽은 타입이 아니다. 이 식을 형성하려면 If 규칙은 리터럴 $`\mathsf{true}`가 $`\mathsf{Bool}`과 같은 레벨의 타입이기를 요구한다. 9장은 기대 타입의 분류를 잊은 검사기에서 이 식을 다시 만난다. Mimram의 §8.1.7에서 변환은 셋째 전제를 품은 판단 $`\Gamma\vdash A=B:\mathsf{Type}`이다. 이 책의 변환은 타입이 없어 더 단순하고, 그 대가가 전제 (3)이다.
+Conv 규칙은 이렇게 읽는다. (1) $`t`가 $`A`의 원소이고 (2) $`A`와 $`B`가 계산으로 같고 (3) $`B`가 타입이면, $`t`는 $`B`의 원소다. 전제 (3)이 필요한 것은 변환이 어느 식이 타입인지 모르기 때문이다. If-True를 거꾸로 읽으면 $`\mathsf{Bool}\equiv\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`이다. 전제 (3)이 없으면 Conv는 $`\vdash\mathsf{true}:\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`를 주는데, 오른쪽은 타입이 아니다. 이 식을 형성하려면 If 규칙은 리터럴 $`\mathsf{true}`가 $`\mathsf{Bool}`과 같은 레벨의 타입이기를 요구한다. 9장은 기대 타입의 분류를 잊은 검사기에서 이 식을 다시 만난다. Mimram의 §8.1.7은 변환에 타입을 붙여 $`\Gamma\vdash A=B:\mathsf{Type}`로 쓰므로 이 전제가 필요 없다.
 
 2부의 실행도 값 호출이다. 적용과 조건식의 실행 규칙은 1장과 2장의 규칙 그대로다.
 
 $$`\dfrac{f\to_v f'}{f\,a\to_v f'\,a}\;\textsf{App-Fun}\qquad\dfrac{v\ \text{value}\qquad a\to_v a'}{v\,a\to_v v\,a'}\;\textsf{App-Arg}\qquad\dfrac{v\ \text{value}}{(\lambda x.\,b)\,v\to_v b[v/x]}\;\beta`
 
-$$`\dfrac{c\to_v c'}{\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v\mathsf{if}\ c'\ \mathsf{then}\ t\ \mathsf{else}\ e}\;\textsf{If-Cond}\qquad\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v t\qquad\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v e`
+$$`\dfrac{c\to_v c'}{\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v\mathsf{if}\ c'\ \mathsf{then}\ t\ \mathsf{else}\ e}\;\textsf{If-Cond}\qquad\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v t\;\textsf{If-True}\qquad\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v e\;\textsf{If-False}`
 
-실행 규칙마다 이름이 같은 변환 등식(β, If-True, If-False)이 있고, 어느 판단의 이름인지는 문맥이 말해 준다. 걸음마다 대응하는 변환이 있지만 역은 성립하지 않는다. 달라지는 것은 값의 집합이다. 이제 함수가 타입을 인자로 받으므로, 리터럴과 추상화 외에 우주, $`\mathsf{Bool}`, 곱도 값이다. $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}`이 레벨 $`1`의 타입이므로 $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}`는 타입이 $`\mathsf{Bool}`인 닫힌 항이다. $`\mathsf{Bool}`이 값이 아니라면 App-Arg는 그것의 걸음을 요구하고 β는 적용되지 않으므로 이 항이 막힌다.
+계산 규칙 β, If-True, If-False는 정의 4.2의 등식과 이름이 같고, 어느 판단인지는 문맥으로 안다. 위치 규칙 App-Fun, App-Arg, If-Cond는 합동에 대응한다. 예컨대 If-Cond는 두 가지에 Refl을 둔 Cong-If다. 그래서 걸음마다 대응하는 변환이 있지만 역은 성립하지 않는다. 달라지는 것은 값의 집합이다. 이제 함수가 타입을 인자로 받으므로, 리터럴과 추상화 외에 우주, $`\mathsf{Bool}`, 곱도 값이다. $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}`이 레벨 $`1`의 타입이므로 $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}`는 타입이 $`\mathsf{Bool}`인 닫힌 항이다. $`\mathsf{Bool}`이 값이 아니라면 App-Arg는 그것의 걸음을 요구하고 β는 적용되지 않으므로 이 항이 막힌다.
 
 ```lean
 example :
@@ -319,7 +316,7 @@ example (hA : Conv A A') (hB : Conv B B') :
   Conv.pi hA hB
 ```
 
-*두 판단, 두 정의.* `Has`는 `WF`를 언급하지 않고, `WF`는 전제 하나에서 `Has`를 쓴다. Mimram의 [§8.1.5](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374)는 반대로 적형 문맥, 타입 판단, 같음을 한꺼번에 정의하므로, 변수 규칙이 문맥 전체의 적형성을 요구할 수 있다. Lean도 `mutual … end`로 그런 정의를 선언할 수 있지만 `induction` 전술은 “The `induction` tactic does not support the type … because it is mutually inductive”라며 거부한다. 이름 바꾸기와 치환의 타입 보존(5장의 치환 보조정리 포함)은 유도에 대한 귀납인데, 판단을 나누면 각각이 `DTBook/Lang/DepMeta.lean`의 `Has.rename`, `Has.subst`처럼 평범한 `induction`이 된다. 대가는 `Has`가 말이 안 되는 문맥에서도 판단을 유도한다는 것이다. 그래서 문맥이 중요한 정리는 `WF Γ`를 가정하거나 적형 문맥에서 읽는다(5장에 그런 무의미한 유도의 예가 있다).
+*두 판단, 두 정의.* `Has`는 `WF`를 언급하지 않고, `WF`는 전제 하나에서 `Has`를 쓴다. Mimram의 [§8.1.5](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374)는 반대로 세 판단을 한꺼번에 정의하므로, 변수 규칙이 적형 문맥을 요구할 수 있다. Lean도 `mutual … end`로 그런 정의를 선언하지만 `induction` 전술은 “The `induction` tactic does not support the type … because it is mutually inductive”라며 거부한다. 이름 바꾸기와 치환의 타입 보존(5장의 치환 보조정리 포함)은 유도에 대한 귀납인데, 판단을 나누면 각각이 `DTBook/Lang/DepMeta.lean`의 `Has.rename`, `Has.subst`처럼 평범한 `induction`이 된다. 대가는 `Has`가 말이 안 되는 문맥에서도 판단을 유도한다는 것이다. 그래서 문맥이 중요한 정리는 `WF Γ`를 가정하거나 적형 문맥에서 읽는다(5장에 그런 무의미한 유도의 예가 있다).
 
 `max`로 계산한 레벨은 목표의 레벨과 맞아야 한다. 전제가 두 레벨을 모두 정하면 Lean이 최댓값을 직접 계산한다.
 
@@ -352,7 +349,7 @@ example (hA : Has Γ A (E.univ i))
   Has.piAtLevel hA hB (by omega)
 ```
 
-`rw [← hk]`는 목표의 `k`를 `max i j`로 바꾸고, 그러면 `Has.pi`가 딱 맞는다. 이런 등식은 새 전술 둘로 증명한다. `omega`는 변수, 수, `+`, `≤`, `<`, `=`, `max`, `min`으로 된 자연수·정수의 선형 산술을 증명한다. `max i i = i`와 `max i j = max j i`는 증명하지만, 식 사이의 등식처럼 이 범위를 벗어난 목표에서는 실패한다. `decide`는 `max 1 0 = 1`이나 `T (E.lit true) ≠ E.bool`처럼 자유 변수가 없는 명제를 Lean의 결정 절차로 계산해 증명하고, 변수를 계산할 수 없는 `max i i = i`에서는 실패한다.
+`rw [← hk]`는 목표의 `k`를 `max i j`로 바꾸고, 그러면 `Has.pi`가 딱 맞는다. 이런 등식은 새 전술 둘로 증명한다. `omega`는 변수, 수, `+`, `≤`, `<`, `=`, `max`, `min`으로 된 자연수·정수의 선형 산술을 증명한다. `max i i = i`와 `max i j = max j i`는 증명하지만 식 사이의 등식은 증명하지 못한다. `decide`는 `max 1 0 = 1`이나 `T (E.lit true) ≠ E.bool`처럼 자유 변수가 없는 명제를 Lean의 결정 절차로 계산해 증명하고, 변수를 계산할 수 없는 `max i i = i`에서는 실패한다.
 
 4.5절의 유도는 Lean 항이 된다.
 
@@ -373,16 +370,16 @@ example :
   Has.var Lookup.here
 ```
 
-`familyIsType`과 `trueAtTrue`는 4.5절의 두 트리다. Lean은 `ren Nat.succ E.bool`를 `E.bool`로 계산하므로 `Lookup.here`를 `Lookup [E.bool] 0 E.bool`로 받는다. `T_true`, `T_false`, `T_typed`는 정리 4.3의 세 부분에 공유 모듈이 붙인 이름이다. 마지막 두 예는 $`b{:}\mathsf{Bool},\ r{:}T(b)`를 확인한다. 이 문맥은 적형이고, $`r`는 올린 타입 $`T(\#1)`을 받는다.
+`familyIsType`과 `trueAtTrue`는 4.5절의 두 트리다. Lean은 `ren Nat.succ E.bool`를 `E.bool`로 계산하므로 `Lookup.here`가 맞는다. `T_true`, `T_false`, `T_typed`는 정리 4.3의 세 부분에 공유 모듈이 붙인 이름이다. 마지막 두 예는 $`b{:}\mathsf{Bool},\ r{:}T(b)`를 확인한다. 이 문맥은 적형이고, $`r`는 올린 타입 $`T(\#1)`을 받는다.
 
-*변환의 방향.* `T_true`는 계산할 식(redex)에서 결과로 가는 `Conv (T (E.lit true)) E.bool`인데, `Has.conv`는 가진 타입에서 원하는 타입으로 가는 변환을 요구한다. 그래서 `true`를 `Bool`에서 `T(true)`로 옮길 때 정방향의 사실은 거부된다.
+*변환의 방향.* `T_true`는 계산할 식(redex)에서 결과로 가는 `Conv (T (E.lit true)) E.bool`인데, `Has.conv`는 가진 타입에서 원하는 타입으로 가는 변환을 요구한다. `true`를 옮기려면 현재 타입 `Bool`에서 목표 타입 `T(true)` 쪽으로 가는 방향이 필요하므로, 반대 방향의 사실을 그대로 주면 거부된다.
 
 ```lean -keep +error
 example : Has [] (E.lit true) (T (E.lit true)) :=
   Has.conv Has.lit T_true (T_typed Has.lit)
 ```
 
-Lean은 `Conv E.bool (T (E.lit true))`를 기대한 자리에 `T_true`의 타입 `Conv (T (E.lit true)) E.bool`이 왔다고 보고한다. 해결책은 `Conv.symm`이다. 계산 등식은 실행 방향대로 redex에서 결과로 진술하고, 타입이 커져야 하는 자리에서 `Conv.symm`을 쓰는 습관이 좋다. 5장 판독기의 호출자처럼 `T(true)`를 `Bool`로 바꿀 때는 `symm`이 필요 없다.
+Lean은 `Conv E.bool (T (E.lit true))`를 기대한 자리에 `T_true`의 타입 `Conv (T (E.lit true)) E.bool`이 왔다고 보고한다. 해결책은 `Conv.symm`이다. 계산 등식은 실행 방향대로 redex에서 결과로 진술하고, 필요한 방향이 그 반대일 때 `Conv.symm`을 쓰는 습관이 좋다. 5장 판독기의 호출자처럼 `T(true)`를 `Bool`로 바꿀 때는 `symm`이 필요 없다.
 
 *타입 안에서 계산하기.* 예 4.1은 `Conv.trans`의 사슬이 된다. 사슬의 고리는 뿌리에서의 등식이거나, 등식을 감싸고 나머지 부분은 `Conv.refl`로 그대로 두는 합동이다. 합동의 인자 자리가 계산이 일어나는 위치를 표시한다.
 
@@ -400,7 +397,7 @@ example : Has [] (E.lit true) (T m) :=
 
 `Conv.ite`의 첫 인자는 조건이고, 거기서 `Conv.iteFalse`가 $`m`을 $`\mathsf{true}`로 바꾼다. 두 가지는 그대로다. 둘째 고리는 뿌리의 If-True다. 공유 모듈은 첫 고리를 `T_m`으로 부르고, 둘째 블록이 그것을 쓴다.
 
-Lean에도 우주의 계층이 있다. `Bool : Type`, `Type : Type 1`, `Type 1 : Type 2`로 이어지고, `Type`은 `Type 0`의 줄임이다. 명제는 `Prop : Type`에 산다. Lean은 `Prop`까지 포함하려고 `Sort u`를 쓴다. `Sort 0`은 `Prop`이고 `Sort (u + 1)`은 `Type u`이다. 함수 타입은 Π-Form처럼 정의역과 공역의 레벨 중 큰 쪽에 놓인다.
+Lean에도 우주의 계층이 있다. `Bool : Type`, `Type : Type 1`, `Type 1 : Type 2`로 이어지고, `Type`은 `Type 0`의 줄임이다. 명제는 `Prop : Type`에 산다. Lean은 `Prop`까지 포함하려고 `Sort u`를 쓴다. `Sort 0`은 `Prop`이고 `Sort (u + 1)`은 `Type u`이다. 공역이 명제인 함수 타입은 그 자체로 명제다. 그 밖의 함수 타입은 Π-Form처럼 정의역과 공역의 레벨 중 큰 쪽에 놓인다.
 
 ```lean
 end Dep
@@ -421,7 +418,7 @@ end LeanTypes
 example : Type 1 := Bool
 ```
 
-Lean은 `Type 1`을 기대한 자리에 타입이 `Type`인 `Bool`이 왔다고 보고한다. 작은 타입은 `ULift`로 명시적으로 올린다. 이 책의 언어와 달리 Lean의 레벨은 변수일 수 있고, Lean의 `Prop`은 비술어적이다. `∀ p : Prop, p → p` 자신이 명제다(_The Hitchhiker's Guide_ 12.2절).
+Lean은 `Type 1`을 기대한 자리에 타입이 `Type`인 `Bool`이 왔다고 보고한다. 작은 타입은 `ULift`가 명시적으로 올린다. 이 책의 언어와 달리 Lean의 레벨은 변수일 수 있고, Lean의 `Prop`은 비술어적이다. `∀ p : Prop, p → p` 자신이 명제다(_The Hitchhiker's Guide_ 12.2절).
 
 # 4.7 1부 다시 보기
 %%%
@@ -429,7 +426,7 @@ tag := "ch25-s7"
 number := false
 %%%
 
-새 언어가 $`\mathsf{flip}`과 $`m`에 타입을 줄 수 없다면 1–3장은 헛걸음이었을 것이다. 두 언어는 “$`t`의 포함”으로 읽는 번역 $`\ulcorner t\urcorner`로 이어진다. 번역은 타입 생성자만 바꾼다. $`\ulcorner\mathsf{Bool}\urcorner=\mathsf{Bool}`이고, 화살표는 새 문법의 화살표가 되며, 항은 모양과 인덱스를 그대로 유지하고, $`\ulcorner\Gamma\urcorner`는 가정을 하나씩 번역한다. 동반 파일 `DTBook/Demo/Ch25.lean`은 번역을 구조적 재귀로 정의한다.
+새 언어가 $`\mathsf{flip}`과 $`m`에 타입을 줄 수 없다면 1–3장은 헛걸음이었을 것이다. 두 언어는 “$`t`의 매장”으로 읽는 번역 $`\ulcorner t\urcorner`로 이어진다. 번역은 타입 생성자만 바꾼다. $`\ulcorner\mathsf{Bool}\urcorner=\mathsf{Bool}`이고, 화살표는 새 문법의 화살표가 되며, 항은 모양과 인덱스를 그대로 유지하고, $`\ulcorner\Gamma\urcorner`는 가정을 하나씩 번역한다. 동반 파일 `DTBook/Demo/Ch25.lean`은 번역을 구조적 재귀로 정의한다.
 
 ```lean
 namespace Dep
@@ -450,9 +447,9 @@ example (Γ : List Simple.Ty) : embedCtx Γ = Γ.map embedTy :=
   rfl
 ```
 
-*정리 4.4 (포함).* 1부에서 $`\Gamma\vdash t:A`이면 2부에서 $`\ulcorner\Gamma\urcorner\vdash\ulcorner t\urcorner:\ulcorner A\urcorner`이다. 화살표는 $`\ulcorner A\to B\urcorner=\mathsf{arr}\ \ulcorner A\urcorner\ \ulcorner B\urcorner`로 번역한다.
+*정리 4.4 (매장).* 1부에서 $`\Gamma\vdash t:A`이면 2부에서 $`\ulcorner\Gamma\urcorner\vdash\ulcorner t\urcorner:\ulcorner A\urcorner`이다. 화살표는 $`\ulcorner A\to B\urcorner=\mathsf{arr}\ \ulcorner A\urcorner\ \ulcorner B\urcorner`로 번역한다.
 
-주의할 곳은 화살표이고, 실수 하나가 그 이유를 보여 준다. 화살표를 공역의 인덱스를 올리지 않은 채 같은 두 트리의 곱으로 번역해도 1부에서는 문제가 없는데, 단순 타입에 변수가 없기 때문일 뿐이다. 문맥 $`x{:}\mathsf{Bool}`에서 타입 $`T(x)\to T(x)`를 보자. 모드 $`x`의 응답을 받아 같은 모드의 응답을 돌려주는 함수, 곧 5장의 후처리기 $`\mathsf{post}`의 타입이다. $`x=\#0`이므로 순진한 트리는 $`\Pi(T(\#0)).\,T(\#0)`이다. 그러나 공역에서 $`\#0`은 곱이 묶은 응답이고 $`x`는 $`\#1`이 되었다. 공역이 응답을 조건으로 쓰므로 형성이 깨진다. 변수 규칙은 응답에 타입 $`T(\#1)`을 주는데, If 규칙은 $`\mathsf{Bool}`을 요구한다. 올바른 번역은 $`\Pi(T(\#0)).\,T(\#1)`이고, `arr`가 만드는 것이 바로 이것이다.
+주의할 곳은 화살표다. 공역의 인덱스를 올리지 않은 채 같은 두 트리의 곱으로 번역해도 1부에서는 문제가 없는데, 단순 타입에 변수가 없기 때문일 뿐이다. 문맥 $`x{:}\mathsf{Bool}`에서 타입 $`T(x)\to T(x)`를 보자. 모드 $`x`의 응답을 받아 같은 모드의 응답을 돌려주는 함수, 곧 5장의 후처리기 $`\mathsf{post}`의 타입이다. $`x=\#0`이므로 순진한 트리는 $`\Pi(T(\#0)).\,T(\#0)`이다. 그러나 공역에서 $`\#0`은 곱이 묶은 응답이고 $`x`는 $`\#1`이 되었다. 공역이 응답을 조건으로 쓰므로 형성이 깨진다. 변수 규칙은 응답에 타입 $`T(\#1)`을 주는데, If 규칙은 $`\mathsf{Bool}`을 요구한다. 올바른 번역은 $`\Pi(T(\#0)).\,T(\#1)`이고, `arr`가 만드는 것이 바로 이것이다.
 
 ```lean
 example : arr (T (E.var 0)) (T (E.var 0)) =
@@ -473,7 +470,7 @@ example :
   rfl
 ```
 
-둘째 예가 걸림돌이다. 공역의 문맥에서 `#0`의 타입은 $`T(\#1)`이고, 어느 규칙도 $`\mathsf{Bool}`을 주지 않는다. 변환의 사슬로도 줄 수 없다는 것은 부정적 사실 $`T(\#1)\not\equiv\mathsf{Bool}`이라 4.9절이 설명하듯 범위 밖이다. 셋째 예는 올바른 타입을 유도한다. 마지막 예는 모드를 알 때 순진한 트리의 뜻을 보여 준다. $`x`에 $`\mathsf{true}`를 대입하면 받은 응답에 따라 결과 타입이 달라지는 함수의 타입 $`\Pi r{:}T(\mathsf{true}).\,T(r)`가 된다. 이것은 $`T(\mathsf{true})\to T(\mathsf{true})`가 아니므로, 이 실수는 타입 검사를 통과하는 곳에서도 다른 뜻이 된다.
+둘째 예가 걸림돌이다. 공역의 문맥에서 `#0`의 타입은 $`T(\#1)`이고, 어느 규칙도 $`\mathsf{Bool}`을 주지 않는다. 변환의 사슬로도 줄 수 없다는 것은 부정적 사실 $`T(\#1)\not\equiv\mathsf{Bool}`이라 4.9절이 설명하듯 범위 밖이다. 셋째 예는 올바른 타입을 유도한다. 마지막 예는 모드를 알 때 순진한 트리의 뜻을 보여 준다. $`x`에 $`\mathsf{true}`를 대입하면 받은 응답에 따라 결과 타입이 달라지는 함수의 타입 $`\Pi r{:}T(\mathsf{true}).\,T(r)`가 된다. 이것은 $`T(\mathsf{true})\to T(\mathsf{true})`가 아니다. 이 실수는 타입 검사를 통과하는 곳에서도 다른 뜻이 된다.
 
 *증명.* $`\Gamma\vdash t:A`의 유도에 대한 귀납이다. 번역된 타입에 관한 두 사실을 계속 쓴다. 둘 다 단순 타입에 대한 귀납으로 증명한다. 번역된 타입은 닫혀 있어서 올려도 바뀌지 않는다. 곧 $`{\uparrow}\ulcorner A\urcorner=\ulcorner A\urcorner`이고 $`\ulcorner A\to B\urcorner=\Pi x{:}\ulcorner A\urcorner.\,\ulcorner B\urcorner`이다. 또 번역된 타입은 모든 문맥에서 레벨 $`0`의 타입이다. $`\mathsf{Bool}`은 Bool-Form으로, 화살표는 레벨 $`\max(0,0)=0`에서 Π-Form으로 얻는다.
 
@@ -496,7 +493,7 @@ example : WF (embedCtx Γ) :=
   embedCtx_wf Γ
 ```
 
-1부의 예는 그대로 돌아온다. $`m`과 $`\mathsf{flip}`의 번역은 공유 모듈의 트리 `m`과 `flipBit`이고, 2장의 유도 $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}`는 새 언어의 유도로 번역된다.
+$`m`과 $`\mathsf{flip}`의 번역은 공유 모듈의 트리 `m`과 `flipBit`이고, 2장의 유도 $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}`도 번역된다.
 
 ```lean
 example : embed Simple.m = m := rfl
@@ -511,7 +508,7 @@ theorem flipFromPart1 :
 
 `show`는 목표를 `embed_typed`의 결론 모양으로 다시 적는다. 두 모양은 같은 트리로 계산된다. 과제 시트는 $`\mathsf{let}\ s=m\ \mathsf{in}\ \mathsf{flip}\ s`에 대해 같은 일을 한다.
 
-정리 4.4가 옮기는 것은 유도이지 유도에 관한 정리가 아니다. 번역된 프로그램의 실행은 1부와 같으므로 따름정리 3.4는 여전히 성립하지만, 5장의 판독기처럼 새 언어만 타입을 줄 수 있는 프로그램에 대해서는 아무것도 말하지 않는다. 역방향도 주장하지 않는다. $`\mathsf{flip}`은 타입 $`T(\mathsf{false})`도 가지는데, 이것은 어떤 단순 타입의 번역도 아니다.
+정리 4.4가 옮기는 것은 유도이지 정리가 아니다. 따름정리 3.4는 5장의 판독기처럼 새 언어만 타입을 줄 수 있는 프로그램에 대해서는 아무것도 말하지 않는다. 역방향도 주장하지 않는다. $`\mathsf{flip}`은 타입 $`T(\mathsf{false})`도 가지는데, 이것은 어떤 단순 타입의 번역도 아니다.
 
 # 4.8 세 가지 같음
 %%%
@@ -519,13 +516,13 @@ tag := "ch25-s8"
 number := false
 %%%
 
-이 장은 “같다”라는 말을 붙일 만한 관계를 세 가지 썼다. 셋은 무엇을 잇는지, 누가 판정하는지가 다르다.
+이 장은 “같다”라는 말을 붙일 만한 관계를 세 가지 썼다.
 
-*구문 트리의 같음.* `T (E.lit true) = E.bool`은 Lean 타입 `E`의 두 값에 관한 Lean 명제이고, 거짓이다. 한 트리는 조건식이고 다른 트리는 상수다. `E`가 `DecidableEq`를 유도하므로 Lean이 이런 등식을 판정하고, `decide`가 부등식을 증명한다.
+*구문 트리의 같음.* `T (E.lit true) = E.bool`은 Lean 타입 `E`의 두 값에 관한 Lean 명제이고, 거짓이다. 한 트리는 조건식이고 다른 트리는 상수다. Lean은 `E`의 생성자를 비교하는 `DecidableEq` 인스턴스를 자동으로 만들므로 이런 등식을 판정하고, `decide`가 부등식을 증명한다.
 
 *변환.* $`T(\mathsf{true})\equiv\mathsf{Bool}`, Lean으로는 `Conv (T (E.lit true)) E.bool`는 대상 언어의 판단이고 If-True로 성립한다. 아무도 대신 계산해 주지 않는다. 우리가 유도를 만들면 Lean은 그것이 `Conv`의 생성자로 이루어졌는지 검사한다. 이 관계는 정의 4.2가 허용하는 것만 뜻한다. 예를 들어 $`\lambda x.\,f\,x`와 $`f`를 잇는 η 규칙은 없다.
 
-*Lean의 정의상 같음.* Lean이 `a = b`의 증명으로 `rfl`을 받아들이거나 `B`를 기대한 자리에서 `A` 타입의 항을 받아들였다면, 정의 펼치기, β 축약, 생성자에 맞춘 경우 고르기라는 Lean 자신의 규칙으로 두 쪽이 같은 항이 됨을 확인한 것이다. 이 관계는 Lean의 것이고, Lean의 타입 검사기가 우리 유도 없이 판정한다. 4.2절에서 `inst (T (E.var 0)) m = T m`이 `rfl`로 성립한 것도 이 때문이다.
+*Lean의 정의상 같음.* Lean이 명제 `a = b`의 증명으로 `rfl`을 받아들이거나 `B`를 기대한 자리에서 `A` 타입의 항을 받아들였다면, 두 쪽을 정의상 같다고 판단한 것이다. 정의 펼치기, β 축약, 생성자에 맞춘 경우 고르기라는 Lean의 규칙으로 두 쪽이 같은 항이 된다. 이 관계는 Lean의 것이고, Lean의 타입 검사기가 우리 유도 없이 판정한다. 4.2절에서 `inst (T (E.var 0)) m = T m`이 `rfl`로 성립한 것도 이 때문이다.
 
 명령 `#reduce e`는 Lean의 정의상 같음이 허용하는 데까지 `e`를 계산해 결과를 출력한다. 이 책의 `T`에 쓰면 Lean 함수를 펼친 뒤 대상 언어의 조건식에서 멈춘다.
 
@@ -559,9 +556,9 @@ example : T true = Bool := rfl
 end LeanTypes
 ```
 
-`#reduce`는 보통 타입을 건드리지 않지만, 옵션 `(types := true)`를 주면 타입 안까지 계산해 `Bool`을 출력한다. 여기서 `T true`와 `Bool`은 정의상 같으므로, `true`는 변환 단계 없이 타입 `T true`로 받아들여진다. Lean은 자신의 `T`에 대해 `T true = Bool`을 판정한다. 이 책의 `T`에서 대응하는 사실은 우리가 유도하는 변환이다.
+`#reduce`는 보통 타입을 건드리지 않지만, 옵션 `(types := true)`를 주면 타입 안까지 계산해 `Bool`을 출력한다. 여기서 `T true`와 `Bool`은 정의상 같으므로, `true`는 변환 단계 없이 타입 `T true`로 받아들여진다. Lean이 `T true`와 `Bool`을 정의상 같다고 판단하므로, Lean 자신의 `T`에 대해서는 등식 `T true = Bool`을 `rfl`로 증명할 수 있다. 이 책의 `T`에서 대응하는 사실은 우리가 유도하는 변환이다.
 
-Lean의 정의상 같음에는 대상 언어에 없는, 계산이 아닌 규칙도 둘 있다. `fun x => f x`와 `f`를 같게 만드는 함수의 η와, 한 명제의 두 증명을 같게 만드는 증명 무관성이다.
+Lean의 정의상 같음에는 계산이 아닌 규칙도 둘 있다. `fun x => f x`와 `f`를 같게 만드는 함수의 η와, 한 명제의 두 증명을 같게 만드는 증명 무관성이다.
 
 ```lean
 example (f : Nat → Nat) : (fun x => f x) = f := rfl
@@ -569,7 +566,7 @@ example (f : Nat → Nat) : (fun x => f x) = f := rfl
 example (p q : 2 + 2 = 4) : p = q := rfl
 ```
 
-둘 다 대상 언어로 옮겨지지 않는다. 정의 4.2에는 η 규칙이 없고, 7장에서 같은 동일성 타입의 두 증명은 서로 다른 식이다. “분명히 같은 함수”라는 Lean의 직관은 $`\equiv`에 대해 아무것도 증명하지 않는다. 그런 단계는 정의 4.2의 규칙으로 유도해야 하는 변환이다.
+둘 다 대상 언어로 옮겨지지 않는다. 정의 4.2에는 η 규칙도 증명 무관성 규칙도 없다. 7장의 두 증명 항은 같은 동일성 타입에 속한다는 이유만으로 변환 가능해지지 않는다. “분명히 같은 함수”라는 Lean의 직관은 $`\equiv`에 대해 아무것도 증명하지 않는다.
 
 :::table +header
 *
@@ -582,19 +579,19 @@ example (p q : 2 + 2 = 4) : p = q := rfl
   * 구문 트리의 같음
   * `E` 위의 `a = b`
   * Lean 타입 `E`의 값
-  * Lean, 생성자 비교(`decide`)
+  * Lean의 결정 절차(`decide`)
   * `T (E.lit true) ≠ E.bool`
 *
   * 변환
   * $`A\equiv B`, `Conv A B`
   * 대상 언어의 식
-  * 우리. Lean이 유도를 검사한다
+  * 우리, 유도로
   * $`T(\mathsf{true})\equiv\mathsf{Bool}`
 *
   * 정의상 같음
   * `rfl`이 받아들임
   * Lean의 항
-  * Lean의 타입 검사기. 계산, η, 증명 무관성
+  * Lean의 타입 검사기
   * `inst (T (E.var 0)) m = T m`
 :::
 
@@ -617,7 +614,7 @@ example (hb : Has Γ b E.bool)
   Has.ite hb ht he
 ```
 
-후보는 $`A=T(b)`이다. 문맥 $`b{:}\mathsf{Bool}`에서 변환은 $`\mathsf{true}:\mathsf{Bool}`을 $`\mathsf{true}:T(\mathsf{true})`로 바꾸지만 $`\mathsf{true}:T(b)`로는 바꾸지 못한다. 조건이 변수인 조건식에는 어떤 등식도 적용되지 않는다. then 가지에서는 $`b`가 $`\mathsf{true}`임을 알지만, If 규칙은 두 가지를 같은 문맥, 같은 타입으로 검사하므로 그 지식을 쓰지 않는다. 5장은 각 가지를 자기 리터럴에서의 가족으로 검사하는 의존 제거자를 더한다.
+후보는 $`A=T(b)`이다. 문맥 $`b{:}\mathsf{Bool}`에서 변환은 $`\mathsf{true}:\mathsf{Bool}`을 $`\mathsf{true}:T(\mathsf{true})`로 바꾸지만 $`\mathsf{true}:T(b)`로는 바꾸지 못한다. 왼쪽에서 오른쪽으로 읽은 어떤 계산 등식도 조건이 변수인 조건식을 줄이지 않기 때문이다. then 가지에서는 $`b`가 $`\mathsf{true}`임을 알지만, If 규칙은 두 가지를 같은 문맥, 같은 타입으로 검사하므로 그 지식을 쓰지 않는다. 5장은 각 가지에 해당하는 불 리터럴을 타입 가족에 넣어 기대 타입을 정하는 의존 제거자를 더한다.
 
 *열린 가족은 계산되지 않는다.* $`T(\#0)`에서는 실행할 걸음이 없다. If-Cond는 조건의 걸음을 요구하고, If-True와 If-False는 리터럴을 요구한다.
 
@@ -628,7 +625,7 @@ theorem T_var_no_step : ¬ Step (T (E.var 0)) e := by
   | iteCond h => cases h
 ```
 
-`cases h`는 조건식에서 걸음을 만들 수 있는 `Step`의 생성자를 모두 시도한다. 맞는 것은 `iteCond`뿐이고, 그 전제인 `E.var 0`에서의 걸음을 만드는 생성자는 없다. 변환에서도 조건이 변수인 조건식을 왼쪽에 둔 계산 등식은 없다. 변수 $`b`에 대한 $`T(b)` 타입의 응답은 $`T(b)`를 기대하는 자리에서만 쓸 수 있거나, 모드를 안 다음에야 쓸 수 있다.
+`cases h`는 조건식에서 걸음을 만들 수 있는 `Step`의 생성자를 모두 시도한다. 맞는 것은 `iteCond`뿐이고, 그 전제인 `E.var 0`에서의 걸음을 만드는 생성자는 없다. 변환에서도 조건이 변수인 조건식을 왼쪽에 둔 계산 등식은 없으므로 $`T(b)`는 어느 가지의 타입으로도 계산되지 않는다. 변환은 응답 $`r:T(b)`에 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ T(b)\ \mathsf{else}\ T(b)`처럼 $`T(b)`로 계산되는 타입을 줄 수는 있다. 그러나 불 값이나 함수로 쓰려면 모드로 갈라야 하고, If 규칙은 그 갈림을 활용하지 않는다.
 
 *정의역 안의 계산.* $`\Pi z{:}T(\mathsf{true}).\,\mathsf{Bool}`과 $`\Pi z{:}\mathsf{Bool}.\,\mathsf{Bool}`은 정의역에 If-True를 쓴 Cong-Π로 변환 가능하다.
 
@@ -642,7 +639,32 @@ example : Conv (E.pi (T (E.lit true)) E.bool)
 
 *$`\mathsf{U}_0:\mathsf{U}_0`을 주는 규칙은 없다.* Univ는 $`\mathsf{U}_0:\mathsf{U}_1`을 준다. 변환의 사슬로도 $`\mathsf{U}_0:\mathsf{U}_0`에 이르지 못한다는 것을 보이려면 $`\mathsf{U}_0\not\equiv\mathsf{U}_1`이 필요하다. 이런 분리는 아래에서 다룬다.
 
-*곱을 분류하는 두 방식.* 옛 판이 다룬 λ 큐브는 타입을 위한 $`\ast`와 카인드를 위한 $`\square`라는 두 sort로 곱을 만들고, 규칙 $`(s_1,s_2)`은 $`\Pi x{:}A.\,B`를 공역의 sort $`s_2`에 둔다. System F의 규칙 $`(\square,\ast)`에서 다형 항등 함수의 타입 $`\Pi\alpha{:}\ast.\,\alpha\to\alpha`는 자신이 정량화하는 타입들과 함께 $`\ast`에 있다. Lean의 `Prop`처럼 비술어적이다. 이 책의 Π-Form은 두 레벨의 최댓값을 택하는데 정의역 $`\mathsf{U}_0`이 $`\mathsf{U}_1`에 있으므로, 같은 타입이 한 레벨 위에 놓인다.
+*곱을 분류하는 두 방식.* 옛 판이 다룬 λ 큐브는 타입을 위한 $`\ast`와 카인드를 위한 $`\square`라는 두 sort로 곱을 만든다. 규칙 $`(s_1,s_2)`는 $`A:s_1`과 $`B:s_2`에서 $`\Pi x{:}A.\,B`를 만들어 $`s_2`에 둔다. System F에는 표의 처음 두 규칙이 있다. 그 규칙 $`(\square,\ast)`에 따르면 다형 항등 함수의 타입 $`\Pi\alpha{:}\ast.\,\alpha\to\alpha`는 자신이 정량화하는 타입들과 함께 $`\ast`에 있다. Lean의 `Prop`처럼 비술어적이다.
+
+:::table +header
+*
+  * 규칙
+  * 함수
+  * 예
+*
+  * $`(\ast,\ast)`
+  * 항에서 항으로
+  * $`\mathsf{Nat}\to\mathsf{Bool}`
+*
+  * $`(\square,\ast)`
+  * 타입에서 항으로
+  * $`\Pi\alpha{:}\ast.\,\alpha\to\alpha`
+*
+  * $`(\square,\square)`
+  * 타입에서 타입으로
+  * $`\ast\to\ast`
+*
+  * $`(\ast,\square)`
+  * 항에서 타입으로
+  * $`\mathsf{Nat}\to\ast`
+:::
+
+이 책의 Π-Form은 두 레벨의 최댓값을 택하는데 정의역 $`\mathsf{U}_0`이 $`\mathsf{U}_1`에 있으므로, 같은 타입이 한 레벨 위에 놓인다.
 
 ```lean
 theorem polyIdBody :
@@ -657,11 +679,11 @@ example : Has [] (E.pi (E.univ 0) (arr (E.var 0) (E.var 0)))
 end Dep
 ```
 
-`polyIdBody`에서 문맥은 $`X{:}\mathsf{U}_0`이다. 정의역 $`X`는 $`\#0`이고 타입은 $`{\uparrow}\mathsf{U}_0=\mathsf{U}_0`이며, 화살표의 바인더 아래에서 $`X`는 $`\#1`이다. 바깥 곱의 레벨은 $`1`과 $`0`이고, `decide`가 `max 1 0 = 1`을 증명한다. 큐브의 직관을 따르면 이 언어에서 다형 항등 함수를 엉뚱한 우주에 놓게 된다.
+`polyIdBody`에서 문맥은 $`X{:}\mathsf{U}_0`이다. 정의역 $`X`는 $`\#0`이고 타입은 $`{\uparrow}\mathsf{U}_0=\mathsf{U}_0`이며, 화살표의 바인더 아래에서 $`X`는 $`\#1`이다. 바깥 곱의 레벨은 $`1`과 $`0`이고, `decide`가 `max 1 0 = 1`을 증명한다.
 
-*이 장을 넘어서.* 이 장에 필요했던 사실 몇은 부정적이다. 4.7절의 $`T(\#1)\not\equiv\mathsf{Bool}`, Conv의 전제 (3)을 위한 ‘$`\mathsf{true}`는 타입이 아니다’, 그리고 $`\mathsf{U}_i\not\equiv\mathsf{U}_{i+1}`이다. 표준 도구는 계산 등식을 왼쪽에서 오른쪽으로 읽은 축약의 합류성(Church–Rosser 성질), 곧 변환 가능한 두 식이 공통의 식으로 계산된다는 성질이다. 우주, $`\mathsf{Bool}`, 곱은 같은 모양의 식으로만 계산되므로, 이런 모양의 두 식이 변환 가능하면 일치하고 분리 결과가 따라 나온다. 이 책은 합류성도 우주의 분리도 증명하지 않는다. 보통 병렬 축약을 쓰는 그 증명은 길어서 이 책의 범위를 넘고, 읽을 곳은 5장이 알려 준다. 8장의 검사기는 걸음 예산과 응답 “exhausted”로 이 빈틈을 비켜 간다.
+*이 장을 넘어서.* 이 장에 필요했던 사실 몇은 부정적이다. 4.7절의 $`T(\#1)\not\equiv\mathsf{Bool}`, Conv의 전제 (3)을 위한 ‘$`\mathsf{true}`는 타입이 아니다’, 그리고 $`\mathsf{U}_i\not\equiv\mathsf{U}_{i+1}`이다. 표준 도구는 계산 등식을 왼쪽에서 오른쪽으로 읽은 축약의 합류성(Church–Rosser 성질), 곧 변환 가능한 두 식이 공통의 식으로 계산된다는 성질이다. 우주와 $`\mathsf{Bool}`은 자기 자신으로만, 곱은 곱으로만 계산되므로, 이런 모양의 두 식이 변환 가능하면 바깥 생성자가 같고 두 우주는 레벨도 같다. 앞의 정의역 예처럼 변환 가능한 두 곱이 같은 트리일 필요는 없다. $`T(\#1)`과 $`\mathsf{Bool}`은 계산할 곳이 없고 서로 다르므로 공통의 식으로 계산될 수도 없다. 보통 병렬 축약으로 증명하는 합류성은 이 책의 범위를 넘고, 읽을 곳은 5장이 알려 준다. 8장의 검사기는 걸음 예산과 응답 “exhausted”로 이 빈틈을 비켜 간다.
 
-옛 판은 정리 18.7로 자기 자신을 담는 우주가 없음을 증명했지만, 대상은 더 좁은 관계였다. 변환 대신 결정적인 두 머리 축약의 만남을 썼으므로 한 식에서 나온 두 축약 경로를 언제나 비교할 수 있었다. 소스는 [옛 판 18장](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch18.lean)에 있다. 이 장의 변환은 식의 여러 위치에서 계산하므로 한 식에서 나온 두 계산이 비교 가능하다는 보장이 없고, 그래서 이 논증은 옮겨지지 않는다. 과제 시트는 실행에 대해 좁은 논증을 되풀이하고 변환에는 무엇이 더 필요한지 묻는다.
+옛 판은 정리 18.7로 자기 자신을 담는 우주가 없음을 증명했지만, 대상은 결정적인 머리 축약으로 만든 더 좁은 관계였고 한 식에서 나온 경로를 언제나 비교할 수 있었다([옛 판 18장](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch18.lean)). 변환은 여러 위치에서 계산하므로 이 논증은 옮겨지지 않는다. 과제 시트는 실행에 대해 이 논증을 되풀이한다.
 
 # 4.10 이 장에서 새로 나온 Lean 구성 요소
 %%%
