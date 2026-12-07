@@ -3,6 +3,6 @@
     "key": "labels_join",
     "sha256": "2934779c276c0bc108c89ac948ed96773ac64435b6c9449ed6111063cd3a5384",
     "english": "The equation labels_join holds for any two lists. Keep the second list fixed and apply the induction hypothesis for the tail of the first list.",
-    "terms_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "terms_sha256": "880ca0bcebff1e2dba26c1147672d23b4b887e390ce62a49e1a79e8a08020564"
   }
 ]

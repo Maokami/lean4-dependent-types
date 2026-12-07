@@ -24,7 +24,7 @@ def terms_for(text, glossary):
         if not line.startswith("|") or line.startswith(("| 영어", "| ---")):
             continue
         row = [x.strip() for x in line.strip("|").split("|")]
-        if any(t in text for t in row[:2]):
+        if any(t.casefold() in text.casefold() for t in row[:2]):
             terms.append(line)
     return fingerprint("\n".join(sorted(terms)))
 
@@ -57,6 +57,10 @@ def on_page_content(html_content, page, **kwargs):
     records = {r["sha256"]: r for r in json.loads(data.read_text())}
     glossary = (ROOT / "docs/glossary.md").read_text()
     dom = BeautifulSoup(html_content, "html.parser")
+    if english:
+        for heading in dom.select("h1, h2, h3, h4, h5, h6"):
+            if re.search("[가-힣]", heading.get_text()):
+                heading["lang"] = "ko"
     counts = Counter()
     entries = []
     other = name if english else "en-" + name
@@ -77,7 +81,7 @@ def on_page_content(html_content, page, **kwargs):
         record = records.get(key)
         state = "미번역"
         if record:
-            if record["terms_sha256"] == terms_for(text, glossary):
+            if record["terms_sha256"] == terms_for(text + "\n" + record["english"], glossary):
                 state = "번역됨"
             else:
                 state = "용어 변경 · 재검토"

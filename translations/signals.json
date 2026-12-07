@@ -3,6 +3,6 @@
     "key": "deterministic",
     "sha256": "7e66c11c1d0572a0f999709c60e74cf38846191400b13c3ce756683326812629",
     "english": "The theorem deterministic takes two one-step derivations from the same term. Its conclusion identifies their targets. It does not establish that either step exists.",
-    "terms_sha256": "b2309dc428600431f61d288d64c2aedbd9bff165175b1395c9199b2277afcace"
+    "terms_sha256": "224a727fff90d03509f3fff2c04fd75a9185940ff1e413de0ed27344a222ae4e"
   }
 ]
