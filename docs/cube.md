@@ -1,5 +1,7 @@
 # 15. 세 종류의 의존을 켜기
 
+**시작 파일을 열기 전에** 한 축만 켠 설정에서 허용되는 형성 규칙을 판별한다. operator만 켰을 때 box에서 box로 가는 곱과 box에서 star로 가는 곱 중 어느 쪽이 가능한가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/26)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 N §6.1–2의 큐브를 따라 어떤 종류의 곱을 만들 수 있는지 판정한다. P §8.1.10은 Π의 도입·제거를 비교할 때 사용한다. [판본과 절](curriculum.md#object)
 
 ## 계산과 유도
@@ -13,3 +15,7 @@ N §6.1–2의 큐브를 따라 어떤 종류의 곱을 만들 수 있는지 판
 [시작 파일](start/Cube.lean)을 TrialCube.lean으로 복사한다. 세 iff를 양방향으로 증명한다. 왼쪽에서 Forms 증거를 분해해 해당 플래그의 등식을 꺼내고, 오른쪽에서는 그 축의 생성자를 적용한다. (false,true,false) 설정에서 여섯 방향 중 어느 것이 거부를 설명하는지 적는다.
 
 `python3 tools/grade.py Cube TrialCube.lean`으로 확인한다. 세 플래그가 모두 꺼진 설정으로 star/star를 만들 수 있는가? [단서](hints/cube.md) · [풀이](solutions/cube.md)
+
+## 확인 문제 채점과 복기
+
+작업본 끝의 `operatorOnly` 정리를 완성한다. `python3 tools/grade.py Cube TrialCube.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/cube.md)와 예측을 대조해 결과를 설명한다.

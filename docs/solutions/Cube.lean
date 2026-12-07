@@ -27,4 +27,7 @@ theorem family_iff : Forms c .star .box ↔ c.family = true := by
   · intro h; cases h; assumption
   · exact Forms.family
 
+theorem operatorOnly : Forms ⟨false,true,false⟩ .box .box ∧ ¬ Forms ⟨false,true,false⟩ .box .star :=
+  ⟨.operator rfl, fun h => by cases poly_iff.mp h⟩
+
 end Cube
