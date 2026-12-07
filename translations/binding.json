@@ -1,7 +1,8 @@
 [
   {
     "key": "renameAcrossBinder",
-    "sha256": "d763bf67e07c98c7f2c427558573653441eb02c4671e1c5cb3b2a19235fe55d4",
-    "english": "In the lambda body of renameAcrossBinder, index 0 refers to the enclosing lambda. Renaming leaves it in place and shifts the outer reference from 1 to 2."
+    "sha256": "e77a3915bb15007946799488c7c061306a6505fc923ed61bd2444ec800f229bc",
+    "english": "In the lambda body of renameAcrossBinder, index 0 refers to the enclosing lambda. Renaming leaves it in place and shifts the outer reference from 1 to 2.",
+    "terms_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 ]

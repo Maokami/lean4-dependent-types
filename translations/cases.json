@@ -1,7 +1,8 @@
 [
   {
     "key": "Barcode ∨ Signed",
-    "sha256": "7b11df999cb941673d96cafd0da4dadf6f4bda39ae56fc3fc2082922657f48e4",
-    "english": "The disjunction allows both propositions to be true. Splitting on the supplied proof gives different assumptions in each branch. Both branches obtain the seal from the first component of the original record."
+    "sha256": "5d25657ad7c2c0550846be4df4306a421c76ca4f0d1161fcc08227a4171b293a",
+    "english": "The disjunction allows both propositions to be true. Splitting on the supplied proof gives different assumptions in each branch. Both branches obtain the seal from the first component of the original record.",
+    "terms_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 ]

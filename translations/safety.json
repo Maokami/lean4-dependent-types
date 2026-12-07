@@ -1,7 +1,8 @@
 [
   {
     "key": "safe",
-    "sha256": "f471cc37937867d350afa1a909b90e56e4b355036bc58a0e2497b63dcaf016e9",
-    "english": "The theorem safe takes a term typed in the empty context and a finite path from that term. Its endpoint is a value or can step again. This gives no count of the remaining steps."
+    "sha256": "c0a337d48933ff050eacd9e1f47de6a414c8becd50e306a3b2cb5b21a3349131",
+    "english": "The theorem safe takes a term typed in the empty context and a finite path from that term. Its endpoint is a value or can step again. This gives no count of the remaining steps.",
+    "terms_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 ]

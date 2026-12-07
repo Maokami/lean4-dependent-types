@@ -1,7 +1,8 @@
 [
   {
     "key": "operatorOnly",
-    "sha256": "598398a9fde1c10c0e399851c72a3feebdc4542f6b908e5de89f9d780bd80446",
-    "english": "Only the second flag is enabled in operatorOnly. Identify the sorts of the domain and codomain to determine which product rule applies."
+    "sha256": "a38b168f9aa9bfad8dcbe2477226048268ef7d57b3827605c0e2731230a87f4c",
+    "english": "Only the second flag is enabled in operatorOnly. Identify the sorts of the domain and codomain to determine which product rule applies.",
+    "terms_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 ]
