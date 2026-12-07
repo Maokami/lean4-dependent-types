@@ -37,8 +37,8 @@ def parallel(slug, source):
         else:
             pending.append((anchor, block[:80].replace("\n", " ")))
             translation = block
-        ko.append(f'<a id="{anchor}"></a>\n\n' + block + f' [English](en-{slug}.md#{anchor})')
-        en.append(f'<a id="{anchor}"></a>\n\n' + translation + f' [한국어]({slug}.md#{anchor})')
+        ko.append(f'<a id="{anchor}"></a>\n\n' + block + f'\n\n[English](en-{slug}.md#{anchor})')
+        en.append(f'<a id="{anchor}"></a>\n\n' + translation + f'\n\n[한국어]({slug}.md#{anchor})')
     stale = [r['key'] for r in rows if r['sha256'] not in linked]
     return "\n\n".join(ko), "\n\n".join(en), pending, stale
 
