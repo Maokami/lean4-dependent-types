@@ -1,13 +1,16 @@
 (() => {
   const panel = document.querySelector('main .study');
   if (!panel) return;
-  const {chapter, tag, revision, repo, site, feeds, intakeEndpoint} = panel.dataset;
+  const {chapter, tag, revision, repo, site, feeds, intakeEndpoint, discussionRepoId} = panel.dataset;
+  // The build adds the Discussions UI only when the repository and category IDs are configured.
+  const discussions = Boolean(discussionRepoId);
   const korean = document.documentElement.lang === 'ko';
   const t = (en, ko) => korean ? ko : en;
   const edition = korean ? 'ko/' : '';
   const main = panel.closest('main');
   const url = new URL(location.href);
   const headings = [...main.querySelectorAll('h1[id],h2[id],h3[id]')].filter(h => !panel.contains(h));
+  const title = h => h.textContent.replace(/🔗/g, '').trim();
   const link = (text, href) => Object.assign(document.createElement('a'), {textContent: text, href});
   function sectionAt(node) {
     return headings.filter(h => h.contains(node) || (h.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)).pop() || headings[0];
@@ -26,9 +29,60 @@
     return item.title.startsWith('[' + tag + ']') ? item.title.slice(tag.length + 2).trim() || item.title : item.title;
   }
 
+  const api = repo.replace('https://github.com/', 'https://api.github.com/repos/');
+  const requested = discussions ? url.searchParams.get('question') : null;
+  function discussionURL(number) {
+    const dest = new URL(location.pathname, location.href);
+    if (number) dest.searchParams.set('question', number);
+    dest.hash = 'chapter-discussion';
+    return dest.href;
+  }
+  function isChapterQuestion(q) {
+    return q.category?.slug === 'q-a' && q.category.node_id === panel.dataset.questionCategoryId && belongsToChapter(q);
+  }
+  const feed = panel.querySelector('.question-feed');
+  const refresh = panel.querySelector('.refresh-questions');
+  let listRequest = 0;
+  async function loadQuestions() {
+    // A private repository cannot be listed anonymously; the panel then links to GitHub only.
+    if (feeds !== 'on') return;
+    const request = ++listRequest;
+    refresh.hidden = false;
+    refresh.disabled = true;
+    feed.setAttribute('aria-busy', 'true');
+    if (!feed.textContent) feed.textContent = t('Loading recent questions…', '질문을 불러오는 중…');
+    try {
+      const questions = [];
+      for (let page = 1; questions.length < 6; page++) {
+        const response = await fetch(api + '/discussions?per_page=100&sort=updated&direction=desc&page=' + page);
+        if (!response.ok) throw new Error();
+        const items = await response.json();
+        if (request !== listRequest) return;
+        questions.push(...items.filter(q => isChapterQuestion(q) && (q.state === 'open' || q.answer_chosen_at)));
+        if (items.length < 100) break;
+      }
+      const list = document.createElement('ul');
+      for (const q of questions.slice(0, 6)) {
+        const li = document.createElement('li');
+        const status = document.createElement('small');
+        status.textContent = q.answer_chosen_at ? t('Answered', '답변 완료') : korean ? '답글 ' + q.comments + '개' : q.comments === 1 ? '1 reply' : q.comments + ' replies';
+        li.append(link(itemTitle(q), discussionURL(q.number)), ' ', status);
+        list.append(li);
+      }
+      if (list.children.length) feed.replaceChildren(list);
+      else feed.textContent = t('No open or answered questions for this chapter yet.', '아직 질문이 없습니다.');
+    } catch {
+      if (request === listRequest) feed.textContent = t('Recent questions could not be loaded. Try Refresh or open All chapter questions.', '질문을 불러올 수 없습니다. 새로고침하거나 GitHub에서 확인하세요.');
+    } finally {
+      if (request === listRequest) {
+        refresh.disabled = false;
+        feed.setAttribute('aria-busy', 'false');
+      }
+    }
+  }
+
   // A private repository cannot be listed anonymously; the panel then links to GitHub only.
   const correctionFeed = panel.querySelector('.correction-feed');
-  const api = repo.replace('https://github.com/', 'https://api.github.com/repos/');
   let correctionRequest = 0;
   async function loadCorrections() {
     if (feeds !== 'on') return;
@@ -38,7 +92,8 @@
     try {
       const items = [];
       for (let page = 1; items.length < 6; page++) {
-        const response = await fetch(api + '/issues?state=all&sort=updated&direction=desc&per_page=100&page=' + page);
+        const response = await fetch(api + '/issues?state=all' + (discussions ? '&labels=textbook%20feedback' : '')
+          + '&sort=updated&direction=desc&per_page=100&page=' + page);
         if (!response.ok) throw new Error();
         const issues = await response.json();
         if (request !== correctionRequest) return;
@@ -73,12 +128,66 @@
   function resume() {
     if (!away || document.hidden) return;
     away = false;
+    if (discussion?.open && listRequest) loadQuestions();
     if (history.open && correctionRequest) loadCorrections();
   }
   window.addEventListener('blur', () => { away = true; });
   window.addEventListener('focus', resume);
   document.addEventListener('visibilitychange', () => { if (document.hidden) away = true; else resume(); });
   window.addEventListener('pageshow', event => { if (event.persisted) { away = true; resume(); } });
+
+  const comments = panel.querySelector('.comments');
+  async function loadComments() {
+    const help = comments.querySelector('.discussion-help');
+    let number = '', {discussionCategory: category, discussionCategoryId: categoryId} = panel.dataset;
+    if (requested !== null) {
+      const back = link(t('Back to chapter discussion', '장 토론으로'), discussionURL());
+      try {
+        if (!/^[1-9]\d{0,9}$/.test(requested)) throw new Error();
+        const response = await fetch(api + '/discussions/' + requested + '?_=' + Date.now(), {cache:'no-store'});
+        if (!response.ok) throw new Error();
+        const q = await response.json();
+        if (!isChapterQuestion(q)) throw new Error();
+        number = String(q.number);
+        category = q.category.name;
+        categoryId = q.category.node_id;
+        comments.querySelector('h3').textContent = itemTitle(q);
+        const body = document.createElement('blockquote');
+        body.className = 'question-body';
+        studyMath.render(body, q.body || '', true);
+        help.before(body);
+        help.replaceChildren(back, ' · ', link(t('View question on GitHub ↗', 'GitHub에서 질문 보기'), q.html_url),
+          t(' · Sign in with GitHub to reply here.', ' · GitHub 계정으로 로그인하면 답글을 쓸 수 있습니다.'));
+      } catch {
+        help.replaceChildren(t('This question could not be loaded for this chapter. ', '이 장의 질문을 불러올 수 없습니다. '), back);
+        return;
+      }
+    }
+    const s = document.createElement('script');
+    s.src = 'https://giscus.app/client.js'; s.crossOrigin = 'anonymous'; s.async = true;
+    Object.assign(s.dataset, {repo:new URL(repo).pathname.slice(1), repoId:discussionRepoId,
+      category, categoryId, mapping:number ? 'number' : 'specific',
+      term:number || tag + ' · ' + (panel.dataset.englishTitle || title(headings[0])), strict:'1', reactionsEnabled:'0',
+      inputPosition:'top', theme:'light', lang:korean ? 'ko' : 'en'});
+    s.onerror = () => help.append(t(' The embedded comments could not load. Use the GitHub link above.', ' 댓글창을 불러올 수 없습니다. 위의 GitHub 링크를 이용하세요.'));
+    comments.querySelector('.giscus').append(s);
+  }
+  const discussion = panel.querySelector('.discussion-panel');
+  if (discussion) {
+    refresh.onclick = loadQuestions;
+    if (requested !== null) discussion.open = true;
+    let commentsStarted = false;
+    const showDiscussion = () => {
+      if (!discussion.open) return;
+      if (!listRequest) loadQuestions();
+      if (!commentsStarted) {
+        commentsStarted = true;
+        loadComments();
+      }
+    };
+    discussion.addEventListener('toggle', showDiscussion);
+    showDiscussion();
+  }
 
   const key = 'dt-study-notes:' + edition + chapter;
   const saved = panel.querySelector('.saved div');
@@ -113,9 +222,10 @@
   const compose = label => intakeEndpoint ? button(label) : link(label, '#');
   const ask = compose(t('Ask a question', '질문하기'));
   const propose = compose(t('Suggest a correction', '정정 제안'));
+  const discuss = discussion && button(t('Copy quote for chapter discussion', '장 토론에 인용할 문장 복사'));
   const save = button(t('Save on this device', '이 기기에 저장'));
   const close = button(t('Close', '닫기'));
-  menu.append(copy, ask, propose, save, close);
+  menu.append(...[copy, ask, propose, discuss, save, close].filter(Boolean));
   const status = document.createElement('div');
   status.className = 'passage-status';
   status.setAttribute('role', 'status');
@@ -138,6 +248,16 @@
   copy.onclick = async event => {
     event.preventDefault();
     if (await write(copy.href)) { hide(); announce(t('Passage link copied.', '문단 링크를 복사했습니다.')); }
+  };
+  if (discuss) discuss.onclick = async () => {
+    const text = markdownQuote(selected.quote) + '\n\n[' + tag + ' · passage](' + copy.href + ')';
+    if (!await write(text)) return;
+    hide();
+    if (requested !== null) { location.assign(discussionURL()); return; }
+    discussion.open = true;
+    comments.focus({preventScroll:true});
+    comments.scrollIntoView({block:'center'});
+    announce(t('Quote and link copied. Paste them into your chapter comment.', '인용문과 링크를 복사했습니다. 장 토론의 댓글에 붙여 넣으세요.'));
   };
   for (const [control, mode] of [[ask, 'question'], [propose, 'correction']]) {
     control.onclick = event => {
@@ -164,9 +284,9 @@
     copy.href = u.href;
     if (!intakeEndpoint) {
       const context = markdownQuote(quote) + '\n\n' + u.href + '\nChapter: ' + chapter + '\nRevision: ' + revision;
-      const draft = fields => repo + '/issues/new?' + new URLSearchParams({...fields, title:'[' + tag + '] ', body:context});
-      ask.href = draft({});
-      propose.href = draft({template:'correction.md'});
+      const draft = (path, fields) => repo + path + '?' + new URLSearchParams({...fields, title:'[' + tag + '] ', body:context});
+      ask.href = discussions ? draft('/discussions/new', {category:'q-a'}) : draft('/issues/new', {});
+      propose.href = draft('/issues/new', {template:'correction.md'});
     }
     menu.hidden = false;
   }

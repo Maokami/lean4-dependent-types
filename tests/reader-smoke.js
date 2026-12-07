@@ -8,7 +8,11 @@ window.addEventListener('load', async () => {
   const dialog = document.querySelector('.reader-composer');
   const menu = document.querySelector('.study-selection');
   const blocks = document.querySelectorAll('main [data-passage]');
-  const [copyAction, askAction, proposeAction, saveAction, closeAction] = menu.children;
+  // With Discussions configured the menu also copies a quote for the chapter thread.
+  const discussions = Boolean(panel.dataset.discussionRepoId);
+  const actions = [...menu.children];
+  const discussAction = discussions ? actions.splice(3, 1)[0] : null;
+  const [copyAction, askAction, proposeAction, saveAction, closeAction] = actions;
   function pick(block) {
     document.querySelector('.passage-picker').click();
     block.click();
@@ -32,6 +36,14 @@ window.addEventListener('load', async () => {
       check(alternate.hash === '#' + expected, 'Language switch lost the passage');
     }
     check(!document.querySelector('.feedback-progress').open, 'Chapter footer should start compact');
+    const discussion = document.querySelector('.discussion-panel');
+    if (discussions) {
+      check(discussion && !discussion.open, 'Discussion panel should start closed');
+      check(!document.querySelector('.giscus script'), 'Comments requested before opening discussion');
+    } else {
+      check(!discussion && !document.querySelector('.giscus') && menu.children.length === 5,
+        'Discussions UI rendered without its configuration');
+    }
     const exercises = document.querySelector('details[data-kind="exercises"]');
     check(exercises && !exercises.open && !document.querySelector('details[data-kind="solutions"]').open,
           'Exercises or solutions already expanded');
@@ -106,6 +118,21 @@ window.addEventListener('load', async () => {
     pick(target);
     await copyAction.onclick(new Event('click'));
     check(clipboard.startsWith(panel.dataset.site) && clipboard.endsWith(publicPath + '#' + expected), 'Copy lost the edition or passage');
+
+    if (discussions) {
+      pick(target);
+      await discussAction.onclick();
+      check(clipboard.startsWith('> ') && clipboard.includes(publicPath + '#' + expected)
+        && discussion.open && document.activeElement.id === 'chapter-discussion', 'Discussion quote did not carry its passage');
+      // Opening the panel loads the comments on its toggle event.
+      for (let i = 0; i < 50 && !document.querySelector('.giscus script'); i++) await new Promise(done => setTimeout(done, 100));
+      const giscus = document.querySelector('.giscus script')?.dataset;
+      check(giscus && giscus.repo === new URL(panel.dataset.repo).pathname.slice(1)
+        && giscus.repoId === panel.dataset.discussionRepoId && giscus.categoryId === panel.dataset.discussionCategoryId
+        && giscus.mapping === 'specific' && giscus.term.startsWith('Chapter ' + chapter + ' · '),
+        'Chapter thread lost its repository, category or title');
+      discussion.open = false;
+    }
 
     const inline = Boolean(panel.dataset.intakeEndpoint);
     const repo = panel.dataset.repo;
@@ -197,7 +224,9 @@ window.addEventListener('load', async () => {
         'Recovered submission lost its original ID or receipt');
       close();
       check(opened === 0 && location.href === originalLocation, 'Submitting feedback navigated away');
-    } else for (const [action, path] of [[askAction, '/issues/new'], [proposeAction, '/issues/new']]) {
+    } else for (const [action, path, field, value] of [
+      discussions ? [askAction, '/discussions/new', 'category', 'q-a'] : [askAction, '/issues/new', 'template', null],
+      [proposeAction, '/issues/new', 'template', 'correction.md']]) {
       pick(target);
       action.click();
       subject.value = 'Clarify the terminology';
@@ -207,6 +236,7 @@ window.addEventListener('load', async () => {
       window.open = url => { destination = new URL(url); };
       dialog.querySelector('form').requestSubmit();
       check(destination.href.startsWith(repo + path)
+        && destination.searchParams.get(field) === value
         && destination.searchParams.get('title') === '[Chapter ' + chapter + '] Clarify the terminology'
         && destination.searchParams.get('body').includes(message.value.trim())
         && destination.searchParams.get('body').includes('Chapter: ' + chapter)

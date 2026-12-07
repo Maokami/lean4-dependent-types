@@ -23,8 +23,19 @@
 @media print {.reader-composer {display:none!important}}
 
 .study {font:400 1rem/1.5 system-ui,sans-serif;border:0;border-top:2px solid var(--ink);border-radius:0;background:transparent;padding:1.25rem 0}
-.correction-feed {font-size:.95em;margin:.4rem 0}.correction-feed ul {padding:0;list-style:none}.correction-feed li {display:flex;align-items:baseline;gap:.5rem;justify-content:space-between;margin:.4rem 0}
-.correction-feed li a {color:inherit;overflow-wrap:anywhere}.correction-feed small {white-space:nowrap}
+.chapter-questions {padding:.85rem 0 1.25rem;border-bottom:1px solid var(--line);color:var(--ink)}
+:is(.question-feed,.correction-feed) {font-size:.95em;margin:.4rem 0}:is(.question-feed,.correction-feed) ul {padding:0;list-style:none}
+:is(.question-feed,.correction-feed) li {display:flex;align-items:baseline;gap:.5rem;justify-content:space-between;margin:.4rem 0}
+:is(.question-feed,.correction-feed) li a {color:inherit;overflow-wrap:anywhere}:is(.question-feed,.correction-feed) small {white-space:nowrap}
+.study .comments {border:0;padding:1.25rem 0 .5rem}
+.study #chapter-discussion {scroll-margin-top:4rem}
+.study .discussion-help {font-size:.92em;margin:.35rem 0 .85rem}
+.study .question-body {white-space:pre-wrap;overflow-wrap:anywhere;margin:.75rem 0;padding:.6rem 1rem;border-inline-start:3px solid #8495a3}
+.study .giscus-frame {display:block;width:100%;border:0}
+.questions-heading {display:flex;justify-content:space-between;align-items:baseline;gap:.65rem;flex-wrap:wrap}
+.study .questions-heading h3,.study .comments h3 {font-size:1.08rem;margin:0}
+.questions-heading button {font:inherit;font-size:.85rem;min-height:2rem;text-decoration:underline;color:inherit;background:none;border:0;cursor:pointer}
+.questions-heading button:disabled {opacity:.6;cursor:wait}
 .study .source-revision {font-family:monospace}
 
 .reader-composer .math-help {margin:.45rem 0;font-size:.9rem}
@@ -38,7 +49,7 @@
 .math-preview>div,.reader-composer blockquote {white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto}
 .math-preview>div {max-height:10rem;overflow:auto}
 
-.study .passage-picker, .lean-lab a {color:#26594f;text-underline-offset:.18em}
+.study .discussion-help a, .study .passage-picker, .lean-lab a {color:#26594f;text-underline-offset:.18em}
 @media (max-width:42rem) {
   .reader-composer .math-help button {min-height:2.4rem}
 }

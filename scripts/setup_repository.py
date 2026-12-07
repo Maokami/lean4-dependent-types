@@ -23,6 +23,7 @@ import sys
 REFERENCE = 'Maokami/programming-languages'
 DASHBOARD_TITLE = '[Maintenance] Issue·PR 정리 현황'
 APP_INSTALL_URL = 'https://github.com/apps/maokami-pl-textbook/installations/new'
+GISCUS_INSTALL_URL = 'https://github.com/apps/giscus'
 LABELS = {
     'textbook feedback': ('d93f0b', 'Reader correction or question about the textbook'),
     'reader proposal': ('0e8a16', 'Manuscript change proposed from reader feedback'),
@@ -153,16 +154,20 @@ def plan_publication(repo, ask=None):
         actions.append(Action('variable', 'BOOK_SITE_URL', '직접 입력', site.rstrip('/') + '/'))
     owner, name = repo.split('/')
     query = ('query($o:String!,$n:String!){repository(owner:$o,name:$n){id hasDiscussionsEnabled '
-             'discussionCategories(first:25){nodes{id name}}}}')
+             'discussionCategories(first:25){nodes{id name slug}}}}')
     data = json.loads(gh('api', 'graphql', '-f', f'query={query}', '-f', f'o={owner}', '-f', f'n={name}').stdout)
     repository = data['data']['repository']
     if not repository['hasDiscussionsEnabled']:
         raise SetupError('Discussions가 꺼져 있다. Settings → General → Features → Discussions를 켠 뒤 다시 실행한다.')
-    categories = {node['name']: node['id'] for node in repository['discussionCategories']['nodes']}
-    if 'Q&A' not in categories:
-        raise SetupError('Discussions에 Q&A 범주가 없다. Discussions → Categories에서 Q&A를 만든 뒤 다시 실행한다.')
+    nodes = repository['discussionCategories']['nodes']
+    questions = next((n['id'] for n in nodes if n.get('slug') == 'q-a'), None)
+    chapters = next((n['id'] for n in nodes if n['name'] == 'General'), None)
+    if not (questions and chapters):
+        raise SetupError('Discussions에 Q&A(slug q-a)와 General 범주가 모두 있어야 한다. '
+                         'Discussions → Categories에서 확인한 뒤 다시 실행한다.')
     actions.append(Action('variable', 'DISCUSSIONS_REPO_ID', 'GraphQL에서 읽은 저장소 ID', repository['id']))
-    actions.append(Action('variable', 'DISCUSSIONS_CATEGORY_ID', 'GraphQL에서 읽은 Q&A 범주 ID', categories['Q&A']))
+    actions.append(Action('variable', 'DISCUSSIONS_CATEGORY_ID', 'GraphQL에서 읽은 Q&A 범주 ID', questions))
+    actions.append(Action('variable', 'DISCUSSIONS_CHAPTER_CATEGORY_ID', 'GraphQL에서 읽은 General 범주 ID', chapters))
     endpoint = ask_text('  사이트 안 의견 접수 Worker 주소 READER_INTAKE_ENDPOINT (없으면 -)', '', ask)
     if endpoint:
         sitekey = ask_text('  Turnstile site key READER_INTAKE_SITEKEY', '', ask)
@@ -240,6 +245,8 @@ def main(argv=None):
         for action in actions:
             print('  ' + action.describe())
         print(f'\n수동 단계: GitHub App 설치 범위에 {args.repo}를 추가한다 → {APP_INSTALL_URL}')
+        if args.publication:
+            print(f'수동 단계: 장 토론 댓글용 giscus App을 {args.repo}에 설치한다 → {GISCUS_INSTALL_URL}')
         if args.dry_run or not actions:
             print('\n변경하지 않았다.')
             return 0

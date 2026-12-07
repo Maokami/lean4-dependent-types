@@ -34,7 +34,7 @@ python3 scripts/setup_repository.py
 |---|---|---|
 | `PAGES_ENABLED=true` | Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 바꾼 뒤 | 변수를 `true`로 넣는다. 이 값이 없으면 `pages.yml`은 빌드와 artifact 업로드만 한다. |
 | `BOOK_SITE_URL` | 기본 주소 `https://maokami.github.io/lean4-dependent-types/`를 쓰면 필요 없다. 사용자 도메인을 쓸 때만 입력한다. | 입력한 경우만 넣는다. |
-| `DISCUSSIONS_REPO_ID`, `DISCUSSIONS_CATEGORY_ID` | Settings → General → Features → **Discussions**를 켜고, Discussions의 **Q&A** 범주가 있는지 확인한다. | GitHub GraphQL에서 저장소 ID와 Q&A 범주 ID를 읽어 넣는다. 직접 찾을 필요가 없다. |
+| `DISCUSSIONS_REPO_ID`, `DISCUSSIONS_CATEGORY_ID`, `DISCUSSIONS_CHAPTER_CATEGORY_ID` | Settings → General → Features → **Discussions**를 켠다. 기본 범주 **Q&A**(독자 질문)와 **General**(장 토론 댓글)이 있는지 확인하고, 두 범주의 이름과 Q&A의 slug `q-a`를 바꾸지 않는다. 장 토론 댓글을 쓰려면 [giscus App](https://github.com/apps/giscus)도 이 저장소에 설치한다. | GitHub GraphQL에서 저장소 ID, Q&A 범주 ID, General 범주 ID를 읽어 넣는다. 세 값이 모두 있어야 사이트가 Discussions 방식으로 빌드되고, 하나라도 없으면 질문이 `[Chapter NN]` Issue로 열린다. |
 | `READER_INTAKE_ENDPOINT`, `READER_INTAKE_SITEKEY` | 선택. 사이트 안 의견 작성 창을 쓰려면 PL #111의 접수 Worker를 이 저장소용으로 배포하고 Cloudflare Turnstile site key를 만든다. 없으면 작성 창은 GitHub Issue·Discussion 작성 화면으로 연결된다. | 입력한 경우만 넣는다. |
 
 ## 브라우저에서 할 일: GitHub App 설치

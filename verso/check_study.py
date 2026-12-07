@@ -5,7 +5,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from editions import titles
-from study import ReaderLocations, SECTIONS
+from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
 from translation import publishable, state
 from workbook import live_project, starter
 
@@ -20,6 +20,7 @@ class Chapter(HTMLParser):
         self.labs = []
         self.links = []
         self.scripts = []
+        self.compose = {}
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
@@ -33,6 +34,8 @@ class Chapter(HTMLParser):
             self.scripts.append(a.get("src"))
         if tag == "a" and "href" in a:
             self.links.append(a["href"] or "")
+            if "data-compose" in a:
+                self.compose[a["data-compose"]] = a["href"] or ""
 
 
 def parsed(page):
@@ -57,6 +60,7 @@ def check_chapter(i, page, ko, served_revision):
     assert any("lean4-dependent-types/issues/new?" in link for link in chapter.links) == (not inline), i
     for action in ("question", "correction"):
         assert page.count(f'data-compose="{action}"') == 1, (i, action)
+    check_discussions(i, page, chapter, panel, inline)
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1, i
     assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer), i
@@ -75,6 +79,30 @@ def check_chapter(i, page, ko, served_revision):
     assert lab["data-starter"] in chapter.links, i
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
     return chapter
+
+
+def check_discussions(i, page, chapter, panel, inline):
+    """Discussions UI exactly when the build had both IDs; otherwise questions stay issues."""
+    configured = discussions_config()
+    tag = f"%22Chapter+{i:02}%22"
+    if configured:
+        assert tuple(panel.get(f"data-{name}") for name in (
+            "discussion-repo-id", "question-category-id", "discussion-category-id")) == configured, i
+        assert panel["data-discussion-category"] == DISCUSSION_CATEGORY, i
+        assert page.count('<details class="discussion-panel">') == page.count('id="chapter-discussion"') == 1, i
+        assert page.count('class="giscus"') == page.count('class="question-feed"') == 1, i
+        assert page.index('class="chapter-questions"') < page.index('id="chapter-discussion"'), i
+        assert page.index('id="chapter-discussion"') < page.index('<details class="feedback-progress">'), i
+        assert any("/discussions?" in link and "is%3Aunanswered" in link and tag in link for link in chapter.links), i
+        if not inline:
+            assert "/discussions/new?category=q-a&title=%5BChapter+" in chapter.compose["question"], i
+    else:
+        assert not any(name.startswith(("data-discussion", "data-question")) for name in panel), i
+        assert "discussion-panel" not in page and 'class="giscus"' not in page and "/discussions" not in page, i
+        if not inline:
+            assert "/issues/new?title=%5BChapter+" in chapter.compose["question"], i
+    if not inline:
+        assert "/issues/new?title=%5BChapter+" in chapter.compose["correction"], i
 
 
 def check_registry(path, page, served_revision, i):
@@ -104,7 +132,8 @@ def main():
                   "reader.js", "reader.css", "korean-search.js"):
         assert (ROOT / "static" / asset).is_file(), asset
     assert (ROOT / "lean/index.html").is_file()
-    print(f"{len(names)} chapters checked, with reader tools and Lean workbook starters.")
+    mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
+    print(f"{len(names)} chapters checked, with reader tools ({mode}) and Lean workbook starters.")
 
     translated = 0
     states = {number: state(number) for number in names}

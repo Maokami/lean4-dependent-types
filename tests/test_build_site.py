@@ -101,3 +101,54 @@ class PartialPreviewTests(unittest.TestCase):
                 self.assertEqual(f"DTBook.Ch{n:02}" in partial, n in (1, 2, 21), n)
             self.assertIn("(%doc PartialBook)", main.read_text())
             self.assertIn("+DTBook.Ch21", run.call_args_list[0].args[0])
+
+
+class ChapterDiscussionTests(unittest.TestCase):
+    """Questions use Q&A Discussions exactly when the repository and category IDs are configured."""
+    REVISION = "a" * 40
+    IDS = {"DISCUSSIONS_REPO_ID": "R_kgDOTest01", "DISCUSSIONS_CATEGORY_ID": "DIC_kwDOQandA1",
+           "DISCUSSIONS_CHAPTER_CATEGORY_ID": "DIC_kwDOGeneral"}
+
+    def panel(self, env, ko=False):
+        import study
+        with patch.dict("os.environ", env, clear=True):
+            discussions = study.discussions_config()
+            return study.chapter_tools(6, "Typing Contexts", self.REVISION, "", ko, None, discussions)
+
+    def test_configured_ids_render_discussions(self):
+        for ko in (False, True):
+            with self.subTest(ko=ko):
+                page = self.panel(self.IDS, ko)
+                self.assertIn(' data-discussion-repo-id="R_kgDOTest01"', page)
+                self.assertIn(' data-question-category-id="DIC_kwDOQandA1"', page)
+                self.assertIn(' data-discussion-category-id="DIC_kwDOGeneral"', page)
+                self.assertIn(' data-discussion-category="General"', page)
+                self.assertEqual(page.count('class="giscus"'), 1)
+                self.assertEqual(page.count('id="chapter-discussion"'), 1)
+                self.assertIn('data-compose="question" href="https://github.com/Maokami/lean4-dependent-types/'
+                              'discussions/new?category=q-a&amp;title=%5BChapter+06%5D+', page)
+                self.assertIn('is%3Aunanswered+%22Chapter+06%22', page)
+                self.assertIn('data-compose="correction" href="https://github.com/Maokami/lean4-dependent-types/'
+                              'issues/new?title=%5BChapter+06%5D+&amp;template=correction.md', page)
+                self.assertIn('label%3A%22textbook+feedback%22', page)
+
+    def test_missing_ids_keep_issue_questions(self):
+        partial = {k: v for k, v in self.IDS.items() if k != "DISCUSSIONS_CHAPTER_CATEGORY_ID"}
+        for env in ({}, {"DISCUSSIONS_REPO_ID": "R_kgDOTest01"}, partial):
+            with self.subTest(env=env), contextlib.redirect_stderr(io.StringIO()) as warning:
+                page = self.panel(env)
+                self.assertEqual("DISCUSSIONS_CHAPTER_CATEGORY_ID" in warning.getvalue(), bool(env))
+                self.assertNotIn("data-discussion", page)
+                self.assertNotIn("giscus", page)
+                self.assertNotIn("/discussions", page)
+                self.assertIn('data-compose="question" href="https://github.com/Maokami/lean4-dependent-types/'
+                              'issues/new?title=%5BChapter+06%5D+', page)
+
+    def test_malformed_ids_fail_the_build(self):
+        import study
+        for env in ({**self.IDS, "DISCUSSIONS_REPO_ID": "Maokami/lean4-dependent-types"},
+                    {**self.IDS, "DISCUSSIONS_CATEGORY_ID": "Q&A"},
+                    {**self.IDS, "DISCUSSIONS_CHAPTER_CATEGORY_ID": "R_kgDOTest01"},
+                    {**self.IDS, "DISCUSSIONS_REPO_ID": 'R_x" onload="x'}):
+            with self.subTest(env=env), patch.dict("os.environ", env, clear=True), self.assertRaises(ValueError):
+                study.discussions_config()

@@ -42,7 +42,7 @@
 
 | PL 워크플로 | 판단 | 이유 |
 |---|---|---|
-| `seminar-brief.md` (Seminar reading brief, 목요일 00:13 UTC, `seminar agenda` Issue) | 안 가져옴 | PL은 매주 한 시간 세미나의 발표자를 위해 Q&A Discussion과 정정 Issue를 요약한다. 이 교재는 자습용 워크북이다. 정해진 발표 회차와 발표자가 없다. Discussions도 꺼져 있어(`hasDiscussionsEnabled=false`) 주 입력이 없다. 정정 Issue는 Continuous reader feedback(PR)과 Reader correction review(요청 시 설명 미리보기)가 이미 다룬다. 같은 Issue를 매주 Haiku로 다시 요약하면 읽을 사람 없는 Issue에 비용만 든다. 세미나를 운영하기로 정하면 PL의 `seminar-brief.md`를 그대로 가져오면 된다. 그때 `review_capacity.py`의 선택지, `maintenance-status.yml`·`maintenance-publication.yml`의 workflow 목록, `automation_reconcile.py`의 `PRODUCERS`에 다시 넣고 `seminar agenda` 라벨을 만든다. |
+| `seminar-brief.md` (Seminar reading brief, 목요일 00:13 UTC, `seminar agenda` Issue) | 안 가져옴 | PL은 매주 한 시간 세미나의 발표자를 위해 Q&A Discussion과 정정 Issue를 요약한다. 이 교재는 자습용 워크북이다. 정해진 발표 회차와 발표자가 없다. Discussions는 공개 전환 뒤 독자 질문에 쓰지만, 발표 회차가 없으므로 주간 요약을 받을 사람이 없다. 정정 Issue는 Continuous reader feedback(PR)과 Reader correction review(요청 시 설명 미리보기)가 이미 다룬다. 같은 Issue를 매주 Haiku로 다시 요약하면 읽을 사람 없는 Issue에 비용만 든다. 세미나를 운영하기로 정하면 PL의 `seminar-brief.md`를 그대로 가져오면 된다. 그때 `review_capacity.py`의 선택지, `maintenance-status.yml`·`maintenance-publication.yml`의 workflow 목록, `automation_reconcile.py`의 `PRODUCERS`에 다시 넣고 `seminar agenda` 라벨을 만든다. |
 | `publish-chapter01-feedback.yml` + `scripts/approved_feedback.py`, `publish_approved_feedback.py` | 안 가져옴 | PL Discussion #1(노드 ID 고정)에 PL 1장 검토 원고를 한 번 게시하는 전용 작업이다. 이 교재에는 해당 Discussion도 원고도 없다. |
 
 ## 일반 워크플로
@@ -104,7 +104,7 @@
    - `enforce_admins=false`
 
    현재 `main`은 보호되지 않았다. 비공개 저장소에서 브랜치 보호를 쓰려면 GitHub Pro 이상이 필요하다. CODEOWNERS 규칙(`/verso/DTBook/Translations/Ch*.lean @Maokami`)은 템플릿 `verso-translated` 프로필로 다시 렌더할 때 생긴다.
-9. **Pages와 Discussions.** 위 AI 워크플로는 Discussions를 쓰지 않는다. Pages는 `pages.yml`이 담당한다. 게시 알림과 `close after publication`은 Pages 배포가 성공해야 동작한다. 비공개 저장소의 Pages는 유료 요금제가 필요하다. 게시된 사이트는 공개될 수 있으므로 공개 여부를 먼저 정한다.
+9. **Pages와 Discussions.** 위 AI 워크플로는 Discussions를 입력으로 쓰지 않는다(PL과 같다). 미답 Q&A는 `maintenance_status.py`가 집계하고, 사이트의 질문·장 토론은 `DISCUSSIONS_*` 변수로 켠다([저장소 설정 안내](repository-setup.ko.md)). Pages는 `pages.yml`이 담당한다. 게시 알림과 `close after publication`은 Pages 배포가 성공해야 동작한다. 비공개 저장소의 Pages는 유료 요금제가 필요하다. 게시된 사이트는 공개될 수 있으므로 공개 여부를 먼저 정한다.
 10. **처음 확인.** 아래 순서로 실행해 본다.
     1. **Continuous reader feedback → Run workflow → smoke_test=true**로 PR 생성, App 토큰, **Textbook verification**까지 확인한다. 만들어진 `[Smoke test]` PR은 병합하지 말고 닫는다.
     2. **Continuous issue and PR triage → Run workflow**를 실행한다.

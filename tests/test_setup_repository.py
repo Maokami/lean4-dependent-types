@@ -44,7 +44,7 @@ class FakeGh:
             out = 'https://github.com/o/r/issues/7\n'
         elif args[:2] == ['api', 'graphql']:
             out = json.dumps({'data': {'repository': {'id': 'R_1', 'hasDiscussionsEnabled': self.discussions,
-                              'discussionCategories': {'nodes': [{'id': 'DIC_qa', 'name': 'Q&A'}]}}}})
+                              'discussionCategories': {'nodes': [{'id': 'DIC_qa', 'name': 'Q&A', 'slug': 'q-a'}, {'id': 'DIC_gen', 'name': 'General', 'slug': 'general'}]}}}})
         return subprocess.CompletedProcess(argv, 0, out, '')
 
     def writes(self):
@@ -122,6 +122,7 @@ class SetupRepositoryTests(unittest.TestCase):
         self.assertEqual(stored['PAGES_ENABLED'], 'true')
         self.assertEqual(stored['DISCUSSIONS_REPO_ID'], 'R_1')
         self.assertEqual(stored['DISCUSSIONS_CATEGORY_ID'], 'DIC_qa')
+        self.assertEqual(stored['DISCUSSIONS_CHAPTER_CATEGORY_ID'], 'DIC_gen')
         code, _ = run(FakeGh(discussions=False), ['-', '-', '-', '-', 'n', ''], [''], ['--publication'])
         self.assertEqual(code, 2)
 

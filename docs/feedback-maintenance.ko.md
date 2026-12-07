@@ -1,6 +1,6 @@
 # 독자 의견에서 교재 개정까지
 
-정정 의견은 `textbook feedback` 라벨이 붙은 Issue로 받는다. 교재 문단의 정정 버튼이나 Issue 템플릿 **Textbook correction**으로 열면 장(`Session: NN`), 원문 인용, 문단 링크, 원고 리비전이 함께 전달된다. 이 저장소는 비공개이므로 Issue를 열 수 있는 사람은 협업자뿐이다. Discussions는 꺼져 있어 질문도 같은 Issue 경로로 받는다. 전체 자동화 목록과 활성화 조건은 [Continuous AI와 저장소 운영 자동화](continuous-ai.ko.md)에 있다.
+정정 의견은 `textbook feedback` 라벨이 붙은 Issue로 받는다. 교재 문단의 정정 버튼이나 Issue 템플릿 **Textbook correction**으로 열면 장(`Session: NN`), 원문 인용, 문단 링크, 원고 리비전이 함께 전달된다. 저장소가 비공개인 동안 Issue를 열 수 있는 사람은 협업자뿐이다. 질문은 [Discussions 연동 값](#discussions-연동-값)을 설정한 게시본에서는 Discussions의 Q&A로, 설정하지 않은 게시본에서는 제목이 `[Chapter NN]`인 Issue로 받는다. 전체 자동화 목록과 활성화 조건은 [Continuous AI와 저장소 운영 자동화](continuous-ai.ko.md)에 있다.
 
 ## 자동 검토
 
@@ -96,6 +96,30 @@ PR 생성 권한이 없으면 gh-aw 1.2.2는 `fallback-as-issue: false`여도 �
 ## 교재 게시 위치
 
 게시 주소는 `https://maokami.github.io/lean4-dependent-types/`로 예정되어 있다. Pages 설정과 `pages.yml`이 기본 브랜치에 들어오기 전에는 게시 알림과 `close after publication` 종료가 동작하지 않는다. 그 전까지 원래 글의 봇 댓글은 ‘관리자가 승인했습니다. 교재 게시를 기다립니다.’에 머문다.
+
+## Discussions 연동 값
+
+PL 교재처럼 질문을 Q&A Discussion으로 받고 장마다 giscus 댓글창을 붙이려면 저장소 변수 세 개가 모두 필요하다. `pages.yml`이 빌드와 `check_study.py`에 넘긴다. 하나라도 비어 있으면 빌드 로그에 경고를 남기고 질문을 `[Chapter NN]` Issue로 받는 지금 화면을 만든다. 형식이 틀린 값은 빌드를 실패시킨다.
+
+| 변수 | 값 | 쓰는 곳 |
+|---|---|---|
+| `DISCUSSIONS_REPO_ID` | 저장소 node ID (`R_…`) | giscus `data-repo-id` |
+| `DISCUSSIONS_CATEGORY_ID` | **Q&A** 범주 ID (`DIC_…`) | 질문 목록의 범주 확인, 질문별 댓글창 |
+| `DISCUSSIONS_CHAPTER_CATEGORY_ID` | **General** 범주 ID (`DIC_…`) | 장 토론 giscus `data-category-id` |
+
+장 토론을 Q&A가 아닌 General에 두는 이유는 PL과 같다. giscus가 만드는 `Chapter NN · 장 제목` 글이 Q&A에 있으면 정리 현황의 미답 질문 표에 섞인다.
+
+먼저 저장소를 공개하고 **Settings → General → Features → Discussions**를 켠다. 기본 범주 **Q&A**(slug `q-a`)와 **General**의 이름을 바꾸지 않는다. 교재 질문 링크와 목록이 이 slug와 이름을 쓴다. 댓글을 교재에서 쓰려면 [giscus App](https://github.com/apps/giscus)을 이 저장소에 설치한다. 그다음 값을 읽는다.
+
+```sh
+gh api graphql -f o=Maokami -f n=lean4-dependent-types -f query='
+query($o:String!,$n:String!){repository(owner:$o,name:$n){
+  id hasDiscussionsEnabled discussionCategories(first:25){nodes{id name slug}}}}'
+```
+
+`data.repository.id`가 `DISCUSSIONS_REPO_ID`, `slug`가 `q-a`인 범주의 `id`가 `DISCUSSIONS_CATEGORY_ID`, `name`이 `General`인 범주의 `id`가 `DISCUSSIONS_CHAPTER_CATEGORY_ID`다. [giscus.app](https://giscus.app)에서 저장소와 범주를 고르면 생성되는 스크립트의 `data-repo-id`, `data-category-id`도 같은 값이다. 등록은 `gh variable set DISCUSSIONS_REPO_ID --repo Maokami/lean4-dependent-types --body R_…`처럼 한다. 다음 `main` 게시부터 반영되며, 바로 반영하려면 **Publish textbook → Run workflow**를 실행한다.
+
+질문 목록과 최근 의견 목록은 GitHub API를 로그인 없이 읽으므로 저장소가 공개일 때만 표시된다. Discussions의 질문과 댓글은 자동 정정 검토 대상이 아니다. 답이 없는 Q&A는 정리 현황 Issue의 미답 질문 표에 나온다. 교재 수정이 필요하면 원래 댓글의 영구 링크를 넣어 정정 Issue를 연다.
 
 ## PR 연결 표식
 

@@ -348,6 +348,12 @@ class WorkflowRecoveryTests(unittest.TestCase):
         self.assertEqual(pages['jobs']['chain']['if'], "success() && github.actor == 'github-actions[bot]'")
         self.assertEqual(pages['jobs']['chain']['permissions'], {'actions': 'write'})
         self.assertIn('published_sha=', pages['jobs']['chain']['steps'][0]['run'])
+        # Build and check see the same Discussions IDs, so the check confirms which reader UI was rendered.
+        book = pages['jobs']['book']
+        for name in ('DISCUSSIONS_REPO_ID', 'DISCUSSIONS_CATEGORY_ID', 'DISCUSSIONS_CHAPTER_CATEGORY_ID', 'BOOK_SITE_URL'):
+            self.assertIn(f'vars.{name}', book['env'][name])
+        self.assertEqual([step['run'] for step in book['steps'] if 'run' in step],
+                         ['python3 verso/build_site.py', 'python3 verso/check_study.py'])
 
     def test_ai_completion_wakes_maintenance_status(self):
         self.assertEqual(workflow('maintenance-status.yml')['on'], {

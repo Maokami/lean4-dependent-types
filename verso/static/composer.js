@@ -6,6 +6,8 @@
   // The chapter number travels as `session`, the field name the reader intake Worker expects.
   const {chapter: session, tag, revision, repo: root, site, intakeEndpoint, intakeSitekey} = panel.dataset;
   const intake = Boolean(intakeEndpoint && intakeSitekey);
+  // With Discussions configured, a question opens a Q&A discussion instead of an issue.
+  const discussions = Boolean(panel.dataset.discussionRepoId);
   const sections = [...panel.closest('main').querySelectorAll('h1[id], h2[id], h3[id]')].filter(h => !panel.contains(h));
   const nameOf = h => h.textContent.replace(/🔗/g, '').trim();
   const dialog = document.createElement('dialog');
@@ -114,7 +116,8 @@
     showQuote();
     quoteBox.scrollTop = 0;
     const question = mode === 'question';
-    submit.textContent = t('Continue to GitHub Issue ↗', 'GitHub 이슈에서 확인');
+    submit.textContent = question && discussions ? t('Continue to GitHub Q&A ↗', 'GitHub Q&A에서 확인')
+      : t('Continue to GitHub Issue ↗', 'GitHub 이슈에서 확인');
     dialog.querySelector('small').textContent = nameOf(sections[0]);
     dialog.querySelector('h2').textContent = question ? t('Ask a question', '질문하기') : t('Suggest a correction', '정정 제안');
     dialog.querySelector('.prompt').textContent = question ? t('What would you like to ask?', '무엇이 궁금한가요?') : t('What would you change?', '어디를 고치면 좋을까요?');
@@ -128,7 +131,9 @@
     const sectionURL = new URL(publicChapter); sectionURL.hash = passage || select.value;
     const body = [message.value.trim(), quoted && '> ' + quoted.replaceAll('\n', '\n> '),
       sectionURL.href, 'Chapter: ' + session, 'Edition: ' + (edition ? 'ko' : 'en'), 'Revision: ' + revision].filter(Boolean).join('\n\n');
-    const target = new URL(root + '/issues/new');
+    const discussion = mode === 'question' && discussions;
+    const target = new URL(root + (discussion ? '/discussions/new' : '/issues/new'));
+    if (discussion) target.searchParams.set('category', 'q-a');
     if (mode === 'correction') target.searchParams.set('template', 'correction.md');
     target.searchParams.set('title', '[' + tag + '] ' + subject.value.trim());
     target.searchParams.set('body', body);
