@@ -23,3 +23,7 @@ N §6.1–2의 큐브를 따라 어떤 종류의 곱을 만들 수 있는지 판
 ## 확인 문제 채점과 복기
 
 작업본 끝의 `operatorOnly` 정리를 완성한다. `python3 tools/grade.py Cube TrialCube.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/cube.md)와 예측을 대조해 결과를 설명한다.
+
+## 브라우저에서 실습하기
+
+저장소 루트에서 `python3 tools/browser_lab.py Cube`을 실행한다. 열린 브라우저에서 시작 파일을 편집하고 **저장하고 Lean 검사**를 누르면 이 컴퓨터의 Lean 진단이 표시된다. 다시 실행하면 `.workbook/browser/TrialCube.lean`에 저장한 사본에서 이어간다.

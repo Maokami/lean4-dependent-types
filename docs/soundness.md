@@ -54,3 +54,5 @@ python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean
 ## 확인 문제 채점과 복기
 
 작업본 끝의 `checkedTyping` 정리를 완성한다. [위의 연속 채점 명령](#grade-pair)을 다시 실행하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/soundness.md)와 예측을 대조해 결과를 설명한다.
+
+이 장은 선행 Lean 모듈을 불러온다. 위의 **Lean에서 목표 열기**와 채점 명령으로 로컬에서 진행한다.

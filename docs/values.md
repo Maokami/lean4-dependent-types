@@ -30,3 +30,7 @@ Pie의 claim은 이름과 기대 타입을 먼저 알리고 define은 그 이름
 ## 스스로 채점하기
 
 첫 실행에서 네 관찰이 예측과 일치하거나, 틀린 예측의 이유를 설명하면 첫 단계 통과다. 둘째 실행은 종료 코드가 0이 아니어야 한다. 진단의 두 타입과 고친 식의 역할을 말하고 마지막 실행을 오류 없이 마쳐야 한다. [힌트](hints/values.md) · [실행 후 풀이](solutions/values.md) · [다음 단원](slots.md)
+
+## 브라우저에서 실습하기
+
+저장소 루트에서 `python3 tools/browser_lab.py Values`을 실행한다. 열린 브라우저에서 시작 파일을 편집하고 **저장하고 Lean 검사**를 누르면 이 컴퓨터의 Lean 진단이 표시된다. 다시 실행하면 `.workbook/browser/TrialValues.lean`에 저장한 사본에서 이어간다.

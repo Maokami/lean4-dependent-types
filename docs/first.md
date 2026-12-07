@@ -31,3 +31,7 @@ example {A : Prop} : A → A := by
 ## 확인 문제 채점과 복기
 
 작업본 끝의 `dispatchReceipt` 정리를 완성한다. `python3 tools/grade.py FirstProof Trial.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/first.md)와 예측을 대조해 결과를 설명한다.
+
+## 브라우저에서 실습하기
+
+저장소 루트에서 `python3 tools/browser_lab.py FirstProof`을 실행한다. 열린 브라우저에서 시작 파일을 편집하고 **저장하고 Lean 검사**를 누르면 이 컴퓨터의 Lean 진단이 표시된다. 다시 실행하면 `.workbook/browser/TrialFirstProof.lean`에 저장한 사본에서 이어간다.

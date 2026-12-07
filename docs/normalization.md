@@ -32,3 +32,5 @@ lean TrialNormalization.lean
 ## 확인 문제 채점과 복기
 
 작업본 끝의 `literalHalts` 정리를 완성한다. `python3 tools/grade.py Normalization TrialNormalization.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/normalization.md)와 예측을 대조해 결과를 설명한다. 길이 0인 경로를 직접 만들 수도 있다. 이슈에는 normalize에 필요한 닫힌 항의 타입 유도와 그 결론의 존재 증인을 각각 적는다.
+
+이 장은 선행 Lean 모듈을 불러온다. 위의 **Lean에서 목표 열기**와 채점 명령으로 로컬에서 진행한다.

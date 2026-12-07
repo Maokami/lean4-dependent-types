@@ -34,3 +34,7 @@ example {A B : Prop} (pair : A ∧ B) : A := by
 ## 확인 문제 채점과 복기
 
 작업본 끝의 `signedReceipt` 정리를 완성한다. `python3 tools/grade.py Cases TrialCases.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/cases.md)와 예측을 대조해 결과를 설명한다. 서명만 반환해도 목표는 성립한다. 이슈에는 acceptRecord를 거치는 방법에서 결과의 어느 성분을 선택하는지, 바코드로 접수되면 무엇이 달라지는지도 적는다.
+
+## 브라우저에서 실습하기
+
+저장소 루트에서 `python3 tools/browser_lab.py Cases`을 실행한다. 열린 브라우저에서 시작 파일을 편집하고 **저장하고 Lean 검사**를 누르면 이 컴퓨터의 Lean 진단이 표시된다. 다시 실행하면 `.workbook/browser/TrialCases.lean`에 저장한 사본에서 이어간다.

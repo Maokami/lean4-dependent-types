@@ -1,0 +1,4 @@
+main { max-width: 58rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+textarea, pre { box-sizing: border-box; width: 100%; padding: 1rem; font: .94rem/1.5 monospace; }
+textarea { min-height: 45vh; } pre { white-space: pre-wrap; background: #f3f5f7; }
+button { padding: .5rem 1rem; margin-top: .5rem; }

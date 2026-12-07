@@ -1,0 +1,101 @@
+"""Open one standalone worksheet in a private loopback editor."""
+import argparse
+import hashlib
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+import os
+from pathlib import Path
+import secrets
+import subprocess
+import tempfile
+import webbrowser
+
+from prepare import ROOT, PREREQUISITES
+
+
+def serve(unit, open_browser):
+    starter = ROOT / f"docs/start/{unit}.lean"
+    work = ROOT / ".workbook/browser"
+    work.mkdir(parents=True, exist_ok=True)
+    trial = work / f"Trial{unit}.lean"
+    try:
+        with trial.open("x") as f:
+            f.write(starter.read_text())
+    except FileExistsError:
+        pass
+    expected = (ROOT / "lean-toolchain").read_text().strip().split(":v")[-1]
+    version = subprocess.check_output(["lean", "--version"], cwd=ROOT, text=True)
+    if f"version {expected}," not in version:
+        raise SystemExit(f"lean-toolchain의 {expected} 버전이 필요합니다: {version}")
+    secret = "/" + secrets.token_urlsafe(32)
+
+    class Editor(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def send(self, code, content, mime="application/json"):
+            payload = content.encode()
+            self.send_response(code)
+            for key, value in {"Content-Type": mime + "; charset=utf-8", "Content-Length": str(len(payload)),
+                               "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                               "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff",
+                               "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}.items():
+                self.send_header(key, value)
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def allowed(self, suffix, post=False):
+            return (self.headers.get("Host") == address and self.path == secret + suffix
+                    and (not post or self.headers.get("Origin") == "http://" + address))
+
+        def do_GET(self):
+            for suffix, asset, mime in [("/", "index.html", "text/html"), ("/lab.js", "lab.js", "text/javascript"),
+                                        ("/lab.css", "lab.css", "text/css")]:
+                if self.allowed(suffix):
+                    return self.send(200, (ROOT / "tools/browser" / asset).read_text(), mime)
+            if self.allowed("/source"):
+                content = trial.read_bytes()
+                return self.send(200, json.dumps({"unit": unit, "version": expected, "source": content.decode(),
+                                                  "revision": hashlib.sha256(content).hexdigest()}))
+            self.send(404, "{}")
+
+        def do_POST(self):
+            if not self.allowed("/check", post=True) or self.headers.get("Content-Type") != "application/json":
+                return self.send(403, "{}")
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                if not 0 < length <= 512_000:
+                    return self.send(413, "{}")
+                body = json.loads(self.rfile.read(length))
+                content = body["source"].encode()
+                if body["revision"] != hashlib.sha256(trial.read_bytes()).hexdigest():
+                    return self.send(409, "{}")
+            except (KeyError, ValueError, TypeError, AttributeError):
+                return self.send(400, "{}")
+            with tempfile.NamedTemporaryFile(dir=work, delete=False) as f:
+                f.write(content)
+            os.replace(f.name, trial)
+            try:
+                result = subprocess.run(["lean", str(trial)], cwd=ROOT, capture_output=True,
+                                        text=True, timeout=45)
+                output = result.stdout + result.stderr or "Lean 검사 통과"
+            except subprocess.TimeoutExpired:
+                output = "45초 제한에 도달했습니다. 수정본을 저장했습니다."
+            self.send(200, json.dumps({"diagnostic": output, "revision": hashlib.sha256(content).hexdigest()}))
+
+    with HTTPServer(("127.0.0.1", 0), Editor) as server:
+        address = f"127.0.0.1:{server.server_port}"
+        url = "http://" + address + secret + "/"
+        print(f"{trial}\n{url}", flush=True)
+        if open_browser:
+            webbrowser.open(url)
+        server.serve_forever()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("unit", choices=sorted(p.stem for p in (ROOT / "docs/start").glob("*.lean")
+                                              if p.stem not in PREREQUISITES))
+    parser.add_argument("--no-open", action="store_true")
+    args = parser.parse_args()
+    serve(args.unit, not args.no_open)
