@@ -7,3 +7,7 @@ theorem dispatchTerm : ?_ := ?_
 -- 같은 명제를 작성하고 이번에는 전술로 증명한다.
 theorem dispatchSteps : ?_ := by
   skip
+
+-- 확인 문제 · 출고 규칙을 한 번 더 합성하면 가장 바깥 호출의 입력 타입은 무엇인가?
+theorem dispatchReceipt {A B C D : Prop} (f : A → B) (g : B → C) (receipt : C → D) (a : A) : D := by
+  skip
