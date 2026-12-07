@@ -39,3 +39,5 @@ Actions의 Workbook checks가 고정 Lean으로 결정적 검사를 실행한다
 7–20장에는 본문·시작 파일·힌트·기준 답안과 장별 채점 계약이 있다. [7장 조건 신호](docs/signals.md)에서 두 걸음의 유도를 만든 뒤 [12장 타입 추론](docs/inference.md), [18장 우주 분리](docs/universes.md), [20장 검사 건전성](docs/soundness.md)에서 각 묶음의 정리를 검산한다. 20장의 성공 결과는 적형 문맥과 선언적 타입 유도를 보장한다. 제한된 변환 검사의 불일치와 연료 소진에는 일반적인 유도 불가능성 보장을 붙이지 않는다.
 
 19장 풀이를 20장에서 이어 쓸 때는 두 사본을 같은 디렉터리에 두고 `python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean`을 실행한다. 이 명령은 제출한 Checker를 채점한 뒤 같은 모듈에서 Soundness를 검사한다.
+
+문단을 교정할 때 기존 이슈의 처리 이력을 유지하려면 새 문단 ID에서 기존 ID로의 대응을 `tools/paragraph_aliases.json`의 해당 페이지에 기록한다. 예를 들어 7장 풀이에서는 두 test 유도의 설명을 고친 뒤에도 이전 문단 주소와 질문 이력을 사용한다. 로컬 수정본이나 원격에서 확인할 수 없는 커밋에는 원고 접수 버튼이 표시되지 않는다.
