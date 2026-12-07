@@ -9,7 +9,7 @@ constructors. Replace each `sorry` with a definition or a proof.
 
 namespace Simple.FunctionsAndSubstitution.Sheet
 
-/-! ## Homework 2.5 (Two inputs)
+/-! ## Homework 2.6 (Two inputs)
 
 Use `λx y. b` for `λx. λy. b`, with `y` the nearest binder in `b`.
 Define the abbreviation on a body already written using indices.
@@ -26,7 +26,33 @@ theorem twoCalls_typed (hf : HasType Γ f (Ty.arr A (Ty.arr B C)))
     (ha : HasType Γ a A) (hb : HasType Γ b B) :
     HasType Γ (Tm.app (Tm.app f a) b) C := sorry
 
-/-! ## Homework 2.6 (An open first input)
+/-!
+Keep `z` free in the surrounding context. In `λx y. λw. if y then x else z`,
+first supply `true` for `x` and then the free `z` for `y`. Define
+`replaceTwo a b` so it sends index zero to `b`, index one to `a`, and
+index `i+2` to `#i`. Use it underneath the remaining binder `w`. Check
+the result tree by comparing it with the two successive single substitutions.
+The inserted `z` and the original `z` must point to the same surrounding slot.
+-/
+
+def replaceTwo (a b : Tm) : Nat → Tm := sorry
+
+theorem replaceTwo_scope :
+    sub (replaceTwo (Tm.lit true) (Tm.var 0))
+      (Tm.lam (Tm.ite (Tm.var 1) (Tm.var 2) (Tm.var 3))) =
+      Tm.lam (Tm.ite (Tm.var 1) (Tm.lit true) (Tm.var 1)) := sorry
+
+theorem replaceTwo_agrees :
+    sub (replaceTwo (Tm.lit true) (Tm.var 0))
+      (Tm.lam (Tm.ite (Tm.var 1) (Tm.var 2) (Tm.var 3))) =
+      inst (Tm.lam (Tm.ite (Tm.var 1) (Tm.lit true) (Tm.var 2)))
+        (Tm.var 0) ∧
+      inst (Tm.lam (Tm.lam (Tm.ite (Tm.var 1) (Tm.var 2) (Tm.var 3))))
+        (Tm.lit true) =
+        Tm.lam (Tm.lam (Tm.ite (Tm.var 1) (Tm.lit true) (Tm.var 2))) :=
+  sorry
+
+/-! ## Homework 2.7 (An open first input)
 
 In the surrounding context `z : Bool`, set `a = flip z`. Substitute `a` for
 `x` in the body of `λx y. flip x`. The body still binds `y`, so the free

@@ -44,15 +44,15 @@ theorem upIdentity : up (fun i => i) = fun i => i := sorry
 
 /-! ## 연습 2.3 (두 자리 한꺼번에 바꾸기)
 
-0번을 `#1`로, 모든 후속자 자리를 `false`로 보내는 치환 `σ`를 사용한다. 적용의
+0번을 `#1`로, 모든 후속자 자리를 `false`로 보내는 치환 `σ`를 두 패턴으로 정의한다. 적용의
 두 변수 잎에 치환이 어떻게 작용하는지 따라가 보자. 새로 넣은 `#1`은 도착
 범위에 있는 결과이므로 그 자리에 넣는 것으로 치환이 끝난다.
 -/
 
+def exampleSubstitution : Nat → Tm := sorry
+
 theorem replaceTogether :
-    sub (fun
-      | 0 => Tm.var 1
-      | _+1 => Tm.lit false) (Tm.app (Tm.var 0) (Tm.var 1)) =
+    sub exampleSubstitution (Tm.app (Tm.var 0) (Tm.var 1)) =
       Tm.app (Tm.var 1) (Tm.lit false) := sorry
 
 /-! ## 연습 2.4 (타입으로 포획 알아보기)
@@ -70,5 +70,23 @@ theorem capturedBodyCorrect :
 theorem capturedBodyImpossible
     (h : HasType [Ty.arr Ty.bool Ty.bool] (Tm.lam (Tm.var 0))
       (Ty.arr Ty.bool (Ty.arr Ty.bool Ty.bool))) : False := sorry
+
+
+/-! ## 연습 2.5 (호출의 타입과 걸음)
+
+`flip (flip m)`의 타입을 유도하고 App-Arg를 두 번 써서 첫 걸음을 증명한다.
+이제 함수 자리에 변수를 놓고 인자는 `m`으로 둔다. 적용의 세 걸음 규칙을
+하나씩 거꾸로 읽어 어느 것도 쓸 수 없음을 보인다. 특히 App-Arg에는
+함수 자리의 변수가 값이라는 증거가 필요하다. -/
+
+theorem nestedFlip_typed :
+    HasType [] (Tm.app flipBit (Tm.app flipBit m)) Ty.bool := sorry
+
+theorem nestedFlip_first :
+    Step (Tm.app flipBit (Tm.app flipBit m))
+      (Tm.app flipBit (Tm.app flipBit (Tm.lit true))) := sorry
+
+theorem variableCall_noStep
+    (h : Step (Tm.app (Tm.var 0) m) u) : False := sorry
 
 end Simple.FunctionsAndSubstitution.Sheet

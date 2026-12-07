@@ -43,15 +43,15 @@ theorem upIdentity : up (fun i => i) = fun i => i := sorry
 
 /-! ## Exercise 2.3 (Two replacements at once)
 
-Use `σ` sending slot zero to `#1` and every successor slot to `false`. Trace the
+Define `σ` by matching on the index, sending slot zero to `#1` and every successor slot to `false`. Trace the
 substitution through the two leaves of an application. In particular, the newly
 inserted `#1` is a result in the destination, so the substitution is finished
 when it inserts it. -/
 
+def exampleSubstitution : Nat → Tm := sorry
+
 theorem replaceTogether :
-    sub (fun
-      | 0 => Tm.var 1
-      | _+1 => Tm.lit false) (Tm.app (Tm.var 0) (Tm.var 1)) =
+    sub exampleSubstitution (Tm.app (Tm.var 0) (Tm.var 1)) =
       Tm.app (Tm.var 1) (Tm.lit false) := sorry
 
 /-! ## Exercise 2.4 (Detecting capture by type)
@@ -69,5 +69,23 @@ theorem capturedBodyCorrect :
 theorem capturedBodyImpossible
     (h : HasType [Ty.arr Ty.bool Ty.bool] (Tm.lam (Tm.var 0))
       (Ty.arr Ty.bool (Ty.arr Ty.bool Ty.bool))) : False := sorry
+
+
+/-! ## Exercise 2.5 (Typing and stepping inside a call)
+
+Build the type derivation of `flip (flip m)` and give its first step using
+App-Arg twice. Now put a variable in the operator position and leave `m`
+as its argument. Rule out each of the three application steps. In particular,
+App-Arg would require a value proof for the variable. -/
+
+theorem nestedFlip_typed :
+    HasType [] (Tm.app flipBit (Tm.app flipBit m)) Ty.bool := sorry
+
+theorem nestedFlip_first :
+    Step (Tm.app flipBit (Tm.app flipBit m))
+      (Tm.app flipBit (Tm.app flipBit (Tm.lit true))) := sorry
+
+theorem variableCall_noStep
+    (h : Step (Tm.app (Tm.var 0) m) u) : False := sorry
 
 end Simple.FunctionsAndSubstitution.Sheet
