@@ -36,7 +36,7 @@ $$`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bo
 
 For the mode $`\mathsf{true}` this should be $`\mathsf{Bool}`, for $`\mathsf{false}` it should be $`\mathsf{Bool}\to\mathsf{Bool}`, and for a mode that is still a variable it should stay $`T(b)`. The chapter's question is whether this expression can be a type: can we write down the type of the reader's answer before we know the mode?
 
-Three things stand in the way. In Part 1 terms and types live in two grammars, so a conditional cannot have types as branches; Section 4.2 merges the grammars. Once types are terms we must say which terms are types, since $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}` should not be one; Section 4.3 introduces universes and a judgment for contexts that make sense. And $`T(\mathsf{true})` is not literally $`\mathsf{Bool}` but a conditional that computes to it; Section 4.4 lets typing see through such computation by a relation called *conversion*. The chapter does not yet produce an answer of type $`T(b)`; Section 4.9 shows what still blocks the reader, and Chapter 5 removes the block.
+Three things stand in the way. In Part 1 terms and types live in two grammars, so a conditional cannot have types as branches; Section 4.2 merges the grammars. Once types are terms we must say which terms are types, since $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}` should not be one; Section 4.3 introduces universes and a judgment for contexts that make sense. And $`T(\mathsf{true})` is not literally $`\mathsf{Bool}` but a conditional that computes to it; Section 4.4 lets typing see through such computation by a relation called *conversion*. No answer of type $`T(b)` is built yet; Section 4.9 shows what blocks it, and Chapter 5 removes the block.
 
 # 4.2 Terms and Types in One Grammar
 %%%
@@ -44,11 +44,11 @@ tag := "ch25-s2"
 number := false
 %%%
 
-The language of Parts 2 and 3 has one syntactic category, *expressions*, containing both terms and types. Its whole grammar is declared here, once; later chapters add rules but no constructors:
+The language of Parts 2 and 3 has one syntactic category, *expressions*, containing both terms and types. Its whole grammar is declared here, once; later chapters explain the rules of their constructors but add none:
 
 $$`\begin{aligned}e\ ::=\ &\#i\mid\mathsf{U}_i\mid\mathsf{Bool}\mid\mathsf{true}\mid\mathsf{false}\mid\Pi x{:}e.\,e\mid\lambda x.\,e\mid e\ e\mid\mathsf{if}\ e\ \mathsf{then}\ e\ \mathsf{else}\ e\\&\mid\mathsf{case}\ e\ \mathsf{return}\ z.e\ \mathsf{of}\ \mathsf{true}\Rightarrow e\mid\mathsf{false}\Rightarrow e\mid\Sigma x{:}e.\,e\mid\langle e,e\rangle\mid\mathsf{fst}\ e\mid\mathsf{snd}\ e\\&\mid\mathrm{Id}_e(e,e)\mid\mathsf{refl}\ e\mid\mathsf{transport}[z.e]\ e\ e\mid(e:e)\end{aligned}`
 
-Variables are de Bruijn indices, as in Chapter 2; the names $`x` and $`z` only mark binders. The first line is the language of this chapter: variables, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its literals, products, abstractions, applications and conditionals. The rest is a map: those constructors already have rules in the shared judgment, but each is explained by the chapter that needs it. In Lean the grammar is `Dep.E` of `DTBook/Lang/Dep.lean`, and the blocks below list each constructor with its arity, which Lean checks:
+Variables are de Bruijn indices, as in Chapter 2; the names $`x` and $`z` only mark binders. The first line is the language of this chapter: variables, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its literals, products, abstractions, applications and conditionals. The rest is a map: those constructors already have rules in the shared judgment, but each is explained by the chapter that needs it, and Chapter 7 writes transport as $`\mathsf{transport}[P]\ h\ r` with $`z` bound in $`P`. In Lean the grammar is `Dep.E` of `DTBook/Lang/Dep.lean`, and the blocks below list each constructor with its arity, which Lean checks:
 
 ```lean
 namespace Dep
@@ -152,7 +152,7 @@ $$`\dfrac{}{\Gamma\vdash\mathsf{Bool}:\mathsf{U}_0}\;\textsf{Bool-Form}\qquad\df
 
 There is no cumulativity rule: from $`\Gamma\vdash A:\mathsf{U}_i` no rule concludes $`\Gamma\vdash A:\mathsf{U}_{i+1}`.
 
-Rocq has such a rule; Agda and Lean do not, and neither do we (Mimram §8.2.4 compares the two choices). Product formation therefore lets its two parts live at different levels and takes the larger:
+Rocq has such a rule; Agda by default and Lean do not, and neither do we (Mimram §8.2.4 compares the two choices). Product formation therefore lets its two parts live at different levels and takes the larger:
 
 $$`\dfrac{\Gamma\vdash A:\mathsf{U}_i\qquad\Gamma,x{:}A\vdash B:\mathsf{U}_j}{\Gamma\vdash\Pi x{:}A.\,B:\mathsf{U}_{\max(i,j)}}\;\Pi\textsf{-Form}`
 
@@ -164,7 +164,7 @@ $$`\dfrac{b\in\{\mathsf{true},\mathsf{false}\}}{\Gamma\vdash b:\mathsf{Bool}}\;\
 
 $$`\dfrac{\Gamma=\Gamma_1,x{:}A,\Gamma_2\qquad\Gamma_2\ \text{has}\ i\ \text{entries}}{\Gamma\vdash\#i:{\uparrow}^{i+1}A}\;\textsf{Var}`
 
-The If rule is that of Part 1, but $`A` may now be a universe. With $`A=\mathsf{U}_0` the conditional chooses between two types, and that is the whole idea of $`T(b)`.
+The If rule is that of Part 1, but $`A` may now be a universe. With $`A=\mathsf{U}_0` the conditional chooses between two types: the whole idea of $`T(b)`.
 
 The variable rule needs a closer reading. Write $`{\uparrow}A` for $`A` with every free index raised by one (`ren Nat.succ A`), and $`{\uparrow}^{k}A` for $`k` raises. The type $`A` of $`x` was written in $`\Gamma_1`, where $`\#0` meant the newest assumption of $`\Gamma_1`. Seen from the whole context, that assumption lies behind $`x` and the $`i` entries of $`\Gamma_2`, so every index of $`A` must be raised $`i+1` times. In $`b{:}\mathsf{Bool},\ r{:}T(b)`, newest first the list $`[T(\#0),\mathsf{Bool}]`, the variable $`r` is $`\#0` and receives the type $`T(\#1)`.
 
@@ -182,7 +182,7 @@ The If rule makes $`T(\mathsf{true})` a type of level $`0`, but not the same typ
 
 $$`T(m)=\mathsf{if}\ m\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})\ \equiv\ \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})\ \equiv\ \mathsf{Bool}`
 
-The first equation computes inside the condition, where $`m` selects its else branch $`\mathsf{true}`; in Chapter 1 the step rule for the condition position did this job, and here a congruence rule does it. The second selects the then branch at the root. Nothing is executed: the equations say only that the two expressions denote the same type.
+The first equation computes inside the condition, where $`m` selects its else branch $`\mathsf{true}`; in Chapter 1 the step rule for the condition position did this job, and here a congruence rule does it. The second selects the then branch at the root. Nothing is executed; the two expressions just denote the same type.
 
 Unlike execution, conversion computes anywhere, also in the domain of a product, and it is symmetric: to give $`\mathsf{true}` the type $`T(\mathsf{true})` we use $`\mathsf{Bool}\equiv T(\mathsf{true})`, the computation read backwards.
 
@@ -202,7 +202,7 @@ Conversion enters typing through one rule:
 
 $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Gamma\vdash t:B}\;\textsf{Conv}`
 
-Chapters 5–8 add the computation equations of their eliminators; the shared definition already contains them, and this chapter does not use them. “Least” means that two expressions are convertible only if some finite derivation from these rules relates them. A positive fact is proved by exhibiting a derivation; a negative one such as $`\mathsf{Bool}\not\equiv\mathsf{Bool}\to\mathsf{Bool}` requires showing that no derivation exists, which Section 4.9 leaves out of scope.
+Chapters 5–8 add the computation equations of their constructors; the shared definition contains them already. “Least” means that two expressions are convertible only if some finite derivation from these rules relates them. A positive fact is proved by exhibiting a derivation; a negative one such as $`\mathsf{Bool}\not\equiv\mathsf{Bool}\to\mathsf{Bool}` requires showing that no derivation exists, which Section 4.9 leaves out of scope.
 
 The Conv rule reads: if (1) $`t` is an element of $`A`, (2) $`A` and $`B` are equal by computation, and (3) $`B` is a type, then $`t` is an element of $`B`. Premise (3) is easy to forget, and it is needed because conversion does not know which expressions are types. By If-True read backwards, $`\mathsf{Bool}\equiv\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`. Without premise (3), Conv would give $`\vdash\mathsf{true}:\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`, whose right side is not a type: to form it, the If rule would need the literal $`\mathsf{true}` to be a type of the same level as $`\mathsf{Bool}`. Chapter 9 meets this expression again, in a checker that forgets to classify the expected type. In Mimram's §8.1.7 conversion is a judgment $`\Gamma\vdash A=B:\mathsf{Type}` and carries the third premise inside it. Our untyped conversion is simpler, and premise (3) is its price.
 
@@ -212,7 +212,7 @@ $$`\dfrac{f\to_v f'}{f\,a\to_v f'\,a}\;\textsf{App-Fun}\qquad\dfrac{v\ \text{val
 
 $$`\dfrac{c\to_v c'}{\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v\mathsf{if}\ c'\ \mathsf{then}\ t\ \mathsf{else}\ e}\;\textsf{If-Cond}\qquad\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v t\qquad\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v e`
 
-Every step is matched by a conversion, but not conversely. What changes is the set of values: besides literals and abstractions, universes, $`\mathsf{Bool}` and products are values, because a function may now take a type as its argument. $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}` is closed and has the type $`\mathsf{Bool}`, since $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}` is a type of level $`1`. If $`\mathsf{Bool}` were not a value, App-Arg would need a step from it and β would not apply, so this typed term would be stuck.
+Each execution rule has a conversion equation of the same name (β, If-True, If-False), and the context says which judgment a name means. Every step is matched by a conversion, but not conversely. What changes is the set of values: besides literals and abstractions, universes, $`\mathsf{Bool}` and products are values, because a function may now take a type as its argument. $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}` is closed and has the type $`\mathsf{Bool}`, since $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}` is a type of level $`1`. If $`\mathsf{Bool}` were not a value, App-Arg would need a step from it and β would not apply, so this typed term would be stuck.
 
 ```lean
 example :
@@ -319,7 +319,7 @@ example (hA : Conv A A') (hB : Conv B B') :
 
 *Two judgments, two definitions.* `Has` never mentions `WF`, and `WF` uses `Has` in a premise. Mimram's [§8.1.5](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374) instead defines well-formed contexts, typing and equality all at once, each rule free to mention the others; its variable rule asks that the whole context be well formed. Lean can declare such definitions with `mutual … end`, but its `induction` tactic refuses them, stopping with “The `induction` tactic does not support the type … because it is mutually inductive”. The lemmas that renaming and substitution preserve typing are inductions on derivations, and Chapter 5's substitution lemma is one of them. With the judgments split, each is a plain `induction`, as in `Has.rename` and `Has.subst` of `DTBook/Lang/DepMeta.lean`. The price is that `Has` also derives judgments in contexts that make no sense, so theorems that care assume `WF Γ` or are read for well-formed contexts; Chapter 5 shows such a meaningless derivation.
 
-A level computed by `max` must match the level that the goal asks for. When the premises fix both levels, Lean computes the maximum itself:
+A level computed by `max` must match the goal's level. When the premises fix both levels, Lean computes the maximum itself:
 
 ```lean
 example : Has [] (arr E.bool E.bool) (E.univ 0) :=
@@ -507,7 +507,7 @@ theorem flipFromPart1 :
   exact embed_typed Simple.flipBit_typed
 ```
 
-`show` restates the goal in the form in which `embed_typed` concludes, and Lean accepts it because both forms compute to the same trees. The homework sheet does the same for $`\mathsf{let}\ s=m\ \mathsf{in}\ \mathsf{flip}\ s`.
+`show` restates the goal in the form in which `embed_typed` concludes; both forms compute to the same trees. The homework sheet does the same for $`\mathsf{let}\ s=m\ \mathsf{in}\ \mathsf{flip}\ s`.
 
 Theorem 4.4 transfers derivations, not theorems about them. Corollary 3.4 still holds for translated programs, whose executions are those of Part 1, but says nothing about programs only the new language can type, such as Chapter 5's reader. Nor is the converse claimed: $`\mathsf{flip}` also has the type $`T(\mathsf{false})`, which translates no simple type.
 
@@ -636,7 +636,7 @@ example : Conv (E.pi (T (E.lit true)) E.bool)
   Conv.pi T_true Conv.refl
 ```
 
-The previous edition compared types by computing only at the outermost position, where both of these products are stuck, so it could not relate them. Congruence for every constructor is what lets conversion reach the domain, and Chapter 8's checker must find this conversion by itself.
+The previous edition compared types by computing only at the outermost position, where both of these products are stuck, so it could not relate them. Congruence lets conversion reach the domain; Chapter 8's checker must find this conversion by itself.
 
 *No rule gives $`\mathsf{U}_0:\mathsf{U}_0`.* Univ gives $`\mathsf{U}_0:\mathsf{U}_1`; that no chain of conversions reaches $`\mathsf{U}_0:\mathsf{U}_0` needs $`\mathsf{U}_0\not\equiv\mathsf{U}_1`, a separation discussed below.
 
@@ -655,7 +655,7 @@ example : Has [] (E.pi (E.univ 0) (arr (E.var 0) (E.var 0)))
 end Dep
 ```
 
-In `polyIdBody` the context is $`X{:}\mathsf{U}_0`; the domain $`X` is $`\#0`, of type $`{\uparrow}\mathsf{U}_0=\mathsf{U}_0`, and under the arrow's binder $`X` is $`\#1`. The outer product has levels $`1` and $`0`, and `decide` proves `max 1 0 = 1`. The two systems classify the same expression differently, and the cube's intuition puts the polymorphic identity in the wrong universe of this language.
+In `polyIdBody` the context is $`X{:}\mathsf{U}_0`; the domain $`X` is $`\#0`, of type $`{\uparrow}\mathsf{U}_0=\mathsf{U}_0`, and under the arrow's binder $`X` is $`\#1`. The outer product has levels $`1` and $`0`, and `decide` proves `max 1 0 = 1`. The cube's intuition would put the polymorphic identity in the wrong universe of this language.
 
 *Beyond this chapter.* Several facts the chapter needed are negative: $`T(\#1)\not\equiv\mathsf{Bool}` in Section 4.7, that $`\mathsf{true}` is not a type for premise (3) of Conv, and $`\mathsf{U}_i\not\equiv\mathsf{U}_{i+1}`. The standard tool is confluence (the Church–Rosser property) of the computation equations read left to right: convertible expressions compute to a common expression. A universe, $`\mathsf{Bool}` and a product compute only to expressions of the same form, so convertible ones of these forms agree, and the separations follow. This book proves neither confluence nor the separation of universes; the proofs, usually by parallel reduction, are long and beyond its scope, and Chapter 5 points to the literature. Chapter 8's checker works around the gap with a budget of steps and an answer “exhausted”.
 

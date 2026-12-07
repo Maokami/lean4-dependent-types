@@ -58,10 +58,12 @@ theorem embed_lookup (h : Simple.Lookup Γ i A) : Lookup (embedCtx Γ) i (embedT
   induction h with
   | @here A Γ =>
     have h : Lookup (embedTy A :: embedCtx Γ) 0 (ren Nat.succ (embedTy A)) := .here
-    rwa [embedTy_ren] at h
+    rw [embedTy_ren] at h
+    exact h
   | @there Γ i A B _ ih =>
     have h : Lookup (embedTy B :: embedCtx Γ) (i+1) (ren Nat.succ (embedTy A)) := .there ih
-    rwa [embedTy_ren] at h
+    rw [embedTy_ren] at h
+    exact h
 
 /-- Theorem 4.4 (embedding): if `Γ ⊢ t : A` in Part 1, then `⌜Γ⌝ ⊢ ⌜t⌝ : ⌜A⌝` in Part 2. -/
 theorem embed_typed (h : Simple.HasType Γ t A) :
