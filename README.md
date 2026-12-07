@@ -39,3 +39,11 @@ Actions의 Workbook checks가 고정 Lean으로 결정적 검사를 실행한다
 7–20장에는 본문·시작 파일·힌트·기준 답안과 장별 채점 계약이 있다. [7장 조건 신호](docs/signals.md)에서 두 걸음의 유도를 만든 뒤 [12장 타입 추론](docs/inference.md), [18장 우주 분리](docs/universes.md), [20장 검사 건전성](docs/soundness.md)에서 각 묶음의 정리를 검산한다. 20장의 성공 결과는 적형 문맥과 선언적 타입 유도를 보장한다. 제한된 변환 검사의 불일치와 연료 소진에는 일반적인 유도 불가능성 보장을 붙이지 않는다.
 
 19장 풀이를 20장에서 이어 쓸 때는 두 사본을 같은 디렉터리에 두고 `python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean`을 실행한다. 이 명령은 제출한 Checker를 채점한 뒤 같은 모듈에서 Soundness를 검사한다.
+
+### 한국어 원고 재검토
+
+Actions의 **Textbook pilot → Run workflow**에서 원고 PR 번호와 장을 고른다. 실행은 그 PR의 현재 head에서 본문·힌트·풀이·Lean 선언을 읽는다. 예약 실행은 월요일 UTC 01:37에 아직 검토할 장을 하나 고른다. 모델은 hosted CPU에서 고정 판본으로 실행된다. 한 실행은 한 장, UTC 하루 두 실행까지이며 재실행은 모델을 호출하지 않는다. 빈 대기열도 보고서에 표시된다.
+
+실행의 `textbook-pilot-…` artifact에 있는 `report.json`을 연다. `code_review`는 같은 PR head에 달린 Codex 앱의 코드 리뷰 상태이며, `response`는 장별 모델의 편집 제안이다. 제안의 인용과 선언을 `evidence`에서 대조한다. 근거가 맞으면 **같은 원고 PR**에서 해당 문장과 필요한 힌트·풀이를 고치고, 검토한 입력 지문을 `tools/editorial_decisions.json`에 남긴다. 예를 들면 지문을 키로, `{"decision":"유지","reason":"검사기의 성공 전제가 본문에 명시돼 있다","pr":49}`를 값으로 기록한다. 적용·기각을 기록한 입력은 이후에도 생략한다. 진행 중인 검토의 중복은 artifact 이력으로 거른다.
+
+모델이나 러너 대기 중에도 편집자는 PR의 Files changed에서 문제 문장과 같은 장의 Lean 선언을 열어 대조하고 기존 PR을 보완할 수 있다. 새 판본에서 다시 확인하려면 원고 변경을 push한 뒤 같은 PR 번호로 실행한다.
