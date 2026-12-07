@@ -28,3 +28,6 @@ theorem lookup_some {α : Type} {n i : Nat} (xs : Vector α n) {p : Fin n}
 #eval lookupStamp #v[11, 23, 47] 2
 #eval lookupStamp #v[11, 23, 47] 3
 #eval lookupStamp (#v[] : Vector Nat 0) 0
+
+theorem lookupAtZero : (lookupStamp (#v[] : Vector String 0) 0, lookupStamp #v["x"] 0) = (none, some "x") :=
+  rfl

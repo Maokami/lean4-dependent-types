@@ -22,3 +22,7 @@ theorem lookup_some {α : Type} {n i : Nat} (xs : Vector α n) {p : Fin n}
 #eval lookupStamp #v[11, 23, 47] 2
 #eval lookupStamp #v[11, 23, 47] 3
 #eval lookupStamp (#v[] : Vector Nat 0) 0
+
+-- 확인 문제 · 길이가 0에서 1이 되면 위치 0의 검사 결과는 어떻게 달라지는가?
+theorem lookupAtZero : (lookupStamp (#v[] : Vector String 0) 0, lookupStamp #v["x"] 0) = (none, some "x") := by
+  skip
