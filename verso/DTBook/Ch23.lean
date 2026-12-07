@@ -94,7 +94,7 @@ The call itself is the β rule. Its operator must be an abstraction, and its arg
 
 $$`\dfrac{\operatorname{Value}(v)}{(\lambda x.\,b)\ v\to_v b[v/x]}\;\beta`
 
-A conditional with a lambda as condition has no branch rule. An application with a literal in the function position may take steps in its argument under App-Arg, but cannot use β once both sides are values. The step relation makes these distinctions on the raw syntax. There is no typing premise in any of the six rules. Conversely, the calculation of $`b[a/x]` exists even when $`a` is a variable and β cannot use it. The open calculation in Section 2.3 should be read with precisely that distinction.
+A conditional with a lambda as condition has no branch rule. An application with a literal in the function position may take steps in its argument under App-Arg, but cannot use β once both sides are values. The step relation makes these distinctions on the raw syntax. There is no typing premise in any of the six rules. Conversely, the calculation of $`b[a/x]` exists even when $`a` is a variable and β cannot use it. Section 2.3 computes the open substitution without taking a β step.
 
 Now reconnect the input wire $`m`. The path below has three arrows, each one justified by its own rule instance.
 
@@ -120,7 +120,7 @@ $$`\dfrac{}{\Gamma\vdash\mathsf{true}:\mathsf{Bool}}\;\textsf{Lit}\qquad\dfrac{}
 
 $$`\dfrac{\Gamma\vdash c:\mathsf{Bool}\qquad\Gamma\vdash t:A\qquad\Gamma\vdash e:A}{\Gamma\vdash\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e:A}\;\textsf{If}`
 
-The branches in If must be given a common type. The rule checks both branches regardless of the condition, and their common type can itself be an arrow. The execution rules would select a branch as soon as the condition became a literal. A typing tree does not select a branch: it accounts for whichever branch could be selected. For example, even a literal true condition supplies no typing rule that admits a Boolean in one branch and an abstraction in the other. This restriction will give us a reason to change the language later.
+The branches in If must be given a common type. The rule checks both branches regardless of the condition, and their common type can itself be an arrow. The execution rules would select a branch as soon as the condition became a literal. A typing tree does not select a branch: it accounts for whichever branch could be selected. For example, even a literal true condition supplies no typing rule that admits a Boolean in one branch and an abstraction in the other. Chapter 5 gives a rule for branches whose types depend on the condition.
 
 $$`\dfrac{A::\Gamma\vdash b:B}{\Gamma\vdash\lambda.\,b:A\to B}\;\textsf{Lam}\qquad\dfrac{\Gamma\vdash f:A\to B\qquad\Gamma\vdash a:A}{\Gamma\vdash f\ a:B}\;\textsf{App}`
 
@@ -141,63 +141,94 @@ tag := "ch23-s6"
 number := false
 %%%
 
-The shared module uses the namespace `Simple`. The object-language terms are data of type `Tm`. A variable is made by `Tm.var`, a lambda by `Tm.lam`, and a call by `Tm.app`. The host distinguishes `Bool`, the Lean type from which a literal takes its payload, from `Ty.bool`, a piece of the object language's type syntax. In `Tm.lit true`, only the payload is a Lean Boolean. Similarly `Ty.arr` builds a type tree, whereas Lean's arrow describes a host function type. The term constructors store an index or a body without requiring a typing derivation. This makes it possible to state, for the same syntax, that a term takes a step or that a term has no type.
-
-A `def` gives a name to a value or function. To define a function by *pattern matching*, give equations with a constructor pattern to the left of `=>`. Here we count the lambdas that occur in a term. Each recursive call with a term argument uses an immediate child of the constructor matched by that equation.
+The syntax lives in `Simple`. Here are the two inductive declarations, without the instances for equality and display. The excerpt has its own namespace so that the judgments below still use the shared types.
 
 ```lean
 namespace Simple
 namespace FunctionsAndSubstitution
+namespace Syntax
 
-def lambdaCount : Tm → Nat
-  | Tm.lit _ => 0
-  | Tm.ite c t e =>
-    lambdaCount c + lambdaCount t + lambdaCount e
-  | Tm.var _ => 0
-  | Tm.lam b => 1 + lambdaCount b
-  | Tm.app f a => lambdaCount f + lambdaCount a
+inductive Ty where
+  | bool
+  | arr (A B : Ty)
 
-example : lambdaCount (Tm.app flipBit m) = 1 := by
-  simp [lambdaCount, flipBit, m]
+inductive Tm where
+  | lit (b : Bool)
+  | ite (c t e : Tm)
+  | var (i : Nat)
+  | lam (body : Tm)
+  | app (f a : Tm)
+
+end Syntax
 ```
 
-The wildcard `_` stands in for the data that an equation does not use. In the lambda equation the pattern names the body `b`, so it is available on the right of `=>`. The recursion is *structural*: each call descends to a smaller tree, so the definition computes on every finite input. Recurring on the whole term again, or on a fresh term built from the body, does not give Lean that argument for termination. The example exposes the trees hidden behind `flipBit` and `m` and follows the count on their children. It counts the lambda even though the execution rules would treat the operator as a single value.
+The payload of `Tm.lit` is a Lean `Bool`. The type assigned to that term by our rules is the syntax tree `Ty.bool`. A lambda stores only its body. Its input type will come from the typing rule.
 
-A renaming has the host type `Nat → Nat`. You can use it as an input or return it as a result. The expression `fun i => i + 1` builds that function by naming its input and supplying an expression for its result; `Nat.succ` is already a function of the same type. Here `up` needs a renaming and returns a new one. Applying the result to zero or to a successor gives the following equations. The argument `i` in the second equation is any natural number, so the proof reads the equation for successors without knowing which number it is.
+A `def` names a value or function. In a definition by *pattern matching*, the left side of `=>` matches an input constructor and names fields that the result can use. Here `up` distinguishes zero from a successor, with no recursion.
 
 ```lean
-example (ρ : Nat → Nat) : up ρ 0 = 0 := rfl
+namespace Syntax
 
-example (ρ : Nat → Nat) (i : Nat) :
-    up ρ (i + 1) = ρ i + 1 := rfl
+def up (ρ : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | i+1 => ρ i + 1
 
+end Syntax
+```
+
+A renaming is a Lean function of type `Nat → Nat`. A `fun i => i + 1` expression names the input and computes the output. Like `Nat.succ`, it can be passed to another function. A term built with `Tm.lam` is data for our execution rules. The proof below applies the function extensionality theorem `funext` to compare two Lean functions at an arbitrary input `i`.
+
+```lean
 example : (fun i : Nat => i + 1) = Nat.succ := by
   apply funext
   intro i
   rfl
 ```
 
-The last proof uses function extensionality, `funext`, to reduce equality of functions to equality of their results at each input. If the functions match on the input, split into the same cases. Agreement at zero alone says nothing about the other indices. A tree built by `Tm.lam` is data. Lean's `fun` builds a function Lean can apply directly, while the constructors of `Tm` make terms for our execution rules.
-
-In the shared definitions, `up` and `lift` are the two auxiliary functions defined by matching an index on zero and successor. They make no recursive call on that index. The tree functions `ren` and `sub` recurse structurally. Their definition has the same five branches as `lambdaCount`. The recursive argument is still the body in the lambda case, even though the renaming or substitution passed along has changed. Watch the variable branches: `ren` constructs a variable with the mapped index, whereas `sub` returns the term found at that index. In particular, `sub` does not recurse into a term it has just looked up. The following equations expose the interesting clauses of those definitions.
+Here are the five branches of `ren` in the same excerpt namespace. In the lambda branch the pattern names the body `b`. Every recursive call descends into an immediate child, so recursion is *structural* even when the map changes. Recurring on a freshly constructed tree would require a separate termination argument.
 
 ```lean
-example (ρ : Nat → Nat) (b : Tm) :
-    ren ρ (Tm.lam b) = Tm.lam (ren (up ρ) b) := rfl
+namespace Syntax
 
-example (σ : Nat → Tm) : lift σ 0 = Tm.var 0 := rfl
+def ren (ρ : Nat → Nat) : Tm → Tm
+  | Tm.lit b => Tm.lit b
+  | Tm.ite c t e => Tm.ite (ren ρ c) (ren ρ t) (ren ρ e)
+  | Tm.var i => Tm.var (ρ i)
+  | Tm.lam b => Tm.lam (ren (up ρ) b)
+  | Tm.app f a => Tm.app (ren ρ f) (ren ρ a)
 
-example (σ : Nat → Tm) (i : Nat) :
-    lift σ (i + 1) = ren Nat.succ (σ i) := rfl
-
-example (σ : Nat → Tm) (b : Tm) :
-    sub σ (Tm.lam b) = Tm.lam (sub (lift σ) b) := rfl
+end Syntax
 ```
 
-The substitution that returns each variable unchanged is `Tm.var`. Lifting it still returns the variable at each position. To prove equality of the two substitutions, use `funext` and split the input into zero and successor.
+In the variable branch `sub` returns the replacement tree and stops there. Under a lambda, `lift` keeps the new variable at zero and shifts replacements for older variables. The substitution `single` removes one slot, and `inst` applies it to the body.
 
 ```lean
-example : lift Tm.var = Tm.var := by
+namespace Syntax
+
+def lift (σ : Nat → Tm) : Nat → Tm
+  | 0 => Tm.var 0
+  | i+1 => ren Nat.succ (σ i)
+
+def sub (σ : Nat → Tm) : Tm → Tm
+  | Tm.lit b => Tm.lit b
+  | Tm.ite c t e => Tm.ite (sub σ c) (sub σ t) (sub σ e)
+  | Tm.var i => σ i
+  | Tm.lam b => Tm.lam (sub (lift σ) b)
+  | Tm.app f a => Tm.app (sub σ f) (sub σ a)
+
+def single (a : Tm) : Nat → Tm
+  | 0 => a
+  | i+1 => Tm.var i
+
+def inst (t a : Tm) : Tm := sub (single a) t
+
+end Syntax
+```
+
+The substitution `Tm.var` returns each variable unchanged, and lifting it has the same effect. Apply `funext`, use `intro` to fix an arbitrary input, and split it with `cases` as the definition of the lift does. At zero both sides return variable zero. In the successor case the lift finds the preceding variable and shifts it by one.
+
+```lean
+theorem lift_var : lift Tm.var = Tm.var := by
   apply funext
   intro i
   cases i with
@@ -205,9 +236,7 @@ example : lift Tm.var = Tm.var := by
   | succ i => rfl
 ```
 
-At zero both sides return variable zero. At a successor, the lift looks up the preceding variable and shifts it forward by one.
-
-Compare `simp [sub]` with plain `simp`. The bracket list requests the equations of `sub` for this invocation, so an application of `sub` to a lambda exposes a smaller substitution in the body. At a variable it exposes a lookup in a host function. Reducing that lookup may need equations of another definition, such as `lift` or `single`. In the next example the goal after unfolding is a computation on explicit constructors; the simplifier has all the equations it needs. With an unknown term in place of the body, its constructor is unknown, so there may be no applicable computation equation for that part of the goal.
+`simp [sub]` adds the equations of `sub` to the simplifier for one invocation. It reduces an application of the substitution to a known constructor, such as a lambda or a variable. On an unknown body it may stop. For the open example we also supply the equations that compute the replacement and move its index.
 
 ```lean
 example :
@@ -216,29 +245,99 @@ example :
   simp [inst, sub, lift, single, ren]
 ```
 
-Sometimes we want exactly one replacement in the proof. The tactic `rw [h]` uses the equality `h` in its written direction to rewrite the goal. The form `rw [← h]` uses the other direction. For instance, we will check a call whose argument has been presented under a different name. If `h` identifies that argument with `m`, rewriting the goal with `h` lets us use the step for `m`. Rewriting with a substitution equality changes the argument or target in a Lean proposition. It does not establish an object-language step between the two presentations. Choosing a direction that expands a term instead of exposing the desired premise can leave a larger goal.
+To rewrite with a particular equality `h`, use `rw [h]` from left to right or `rw [← h]` from right to left. Here `show P` presents the current goal as `P` when both compute to the same proposition in Lean. The first proof exposes the lifted map and rewrites it using `lift_var`. The second uses the equation backwards to turn the goal into the given premise. These rewrites change a Lean equality goal. A step of the object language needs a rule of its own.
 
-When a computation equation is useful often, marking a theorem with `@[simp]` lets the simplifier use it by default where the theorem is in scope. The small lemma below is an example. Its left side starts with a syntax operation on an application; after rewriting, the operations are on the children. The default simplifier can use it even when the children are variables of type `Tm`. The library definitions also compute by reduction, so a proof that needs the full equations can always request them locally.
+```lean
+example (b : Tm) :
+    sub Tm.var (Tm.lam b) = Tm.lam (sub Tm.var b) := by
+  show Tm.lam (sub (lift Tm.var) b) = _
+  rw [lift_var]
+
+example (b : Tm) (h : sub (lift Tm.var) b = t) :
+    sub Tm.var b = t := by
+  rw [← lift_var]
+  exact h
+```
+
+The equation `subApp` pushes substitution on an application down to its two children. Such equations and equations that remove an operation on a literal make good default rules for `simp`.
 
 ```lean
 @[simp] theorem subApp (σ : Nat → Tm) (f a : Tm) :
     sub σ (Tm.app f a) = Tm.app (sub σ f) (sub σ a) := rfl
 ```
 
-Keep rules that compute from the outside of a constructor or remove an operation such as substitution on a literal. Composition equations take more care. Orienting an equation first to combine nested substitutions and then allowing the inverse equation to expand the combined substitution invites the simplifier to return to the same expression. Even a single direction can expand a compact composite into large intermediate terms. Use such an equation explicitly with `rw` when the proof needs it. The point of the distinction is to give everyday simplification a predictable destination.
+Composition equations can expand a compact substitution into much larger terms. Allowing both orientations can send the simplifier back to the original expression. Apply such equations explicitly with `rw` when needed.
 
-For typing, the context is a `List Ty`. The empty list is `[]`, and `A :: Γ` constructs a list with new head `A` and tail `Γ`. The list `[Ty.bool, Ty.arr Ty.bool Ty.bool]` grants a Boolean at index zero and an arrow at index one. It can appear directly in a typing judgment. The annotation `(e : T)` tells Lean to check `e` at the expected type `T`.
+A context has type `List Ty`. Write `[]` for an empty list and `A :: Γ` to put `A` at its head. The annotation `(e : T)` asks Lean to check `e` at type `T`. The following lookup instances exhibit Here and There, including a lookup past a newer Boolean.
 
 ```lean
+example : Lookup (A :: Γ) 0 A :=
+  Lookup.here
+
+example (h : Lookup Γ i A) :
+    Lookup (B :: Γ) (i + 1) A :=
+  Lookup.there h
+
 example :
     HasType [Ty.bool, Ty.arr Ty.bool Ty.bool]
       (Tm.var 1) (Ty.arr Ty.bool Ty.bool) :=
   HasType.var (Lookup.there Lookup.here)
 ```
 
-`Lookup.there` adds a head in front of an existing lookup proof. Its conclusion increases the index by one. `HasType.var` then turns the completed lookup into a typing derivation. All five constructors of `HasType` work like this: `lit` needs no proof, `ite` takes three proofs, `var` takes the lookup, `lam` takes a proof in the extended context, and `app` takes the proofs for the two children. Keeping `HasType` an inductive proposition means a derivation is built by one of these rules. It can be examined from its last constructor or consumed by induction. Substitution is a function because for given input data there is a result tree, even on ill-scoped syntax. Typing is a relation because a proposed judgment can lack a derivation, and because two choices of input type can give different derivations for the same unannotated syntax.
+Each constructor of `HasType` accepts the premises of one rule from Section 2.5. Compare the three premises of If with the single premise of Lam, whose body is checked in the extended context. A substituted tree always exists, so substitution is a function. A typing may be absent or several types may be derivable, so `HasType` is an inductive relation.
 
-We can spell out the typing tree of Section 2.5 using constructor names. The tactic `show P` presents the current goal as `P` when the two propositions agree by Lean's own computation. This lets us make the body of `flipBit` visible as part of the goal. It cannot replace a typing judgment by one with a different type on the strength of an object-language computation. After the `show` line, the three children of `HasType.ite` below are exactly the three branches of the displayed tree. The shared theorem `flipBit_typed` supplies the same proof in any context.
+```lean
+example : HasType Γ (Tm.lit b) Ty.bool :=
+  HasType.lit
+
+example (hc : HasType Γ c Ty.bool) (ht : HasType Γ t A)
+    (he : HasType Γ e A) : HasType Γ (Tm.ite c t e) A :=
+  HasType.ite hc ht he
+
+example (h : Lookup Γ i A) : HasType Γ (Tm.var i) A :=
+  HasType.var h
+
+example (h : HasType (A :: Γ) b B) :
+    HasType Γ (Tm.lam b) (Ty.arr A B) :=
+  HasType.lam h
+
+example (hf : HasType Γ f (Ty.arr A B))
+    (ha : HasType Γ a A) :
+    HasType Γ (Tm.app f a) B :=
+  HasType.app hf ha
+```
+
+The value constructors take no evaluation premises. With those proofs available, the six constructors of `Step` give the rules of Section 2.4 in order. In App-Arg the first premise is a value proof and the second is a step proof.
+
+```lean
+example : Value (Tm.lit b) := Value.lit
+
+example : Value (Tm.lam b) := Value.lam
+
+example (h : Step c c') :
+    Step (Tm.ite c t e) (Tm.ite c' t e) :=
+  Step.iteCond h
+
+example : Step (Tm.ite (Tm.lit true) t e) t :=
+  Step.iteTrue
+
+example : Step (Tm.ite (Tm.lit false) t e) e :=
+  Step.iteFalse
+
+example (h : Step f f') :
+    Step (Tm.app f a) (Tm.app f' a) :=
+  Step.appFun h
+
+example (hf : Value f) (ha : Step a a') :
+    Step (Tm.app f a) (Tm.app f a') :=
+  Step.appArg hf ha
+
+example (hv : Value v) :
+    Step (Tm.app (Tm.lam b) v) (inst b v) :=
+  Step.beta hv
+```
+
+We can now spell out the typing tree of Section 2.5. The `show` line makes the body visible, and the three arguments of `HasType.ite` follow the three branches of the tree. The shared theorem `flipBit_typed` supplies the function's derivation for the call.
 
 ```lean
 example : HasType [] flipBit (Ty.arr Ty.bool Ty.bool) := by
@@ -254,19 +353,13 @@ example : HasType [] (Tm.app flipBit m) Ty.bool :=
   HasType.app flipBit_typed m_typed
 ```
 
-The same approach encodes execution. The constructors of `Step` correspond in order to the rules If-Cond, If-True, If-False, App-Fun, App-Arg and β. The constructors `Value.lit` and `Value.lam` provide their value premises. For the first arrow, expanding the input signal gives exactly the source expected by `Step.iteFalse`. For the second, the target of `Step.beta` computes to the conditional written below. There is no calculation of that conditional in the proof of the second arrow.
+We build a separate proof for each arrow of the execution. For the first, unfolding the input gives the source of `Step.iteFalse`. For the second, the target of `Step.beta` computes by substitution to a conditional. The third proof selects its true branch.
 
 ```lean
 theorem flipInputFirst :
     Step (Tm.app flipBit m)
       (Tm.app flipBit (Tm.lit true)) :=
   Step.appArg Value.lam Step.iteFalse
-
-example (a : Tm) (h : a = m) :
-    Step (Tm.app flipBit a)
-      (Tm.app flipBit (Tm.lit true)) := by
-  rw [h]
-  exact flipInputFirst
 
 theorem flipInputBeta :
     Step (Tm.app flipBit (Tm.lit true))
@@ -279,7 +372,7 @@ theorem flipInputSelect :
   Step.iteTrue
 ```
 
-One way to package two adjacent steps is to exhibit their common intermediate term together with proofs for the two arrows. The proposition `∃ u, P u` asks for a witness `u` and a proof of `P u`. The proposition `P ∧ Q` asks for proofs of both conjuncts. In each case the pair notation `⟨_, _⟩` supplies the two fields in that order. Nested here, the outer pair chooses the intermediate term, and the inner pair supplies its incoming and outgoing step proofs. The witness has to work at both positions in the path: it is the target of one step and the source of the other. Choosing the final literal would ask for a different first step, which the derivation does not provide.
+To package two steps, give their common intermediate term and both proofs. The proposition `∃ u, P u` needs a witness `u` and a proof of `P u`. The proposition `P ∧ Q` needs both proofs. In each case `⟨_, _⟩` supplies the two fields. The outer pair chooses the intermediate application, and the inner pair gives its incoming and outgoing steps.
 
 ```lean
 example :
@@ -310,11 +403,11 @@ example :
       Tm.lam (Tm.var 0) := rfl
 ```
 
-When the two inputs are both Boolean, these two functions can have the same type even though they behave differently. If the surrounding input is set to true and the inner input to false, instantiating the correct result returns true and instantiating the captured result returns false. Capture can also spoil typing itself. Choose the type $`S=\mathsf{Bool}\to\mathsf{Bool}` for the surrounding input, and type the inner parameter at $`\mathsf{Bool}`. In the inner context the variable one has type $`S` by There and Here, whereas variable zero has only type $`\mathsf{Bool}` by Here. Thus $`\lambda.\,\#1` can have type $`\mathsf{Bool}\to S` and the captured tree cannot have that type. The proof below must preserve the lookup of the surrounding input even under a binder that brings an unrelated type into scope.
+With Boolean inputs, the constant function and the captured identity can have the same type. If the surrounding input is set to true and the inner input to false, instantiating the correct result returns true and instantiating the captured result returns false. Capture can also spoil typing itself. Choose the type $`S=\mathsf{Bool}\to\mathsf{Bool}` for the surrounding input, and type the inner parameter at $`\mathsf{Bool}`. In the inner context the variable one has type $`S` by There and Here, whereas variable zero has only type $`\mathsf{Bool}` by Here. Thus $`\lambda.\,\#1` can have type $`\mathsf{Bool}\to S` and the captured tree cannot have that type. The proof below must preserve the lookup of the surrounding input even under a binder that brings an unrelated type into scope.
 
 Start with renaming. Say a renaming respects the contexts when every lookup of a type $`S` at position $`i` in $`\Gamma` gives a lookup of the same $`S` at $`\rho(i)` in $`\Delta`. If $`\Gamma\vdash t:A` and the renaming respects the contexts, then $`\Delta\vdash\operatorname{ren}\rho\,t:A`. To prove it, induct on the typing derivation, allowing the destination and map to vary. The variable case uses the assumed lookup. A literal remains a literal. If and App apply the induction hypotheses to each premise in the same destination, then reapply the last rule. For Lam, extend both contexts by its input type. A lookup at zero in the extended source succeeds at zero in the extended destination by Here; an old lookup goes to its old image followed by There. These are exactly the two equations of $`\operatorname{up}`. Apply the body hypothesis with that map and close by Lam.
 
-In particular, $`\mathsf{succ}` respects $`\Gamma` and $`B::\Gamma`: a lookup proof advances one position by There. So from $`\Gamma\vdash t:A` we obtain $`B::\Gamma\vdash\operatorname{ren}\mathsf{succ}\,t:A`. This result is *weakening*. It extends the available assumptions without requiring that the program use the new one. With indices it changes the term, because the new slot becomes the nearest one. For example, the following proof uses the same original lookup as in a context of one Boolean. In the extended context it is still the Boolean, even though the nearest assumption is an arrow.
+In particular, $`\mathsf{succ}` respects $`\Gamma` and $`B::\Gamma`: a lookup proof advances one position by There. So from $`\Gamma\vdash t:A` we obtain $`B::\Gamma\vdash\operatorname{ren}\mathsf{succ}\,t:A`. This result is *weakening*. In `Lang/SimpleMeta.lean`, `HasType.weaken` specializes `HasType.rename`. It extends the available assumptions without requiring that the program use the new one. With indices it changes the term, because the new slot becomes the nearest one. For example, the following proof uses the same original lookup as in a context of one Boolean. In the extended context it is still the Boolean, even though the nearest assumption is an arrow.
 
 ```lean
 example :
@@ -326,13 +419,15 @@ example :
 
 *Theorem 2.3 (Simultaneous substitution preserves types).* If $`\Gamma\vdash t:A` and for each assumption $`x:S` of $`\Gamma` we have $`\Delta\vdash\sigma(x):S`, then $`\Delta\vdash t[\sigma]:A`. The position of $`x` in the source context specifies which entry of $`\sigma` to use. In Lean the premise about entries is `SubOK Δ σ Γ`. It demands a term typing from each successful source lookup. A substitution can therefore send two slots to the same term if that term has the required type for each slot, or send a source variable to a complex application. It need not be injective or preserve the amount of syntax.
 
-*Case Var.* The final rule of the original derivation supplied a lookup of the variable at its original type. Substitute into the variable and the whole goal becomes the typing judgment for the replacement term. Apply the entry premise to the lookup. The resulting derivation may end in any rule, since a replacement term may take any syntactic form. Reusing the original Var rule at the destination would only work for renaming.
+*Case Var.* The final rule of the original derivation supplied a lookup of the variable at its original type. Substitute into the variable and the whole goal becomes the typing judgment for the replacement term. Apply the entry premise to the lookup. The resulting derivation may end in any rule, since a replacement term may take any syntactic form. If the substitution is a renaming, each replacement is a variable and Var suffices again. For a general substitution, use the derivation supplied by the entry premise.
 
 *Case Lit.* A literal is left unchanged, and Lit supplies its Boolean type in the destination. *Case If.* Apply the hypotheses for the condition and both branches with the same substitution and destination. The new condition is still Boolean. The two substituted branches keep the common type from the old derivation. Thus the same instance of If, with new terms, puts the pieces together. There is no test of which branch the substituted condition would select.
 
 *Case Lam.* Write $`B` for the input type and $`C` for the body type. The body premise starts in $`B::\Gamma`. We want the new body in $`B::\Delta` under the substitution $`\operatorname{lift}(\sigma)`. A lookup at zero demands a replacement of type $`B` in $`B::\Delta`, supplied by $`\#0` and Here. For an older lookup use the entry premise in $`\Delta`, then weaken its result into $`B::\Delta`. That is precisely the successor renaming specified for an older slot. In particular, the proof of the older replacement's type follows its old free references past the new slot. The body hypothesis now yields type $`C` in the extended destination and Lam yields $`B\to C` after discharging the new assumption.
 
-The induction hypothesis must quantify over the destination context and substitution. If it were specialized to $`\Delta` and $`\sigma`, it could not prove a judgment in $`B::\Delta` using a substitution on the extended source. In the shared Lean proof, the header is followed by `induction h generalizing Δ σ with`. In the lambda branch the new premise is `SubOK.lift hσ`, whose proof has exactly the Here and There cases just described. Here are the entry calculation and the assembly of the lambda case as separate instances of the shared results:
+*Case App.* The original premises gave the function an arrow and the argument its domain. The induction hypotheses preserve both types in the new context. Applying App gives the original codomain to the application of the new terms. The equality of domain types here needs no equation relating substituted types. In the simple language, the type syntax contains no variables to be substituted. This is what lets the proof reuse the arrow as it stands.
+
+The induction hypothesis must quantify over the destination context and substitution. If it were specialized to $`\Delta` and $`\sigma`, it could not prove a judgment in $`B::\Delta` using a substitution on the extended source. In `Lang/SimpleMeta.lean`, `Simple.HasType.subst` uses `induction h generalizing Δ σ with`. In the lambda branch the new premise is `SubOK.lift hσ`, whose proof has exactly the Here and There cases just described. Here are the entry calculation and the assembly of the lambda case as separate instances of the shared results:
 
 ```lean
 example (hσ : SubOK Δ σ Γ) :
@@ -346,8 +441,6 @@ example (ih : SubOK (B :: Δ) (lift σ) (B :: Γ) →
   HasType.lam (ih (SubOK.lift hσ))
 ```
 
-*Case App.* The original premises gave the function an arrow and the argument its domain. The induction hypotheses preserve both types in the new context. Applying App gives the original codomain to the application of the new terms. The equality of domain types here needs no equation relating substituted types. In the simple language, the type syntax contains no variables to be substituted. This is what lets the proof reuse the arrow as it stands.
-
 For β, let $`\Gamma\vdash a:B` and $`B::\Gamma\vdash b:C`. Use $`\operatorname{single}(a)` from the extended context back to $`\Gamma`. Its entry at zero is typed by the given argument derivation; for an old slot it returns the original variable in $`\Gamma`, typed by the original lookup. The theorem gives $`\Gamma\vdash\operatorname{inst}(b,a):C`. The argument typing premise need not establish a value. The β rule will supply its own value premise when we use this specialization to reason about a step. The Lean specialization is `HasType.inst` in the shared metatheory.
 
 *Theorem 2.4 (Determinism).* The shared step relation `Simple.Step` is deterministic: if $`t\to_v u` and $`t\to_v w`, then $`u=w`. As in Theorem 1.3, induct on the first step derivation, allowing the target of the second step to vary. Their common source limits the possible last rules of the second derivation. Lemma 1.2 ruled out a step from a literal; looking at all six conclusion heads now also rules out a step from a lambda. Hence a value cannot take a step. For the three conditional cases, the proof of Section 1.6 still applies. Two If-Cond steps agree by the hypothesis for the condition. An overlap with a selection rule would require that a literal step, and the selection rules themselves address different literal conditions. Two copies of the same selection rule return the same branch.
@@ -356,7 +449,7 @@ For β, let $`\Gamma\vdash a:B` and $`B::\Gamma\vdash b:C`. Use $`\operatorname{
 
 *Case App-Arg.* Against App-Arg, apply the hypothesis to the argument steps; the common operator is retained on both sides. Against App-Fun, the operator would have to be both a value and able to step. Against β, the argument would have to be both a value and able to step. This last exclusion explains the β value premise as a way of separating two rules, in addition to its role in choosing an evaluation strategy.
 
-*Case β.* A second β derivation uses the same body and argument, and both targets are the result of the same substitution function. App-Fun would step the lambda, and App-Arg would step the value passed to it. The rule set gives no such step. Thus there is at most one target. This conclusion does not assert that a target exists. In Lean the case comparison is in the chapter's companion module, where the paper statement has the following form.
+*Case β.* A second β derivation uses the same body and argument, and both targets are the result of the same substitution function. App-Fun would step the lambda, and App-Arg would step the value passed to it. The rule set gives no such step. Thus there is at most one target. This conclusion does not assert that a target exists. The Lean proof is `Simple.step_deterministic` in `Demo/Ch23.lean`.
 
 ```lean
 example (h : Step t u) (k : Step t w) : u = w :=
@@ -384,7 +477,7 @@ example :
       Tm.lit false := rfl
 ```
 
-These computations first remove the inner slot and then close the remaining scope. In the correct case the first substitution lowers the surrounding index from one to zero, and the second installs its value. In the captured case the first substitution already installs false and the second has no variable to replace. Doing the checks in this order expresses the same two inputs directly on the body.
+These computations first remove the inner slot and then close the remaining scope. In the correct case the first substitution lowers the surrounding index from one to zero, and the second installs its value. In the captured case the first substitution already installs false and the second has no variable to replace. The resulting literal reveals which input the body kept.
 
 The choice of type for the identity gives another boundary. For $`\lambda x.\,x` choose a Boolean assumption and look it up at zero. Lam gives $`\mathsf{Bool}\to\mathsf{Bool}`. Choose instead an arrow assumption, look that up, and Lam gives $`(\mathsf{Bool}\to\mathsf{Bool})\to(\mathsf{Bool}\to\mathsf{Bool})`. These are two derivations for the same syntax, in the same empty surrounding context. A unique type in the annotated simple calculus discussed by Pierce in §9.3 depends on fixing the domain of each abstraction in the syntax. There is no annotation here to choose between the two proofs. Chapter 8 will study type annotations as input to a checker.
 
