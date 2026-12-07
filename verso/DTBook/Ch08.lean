@@ -35,7 +35,7 @@ The index of a variable is not its name. It is a distance, measured in binders, 
 
 *Example 8.1.* The term $`\lambda x{:}\mathsf{bool}.\,\lambda y{:}\mathsf{bool}.\,x` is written $`\lambda{:}\mathsf{bool}.\,\lambda{:}\mathsf{bool}.\,\#1`: between the occurrence of $`x` and its binder lies one other binder. The identity function $`\lambda x{:}\mathsf{bool}.\,x` is $`\lambda{:}\mathsf{bool}.\,\#0`. In $`\lambda{:}\mathsf{bool}.\,\#0\,\#1` the occurrence $`\#0` is bound by the abstraction and $`\#1` is free: it refers to entry $`0` of the context outside the abstraction.
 
-Every alpha-equivalent pair of named terms has the same de Bruijn representation, because the representation records only which binder each occurrence refers to. The Lean types below are the object language. `Tm.var i` is the variable $`\#i`, `Tm.lit b` a boolean literal, `Tm.ite` the conditional of Chapter 7, `Tm.lam A b` the abstraction with annotation $`A` and body $`b`, and `Tm.app f a` an application.
+Every alpha-equivalent pair of named terms has the same de Bruijn representation, because the representation records only which binder each occurrence refers to. The Lean types below represent the object language. `Tm.var i` is the variable $`\#i`, `Tm.lit b` a boolean literal, `Tm.ite` the conditional of Chapter 7, `Tm.lam A b` the abstraction with annotation $`A` and body $`b`, and `Tm.app f a` an application.
 
 ```lean
 namespace STLC
@@ -263,7 +263,7 @@ theorem free_stays_free :
       = .lam .bool (.var 1) := rfl
 ```
 
-The other computations of §8.3 can be checked the same way. Example 8.4 holds by computation, and the result of substitution without shifting is a different term, which `decide` confirms using the decidable equality of terms.
+The other computations of §8.3 can be checked the same way. Example 8.4 holds by computation. For Example 8.3, `decide` uses the decidable equality of terms to confirm that the result is not the identity function $`\lambda{:}\mathsf{bool}.\,\#0`, which substitution without shifting would have produced. The last check shows that a shift leaves a bound variable unchanged, as in Example 8.2.
 
 ```lean
 example :
@@ -271,8 +271,8 @@ example :
       = .lam .bool (.var 0) := rfl
 
 example :
-    subst (plug (.var 2)) (.lam .bool (.var 1))
-      ≠ .lam .bool (.var 2) := by decide
+    subst (plug (.var 0)) (.lam .bool (.var 1))
+      ≠ .lam .bool (.var 0) := by decide
 
 example :
     rename Nat.succ (.lam .bool (.var 0))
@@ -286,11 +286,17 @@ theorem renameAcrossBinder :
     rename Nat.succ (.lam .bool (.app (.var 0) (.var 1)))
       = .lam .bool (.app (.var 0) (.var 2)) :=
   rfl
+```
+
+*8.6.* The body is $`\#3`. Under the binder, index $`1` corresponds to index $`0` outside, which $`\sigma` sends to $`\#2`. Lifting shifts this term by one, giving $`\#3`. The new binder's own $`\#0` is kept by the first clause of `liftSub`. The substitution `plug (.var 2)` is one such $`\sigma`, and computing with it confirms the answer.
+
+```lean
+example :
+    subst (plug (.var 2)) (.lam .bool (.var 1))
+      = .lam .bool (.var 3) := rfl
 
 end STLC
 ```
-
-*8.6.* The body is $`\#3`. Under the binder, index $`1` corresponds to index $`0` outside, which $`\sigma` sends to $`\#2`. Lifting shifts this term by one, giving $`\#3`. The new binder's own $`\#0` is kept by the first clause of `liftSub`.
 
 *Further reading · Names, indices and levels.* Mimram §3.6.2 introduces de Bruijn indices by drawing the syntax tree and counting the abstractions to skip on the way from an occurrence up to its binder. TAPL chapter 6 develops the same representation with a shifting function that takes a cutoff and a substitution of one variable. This chapter instead uses renamings and simultaneous substitutions, with the lifting operations doing the work of the cutoff. Nederpelt and Geuvers §§1.4–1.6 define free variables, alpha-conversion and substitution for named terms. Comparing their definitions with Definitions 8.3–8.7 shows where the side conditions on fresh names have gone: into the shift inside $`{\Uparrow}\sigma`.
 
@@ -305,7 +311,7 @@ number := false
 The terms are those of the simply typed lambda calculus with booleans in Church style, as in Mimram, *Program = Proof* (edition of 2026-12-03), §4.1, and TAPL chapter 9, written with de Bruijn indices as in Mimram §3.6.2 and TAPL §§6.1–6.2. [Mimram, §3.1.4, p. 120](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=120) · [Mimram, §3.6.2, p. 157](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=157) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) · [Nederpelt–Geuvers, contents](https://assets.cambridge.org/97811070/36505/frontmatter/9781107036505_frontmatter.pdf#page=7)
 
 * *Definitions 8.1 and 8.2.* Mimram §3.6.2 and §4.1; TAPL §6.1. Checked in Lean.
-* *Definitions 8.3–8.7.* Formulated in this book, in the style of simultaneous substitution; compare TAPL §6.2 and Mimram §3.1.4 for substitution with names. Checked in Lean (Exercises 8.1 and 8.2).
-* *Examples 8.2–8.4.* Formulated in this book. Checked in Lean (Exercises 8.4 and 8.5).
+* *Definitions 8.3–8.7.* Formulated in this book, in the style of simultaneous substitution; compare TAPL §6.2 for shifting and substitution on nameless terms, and Mimram §3.1.4 for substitution with names. Checked in Lean (Exercises 8.1 and 8.2).
+* *Examples 8.2–8.4.* Formulated in this book. Checked in Lean: Example 8.2 in Exercise 8.5, Example 8.3 in Exercise 8.4, and Example 8.4 by a computation in the solution of Exercise 8.4.
 * *Lemma 8.1.* Formulated in this book. Checked in Lean (Exercise 8.3).
 * *Named terms.* Nederpelt–Geuvers §§1.4–1.6 for free variables, alpha-conversion and substitution.

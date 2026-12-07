@@ -1,4 +1,4 @@
--- English SHA-256: 41899595051368e13c6dd971f429252fc5587a3bb7781f5c4a739c65ca41dd27
+-- English SHA-256: bd93d9f4d9eb7c16ce32d8d49a92c695ae9f858522afcdd1b04f6b644caa0a3e
 -- Terminology SHA-256: dd9ed0a82f7576286b891b2fe3a4ba2e2310f71f3c04a690a914b65b7f0df576
 import DTBook.Disclosure
 import DTBook.Translations.Ch10
@@ -159,7 +159,7 @@ theorem reachableType (ss : Steps e v) (h : HasType Γ e A) :
   sorry
 ```
 
-*11.4.* 경로의 끝에 진행을 적용해 정리 11.5를 증명하라. 아래 정리 `progress`는 연습문제 11.1을 빈 문맥에 특수화한 것이다.
+*11.4.* 경로의 끝에 진행을 적용해 정리 11.5를 증명하라. 연습문제 11.1이 진행을 `progressAux`로 주며, 그 가정 `closed : [] = []`은 `rfl`로 채운다.
 
 ```lean -keep
 theorem safe (ss : Steps e v) (h : HasType [] e A) :
@@ -251,12 +251,12 @@ theorem reachableType (ss : Steps e v) (h : HasType Γ e A) :
   | next s _ ih => exact ih (preservation s h)
 ```
 
-*11.4.* 경로의 끝은 출발점의 타입을 가지므로 진행을 적용할 수 있다.
+*11.4.* 경로의 끝은 출발점의 타입을 가지므로 연습문제 11.1 형태의 진행을 적용할 수 있다. 문맥이 비었다는 증명은 `rfl`이다.
 
 ```lean
 theorem safe (ss : Steps e v) (h : HasType [] e A) :
     Value v ∨ ∃ u, Step v u :=
-  progress (reachableType ss h)
+  progressAux (reachableType ss h) rfl
 ```
 
 *11.5.* 인자가 값이어서 β 걸음이 성립하고, 본체의 인덱스 $`0`이 $`\mathsf{true}`로 바뀐다. `preservation`은 이 한 걸음과 출발 항의 타입 유도를 받는다.
@@ -307,7 +307,7 @@ example : ¬ (Value (.var 0) ∨ ∃ u, Step (.var 0) u) := by
 end STLC
 ```
 
-*더 읽을거리 · 두 언어의 안전성.* Mimram §1.4.3은 7장의 정수와 불 값으로 이루어진 작은 언어에 대해 주어 축약(subject reduction)과 진행을 진술하고, §4.1.8은 항의 어느 곳에서나 한 걸음이 일어날 수 있는 완전 β 축약을 가진 단순 타입 람다 계산의 주어 축약을 증명한다. TAPL §8.3은 타입이 있는 산술식에 대해 "안전성 = 진행 + 보존"이라는 표어를 소개하고, §9.3은 값 호출 단순 타입 람다 계산에 대해 두 정리를 증명한다. 우리의 진행 증명은 TAPL을 따른다. 보존 증명은 타입 유도가 아니라 걸음에 대한 귀납법이다. 두 순서 모두 가능하며, 우리 방식은 항 형성자마다 따로 역전 보조정리를 두지 않아도 된다.
+*더 읽을거리 · 두 언어의 안전성.* Mimram §1.4.3은 7장의 불 조건식에 정수, 덧셈, 비교를 더한 작은 언어에 대해 주어 축약(subject reduction)과 진행을 진술하고, §4.1.8은 항의 어느 곳에서나 한 걸음이 일어날 수 있는 완전 β 축약을 가진 단순 타입 람다 계산의 주어 축약을 증명한다. TAPL §8.3은 타입이 있는 산술식에 대해 "안전성 = 진행 + 보존"이라는 표어를 소개하고, §9.3은 값 호출 단순 타입 람다 계산에 대해 두 정리를 증명한다. 우리의 진행 증명은 TAPL을 따른다. 보존 증명은 타입 유도가 아니라 걸음에 대한 귀납법이다. 두 순서 모두 가능하며, 우리 방식은 항 형성자마다 따로 역전 보조정리를 두지 않아도 된다.
 
 *더 읽을거리 · 안전성이 말하지 않는 것.* 안전성은 평가가 끝나는지를 열어 둔다. 이 언어에서는 언제나 끝난다. 타입이 있는 닫힌 항은 모두 값에 이른다. 그 증명에는 타입 유도가 주는 것보다 강한 귀납가정이 필요하며, 13장이 그것을 마련한다.
 

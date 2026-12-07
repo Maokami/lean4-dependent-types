@@ -1,4 +1,4 @@
--- English SHA-256: 81b365cc25e981dd1b749fd9ab238bef2d20d8c9f07b75aa8fb6eab3a81e3d0f
+-- English SHA-256: e86afc1b190cede91093d672e3defe0ad3cf4e2062c6bfad3d5659c61e752818
 -- Terminology SHA-256: dd9ed0a82f7576286b891b2fe3a4ba2e2310f71f3c04a690a914b65b7f0df576
 import DTBook.Disclosure
 open Verso.Genre Manual
@@ -12,7 +12,7 @@ file := "chapter-07"
 
 6장에서 외부에서 받은 위치를 검사하는 검사기는 `Nat → Option (Fin n)` 타입의 Lean 함수였다. 우리는 Lean에게 계산을 맡겨 그 함수를 실행했고, 돌려받은 값에 대한 사실을 증명했다. 연구 대상인 언어와 그 대상을 연구하는 언어가 모두 Lean이었다. 지금까지의 프로그램은 모두 Lean 함수였고, 호출을 어떻게 계산할지도 Lean이 정했다.
 
-이 장부터는 Lean이 아닌 프로그래밍 언어를 연구한다. 그 언어의 프로그램은 트리이고, Lean은 그 트리를 저장하고 들여다볼 뿐이다. 이런 언어 가운데 의미 있는 가장 작은 언어에는 두 불 리터럴 $`\mathsf{true}`, $`\mathsf{false}`와 조건식 $`\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`만 있다. 이 언어의 프로그램이 어떻게 실행되는지 말하려면 그냥 호출해서는 안 된다. 한 걸음 계산한 뒤 어떤 항이 어떤 항이 되는지를 규칙으로 정해야 한다. 규칙은 귀납적 관계로 주어지므로, "이 항은 저 항으로 한 걸음 간다" 같은 사실에는 규칙을 쌓아 만든 증명이 있다. 이 증명을 유도라고 부른다.
+이 장부터는 Lean이 아닌 프로그래밍 언어를 연구한다. 그 언어의 프로그램은 트리이고, Lean은 그 트리를 저장하고 들여다볼 뿐이다. 이런 언어 가운데 의미 있는 가장 작은 언어에는 두 불 리터럴 $`\mathsf{true}`, $`\mathsf{false}`와 조건식 $`\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`만 있다. 이 언어의 프로그램이 어떻게 실행되는지 말하려면 그 프로그램을 그대로 호출할 수는 없다. 한 걸음 계산한 뒤 어떤 항이 어떤 항이 되는지를 규칙으로 정해야 한다. 규칙은 귀납적 관계로 주어지므로, "이 항은 저 항으로 한 걸음 간다" 같은 사실에는 규칙을 쌓아 만든 증명이 있다. 이 증명을 유도라고 부른다.
 
 Lean 함수는 입력마다 결과를 정확히 하나 돌려주며, 이 사실은 따로 증명할 필요가 없다. 규칙으로 정한 관계는 그런 약속을 하지 않는다. 조건 자리에 다시 조건식이 있는 조건식은 정의만 보면 다음 항을 둘 가질 수도 있다. 하나는 조건을 계산해서 얻고, 다른 하나는 가지를 골라서 얻는 식이다. 실제로 그런 일이 일어나는지는 규칙에 달려 있고, 모든 유도에 대한 증명만이 답을 줄 수 있다. 이런 증명은 4장처럼 목록이나 수가 아니라 유도에 대한 귀납법으로 진행한다.
 
@@ -140,7 +140,7 @@ theorem stepNested : Step nestedIf reducedIf := by
 :::disclosure
 힌트
 
-`nestedIf`의 바깥 조건은 조건식이다. `apply Step.ifCond`로 시작해 남는 목표를 읽어 보자. `stepReduced`에서는 조건이 이미 리터럴이다.
+`nestedIf`의 바깥 조건은 조건식이다. `apply Step.ifCond`로 시작해 남는 목표를 읽어 보자.
 :::
 
 *7.2.* 예 7.1의 둘째 걸음 $`t_1\longrightarrow\mathsf{F}`의 유도를 제시하라.
@@ -149,6 +149,12 @@ theorem stepNested : Step nestedIf reducedIf := by
 theorem stepReduced : Step reducedIf (.lit false) := by
   sorry
 ```
+
+:::disclosure
+힌트
+
+`stepReduced`에서는 조건이 이미 리터럴이므로 계산 규칙 `Step.ifTrue`와 `Step.ifFalse` 가운데 하나를 바로 적용할 수 있다.
+:::
 
 *7.3.* 보조정리 7.1을 Lean으로 증명하라.
 

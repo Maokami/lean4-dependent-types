@@ -138,7 +138,7 @@ theorem stepNested : Step nestedIf reducedIf := by
 :::disclosure
 Hint
 
-The outer condition of `nestedIf` is a conditional. Start with `apply Step.ifCond` and read the remaining goal. In `stepReduced` the condition is already a literal.
+The outer condition of `nestedIf` is a conditional. Start with `apply Step.ifCond` and read the remaining goal.
 :::
 
 *7.2.* Give a derivation of $`t_1\longrightarrow\mathsf{F}`, the second step of Example 7.1.
@@ -147,6 +147,12 @@ The outer condition of `nestedIf` is a conditional. Start with `apply Step.ifCon
 theorem stepReduced : Step reducedIf (.lit false) := by
   sorry
 ```
+
+:::disclosure
+Hint
+
+In `stepReduced` the condition is already a literal, so one of the computation rules `Step.ifTrue` and `Step.ifFalse` applies directly.
+:::
 
 *7.3.* Prove Lemma 7.1 in Lean.
 

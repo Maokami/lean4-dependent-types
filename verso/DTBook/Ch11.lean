@@ -157,7 +157,7 @@ theorem reachableType (ss : Steps e v) (h : HasType Γ e A) :
   sorry
 ```
 
-*11.4.* Prove Theorem 11.5 by applying progress to the end of the path. The theorem `progress` below specializes Exercise 11.1 to the empty context.
+*11.4.* Prove Theorem 11.5 by applying progress to the end of the path. Exercise 11.1 gives progress as `progressAux`, and `rfl` discharges its hypothesis `closed : [] = []`.
 
 ```lean -keep
 theorem safe (ss : Steps e v) (h : HasType [] e A) :
@@ -249,12 +249,12 @@ theorem reachableType (ss : Steps e v) (h : HasType Γ e A) :
   | next s _ ih => exact ih (preservation s h)
 ```
 
-*11.4.* The end of the path has the type of its start, and progress applies to it.
+*11.4.* The end of the path has the type of its start, and progress applies to it in the form of Exercise 11.1, with `rfl` as the proof that the context is empty.
 
 ```lean
 theorem safe (ss : Steps e v) (h : HasType [] e A) :
     Value v ∨ ∃ u, Step v u :=
-  progress (reachableType ss h)
+  progressAux (reachableType ss h) rfl
 ```
 
 *11.5.* The argument is a value, so the β step applies, and the body's index $`0` is replaced by $`\mathsf{true}`. `preservation` takes this step and the typing derivation of the starting term.
@@ -305,7 +305,7 @@ example : ¬ (Value (.var 0) ∨ ∃ u, Step (.var 0) u) := by
 end STLC
 ```
 
-*Further reading · Safety in two languages.* Mimram §1.4.3 states subject reduction and progress for the small language of integers and booleans of Chapter 7, and §4.1.8 proves subject reduction for the simply typed lambda calculus with full β-reduction, where a step may happen anywhere in a term. TAPL §8.3 introduces the slogan "safety = progress + preservation" for typed arithmetic expressions, and §9.3 proves both theorems for the simply typed lambda calculus with call by value. Our proof of progress follows TAPL. Our proof of preservation is by induction on the step rather than on the typing derivation. Both orders work, and ours avoids a separate inversion lemma for each term former.
+*Further reading · Safety in two languages.* Mimram §1.4.3 states subject reduction and progress for a small language of integers and booleans, which extends the boolean conditionals of Chapter 7 with integers, addition and comparison, and §4.1.8 proves subject reduction for the simply typed lambda calculus with full β-reduction, where a step may happen anywhere in a term. TAPL §8.3 introduces the slogan "safety = progress + preservation" for typed arithmetic expressions, and §9.3 proves both theorems for the simply typed lambda calculus with call by value. Our proof of progress follows TAPL. Our proof of preservation is by induction on the step rather than on the typing derivation. Both orders work, and ours avoids a separate inversion lemma for each term former.
 
 *Further reading · What safety does not say.* Safety leaves open whether evaluation ends. In this language it always does: every closed well-typed term reaches a value. The proof requires a stronger induction hypothesis than the typing derivation provides, and Chapter 13 supplies it.
 

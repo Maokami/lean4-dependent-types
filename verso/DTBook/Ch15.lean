@@ -8,13 +8,13 @@ tag := "ch15"
 file := "chapter-15"
 %%%
 
-In [Chapter 14](chapter-14/index.html) we added type variables to the simply typed language. The polymorphic identity $`\Lambda\alpha.\,\lambda x{:}\alpha.\,x` has type $`\forall\alpha.\,\alpha\to\alpha`, and applying it to the type $`\mathsf{bit}` gives a function of type $`\mathsf{bit}\to\mathsf{bit}`. A term can now take a type as its argument. The language still has two separate grammars, `Poly.Ty` for types and `Poly.Tm` for terms, and no type ever takes an argument.
+In [Chapter 14](chapter-14/index.html) we added type variables to the simply typed language. The polymorphic identity $`\Lambda\alpha.\,\lambda x{:}\alpha.\,x` has type $`\forall\alpha.\,\alpha\to\alpha`, and applying it to the type $`\mathsf{bool}` gives a function of type $`\mathsf{bool}\to\mathsf{bool}`. A term can now take a type as its argument. The language still has two separate grammars, `SystemF.Ty` for types and `SystemF.Tm` for terms, and no type ever takes an argument.
 
 Two kinds of abstraction are therefore still missing. A *type operator* such as $`\lambda\alpha.\,\alpha\to\alpha` would send a type to a type; System F has no syntax for it. A *type family* such as the type $`\mathsf{Vec}\ n` of vectors of length $`n` would send a term to a type. This is the dependency we used in Lean in Chapters 5 and 6 with `Vector α n`. System F cannot express it either, because its types never contain terms.
 
 Barendregt's *λ-cube* organizes these extensions. Terms and types are written in one grammar, the sort $`\ast` classifies types, and the sort $`\square` classifies kinds, with $`\ast:\square`. A product $`\Pi x{:}A.\,B` may be formed when $`A` lies in a sort $`s_1` and $`B` lies in a sort $`s_2`, provided the system contains the rule $`(s_1,s_2)`. The simply typed λ-calculus has only the rule $`(\ast,\ast)`. Each of the three other pairs is one independent axis, and choosing any subset of them gives one of the eight corners of the cube.
 
-This chapter does not yet build a dependent type system; [Chapter 16](chapter-16/index.html) does that for one corner. Here we model only the choice of formation rules: a configuration of three Boolean flags and an inductive relation saying which pairs of sorts the configuration permits. By the end of the chapter we will have proved, for each axis, that its formation rule is derivable exactly when its flag is on, and that the configuration with type operators alone forms products from $`\square` to $`\square` but not from $`\square` to $`\ast`.
+This chapter does not yet build a dependent type system; [Chapter 16](chapter-16/index.html) does that. Its product rule switches on all three axes at once, and it replaces the two sorts by a hierarchy of universes $`\mathsf{U}_0:\mathsf{U}_1:\cdots`. Here we model only the choice of formation rules: a configuration of three Boolean flags and an inductive relation saying which pairs of sorts the configuration permits. By the end of the chapter we will have proved, for each axis, that its formation rule is derivable exactly when its flag is on, and that the configuration with type operators alone forms products from $`\square` to $`\square` but not from $`\square` to $`\ast`.
 
 # Sorts and product formation
 %%%
@@ -190,7 +190,7 @@ theorem operatorOnly : Forms ⟨false,true,false⟩ .box .box ∧ ¬ Forms ⟨fa
   ⟨.operator rfl, fun h => by cases poly_iff.mp h⟩
 ```
 
-*15.5.* Yes: `simple` has no premise, so the product from $`\ast` to $`\ast` exists in every configuration, and with all flags off we have exactly $`\lambda{\to}`. The other three pairs are rejected, each by the left-to-right direction of its part of Theorem 15.2, which would require $`\mathsf{false}=\mathsf{true}`. [Chapter 16](chapter-16/index.html) uses the axis $`(\ast,\square)` of type families in its rule for dependent products.
+*15.5.* Yes: `simple` has no premise, so the product from $`\ast` to $`\ast` exists in every configuration, and with all flags off we have exactly $`\lambda{\to}`. The other three pairs are rejected, each by the left-to-right direction of its part of Theorem 15.2, which would require $`\mathsf{false}=\mathsf{true}`. The rule for dependent products in [Chapter 16](chapter-16/index.html) lets the domain and the codomain lie in universes of any levels, so it switches on the other three axes, including the axis $`(\ast,\square)` of type families.
 
 ```lean
 example : Forms ⟨false,false,false⟩ .star .star := .simple
@@ -213,7 +213,7 @@ end Cube
 
 *Further reading · Pure type systems.* The cube is one family of *pure type systems*. A pure type system is given by a set of sorts, a set of axioms such as $`\ast:\square`, and a set of rules such as $`(\square,\ast)`. Nederpelt and Geuvers present the cube this way in §6.2 and the calculus of constructions $`\lambda C` in §6.1. Some presentations use rules with three sorts $`(s_1,s_2,s_3)`, where the product lands in $`s_3`; Definition 15.2 is the special case $`s_3=s_2`.
 
-*Further reading · Where Lean sits.* Lean's type theory has all three axes and more. It replaces the two sorts by an infinite hierarchy of universes and adds inductive types. [Chapter 18](chapter-18/index.html) builds a small hierarchy of universes for our core language and explains why a single sort that contains itself must be avoided.
+*Further reading · Where Lean sits.* Lean's type theory has all three axes and more. It replaces the two sorts by an infinite hierarchy of universes and adds inductive types. Our core language of [Chapter 16](chapter-16/index.html) also has a hierarchy of universes, and [Chapter 18](chapter-18/index.html) explains why a single sort that contains itself must be avoided and proves that no universe of the hierarchy contains itself.
 
 # Sources and Formalization
 %%%

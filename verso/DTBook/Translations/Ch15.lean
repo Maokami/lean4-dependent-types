@@ -1,4 +1,4 @@
--- English SHA-256: a0745474a775bfef47d5828e0bc08539fecc72ec410711d540c0d371738b923c
+-- English SHA-256: bb9932d2ff2f7b4db4a6bbb38f485e89499e6fdacd80cf2424b3b6b51998aa5f
 -- Terminology SHA-256: 997c7fcd94e8e8b5bf440adeb88d2768091a238b4414c26e124ac6d3029b3d38
 import DTBook.Disclosure
 open Verso.Genre Manual
@@ -10,13 +10,13 @@ tag := "ch15"
 file := "chapter-15"
 %%%
 
-[14장](chapter-14/index.html)에서는 단순 타입 언어에 타입 변수를 더했다. 다형 항등 함수 $`\Lambda\alpha.\,\lambda x{:}\alpha.\,x`의 타입은 $`\forall\alpha.\,\alpha\to\alpha`이고, 여기에 타입 $`\mathsf{bit}`를 적용하면 타입이 $`\mathsf{bit}\to\mathsf{bit}`인 함수를 얻는다. 이제 항이 타입을 인자로 받을 수 있다. 그러나 이 언어에는 여전히 두 문법, 타입을 위한 `Poly.Ty`와 항을 위한 `Poly.Tm`가 따로 있고, 인자를 받는 타입은 하나도 없다.
+[14장](chapter-14/index.html)에서는 단순 타입 언어에 타입 변수를 더했다. 다형 항등 함수 $`\Lambda\alpha.\,\lambda x{:}\alpha.\,x`의 타입은 $`\forall\alpha.\,\alpha\to\alpha`이고, 여기에 타입 $`\mathsf{bool}`를 적용하면 타입이 $`\mathsf{bool}\to\mathsf{bool}`인 함수를 얻는다. 이제 항이 타입을 인자로 받을 수 있다. 그러나 이 언어에는 여전히 두 문법, 타입을 위한 `SystemF.Ty`와 항을 위한 `SystemF.Tm`가 따로 있고, 인자를 받는 타입은 하나도 없다.
 
 그래서 아직 두 종류의 추상화가 빠져 있다. $`\lambda\alpha.\,\alpha\to\alpha` 같은 *타입 연산자*(type operator)는 타입을 받아 타입을 돌려줄 것이다. System F에는 이를 쓸 구문이 없다. 길이가 $`n`인 벡터의 타입 $`\mathsf{Vec}\ n` 같은 *타입 가족*(type family)은 항을 받아 타입을 돌려줄 것이다. 5장과 6장에서 Lean의 `Vector α n`으로 사용한 바로 그 의존이다. System F의 타입에는 항이 들어갈 수 없으므로 이것도 표현할 수 없다.
 
 Barendregt의 *λ-큐브*(λ-cube)는 이 확장들을 한눈에 정리한다. 항과 타입을 한 문법으로 쓰고, sort $`\ast`는 타입을, sort $`\square`는 kind를 분류하며 $`\ast:\square`이다. 정의역 $`A`가 sort $`s_1`에, 공역 $`B`가 sort $`s_2`에 속할 때, 체계에 규칙 $`(s_1,s_2)`가 있으면 곱 $`\Pi x{:}A.\,B`를 만들 수 있다. 단순 타입 람다 계산에는 규칙 $`(\ast,\ast)`만 있다. 나머지 세 쌍은 각각 독립된 축이며, 그중 어떤 부분집합을 고르느냐에 따라 큐브의 여덟 꼭짓점 가운데 하나가 정해진다.
 
-이 장에서는 아직 의존 타입 체계를 만들지 않는다. 한 꼭짓점의 체계는 [16장](chapter-16/index.html)에서 만든다. 여기서는 형성 규칙을 고르는 일만 모형으로 만든다. 세 Bool 플래그로 이루어진 설정과, 그 설정이 어떤 sort 쌍을 허용하는지 말하는 귀납 관계다. 이 장을 마치면 각 축의 형성 규칙이 그 플래그가 켜졌을 때에만 유도됨을 증명하고, 타입 연산자만 켠 설정이 $`\square`에서 $`\square`로 가는 곱은 만들지만 $`\square`에서 $`\ast`로 가는 곱은 만들지 못함을 증명할 수 있다.
+이 장에서는 아직 의존 타입 체계를 만들지 않는다. 그 체계는 [16장](chapter-16/index.html)에서 만든다. 16장의 곱 규칙은 세 축을 한꺼번에 모두 켜고, 두 sort 대신 우주 계층 $`\mathsf{U}_0:\mathsf{U}_1:\cdots`을 쓴다. 여기서는 형성 규칙을 고르는 일만 모형으로 만든다. 세 Bool 플래그로 이루어진 설정과, 그 설정이 어떤 sort 쌍을 허용하는지 말하는 귀납 관계다. 이 장을 마치면 각 축의 형성 규칙이 그 플래그가 켜졌을 때에만 유도됨을 증명하고, 타입 연산자만 켠 설정이 $`\square`에서 $`\square`로 가는 곱은 만들지만 $`\square`에서 $`\ast`로 가는 곱은 만들지 못함을 증명할 수 있다.
 
 # sort와 곱의 형성
 %%%
@@ -192,7 +192,7 @@ theorem operatorOnly : Forms ⟨false,true,false⟩ .box .box ∧ ¬ Forms ⟨fa
   ⟨.operator rfl, fun h => by cases poly_iff.mp h⟩
 ```
 
-*15.5.* 만들 수 있다. `simple`에는 전제가 없으므로 $`\ast`에서 $`\ast`로 가는 곱은 모든 설정에 있고, 플래그를 모두 끄면 정확히 $`\lambda{\to}`가 된다. 나머지 세 쌍은 모두 거부되며, 각각 정리 15.2에서 해당 부분의 왼쪽에서 오른쪽 방향이 $`\mathsf{false}=\mathsf{true}`를 요구하기 때문이다. [16장](chapter-16/index.html)의 의존 곱 규칙은 타입 가족의 축 $`(\ast,\square)`를 사용한다.
+*15.5.* 만들 수 있다. `simple`에는 전제가 없으므로 $`\ast`에서 $`\ast`로 가는 곱은 모든 설정에 있고, 플래그를 모두 끄면 정확히 $`\lambda{\to}`가 된다. 나머지 세 쌍은 모두 거부되며, 각각 정리 15.2에서 해당 부분의 왼쪽에서 오른쪽 방향이 $`\mathsf{false}=\mathsf{true}`를 요구하기 때문이다. [16장](chapter-16/index.html)의 의존 곱 규칙은 정의역과 공역이 어느 수준의 우주에 있어도 허용하므로, 타입 가족의 축 $`(\ast,\square)`를 포함해 나머지 세 축을 모두 켠다.
 
 ```lean
 example : Forms ⟨false,false,false⟩ .star .star := .simple
@@ -215,7 +215,7 @@ end Cube
 
 *더 읽을거리 · 순수 타입 체계.* 큐브는 *순수 타입 체계*(pure type system)의 한 가족이다. 순수 타입 체계는 sort의 집합, $`\ast:\square` 같은 공리의 집합, $`(\square,\ast)` 같은 규칙의 집합으로 정해진다. Nederpelt와 Geuvers는 §6.2에서 큐브를 이렇게 제시하고, §6.1에서 구성의 계산 $`\lambda C`를 제시한다. 어떤 문헌은 곱이 $`s_3`에 놓이는 세 sort짜리 규칙 $`(s_1,s_2,s_3)`를 쓰는데, 정의 15.2는 $`s_3=s_2`인 특수한 경우다.
 
-*더 읽을거리 · Lean의 위치.* Lean의 타입 이론에는 세 축이 모두 있고 그보다 더 많은 것이 있다. 두 sort 대신 우주의 무한 계층을 쓰고 귀납 타입을 더한다. [18장](chapter-18/index.html)에서는 우리 코어 언어에 작은 우주 계층을 만들고, 자기 자신을 담는 sort 하나를 피해야 하는 이유를 설명한다.
+*더 읽을거리 · Lean의 위치.* Lean의 타입 이론에는 세 축이 모두 있고 그보다 더 많은 것이 있다. 두 sort 대신 우주의 무한 계층을 쓰고 귀납 타입을 더한다. [16장](chapter-16/index.html)의 우리 코어 언어에도 우주 계층이 있으며, [18장](chapter-18/index.html)은 자기 자신을 담는 sort 하나를 피해야 하는 이유를 설명하고 계층의 어느 우주도 자기 자신을 담지 않음을 증명한다.
 
 # 출처와 형식화
 %%%

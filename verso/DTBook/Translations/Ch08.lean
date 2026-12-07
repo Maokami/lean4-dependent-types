@@ -1,4 +1,4 @@
--- English SHA-256: e2dec72b8818b4a94446ee454027cd84358c30d57a7dc756433eb7ae8111530d
+-- English SHA-256: 827144a79fe7e0780a37e196fbc92a510e01625070ce4a115f91cc4f5f6f11c7
 -- Terminology SHA-256: 36b162ff2a021aa011b7f2a119335d834a840d9a8934f6746d6524257d75d36c
 import DTBook.Disclosure
 open Verso.Genre Manual
@@ -37,7 +37,7 @@ $$`t ::= \#i \mid \mathsf{true} \mid \mathsf{false} \mid \mathsf{if}\ t_1\ \math
 
 *예 8.1.* 항 $`\lambda x{:}\mathsf{bool}.\,\lambda y{:}\mathsf{bool}.\,x`는 $`\lambda{:}\mathsf{bool}.\,\lambda{:}\mathsf{bool}.\,\#1`로 쓴다. $`x`의 출현과 그 바인더 사이에 다른 바인더가 하나 있기 때문이다. 항등 함수 $`\lambda x{:}\mathsf{bool}.\,x`는 $`\lambda{:}\mathsf{bool}.\,\#0`이다. $`\lambda{:}\mathsf{bool}.\,\#0\,\#1`에서 출현 $`\#0`은 그 람다 추상에 묶여 있고 $`\#1`은 자유다. 이 출현은 람다 추상 바깥 문맥의 $`0`번 항목을 가리킨다.
 
-이 표현은 각 출현이 어느 바인더를 가리키는지만 기록하므로, 알파 동치인 이름 붙은 항의 쌍은 언제나 같은 de Bruijn 표현을 가진다. 아래 Lean 타입이 대상 언어다. `Tm.var i`는 변수 $`\#i`, `Tm.lit b`는 불 리터럴, `Tm.ite`는 7장의 조건식, `Tm.lam A b`는 주석 $`A`와 본체 $`b`를 가진 람다 추상, `Tm.app f a`는 적용이다.
+이 표현은 각 출현이 어느 바인더를 가리키는지만 기록하므로, 알파 동치인 이름 붙은 항의 쌍은 언제나 같은 de Bruijn 표현을 가진다. 아래 Lean 타입이 대상 언어를 표현한다. `Tm.var i`는 변수 $`\#i`, `Tm.lit b`는 불 리터럴, `Tm.ite`는 7장의 조건식, `Tm.lam A b`는 주석 $`A`와 본체 $`b`를 가진 람다 추상, `Tm.app f a`는 적용이다.
 
 ```lean
 namespace STLC
@@ -265,7 +265,7 @@ theorem free_stays_free :
       = .lam .bool (.var 1) := rfl
 ```
 
-§8.3의 다른 계산도 같은 방법으로 확인할 수 있다. 예 8.4는 계산으로 성립하고, 이동 없이 치환한 결과는 다른 항이라는 사실을 항의 결정 가능한 등식을 이용해 `decide`가 확인한다.
+§8.3의 다른 계산도 같은 방법으로 확인할 수 있다. 예 8.4는 계산으로 성립한다. 예 8.3에 대해서는 `decide`가 항의 결정 가능한 등식을 이용해, 결과가 이동 없이 치환했을 때 나왔을 항등 함수 $`\lambda{:}\mathsf{bool}.\,\#0`이 아님을 확인한다. 마지막 확인은 예 8.2에서처럼 이동이 묶인 변수를 바꾸지 않음을 보여 준다.
 
 ```lean
 example :
@@ -273,8 +273,8 @@ example :
       = .lam .bool (.var 0) := rfl
 
 example :
-    subst (plug (.var 2)) (.lam .bool (.var 1))
-      ≠ .lam .bool (.var 2) := by decide
+    subst (plug (.var 0)) (.lam .bool (.var 1))
+      ≠ .lam .bool (.var 0) := by decide
 
 example :
     rename Nat.succ (.lam .bool (.var 0))
@@ -288,11 +288,17 @@ theorem renameAcrossBinder :
     rename Nat.succ (.lam .bool (.app (.var 0) (.var 1)))
       = .lam .bool (.app (.var 0) (.var 2)) :=
   rfl
+```
+
+*8.6.* 본체는 $`\#3`이다. 바인더 아래의 인덱스 $`1`은 바깥의 인덱스 $`0`에 해당하고, $`\sigma`는 이를 $`\#2`로 보낸다. 올리기가 이 항을 하나 이동해 $`\#3`이 된다. 새 바인더 자신의 $`\#0`은 `liftSub`의 첫 절이 유지한다. 치환 `plug (.var 2)`가 그런 $`\sigma`의 하나이며, 이것으로 계산하면 답이 확인된다.
+
+```lean
+example :
+    subst (plug (.var 2)) (.lam .bool (.var 1))
+      = .lam .bool (.var 3) := rfl
 
 end STLC
 ```
-
-*8.6.* 본체는 $`\#3`이다. 바인더 아래의 인덱스 $`1`은 바깥의 인덱스 $`0`에 해당하고, $`\sigma`는 이를 $`\#2`로 보낸다. 올리기가 이 항을 하나 이동해 $`\#3`이 된다. 새 바인더 자신의 $`\#0`은 `liftSub`의 첫 절이 유지한다.
 
 *더 읽을거리 · 이름, 인덱스, 레벨.* Mimram §3.6.2는 구문 트리를 그리고 출현에서 바인더까지 올라가며 건너뛰는 람다 추상의 수를 세어 de Bruijn 인덱스를 도입한다. TAPL 6장은 기준값(cutoff)을 받는 이동 함수와 한 변수의 치환으로 같은 표현을 전개한다. 이 장은 그 대신 이름 변경과 동시 치환을 쓰고, 기준값이 하던 일을 올리기 연산이 맡는다. Nederpelt와 Geuvers §§1.4–1.6은 이름 붙은 항에 대해 자유 변수, 알파 변환, 치환을 정의한다. 그 정의를 정의 8.3–8.7과 비교하면 새 이름에 대한 측면 조건이 어디로 갔는지 보인다. 바로 $`{\Uparrow}\sigma` 안의 이동이다.
 
@@ -307,7 +313,7 @@ number := false
 항은 Mimram, *Program = Proof*(2026-12-03 편집본) §4.1과 TAPL 9장의 Church식 단순 타입 람다 계산에 불 값을 더한 것이며, Mimram §3.6.2와 TAPL §§6.1–6.2처럼 de Bruijn 인덱스로 썼다. [Mimram, §3.1.4, 120쪽](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=120) · [Mimram, §3.6.2, 157쪽](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=157) · [TAPL 목차](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) · [Nederpelt–Geuvers 목차](https://assets.cambridge.org/97811070/36505/frontmatter/9781107036505_frontmatter.pdf#page=7)
 
 * *정의 8.1과 8.2.* Mimram §3.6.2와 §4.1, TAPL §6.1. Lean으로 검사됨.
-* *정의 8.3–8.7.* 동시 치환의 방식으로 이 책에서 정식화했다. 이름 붙은 치환은 TAPL §6.2와 Mimram §3.1.4와 비교하라. Lean으로 검사됨(연습문제 8.1과 8.2).
-* *예 8.2–8.4.* 이 책에서 정식화했다. Lean으로 검사됨(연습문제 8.4와 8.5).
+* *정의 8.3–8.7.* 동시 치환의 방식으로 이 책에서 정식화했다. 이름 없는 항의 이동과 치환은 TAPL §6.2와, 이름 붙은 항의 치환은 Mimram §3.1.4와 비교하라. Lean으로 검사됨(연습문제 8.1과 8.2).
+* *예 8.2–8.4.* 이 책에서 정식화했다. Lean으로 검사됨: 예 8.2는 연습문제 8.5에서, 예 8.3은 연습문제 8.4에서, 예 8.4는 연습문제 8.4 해답의 계산에서.
 * *보조정리 8.1.* 이 책에서 정식화했다. Lean으로 검사됨(연습문제 8.3).
 * *이름 붙은 항.* 자유 변수, 알파 변환, 치환은 Nederpelt–Geuvers §§1.4–1.6.
