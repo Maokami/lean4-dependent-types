@@ -16,7 +16,7 @@
 | `flip` | `λx. if x then false else true` | `Simple.flipBit`(1부), `Dep.flipBit`(2–3부) | 2 |
 | `T(b)` | `if b then Bool else (Bool → Bool)` | `Dep.T b` | 4 |
 | `read` | `λb. case b return z.T(z) of true ⇒ true \| false ⇒ flip` | `Dep.read`(5장 본문) | 5 |
-| `R(b)` | 역모드 가족 `if b then (Bool → Bool) else Bool`(4장의 `unless b then Bool else (Bool → Bool)`) | 시트에만 둔다: 4장 과제 `Dep.revFamily`, 5장 과제 `Dep.R` | 4 |
+| `R(b)` | 역모드 가족 `if b then (Bool → Bool) else Bool`(4장의 `unless b then Bool else (Bool → Bool)`) | 시트에만 둔다: 4장 과제 `Dep.revFamily`, 5장 과제 `Dep.R`(공리 감사가 두 해답을 함께 가져오므로 이름이 달라야 한다) | 4 |
 | `post` | `Πb:Bool. T(b) → T(b)`의 원소 | 5장 과제 시트 | 5 |
 | `Packet` | `Σb:Bool.T(b)` | `Dep.Packet`(공유, `Packet_typed`) | 6 |
 | `consume` | `λp. (case fst p return z.(T(z)→Bool) of true ⇒ λx.x \| false ⇒ λg. g true) (snd p)` | `Dep.consume`(6장 본문) | 6 |
@@ -72,6 +72,7 @@
 ## 한국어 번역을 다듬는 규칙
 
 - 용어는 [영한 용어집](../verso/DTBook/Glossary.lean)을 따른다. 용어집에 없는 새 용어는 근거와 함께 총괄에게 제안한다.
+- embedding(4장의 번역 $`\ulcorner\cdot\urcorner`와 정리 4.4)은 **매장**으로 옮긴다(대한수학회 수학용어: embedding 매장·매입). ‘포함’은 inclusion과 ‘contains’의 번역과 겹치므로 이 뜻으로 쓰지 않는다. 정리 4.4의 한국어 이름은 ‘매장’이고, `embed`·`embed_typed` 같은 Lean 이름은 그대로 둔다.
 - 한 문장에는 한 주장을 담는다. 영어의 긴 관계절은 문장을 나눠 앞에서부터 읽히게 쓴다.
 - 번역투를 피한다. 예: “~에 대해”의 반복, “~를 가진다”(→ “~이다”, “~가 있다”), “~되어진다”, “그것은”으로 시작하는 문장, 영어 어순을 따른 긴 관형절, 불필요한 “우리는”.
 - 수식과 코드는 영어 원고와 바이트 단위로 같게 두고, 그 둘레의 조사와 어순만 한국어에 맞춘다.

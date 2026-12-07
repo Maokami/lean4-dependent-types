@@ -134,7 +134,7 @@ tag := "ch26-s5"
 number := false
 %%%
 
-The shared language declares `E`, `Has`, `Conv` and `Step` once, for Chapters 4–9, and each typing rule of Sections 5.2 and 5.3 is one constructor of `Has`. We display each rule as an `example` whose proof is the constructor itself. The code uses Lean's *dot-constructor notation*: where an `E` is expected, `.univ i` and `.pi A B` mean `E.univ i` and `E.pi A B`, the constructors in the namespace of the expected type; where a `Has` proof is expected, `.conv` means `Has.conv`, and where a `Lookup` is expected, `.here` means `Lookup.here`. The notation needs an expected type whose head is known; otherwise the full name must be written.
+The shared language declares `E`, `Has`, `Conv` and `Step` once, for Chapters 4–9, and each typing rule of Sections 5.2 and 5.3 is one constructor of `Has`. We display each rule as an `example` whose proof is the constructor itself. The code uses the dot-constructor notation of Chapter 3, which reads a name in the namespace of the expected type: `.univ i` and `.pi A B` are `E.univ i` and `E.pi A B`, `.conv` in a typing proof is `Has.conv`, and `.here` in a lookup is `Lookup.here`.
 
 ```lean
 namespace Dep
@@ -600,10 +600,6 @@ Later chapters use these constructs without further explanation.
 *
   * `f (x := e)`
   * Named argument: supplies the argument of `f` whose parameter is called `x`, explicit or implicit.
-  * 5.5
-*
-  * `.c a₁ … aₙ`
-  * Dot-constructor notation: the constructor or function `c` in the namespace of the expected type.
   * 5.5
 *
   * `change e`

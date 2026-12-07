@@ -219,4 +219,9 @@ number := false
   * 타입 주석
   * A type written on a term, $`(t:A)`, so that a checker can synthesize a type for it; computation erases it.
   * New Chapter 8 · [§8](chapter-29/index.html#ch29)
+*
+  * embedding
+  * 매장
+  * The translation $`\ulcorner\cdot\urcorner` of Part 1 into the language of Parts 2–3: it keeps terms and indices and sends each simple type to a closed type of the new grammar. Theorem 4.4 says that it carries every Part 1 derivation to a Part 2 derivation.
+  * New Chapter 4 · [§4](chapter-25/index.html#ch25)
 :::

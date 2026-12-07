@@ -1,5 +1,5 @@
--- English SHA-256: 2e940b7cd5c6f97b80ae4d806d8a92f5c36f9bd0364fc849c35b5b662189e08d
--- Terminology SHA-256: be15a751520b030b733e3b8b7c00483ec8960665997d7a212055f3e966c823d8
+-- English SHA-256: a639824f410f140b27a578e8a90e084fbaf6e21bcf11a3a07b6009b8f5d2dc75
+-- Terminology SHA-256: 73b3b7e7e9a701b0a684a3aa664a00bcbc2926ea46849512d4bac0b3e6bc429b
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
@@ -136,7 +136,7 @@ tag := "ch26-s5"
 number := false
 %%%
 
-공유 언어는 `E`, `Has`, `Conv`, `Step`을 4–9장에서 쓰도록 한 번만 선언한다. 5.2절과 5.3절의 타입 규칙은 각각 `Has`의 생성자 하나다. 각 규칙을 `example`로 보이되, 증명은 생성자 그 자체다. 코드는 Lean의 *점 생성자 표기*(dot-constructor notation)를 쓴다. `E`가 올 자리에서 `.univ i`와 `.pi A B`는 기대 타입의 네임스페이스에 있는 생성자 `E.univ i`와 `E.pi A B`를 뜻한다. 마찬가지로 `Has` 증명이 올 자리에서 `.conv`는 `Has.conv`이고, `Lookup`이 올 자리에서 `.here`는 `Lookup.here`이다. 기대 타입의 머리를 알 수 있어야 이 표기를 쓸 수 있고, 그렇지 않으면 전체 이름을 써야 한다.
+공유 언어는 `E`, `Has`, `Conv`, `Step`을 4–9장에서 쓰도록 한 번만 선언한다. 5.2절과 5.3절의 타입 규칙은 각각 `Has`의 생성자 하나다. 각 규칙을 `example`로 보이되, 증명은 생성자 그 자체다. 코드는 3장의 점 생성자 표기를 쓴다. 이 표기는 이름을 기대 타입의 네임스페이스에서 찾는다. `.univ i`와 `.pi A B`는 `E.univ i`와 `E.pi A B`이고, 타입 유도 안의 `.conv`는 `Has.conv`, 조회 안의 `.here`는 `Lookup.here`이다.
 
 ```lean
 namespace Dep
@@ -602,10 +602,6 @@ number := false
 *
   * `f (x := e)`
   * 이름 붙인 인자. `f`의 매개변수 중 이름이 `x`인 것(명시적이든 암시적이든)에 인자를 준다.
-  * 5.5
-*
-  * `.c a₁ … aₙ`
-  * 점 생성자 표기. 기대 타입의 네임스페이스에 있는 생성자나 함수 `c`를 뜻한다.
   * 5.5
 *
   * `change e`

@@ -160,5 +160,19 @@
     "source_aliases": [
       "type annotations"
     ]
+  },
+  "embedding": {
+    "evidence": [
+      {
+        "kind": "society-glossary",
+        "source": "대한수학회 수학용어",
+        "locator": "embedding: 매장, 매입",
+        "url": "https://www.kms.or.kr/mathdict/list.html?key=ename&keyword=embedding"
+      }
+    ],
+    "check_mentions": true,
+    "source_aliases": [
+      "embeddings"
+    ]
   }
 }
