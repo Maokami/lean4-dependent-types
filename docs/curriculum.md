@@ -7,7 +7,7 @@
 | [1. 함수와 함의](first.md) | §0.2, §2.2.4, §4.1.4·7 | 두 규칙을 명제로 적고 합성 증명 항과 전술을 쓴다. | [FirstProof](start/FirstProof.lean) | [힌트](hints/first.md) · [풀이](solutions/first.md) |
 | [2. 도입과 제거](cases.md) | §2.2.3–5 | 접수 경로를 나눠 논리곱을 만들고 누락 분기의 오류를 읽는다. | [Cases](start/Cases.lean) | [힌트](hints/cases.md) · [풀이](solutions/cases.md) |
 | [3. 계산과 동등성](equal.md) | §6.6.1–2, §8.1.4 | 계산으로 닫히는 목표와 가설로 다시 써야 하는 목표를 구별한다. | [Equal](start/Equal.lean) | [힌트](hints/equal.md) · [풀이](solutions/equal.md) |
-| [4. 귀납과 재귀](induction.md) | §6.4.3, §6.4.5 | 묶음의 개수를 정의하고 이어 붙이기에 대한 정리에 귀납가설을 적용한다. | [Induction](start/Induction.lean) | [힌트](hints/induction.md) · [풀이](solutions/induction.md) |
+| [4. 귀납과 재귀](induction.md) | §6.4.3, §6.4.5 | 묶음의 개수를 정의하고 이어 붙이기에 대한 정리에 귀납가정을 적용한다. | [Induction](start/Induction.lean) | [힌트](hints/induction.md) · [풀이](solutions/induction.md) |
 | [5. 길이와 위치](slots.md) | §6.4.7–8, §8.1.10 | Vector의 길이와 Fin의 상한을 연결하고 빈 입력을 설명한다. | [Slots](start/Slots.lean) | [힌트](hints/slots.md) · [풀이](solutions/slots.md) |
 | [6. 검사를 거친 조회](bound.md) | §6.4.6–8, §8.1.10 | 검사기를 구현하고 검사기의 세 성질과 성공한 위치의 조회 합성 정리를 증명한다. | [Bound](start/Bound.lean) | [힌트](hints/bound.md) · [풀이](solutions/bound.md) |
 

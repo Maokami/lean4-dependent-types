@@ -26,7 +26,7 @@ F와 T를 리터럴로, 괄호 (c ? y : n)를 gate로 읽자. 실습의 probe는
 
 1. firstTick과 lastTick에서 위 경로를 증거 두 개로 나누자. 안쪽 no의 결론과 바깥 test의 전제가 어떻게 맞물리는지 확인한다.
 2. literalStops에서 한 걸음이 있다고 가정하고 그 증거의 마지막 생성자를 검사한다. noShortcut에서도 출발점뿐 아니라 도착점의 모양까지 대조한다.
-3. deterministic에는 같은 출발점의 두 증거가 주어진다. 첫 증거가 test이고 둘째도 test일 때 필요한 등식은 무엇인가? 둘째 도착점을 귀납 전에 고정하면 안쪽 유도에 귀납가설을 쓰기 어렵다.
+3. deterministic에는 같은 출발점의 두 증거가 주어진다. 첫 증거가 test이고 둘째도 test일 때 필요한 등식은 무엇인가? 둘째 도착점을 귀납 전에 고정하면 안쪽 유도에 귀납가정을 쓰기 어렵다.
 4. `python3 tools/grade.py Signals TrialSignals.lean`을 실행한다. 마지막으로 두 후보를 맞바꾼 (T ? T : F)의 다음 화면을 그리고 그 화면으로 가는 생성자를 적는다.
 
 다음 장에서는 변수 이름을 거리로 바꾸고, 바인더 아래에 들어갈 때 그 거리를 조정한다. 11장에서는 조건을 먼저 평가하는 이 규칙에 함수 적용을 더한다. [단서](hints/signals.md) · [풀이와 변형 문제 검산](solutions/signals.md) · [과정표](curriculum.md#object)
