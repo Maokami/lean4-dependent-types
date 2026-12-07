@@ -2,7 +2,7 @@
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
-import re
+import json
 import subprocess
 from urllib.parse import urlencode
 from xml.etree import ElementTree as ET
@@ -66,5 +66,8 @@ def on_config(config):
 
 def on_page_markdown(markdown, page, **kwargs):
     path = page.file.src_uri
-    extension.page = path[:-3] if re.match(r"# (?:\d+[.장]|.*힌트|.*풀이)", markdown) else None
+    slug = Path(path).stem
+    chapters = json.loads((ROOT / "tools/chapter_reviews.json").read_text())
+    in_book = slug in chapters or slug == "values"
+    extension.page = path[:-3] if in_book and path.endswith(".md") else None
     return markdown
