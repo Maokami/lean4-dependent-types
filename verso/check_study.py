@@ -236,37 +236,78 @@ VERSO_FILES = {
 GENERATED = re.compile(r"-verso-search/searchIndex(?:_\d+\.[0-9a-f]+)?\.js|.*\.(?:map|d\.ts)|-verso-search/(?:jsconfig\.json|README\.txt|licenses\.md)")
 
 
-def font_notice(path):
-    """The copyright (name ID 0) and family (name ID 1) recorded in a TrueType font."""
+KATEX_FONTS = {f"{name}.{ext}" for ext in ("ttf", "woff", "woff2") for name in (
+    "KaTeX_AMS-Regular", "KaTeX_Caligraphic-Bold", "KaTeX_Caligraphic-Regular", "KaTeX_Fraktur-Bold",
+    "KaTeX_Fraktur-Regular", "KaTeX_Main-Bold", "KaTeX_Main-BoldItalic", "KaTeX_Main-Italic", "KaTeX_Main-Regular",
+    "KaTeX_Math-BoldItalic", "KaTeX_Math-Italic", "KaTeX_SansSerif-Bold", "KaTeX_SansSerif-Italic",
+    "KaTeX_SansSerif-Regular", "KaTeX_Script-Regular", "KaTeX_Size1-Regular", "KaTeX_Size2-Regular",
+    "KaTeX_Size3-Regular", "KaTeX_Size4-Regular", "KaTeX_Typewriter-Regular")}
+# Official licence texts; every shipped notice must contain them in full (whitespace aside).
+REFERENCE = Path(__file__).resolve().parent / "third-party" / "reference"
+SECTION_LICENCE = {"MIT": "MIT.txt", "W3C-20150513": "W3C-2023.txt"}
+
+
+def normalized(text):
+    return " ".join(text.split())
+
+
+def font_names(path):
+    """Name-table strings of a TrueType font: copyright (0), family (1), licence description (13)."""
     data = path.read_bytes()
     tables = struct.unpack(">H", data[4:6])[0]
     for i in range(tables):
         tag, _, offset, _ = struct.unpack(">4sIII", data[12 + 16 * i:28 + 16 * i])
         if tag == b"name":
             break
+    else:
+        raise AssertionError(f"{path.name}: no name table")
     _, count, strings = struct.unpack(">HHH", data[offset:offset + 6])
     found = {}
     for i in range(count):
         platform, _, _, name_id, length, start = struct.unpack(">6H", data[offset + 6 + 12 * i:offset + 18 + 12 * i])
         raw = data[offset + strings + start:offset + strings + start + length]
         found.setdefault(name_id, raw.decode("utf-16-be") if platform in (0, 3) else raw.decode("latin-1"))
-    return found.get(0, ""), found.get(1, "")
+    return found
+
+
+def notice_sections(notices):
+    """Split THIRD-PARTY-NOTICES.txt into {title: (spdx, text)}."""
+    sections = {}
+    for chunk in notices.split("=" * 72)[1:]:
+        lines = chunk.strip("\n").split("\n")
+        spdx = next(line.split(": ", 1)[1] for line in lines if line.startswith("SPDX-License-Identifier: "))
+        sections[lines[0]] = (spdx, chunk)
+    return sections
 
 
 def check_third_party(site):
     notices = (site / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
     ofl = (site / "OFL-1.1-KaTeX-fonts.txt").read_text(encoding="utf-8")
-    assert (site / "-verso-data/katex/fonts/OFL.txt").read_text(encoding="utf-8") == ofl
-    assert "SIL OPEN FONT LICENSE Version 1.1" in ofl and "5) The Font Software, modified or unmodified" in ofl
+    fonts = site / "-verso-data/katex/fonts"
+    assert (fonts / "OFL.txt").read_text(encoding="utf-8") == ofl, "fonts/OFL.txt differs from the OFL notice"
+    assert normalized((REFERENCE / "OFL-1.1.txt").read_text()) in normalized(ofl), "OFL 1.1 text incomplete"
+    # Each MIT or W3C notice carries the complete licence text, not only its copyright lines.
+    sections = notice_sections(notices)
+    for title, (spdx, text) in sections.items():
+        if spdx in SECTION_LICENCE:
+            reference = (REFERENCE / SECTION_LICENCE[spdx]).read_text()
+            assert normalized(reference) in normalized(text), f"{title}: {spdx} licence text incomplete"
+    assert {spdx for spdx, _ in sections.values()} >= {"MIT", "OFL-1.1", "W3C-20150513", "Apache-2.0"}
     for holder in ("Copyright (C) 2013 by Oliver Nightingale", "Copyright (C) 2015 by Wei Song",
                    "Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song"):
         assert holder in notices, holder
-    for path in sorted((site / "-verso-data/katex/fonts").glob("*.ttf")):
-        copyright, family = font_notice(path)
-        assert "Design Science" in copyright and "Khan Academy" in copyright, path.name
-        assert "Design Science" in ofl and "Khan Academy" in ofl and family + "," in ofl.replace(".", ","), path.name
+    # The font set is fixed: a new or missing font file fails until the OFL notice is reviewed.
+    present = {p.name for p in fonts.iterdir() if p.is_file() and p.name != "OFL.txt"}
+    assert present == KATEX_FONTS, f"KaTeX font files changed: +{sorted(present - KATEX_FONTS)} -{sorted(KATEX_FONTS - present)}"
+    header = ofl[:ofl.index("SIL OPEN FONT LICENSE")]
+    for name in sorted(n for n in present if n.endswith(".ttf")):
+        names = font_names(fonts / name)
+        assert "Design Science" in names.get(0, "") and "Khan Academy" in names.get(0, ""), name
+        reserved = re.search(r"Reserved Font Name ([\w-]+)", names.get(13, ""))
+        assert reserved and reserved[1] + "," in header.replace(".", ","), f"{name}: Reserved Font Name not in the OFL notice"
+        assert "Design Science" in header and "Khan Academy" in header
     shipped = {p.relative_to(site).as_posix() for d in ("-verso-data", "-verso-search") for p in (site / d).rglob("*")
-               if p.is_file() and "/fonts/" not in p.as_posix()}
+               if p.is_file() and not p.is_relative_to(fonts)}
     unknown = {p for p in shipped if not GENERATED.fullmatch(p)} - THIRD_PARTY_FILES - VERSO_FILES
     assert not unknown, f"Record the licence of these site files in verso/third-party: {sorted(unknown)}"
     for path in THIRD_PARTY_FILES & shipped:

@@ -170,32 +170,94 @@ class ChapterDiscussionTests(unittest.TestCase):
                 study.discussions_config()
 
 
+def synthetic_ttf(family):
+    """A minimal TrueType file whose name table records KaTeX's copyright and OFL notice."""
+    import struct
+    copyright = "Copyright (c) 2009-2010 Design Science, Inc.\nCopyright (c) 2014-2018 Khan Academy"
+    licence = ("Copyright (c) 2009-2010, Design Science, Inc. (<www.mathjax.org>)\n"
+               f"Copyright (c) 2014-2018 Khan Academy (<www.khanacademy.org>),\nwith Reserved Font Name {family}.\n\n"
+               "This Font Software is licensed under the SIL Open Font License, Version 1.1.")
+    strings, records = b"", b""
+    for name_id, text in ((0, copyright), (1, family), (13, licence)):
+        data = text.encode("utf-16-be")
+        records += struct.pack(">6H", 3, 1, 0x409, name_id, len(data), len(strings))
+        strings += data
+    table = struct.pack(">HHH", 0, 3, 6 + len(records)) + records + strings
+    return struct.pack(">IHHHH", 0x00010000, 1, 16, 0, 0) + struct.pack(">4sIII", b"name", 0, 28, len(table)) + table
+
+
 class ThirdPartyNoticeTests(unittest.TestCase):
-    """The site must carry full notices for the components Verso copies into it."""
+    """The site must carry complete notices for the components Verso copies into it."""
 
     def site(self, root):
-        import shutil
+        import check_study
         from build_site import copy_licenses
-        (root / "-verso-data/katex/fonts").mkdir(parents=True)
+        fonts = root / "-verso-data/katex/fonts"
+        fonts.mkdir(parents=True)
         (root / "-verso-search").mkdir()
-        for path in ("-verso-data/katex/katex.js", "-verso-search/elasticlunr.min.js", "-verso-search/searchIndex.js"):
+        for name in check_study.KATEX_FONTS:
+            family = name.split("-")[0]
+            (fonts / name).write_bytes(synthetic_ttf(family) if name.endswith(".ttf") else b"wOFF")
+        for path in ("-verso-data/katex/katex.js", "-verso-search/elasticlunr.min.js", "-verso-search/searchIndex.js",
+                     "-verso-search/search-box.js"):
             (root / path).write_text("x")
         copy_licenses(root)
         return root
 
-    def test_notices_ship_and_cover_the_vendored_files(self):
+    def rejects(self, mutate, message=None):
         import check_study
         with TemporaryDirectory() as directory:
             site = self.site(Path(directory))
-            check_study.check_third_party(site)
+            check_study.check_third_party(site)  # the unmodified fixture passes
+            mutate(site)
+            with self.assertRaisesRegex(AssertionError, message or ""):
+                check_study.check_third_party(site)
+
+    @staticmethod
+    def cut(path, start, end, include_end=True):
+        text = path.read_text()
+        i = text.index(start)
+        j = text.index(end, i) + (len(end) if include_end else 0)
+        path.write_text(text[:i] + text[j:])
+
+    def test_notices_ship_with_the_site(self):
+        with TemporaryDirectory() as directory:
+            site = self.site(Path(directory))
             self.assertEqual((site / "-verso-data/katex/fonts/OFL.txt").read_text(),
                              (site / "OFL-1.1-KaTeX-fonts.txt").read_text())
-            notices = site / "THIRD-PARTY-NOTICES.txt"
-            text = notices.read_text()
-            notices.write_text(text.replace("Copyright (C) 2015 by Wei Song\n", ""))
-            with self.assertRaises(AssertionError):
-                check_study.check_third_party(site)
-            notices.write_text(text)
-            (site / "-verso-data/newlib.min.js").write_text("x")
-            with self.assertRaisesRegex(AssertionError, "newlib"):
-                check_study.check_third_party(site)
+            self.assertIn("Title to copyright in this work will at all times remain", (site / "THIRD-PARTY-NOTICES.txt").read_text())
+
+    def test_missing_holder_or_unknown_asset_fails(self):
+        notices = lambda site: site / "THIRD-PARTY-NOTICES.txt"
+        self.rejects(lambda site: self.cut(notices(site), "Copyright (C) 2015 by Wei Song\n", "\n"), "Wei Song")
+        self.rejects(lambda site: (site / "-verso-data/newlib.min.js").write_text("x"), "newlib")
+
+    def test_review_mutations_fail(self):
+        def ofl_clause_two(site):
+            for path in (site / "OFL-1.1-KaTeX-fonts.txt", site / "-verso-data/katex/fonts/OFL.txt"):
+                self.cut(path, "2) Original or Modified", "3) No Modified", include_end=False)
+
+        def elasticlunr_permission(site):
+            path = site / "THIRD-PARTY-NOTICES.txt"
+            text = path.read_text()
+            i = text.index("Permission is hereby granted", text.index("Copyright (C) 2015 by Wei Song"))
+            j = text.index("SOFTWARE.", i) + len("SOFTWARE.")
+            path.write_text(text[:i] + text[j:])
+
+        def unregistered_font(site):
+            fonts = site / "-verso-data/katex/fonts"
+            (fonts / "Unregistered.woff2").write_bytes((fonts / "KaTeX_Main-Regular.woff2").read_bytes())
+
+        def no_ttf(site):
+            for path in (site / "-verso-data/katex/fonts").glob("*.ttf"):
+                path.unlink()
+
+        def w3c_disclaimer(site):
+            self.cut(site / "THIRD-PARTY-NOTICES.txt", "THIS WORK IS PROVIDED",
+                     "ARISING OUT OF ANY USE OF THE SOFTWARE OR DOCUMENT.")
+
+        self.rejects(ofl_clause_two, "OFL 1.1")
+        self.rejects(elasticlunr_permission, "elasticlunr.*MIT")
+        self.rejects(unregistered_font, "Unregistered.woff2")
+        self.rejects(no_ttf, "KaTeX_Main-Regular.ttf")
+        self.rejects(w3c_disclaimer, "W3C-20150513")

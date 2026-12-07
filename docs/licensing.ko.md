@@ -54,7 +54,7 @@
 | Popper.js 2.11.8, Tippy.js | 사이트 `-verso-data/` | MIT(Verso `VersoManual/LicenseInfo/Licenses.lean`, `vendored-js/*/LICENSE`). 배포 min 파일의 헤더는 Popper가 "MIT License" 한 줄이고 Tippy는 고지가 없다. | 같음 | 조건부 가능 | 같음 |
 | elasticlunr 0.9.5 | 사이트 `-verso-search/elasticlunr.min.js` | MIT. 배포 파일 머리말은 "Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song"이다. 0.9.5 패키지 LICENSE는 "Copyright (C) 2013 by Oliver Nightingale"와 "Copyright (C) 2015 by Wei Song"이다. Verso의 `{licenseInfo}`는 "2017 Wei Song"만 싣는다. | MIT: 모든 권리자 고지를 보존한다. | 조건부 가능 | `THIRD-PARTY-NOTICES.txt`에 두 계보의 권리자와 패키지 LICENSE 원문을 싣고 검사한다. |
 | fuzzysort 3.1.0 | 사이트 `-verso-search/fuzzysort.min.js` | MIT("Copyright (c) 2018 Stephen Kamenar"). `-verso-search/licenses.md`에도 전문이 있다. | 같음 | 조건부 가능 | `{licenseInfo}`와 `THIRD-PARTY-NOTICES.txt` |
-| W3C ARIA APG combobox 파생 코드 | 사이트 `-verso-search/search-box.js` | W3C Software and Document License 2023(`licenses.md`, Verso `Licenses.lean`의 `w3Combobox`) | 고지 전문을 "사용자가 볼 수 있는 위치"에 둔다. `licenses.md`는 링크되지 않은 파일이다. | 조건부 가능 | `{licenseInfo}`가 이 고지를 페이지로 표시한다. |
+| W3C ARIA APG combobox 파생 코드 | 사이트 `-verso-search/search-box.js` | W3C Software and Document License 2023(SPDX `W3C-20150513`). 조건 1은 "The full text of this NOTICE in a location viewable to users"이다. Verso의 `{licenseInfo}`와 `-verso-search/licenses.md`는 허가 조건만 싣고 면책·상표·권리 귀속 조항이 없다. | 전문(허가 조건, 면책 두 단락, 이름·상표 사용 제한과 저작권 귀속)을 사용자가 볼 수 있는 위치에 둔다. | 조건부 가능 | `THIRD-PARTY-NOTICES.txt`에 파생 고지와 공식 2023 전문을 싣는다(PL #117 `baaae40`과 같은 블록). Sources 부록에서 링크하고, `check_study.py`가 공식 원문(`verso/third-party/reference/W3C-2023.txt`)과 대조한다. |
 | `@leanprover/unicode-input` 0.1.9와 그 컴포넌트 | 사이트 `-verso-search/unicode-input*.min.js` | 출처 `leanprover/vscode-lean4`, Apache-2.0(`gh api`). Verso의 `LicenseInfo` 목록에는 없다. | Apache-2.0: 재배포 시 라이선스 사본 제공 | 조건부 가능 | Sources 페이지에 한 줄 고지와 Apache-2.0 링크를 둔다. Verso 상류에 누락을 알릴 수 있다(선택). |
 | 이 교재의 정적 파일 | `verso/static/*.js|css`(941줄) | PL에서 가져온 소유자 코드. 제3자 저작권 헤더가 없다(`git ls-files`의 copyright·SPDX·"licensed under" 검색 결과는 `Sources.lean`뿐). | — | 공개 가능 | 저장소 코드 라이선스로 덮는다. |
 | Cloudflare Turnstile | `composer.js`가 `READER_INTAKE_ENDPOINT`를 설정했을 때만 `challenges.cloudflare.com`에서 불러온다(번들 아님). | Cloudflare 서비스 약관 적용. 내용은 확인하지 않았다. | 서비스 이용자(소유자)의 약관 준수와 개인정보 고지 | 조건부 가능(기능을 켤 때) | 접수 기능을 켤 때 개인정보 처리 안내를 둔다. 기본값(GitHub 이슈 화면)에는 해당 없음. |
@@ -105,9 +105,17 @@ PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기�
 
 ### 4.5 Verso 상류의 고지 누락과 교재 쪽 보충
 
-사이트에 실리는 제3자 자산은 Verso 빌드가 복사한다. 고지는 Verso의 `{licenseInfo}`(`VersoManual/LicenseInfo/Licenses.lean`, v4.36.0)가 만든다. 그런데 이 목록에는 다음 두 누락이 있다.
+사이트에 실리는 제3자 자산은 Verso 빌드가 복사한다. 고지는 Verso의 `{licenseInfo}`(`VersoManual/LicenseInfo/Licenses.lean`, v4.36.0)가 만든다. 그런데 이 목록에는 다음 세 누락이 있다.
 
 1. KaTeX 글꼴(OFL 1.1)이 목록에 없다. KaTeX 항목은 JS·CSS의 MIT 고지뿐이다.
 2. elasticlunr 항목에 "Copyright (C) 2017 by Wei Song"만 있다. 0.9.5 패키지 LICENSE의 2013 Oliver Nightingale, 2015 Wei Song 고지와, 배포 파일 머리말의 2017 Oliver Nightingale 고지가 빠졌다.
+3. W3C combobox 항목이 W3C 2023 라이선스의 허가 조건만 싣는다. 보증·손해 면책, 이름·상표 사용 제한, 저작권 귀속 조항이 빠졌다. 같은 Verso가 싣는 `-verso-search/licenses.md`도 마찬가지다.
 
-그래서 이 교재는 `verso/third-party/`의 `THIRD-PARTY-NOTICES.txt`와 `OFL-1.1-KaTeX-fonts.txt`를 빌드 때 사이트에 함께 싣는다. Sources 부록에서도 이 두 파일을 연결한다. 이 두 누락은 Verso 상류(leanprover/verso)에 알릴 대상이며, 상류가 고치더라도 교재 쪽 보충은 유지해도 무방하다. `check_study.py`는 Verso가 새 자산을 싣기 시작하면, 그 라이선스가 이 파일에 기록될 때까지 빌드 검사를 실패시킨다.
+그래서 이 교재는 `verso/third-party/`의 `THIRD-PARTY-NOTICES.txt`와 `OFL-1.1-KaTeX-fonts.txt`를 빌드 때 사이트에 함께 싣는다. Sources 부록에서도 이 두 파일을 연결한다. 이 세 누락은 Verso 상류(leanprover/verso)에 알릴 대상이며, 상류가 고치더라도 교재 쪽 보충은 유지해도 무방하다. `check_study.py`가 하는 일은 다음과 같다.
+
+- 글꼴 파일 60개의 집합을 고정한다. 글꼴이 하나라도 더해지거나 빠지면 실패한다.
+- TTF마다 저작권과 Reserved Font Name을 OFL 고지와 대조한다.
+- 고지의 OFL·MIT·W3C 전문을 `verso/third-party/reference/`의 공식 원문과 비교한다. 조항이 하나라도 빠지면 실패한다.
+- Verso가 새 자산을 싣기 시작하면, 그 라이선스가 이 파일에 기록될 때까지 실패한다.
+
+`tests/test_build_site.py`는 재검토에서 확인된 변이(OFL 조항 2 삭제, elasticlunr 허가·면책 삭제, 미등록 글꼴 추가, TTF 전부 삭제, W3C 면책 삭제)가 모두 거절되는지 고정한다.
