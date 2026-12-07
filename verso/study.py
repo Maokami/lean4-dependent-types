@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from review_index import chapter_reviews
+from sheets import panel as sheet_panel, sheet_chapters
 from workbook import exercise_names, dependencies, live_project
 
 ROOT = Path(__file__).resolve().parent
@@ -207,7 +208,12 @@ def finish_chapters(site, names, revision=None):
             if '<main>' not in page:  # A stale translation has a redirect notice.
                 continue
             page, reviews = chapter_reviews(page, number, ko)
-            page = reading_materials(page, number, ko)
+            if number in sheet_chapters():
+                # Exercises live in separate sheets; offer them where the end sections would be.
+                end = page.rindex('<nav class="prev-next-buttons">')
+                page = page[:end] + sheet_panel(number, ko) + page[end:]
+            else:
+                page = reading_materials(page, number, ko)
             i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
             locations = ReaderLocations()
             locations.feed(page[page.index('<main>'):page.index('</main>')])

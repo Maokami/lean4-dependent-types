@@ -16,7 +16,10 @@ PARTS = (
     (7, 14, '2부 · 객체언어의 평가·바인딩·타입', 'Part 2 · Evaluation, Binding and Types of an Object Language'),
     (15, 20, '3부 · 의존 타입과 작은 코어 검사기', 'Part 3 · Dependent Types and a Small Core Checker'),
     (21, 21, '보충', 'Supplement'),
+    (22, 22, '새 판 시범 · 5장', 'New edition pilot · Chapter 5'),
 )
+# Slots after the current chapters that hold a pilot chapter of the new edition: slot -> new number.
+PILOTS = {22: 5}
 REFERENCES = (
     ("glossary", "Glossary"),
     ("sources", "Sources and licences"),
@@ -59,18 +62,32 @@ def titles():
     return found
 
 
+def chapter_label(n, ko=False):
+    """How navigation names a chapter slot; a pilot carries its number in the new edition."""
+    if n in PILOTS:
+        return f'시범 · 새 판 {PILOTS[n]}장' if ko else f'Pilot · new Chapter {PILOTS[n]}'
+    return f'{n}장' if ko else f'Chapter {n}'
+
+
+def chapter_number(n, ko=False):
+    """The short number shown on the previous and next buttons."""
+    if n in PILOTS:
+        return f'시범 {PILOTS[n]}.' if ko else f'Pilot {PILOTS[n]}.'
+    return f'{n}.'
+
+
 def chapter_link(n):
     return f'{chapter_slug(n)}/index.html'
 
 
-def reader_buttons(page, current, order, names, translated=()):
+def reader_buttons(page, current, order, names, translated=(), ko=False):
     position = order.index(current) if current is not None else -1
     buttons = []
     for rel, offset in [('prev', -1), ('next', 1)]:
         j = position + offset
         if 0 <= j < len(order):
             n = order[j]
-            where = f'<span class="where">{n}. {html.escape(names[n])}</span>'
+            where = f'<span class="where">{chapter_number(n, ko)} {html.escape(names[n])}</span>'
             arrow = '<span class="arrow">←</span>' if offset < 0 else '<span class="arrow">→</span>'
             body = arrow + where if offset < 0 else where + arrow
             target = ('ko/' if n in translated else '') + chapter_link(n)
@@ -97,7 +114,7 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
                 rows.append(f'<li{target}>{row}</li>')
                 continue
             active = ' aria-current="page"' if current == n else ''
-            rows.append(f'<li><a{active} href="{chapter_link(n)}"><span class="chapter-no">Chapter {n}</span>'
+            rows.append(f'<li><a{active} href="{chapter_link(n)}"><span class="chapter-no">{chapter_label(n)}</span>'
                         f' · {html.escape(names[n])}</a></li>')
         listing = '<ul>' + ''.join(rows) + '</ul>'
         if sidebar:

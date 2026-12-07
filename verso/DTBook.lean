@@ -19,6 +19,7 @@ import DTBook.Ch18
 import DTBook.Ch19
 import DTBook.Ch20
 import DTBook.Ch21
+import DTBook.Ch22
 import DTBook.Glossary
 import DTBook.Sources
 
@@ -83,6 +84,8 @@ We begin in [Chapter 1](chapter-01/index.html) by reading implication as the fun
 {include 1 DTBook.Ch20}
 
 {include 1 DTBook.Ch21}
+
+{include 1 DTBook.Ch22}
 
 {include 1 DTBook.Glossary}
 

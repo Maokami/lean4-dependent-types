@@ -167,7 +167,9 @@ def exercise_names(number, folder=BOOK):
 
 
 def present():
-    return [n for n in CHAPTERS if (BOOK / f'Ch{n:02}.lean').exists()]
+    """Chapters with an exercise section and a starter. Sheet chapters (sheets.py) have none."""
+    from sheets import sheet_chapters
+    return [n for n in CHAPTERS if (BOOK / f'Ch{n:02}.lean').exists() and n not in sheet_chapters()]
 
 
 def write_starters(site, chapters=None):
@@ -178,6 +180,13 @@ def write_starters(site, chapters=None):
         name = f'chapter-{n:02}.lean'
         (out / name).write_text(starter(n), encoding='utf-8')
         rows.append(f'<li><a href="{name}" download>{escape(name)}</a> · Chapter {n}: {escape(parse(n).title)}</li>')
+    if chapters is None:
+        from sheets import KINDS, published_name, sheet_chapters, write_sheets
+        write_sheets(site)
+        for n in sheet_chapters():
+            for kind in KINDS:
+                name = published_name(n, kind)
+                rows.append(f'<li><a href="{name}" download>{escape(name)}</a> · {kind} · {escape(parse(n).title)}</li>')
     (out / 'index.html').write_text(
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Lean workbook starters</title></head>'
@@ -195,6 +204,7 @@ def elaborate(path):
 
 
 def check(chapters=None):
+    every = not chapters
     chapters = chapters or present()
     failures = []
     for n in chapters:
@@ -217,6 +227,9 @@ def check(chapters=None):
     if failures:
         raise SystemExit('\n'.join(failures))
     print(f'{len(chapters)} workbook starters elaborate; exercise and solution headers agree.')
+    if every:
+        from sheets import check as check_sheets
+        check_sheets()
 
 
 def main():

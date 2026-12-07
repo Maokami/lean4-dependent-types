@@ -19,6 +19,7 @@ import DTBook.Translations.Ch18
 import DTBook.Translations.Ch19
 import DTBook.Translations.Ch20
 import DTBook.Translations.Ch21
+import DTBook.Translations.Ch22
 import DTBook.Glossary
 import DTBook.Sources
 
@@ -84,6 +85,8 @@ tag := "dt-book-ko"
 {include 1 DTBook.Translations.Ch20}
 
 {include 1 DTBook.Translations.Ch21}
+
+{include 1 DTBook.Translations.Ch22}
 
 {include 1 DTBook.Glossary}
 

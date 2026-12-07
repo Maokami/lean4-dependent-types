@@ -10,6 +10,7 @@ from editions import titles
 from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
 from translation import publishable, state
 from workbook import live_project, starter
+from sheets import KINDS, published_name, sheet_chapters, standalone
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 
@@ -70,6 +71,10 @@ def check_chapter(i, page, ko, served_revision):
     source = f"/blob/{revision}/verso/DTBook/{'Translations/' if ko else ''}Ch{i:02}.lean"
     assert any(link.endswith(source) for link in chapter.links), (i, source)
     assert "docs/reader-guide.ko.md" in page and '<details class="feedback-progress">' in page, i
+    if i in sheet_chapters():
+        check_sheet_panel(i, page, chapter, ko)
+        assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
+        return chapter
     for name in SECTIONS[1 if ko else 0]:
         assert f'>{name}<span' in page, (i, name)
     kinds = [page.index(f'data-kind="{kind}"') for kind in ("exercises", "solutions", "sources")]
@@ -81,6 +86,18 @@ def check_chapter(i, page, ko, served_revision):
     assert lab["data-starter"] in chapter.links, i
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
     return chapter
+
+
+def check_sheet_panel(i, page, chapter, ko):
+    """A chapter with separate sheets offers them once, after its text, in the reader's edition."""
+    assert page.count('class="sheet-panel"') == 1 and not chapter.labs, i
+    assert page.index('class="sheet-panel"') < page.rindex('<nav class="prev-next-buttons">'), i
+    for name in SECTIONS[1 if ko else 0]:
+        assert f'>{name}<span' not in page, (i, name)
+    for kind in KINDS:
+        target = f"lean/{published_name(i, kind, ko)}"
+        assert target in chapter.links, (i, target)
+        assert (ROOT / target).read_text() == standalone(i, kind, ko), (i, target, "published sheet is out of date")
 
 
 def check_discussions(i, page, chapter, panel, inline):
@@ -128,8 +145,9 @@ def main():
         page = path.read_text()
         check_chapter(i, page, False, served_revision)
         check_registry(path, page, served_revision, i)
-        published = (ROOT / f"lean/chapter-{i:02}.lean").read_text()
-        assert published == starter(i), (i, "published starter is out of date")
+        if i not in sheet_chapters():
+            published = (ROOT / f"lean/chapter-{i:02}.lean").read_text()
+            assert published == starter(i), (i, "published starter is out of date")
     for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js",
                   "reader.js", "reader.css", "korean-search.js"):
         assert (ROOT / "static" / asset).is_file(), asset
@@ -184,7 +202,8 @@ def main():
         check_registry(path, korean, served_revision, number)
         assert en.passages == ko.passages, (slug, "bilingual passage IDs")
         assert en.panels[0]["data-revision"] == ko.panels[0]["data-revision"], number
-        assert en.labs[0]["data-starter"] == ko.labs[0]["data-starter"], number
+        if number not in sheet_chapters():
+            assert en.labs[0]["data-starter"] == ko.labs[0]["data-starter"], number
     print(f"Korean edition: {translated} current chapters with passage parity; the others link to the English text.")
 
     # Both language choices should open the same book UI, including when the sidebar is collapsed.

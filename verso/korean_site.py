@@ -5,7 +5,7 @@ import json
 import re
 import subprocess
 
-from editions import course_nav, reader_buttons, render, titles, units
+from editions import chapter_label, course_nav, reader_buttons, render, titles, units
 from translation import ROOT, chapter_paths, publishable, state, terms, verify
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
@@ -66,7 +66,7 @@ def localized_page(en, ko, number, available):
         raise ValueError(f'Chapter {number}: heading alignment failed')
     for old, new in zip(eng_heads, ko_heads):
         # Verso's sidebar and page title omit the section number.
-        a, b = [re.sub(r'^\d+(?:\.\d+)*\.\s*', '', s.strip()) for s in (old, new)]
+        a, b = [re.sub(r'^\d+(?:\.\d+)*\.\s+', '', s.strip()) for s in (old, new)]
         shell = shell.replace('>' + a + '<', '>' + b + '<')
     page = shell.replace('⟪chapter⟫', translated)
     page = korean_shell(page, './../', '../../')
@@ -108,7 +108,7 @@ def localized_home(english, names, rows, available):
                   lambda match: course_nav(groups, names, None, '<details' in match[0], korean_rows=rows),
                   page, flags=re.S)
     page = page.replace('<h2>차례</h2>', '<section id="book-search" hidden></section><script defer src="static/korean-search.js"></script><h2>차례</h2>')
-    return reader_buttons(page, None, list(names)[:1], names, translated=available)
+    return reader_buttons(page, None, list(names)[:1], names, translated=available, ko=True)
 
 
 def build_translations(available, work):
@@ -176,18 +176,18 @@ def publish(site, work):
             target, language, suffix = f'{slug}/index.html', 'en', f' · {label}'
             path.write_text(edition_link(english, f'ko/index.html#ch{n:02}', f'한국어 · {label}', 'ko'))
         names[n] = name
-        rows[n] = (f'<a href="{target}"><span class="chapter-no">{n}장</span> · '
+        rows[n] = (f'<a href="{target}"><span class="chapter-no">{chapter_label(n, True)}</span> · '
                    f'<span lang="{language}">{escape(name)}</span></a>{suffix}')
     for n, (dest, page) in chapters.items():
         nav = course_nav(list(units(names)), names, n, True, korean_rows=rows)
         page = re.sub(r'<div class="course-toc">.*?</div>', lambda _: nav, page, count=1, flags=re.S)
-        dest.write_text(reader_buttons(page, n, list(states), names, translated=available))
+        dest.write_text(reader_buttons(page, n, list(states), names, translated=available, ko=True))
         # Use the published passage addresses, including paragraphs in folded sections.
         for block in BLOCK.finditer(page):
             anchor = re.search(r'\bid="([^"]+)" data-passage', block['attrs'])
             if anchor:
                 snippet = ' '.join(unescape(re.sub(r'<[^>]+>', '', block['body'])).split())
-                search.append([f'{n}장 · {names[n]}', f'ko/chapter-{n:02}/index.html#{anchor[1]}', snippet])
+                search.append([f'{chapter_label(n, True)} · {names[n]}', f'ko/chapter-{n:02}/index.html#{anchor[1]}', snippet])
     out = site / 'ko'
     out.mkdir(exist_ok=True)
     (out / 'terms.json').write_text(json.dumps(list(terms().values()), indent=2, ensure_ascii=False) + '\n')

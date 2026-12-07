@@ -79,5 +79,17 @@
     "forbidden": [
       "반전 추론"
     ]
+  },
+  "eliminator": {
+    "forbidden": [
+      "소거자"
+    ],
+    "check_mentions": true,
+    "source_aliases": [
+      "eliminators"
+    ]
+  },
+  "motive": {
+    "check_mentions": true
   }
 }

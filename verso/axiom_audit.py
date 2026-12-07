@@ -43,13 +43,24 @@ run_cmd do
 '''
 
 
+def shared_modules():
+    """The shared language modules of the new edition and the solutions of separate sheets."""
+    return [f'DTBook.Lang.{p.stem}' for p in sorted((BOOK / 'Lang').glob('*.lean'))]
+
+
 def chapter_modules(edition):
+    from sheets import sheet_chapters, sheet_path
     if edition == 'en':
-        return [f'DTBook.{p.stem}' for p in sorted(BOOK.glob('Ch[0-9][0-9].lean'))]
+        chapters = [f'DTBook.{p.stem}' for p in sorted(BOOK.glob('Ch[0-9][0-9].lean'))]
+        solutions = [f'DTBook.Sheets.Ch{n:02}.Solutions' for n in sheet_chapters()]
+        return shared_modules() + chapters + solutions
     # Only Korean chapters that the site publishes; a waiting translation may still use old Lean.
     from translation import CHAPTERS, chapter_paths, publishable, state
     states = {n: state(n) for n in CHAPTERS if chapter_paths(n)[0].exists()}
-    return [f'DTBook.Translations.Ch{n:02}' for n in sorted(publishable(states))]
+    published = sorted(publishable(states))
+    solutions = [f'DTBook.Translations.Sheets.Ch{n:02}.Solutions' for n in sheet_chapters()
+                 if n in published and sheet_path(n, 'Solutions', True).exists()]
+    return [f'DTBook.Translations.Ch{n:02}' for n in published] + solutions
 
 
 def audit_source(modules):

@@ -14,6 +14,10 @@
 
 영어 서문(`verso/DTBook.lean`의 `#doc`부터 첫 `{include}` 앞까지)을 고칠 때는 한국어 서문(`verso/DTBook/Translations/home.html`)과 전체 한국어판 루트(`verso/DTBook/Korean.lean`)도 대조한다. 대조를 마치면 `python3 verso/translation.py --home-stamp`가 출력하는 주석으로 `home.html` 첫 줄의 지문을 교체한다. CI는 서문의 제목·메타데이터·본문이 바뀌면 이를 감지한다. 장 목록과 부 구분은 `verso/editions.py`의 `PARTS`가 두 판에 함께 적용한다.
 
+## 새 판 시범 장과 시트
+
+22번 칸(`Ch22.lean`)은 새 판 5장 「의존 함수」의 시범 원고다([커리큘럼 제안](curriculum-redesign.ko.md)). 다른 장과 같은 지문·단위 대응 검사를 받지만 장 끝의 세 절이 없고, 연습·과제·해답이 `verso/DTBook/Sheets/Ch22/`의 Lean 파일로 따로 있다. 한국어판은 `verso/DTBook/Translations/Sheets/Ch22/`에 같은 파일을 두고 주석만 번역한다. Lean 코드는 영어 시트와 같아야 하고, import만 `DTBook.Translations.Ch22`로 바뀐다(`python3 verso/sheets.py --check`). 번역은 영어 문장 구조를 따르지 않고 [문체 규칙](style.ko.md)의 「한국어 번역을 다듬는 규칙」대로 다듬는다.
+
 ## 용어를 정할 때
 
 [영한 용어집](../verso/DTBook/Glossary.lean)의 표가 표제어의 단일 원본이다. 같은 영어 단어라도 쓰임이 다르면 괄호 설명을 붙여 별도 항목으로 둔다(예: `completeness (type inference)`). [근거와 금지 변형](../verso/term-evidence.json)에 자료의 종류, 링크, 절, 피할 표기를 기록한다. `check_mentions`가 참인 용어는 영어 문단에 나오면 한국어 문단에 대응어가 있어야 한다. 빌드는 두 자료에서 공개용 `ko/terms.json`을 만든다.

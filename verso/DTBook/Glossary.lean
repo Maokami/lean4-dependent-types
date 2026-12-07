@@ -14,6 +14,7 @@ Look up a term in the part where you first met it. Each row gives the English te
 * [Part 1 · Specifications and Proofs in Lean](glossary/index.html#glossary-part-1) covers the vocabulary of constructing evidence and recursion on lists.
 * [Part 2 · Evaluation, Binding and Types of an Object Language](glossary/index.html#glossary-part-2) covers judgments, rules and their derivations.
 * [Part 3 · Dependent Types and a Small Core Checker](glossary/index.html#glossary-part-3) covers the correctness of a checker.
+* [New edition pilot · Chapter 5](glossary/index.html#glossary-pilot-5) covers the vocabulary of dependent functions in the redesigned book.
 
 *Reading the chapter notes.* Each chapter ends with *Sources and Formalization*. Look up a statement by its number. The source says where the statement or exercise comes from. *Checked in Lean* (Lean으로 검사됨) means that the book build elaborates a proof of the stated result in the chapter's Lean blocks. *Paper proof only* (종이 증명만) means the chapter argues in prose and no Lean proof is checked.
 
@@ -109,4 +110,33 @@ number := false
   * 건전성
   * Relative to a set of rules, every answer the algorithm gives is justified by a derivation. In Chapter 20, a successful checker result yields a well-formed context and a declarative typing derivation.
   * Chapter 20 · [§20](chapter-20/index.html#ch20)
+:::
+
+# New edition pilot · Chapter 5
+%%%
+tag := "glossary-pilot-5"
+number := false
+%%%
+
+:::table +header
+*
+  * English
+  * Korean
+  * Meaning
+  * First use
+*
+  * dependent product
+  * 의존 곱
+  * The type $`\Pi x{:}A.\,B` of functions whose result type $`B` may mention the argument $`x`; an application $`f\,a` has type $`B[a/x]`. When $`x` does not occur in $`B` it is the arrow $`A\to B`. Also called the dependent function type.
+  * Pilot of Chapter 5 · [§5.2](chapter-22/index.html#ch22-s2)
+*
+  * eliminator
+  * 제거자
+  * A term former that uses a value of a type by cases on how the value was built. The dependent eliminator of $`\mathsf{Bool}` chooses a branch for $`\mathsf{true}` and for $`\mathsf{false}` and gives the whole expression the type of its motive at the scrutinee.
+  * Pilot of Chapter 5 · [§5.3](chapter-22/index.html#ch22-s3)
+*
+  * motive
+  * 모티브
+  * The type family $`z\mapsto P(z)` written in an eliminator; it says what type each branch must have and what type the result has. Lean's `Bool.rec` takes it as the argument `motive`.
+  * Pilot of Chapter 5 · [§5.3](chapter-22/index.html#ch22-s3)
 :::

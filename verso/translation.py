@@ -16,7 +16,8 @@ import re
 ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / 'DTBook'
 KOREAN = BOOK / 'Translations'
-CHAPTERS = range(1, 22)
+# Chapter 22 is the pilot of Chapter 5 of the new edition (docs/curriculum-redesign.ko.md).
+CHAPTERS = range(1, 23)
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
 PROTECTED = re.compile(r'```[^\n]*\n.*?\n```|\$\$?`[^`]+`|`[^`]+`|\]\([^ )]+\)', re.S)
 HEADER = re.compile(r'-- English SHA-256: ([0-9a-f]{64})\n-- Terminology SHA-256: ([0-9a-f]{64})\n')
