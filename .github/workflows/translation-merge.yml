@@ -1,0 +1,77 @@
+name: Merge reviewed Korean translation
+on:
+  workflow_run:
+    workflows: [Korean translation review submitted, Reader feedback checks and decisions, Feedback automation tests]
+    types: [completed]
+  pull_request_target:
+    branches: [main]
+    types: [ready_for_review]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: merge-reviewed-translation
+  cancel-in-progress: false
+jobs:
+  merge:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'pull_request_target' ||
+        ((github.event.pull_request.user.login == 'github-actions[bot]' || github.event.pull_request.user.login == 'maokami-pl-textbook[bot]') && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         !(github.event.workflow_run.name == 'Feedback automation tests' && github.event.workflow_run.event == 'push')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+      statuses: read
+    outputs:
+      merged: ${{ steps.merge.outputs.merged }}
+      token_source: ${{ steps.merge.outputs.token_source }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - id: app_config
+        env:
+          CONFIGURED: ${{ vars.TEXTBOOK_APP_CLIENT_ID != '' && secrets.TEXTBOOK_APP_PRIVATE_KEY != '' }}
+        run: echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
+      - id: app
+        if: steps.app_config.outputs.configured == 'true'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.TEXTBOOK_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TEXTBOOK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      - name: Verify GitHub App identity
+        if: steps.app.outcome == 'success'
+        env:
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          if [ "$APP_SLUG" != 'maokami-pl-textbook' ]; then
+            echo '::error::The configured GitHub App does not match the trusted textbook App.'
+            exit 1
+          fi
+      - id: merge
+        env:
+          MERGE_GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/merge_translation.py
+  follow_up:
+    needs: merge
+    if: needs.merge.outputs.merged == 'true' && needs.merge.outputs.token_source != 'app'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    strategy:
+      fail-fast: false
+      matrix:
+        workflow: [pages.yml, korean-translation.lock.yml, maintenance-triage.lock.yml]
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW: ${{ matrix.workflow }}
+        run: gh workflow run "$WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref main

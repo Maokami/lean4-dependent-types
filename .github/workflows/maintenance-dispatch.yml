@@ -1,0 +1,41 @@
+name: Queue maintenance after PR changes
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, closed, ready_for_review, converted_to_draft]
+permissions: {}
+jobs:
+  dispatch:
+    if: github.event.sender.type == 'User'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # No checkout, artifact download, PR text interpolation, or AI credentials.
+      - id: app_config
+        env:
+          CONFIGURED: ${{ vars.TEXTBOOK_APP_CLIENT_ID != '' && secrets.TEXTBOOK_APP_PRIVATE_KEY != '' }}
+        run: echo "configured=$CONFIGURED" >> "$GITHUB_OUTPUT"
+      - id: app
+        if: steps.app_config.outputs.configured == 'true'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.TEXTBOOK_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TEXTBOOK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-actions: write
+      - name: Verify GitHub App identity
+        if: steps.app.outcome == 'success'
+        env:
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          if [ "$APP_SLUG" != 'maokami-pl-textbook' ]; then
+            echo '::error::The configured GitHub App does not match the trusted textbook App.'
+            exit 1
+          fi
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/maintenance-triage.lock.yml/dispatches" \
+            --method POST -f ref=main

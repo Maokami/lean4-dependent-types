@@ -1,0 +1,106 @@
+{
+ "75": {
+  "pr": {
+   "number": 75,
+   "state": "closed",
+   "title": "[Korean translation] 2장 한국어 번역 갱신",
+   "closed_at": "2026-12-03T04:33:09Z",
+   "merged_at": null,
+   "html_url": "https://github.com/Maokami/lean4-dependent-types/pull/75",
+   "body": "<!-- gh-aw-workflow-id: korean-translation -->",
+   "user": {
+    "login": "github-actions[bot]",
+    "type": "Bot"
+   },
+   "head": {
+    "sha": "1111111111111111111111111111111111111111",
+    "ref": "translation/ch02-ko-75",
+    "repo": {
+     "full_name": "Maokami/lean4-dependent-types"
+    }
+   },
+   "base": {
+    "ref": "main"
+   }
+  },
+  "events": [
+   {
+    "event": "closed",
+    "created_at": "2026-12-03T04:33:09Z",
+    "actor": {
+     "login": "Maokami",
+     "type": "User"
+    }
+   }
+  ],
+  "files": [
+   {
+    "filename": "verso/DTBook/Translations/Ch02.lean",
+    "status": "modified",
+    "sha": "4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b"
+   }
+  ],
+  "content": {
+   "encoding": "base64",
+   "size": 24602,
+   "content": "LS0gRW5nbGlzaCBTSEEtMjU2OiA3OWNlZThmMmEzNzkxYTU2ZDBiYjE0MGI5YzdmY2MxMjNhOTg1ODYyMmEzMWM5ZDQ5MDIzYjk5OTY1Y2VhZWNhCi0tIFRlcm1pbm9sb2d5IFNIQS0yNTY6IGM0NGRkNTEyYTAyZTJhOTNmMTU0NjNmYzMxNWNmZTZkZTFhMjRmY2E5ZDY3MjFiZGY2OTIwNmY0NzZkOTc2ODYK"
+  },
+  "run_head": "3333333333333333333333333333333333333333"
+ },
+ "70": {
+  "pr": {
+   "number": 70,
+   "state": "closed",
+   "title": "[Korean translation] 2장 한국어 번역 추가",
+   "closed_at": "2026-12-03T01:15:51Z",
+   "merged_at": "2026-12-03T01:15:50Z",
+   "html_url": "https://github.com/Maokami/lean4-dependent-types/pull/70",
+   "body": "<!-- gh-aw-workflow-id: korean-translation -->",
+   "user": {
+    "login": "github-actions[bot]",
+    "type": "Bot"
+   },
+   "head": {
+    "sha": "2222222222222222222222222222222222222222",
+    "ref": "translation/ch02-ko-70",
+    "repo": {
+     "full_name": "Maokami/lean4-dependent-types"
+    }
+   },
+   "base": {
+    "ref": "main"
+   }
+  },
+  "events": [
+   {
+    "event": "merged",
+    "created_at": "2026-12-03T01:15:50Z",
+    "actor": {
+     "login": "github-actions[bot]",
+     "type": "Bot"
+    }
+   },
+   {
+    "event": "closed",
+    "created_at": "2026-12-03T01:15:51Z",
+    "actor": {
+     "login": "github-actions[bot]",
+     "type": "Bot"
+    }
+   }
+  ],
+  "files": [
+   {
+    "filename": "verso/DTBook/Translations/Ch02.lean",
+    "status": "modified",
+    "sha": "4646464646464646464646464646464646464646"
+   }
+  ],
+  "content": {
+   "encoding": "base64",
+   "size": 24463,
+   "content": "LS0gRW5nbGlzaCBTSEEtMjU2OiA3NzliNDE3YmVlYmE1ZmZkMjA2ZDQ2NmU0ZWRhNmQ0ZmQxODg1MmNlZjg4YmY2YzJmNDU0YzkwOGI2OTJhNDAyCi0tIFRlcm1pbm9sb2d5IFNIQS0yNTY6IGM0NGRkNTEyYTAyZTJhOTNmMTU0NjNmYzMxNWNmZTZkZTFhMjRmY2E5ZDY3MjFiZGY2OTIwNmY0NzZkOTc2ODYK"
+  },
+  "run_head": "4444444444444444444444444444444444444444"
+ }
+}

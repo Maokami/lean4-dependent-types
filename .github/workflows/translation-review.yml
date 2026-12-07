@@ -1,0 +1,11 @@
+name: Korean translation review submitted
+on:
+  pull_request_review:
+    types: [submitted]
+permissions: {}
+jobs:
+  notify:
+    if: github.event.pull_request.base.ref == 'main' && (github.event.pull_request.user.login == 'github-actions[bot]' || github.event.pull_request.user.login == 'maokami-pl-textbook[bot]') && startsWith(github.event.pull_request.title, '[Korean translation]') && github.event.review.user.login == github.repository_owner && github.event.review.state == 'approved'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'The default-branch workflow will check the current GitHub review.'

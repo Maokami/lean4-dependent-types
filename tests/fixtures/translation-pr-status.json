@@ -1,0 +1,48 @@
+{
+ "combined": {
+  "state": "success",
+  "sha": "5555555555555555555555555555555555555555",
+  "total_count": 1,
+  "statuses": [
+   {
+    "state": "success",
+    "description": "Textbook build and study-link checks",
+    "target_url": "https://github.com/Maokami/lean4-dependent-types/actions/runs/9101",
+    "context": "Textbook verification",
+    "created_at": "2026-12-02T19:55:46Z",
+    "updated_at": "2026-12-02T19:55:46Z",
+    "id": 1
+   }
+  ],
+  "commit_url": "https://api.github.com/repos/Maokami/lean4-dependent-types/commits/5555555555555555555555555555555555555555",
+  "url": "https://api.github.com/repos/Maokami/lean4-dependent-types/commits/5555555555555555555555555555555555555555/status"
+ },
+ "statuses": [
+  {
+   "state": "success",
+   "description": "Textbook build and study-link checks",
+   "target_url": "https://github.com/Maokami/lean4-dependent-types/actions/runs/9101",
+   "context": "Textbook verification",
+   "created_at": "2026-12-02T19:55:46Z",
+   "updated_at": "2026-12-02T19:55:46Z",
+   "id": 1,
+   "creator": {
+    "login": "github-actions[bot]",
+    "type": "Bot"
+   }
+  },
+  {
+   "state": "pending",
+   "description": "Building the proposed textbook revision",
+   "target_url": "https://github.com/Maokami/lean4-dependent-types/actions/runs/9102",
+   "context": "Textbook verification",
+   "created_at": "2026-12-02T19:51:08Z",
+   "updated_at": "2026-12-02T19:51:08Z",
+   "id": 2,
+   "creator": {
+    "login": "github-actions[bot]",
+    "type": "Bot"
+   }
+  }
+ ]
+}
