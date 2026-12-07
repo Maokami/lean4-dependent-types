@@ -1,4 +1,4 @@
--- English SHA-256: efb1d8785eee67d5675f406dbe44089aea9f28426e7d20e262678a2e8c40bf40
+-- English SHA-256: c0d38443c660d05244d19a118091a81a1b2f0e08e7d29394b353e2dd3cfab210
 -- Terminology SHA-256: c2cd46ca51203742db8ca97175d85f22e7ee4a71f66aac92a36043e9a767a16f
 import VersoManual
 import DTBook.Translations.Ch26
@@ -381,7 +381,7 @@ tag := "ch27-s7"
 number := false
 %%%
 
-두 값을 갖는 모드는 가장 작은 경우다. 태그는 값이 몇 개든 될 수 있고, 수인 태그는 의존 쌍의 현실적인 쓰임을 보인다. Lean에서 `Vector α n`은 원소가 정확히 `n`개인 열의 타입이므로 길이가 타입 속의 값이다. Hitchhiker's Guide §5.10에서 `Vec α n`이 항에 의존하는 타입의 표준 예로 나오는 것과 같다. 길이 3인 벡터와 길이 4인 벡터는 타입이 달라서 리스트 하나에 함께 담을 수 없다. 길이와 그 길이의 벡터를 쌍으로 묶으면 둘을 한 타입으로 다룰 수 있다.
+두 값을 갖는 모드는 가장 작은 경우다. 태그는 값이 몇 개든 될 수 있고, 수인 태그는 의존 쌍의 현실적인 쓰임을 보인다. Lean에서 `Vector α n`은 원소가 정확히 `n`개인 열의 타입이므로 길이가 타입 속의 값이다. Hitchhiker's Guide §5.10에서 `Vec α n`이 항에 의존하는 타입의 표준 예로 나오는 것과 같다. 길이 3인 벡터와 길이 4인 벡터는 타입이 달라서 리스트 하나에 함께 담을 수 없다. 벡터 리터럴은 `#v[a, b]`로 쓴다. 길이와 그 길이의 벡터를 쌍으로 묶으면 둘을 한 타입으로 다룰 수 있다.
 
 ```lean
 namespace LeanPairs

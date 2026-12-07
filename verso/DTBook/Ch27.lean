@@ -379,7 +379,7 @@ tag := "ch27-s7"
 number := false
 %%%
 
-A mode with two values is the smallest case. A tag can have any number of values, and a tag that is a number gives dependent pairs a realistic use. In Lean, `Vector α n` is the type of sequences of exactly `n` elements, so the length is a value in the type, as in Hitchhiker's Guide §5.10, where `Vec α n` is the standard example of a type that depends on a term. A vector of length 3 and one of length 4 have different types, so no list can contain both. The pair of a length and a vector of that length is one type for both:
+A mode with two values is the smallest case. A tag can have any number of values, and a tag that is a number gives dependent pairs a realistic use. In Lean, `Vector α n` is the type of sequences of exactly `n` elements, so the length is a value in the type, as in Hitchhiker's Guide §5.10, where `Vec α n` is the standard example of a type that depends on a term. A vector of length 3 and one of length 4 have different types, so no list can contain both. A vector literal is written `#v[a, b]`. The pair of a length and a vector of that length is one type for both:
 
 ```lean
 namespace LeanPairs
