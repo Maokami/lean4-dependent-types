@@ -45,7 +45,8 @@ def prepare(unit, folder, checker=None):
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", errors="surrogateescape")
+    sys.stderr.reconfigure(encoding="utf-8", errors="surrogateescape")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("unit", choices=PREREQUISITES)
     parser.add_argument("--checker", type=Path, help="20장이 불러올 19장 제출 파일")
@@ -54,7 +55,7 @@ if __name__ == "__main__":
     if args.checker is not None and unit != "Soundness":
         parser.error("--checker는 Soundness와 함께 사용하세요")
     if unit == "Soundness":
-        print(f"19장 모듈: {args.checker or '기준 Checker'}")
+        print(f"19장 모듈: {args.checker or '기준 Checker'}", file=sys.stderr)
     folder = ROOT / ".workbook" / unit
     folder.mkdir(parents=True, exist_ok=True)
     prepare(unit, folder, args.checker)

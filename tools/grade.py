@@ -282,7 +282,7 @@ def grade(unit, source, checker=None):
 
 
 if __name__ == "__main__":
-    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8", errors="surrogateescape")
     parser = argparse.ArgumentParser()
     parser.add_argument("unit", choices=CONTRACTS)
     parser.add_argument("source", type=Path)

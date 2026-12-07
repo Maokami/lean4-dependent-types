@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -70,6 +71,31 @@ class BrowserWorksheetTest(unittest.TestCase):
                 capture_output=True, encoding="utf-8", timeout=45, check=True,
             )
             self.assertIn("통과 FirstProof", checked.stdout)
+
+    def test_prepare_and_grade_checker_in_korean_checkout(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "한글 교재"
+            shutil.copytree(browser_lab.ROOT / "tools", root / "tools")
+            shutil.copytree(browser_lab.ROOT / "docs", root / "docs")
+            shutil.copy(browser_lab.ROOT / "lean-toolchain", root)
+            checker = root / "내검사기.lean"
+            checker.write_bytes((root / "docs/solutions/Checker.lean").read_bytes()
+                                + b"\ndef readerStampCh19 : Nat := 731\n")
+            submission = root / "TrialSoundness.lean"
+            submission.write_bytes((root / "docs/solutions/Soundness.lean").read_bytes()
+                                   + b"\nexample : readerStampCh19 = 731 := rfl\n")
+            env = dict(os.environ, LC_ALL="C", PYTHONCOERCECLOCALE="0", PYTHONUTF8="0")
+            prepared = subprocess.run([sys.executable, "tools/prepare.py", "Soundness", "--checker", checker.name],
+                                      cwd=root, env=env, capture_output=True, check=True)
+            self.assertIn(os.fsencode(checker.name), prepared.stderr)
+            module_path = prepared.stdout.removesuffix(b"\n")
+            self.assertEqual(module_path, os.fsencode(root / ".workbook/Soundness"))
+            subprocess.run(["lean", submission.name], cwd=root,
+                           env=dict(env, LEAN_PATH=os.fsdecode(module_path)), check=True, capture_output=True)
+            graded = subprocess.run([sys.executable, "tools/grade.py", "Soundness", submission.name,
+                                     "--checker", checker.name], cwd=root, env=env, check=True, capture_output=True)
+            self.assertIn(os.fsencode(checker.name), graded.stdout)
+            self.assertIn("통과 Soundness".encode(), graded.stdout)
 
     def test_queued_grade_keeps_last_accepted_revision(self):
         with tempfile.TemporaryDirectory() as directory:
