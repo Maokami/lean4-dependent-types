@@ -44,4 +44,8 @@ theorem rejectConversion : checkCore 16 2 [.name 0] (.var 0) (.univ 1) =
     .error .mismatch := by
   skip
 
+-- 확인 문제 · checkSound의 결론에서 문맥의 적합성과 기대 타입의 분류 증거를 지나면 무엇이 남는가?
+theorem checkedTyping (h : checkCore d k Γ t A = .ok ()) : Has Path Γ t A := by
+  skip
+
 end Core

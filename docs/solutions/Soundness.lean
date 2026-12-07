@@ -65,4 +65,7 @@ theorem badConversion : ¬ Join Path (.name 0) (.univ 1) := by
 theorem rejectConversion : checkCore 16 2 [.name 0] (.var 0) (.univ 1) =
     .error .mismatch := rfl
 
+theorem checkedTyping (h : checkCore d k Γ t A = .ok ()) : Has Path Γ t A :=
+  (checkSound h).2.2
+
 end Core
