@@ -1,4 +1,4 @@
--- English SHA-256: 9949b96b8bf7665e3d4015e57caecc26887a43612c66a757f28fc4db52d746e2
+-- English SHA-256: 99820bebde3f23cc278c953c82ea1e4f15da136f1394c805ef7b3eda1daf8251
 -- Terminology SHA-256: 6bd96f4407a9b152c64a553a60d72e86a1309db5c56aac65f1bab3ad6efa7bf4
 import VersoManual
 import DTBook.Translations.Ch26
