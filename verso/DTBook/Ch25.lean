@@ -19,7 +19,7 @@ Notation from Chapters 1–3
 
 Part 1 uses the grammar `Simple.Tm` of literals, conditionals, de Bruijn variables, unannotated abstractions and applications, and the simple types `Simple.Ty`: $`\mathsf{Bool}` and arrows. Execution $`t\to_v u` is call by value, and its values are literals and abstractions. Definition 2.2 is the typing judgment $`\Gamma\vdash t:A` (`Simple.HasType Γ t A`); its conditional rule asks for one type for both branches. Theorem 2.3 says that substitution preserves types, Corollary 3.4 that closed typed terms never get stuck, and Section 3.7 that the conditional rule forbids the reader's two modes.
 
-The running examples are $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, which in Chapter 1 runs $`\mathsf{if}\ m\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{false}`; $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}:\mathsf{Bool}\to\mathsf{Bool}`; and $`\mathsf{let}\ s=m\ \mathsf{in}\ \mathsf{flip}\ s`, short for $`(\lambda s.\,\mathsf{flip}\ s)\ m`.
+The running examples are $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`; $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}:\mathsf{Bool}\to\mathsf{Bool}`; and $`\mathsf{let}\ s=m\ \mathsf{in}\ \mathsf{flip}\ s`, short for $`(\lambda s.\,\mathsf{flip}\ s)\ m`.
 :::
 
 # 4.1 Two Branches, Two Types
@@ -44,11 +44,11 @@ tag := "ch25-s2"
 number := false
 %%%
 
-The language of Parts 2 and 3 has one syntactic category, *expressions*, containing both terms and types. Its whole grammar is declared here, once; later chapters explain the rules of their constructors but add none:
+The language of Parts 2 and 3 has one syntactic category, *expressions*, containing both terms and types. Its whole grammar is declared here, once:
 
 $$`\begin{aligned}e\ ::=\ &\#i\mid\mathsf{U}_i\mid\mathsf{Bool}\mid\mathsf{true}\mid\mathsf{false}\mid\Pi x{:}e.\,e\mid\lambda x.\,e\mid e\ e\mid\mathsf{if}\ e\ \mathsf{then}\ e\ \mathsf{else}\ e\\&\mid\mathsf{case}\ e\ \mathsf{return}\ z.e\ \mathsf{of}\ \mathsf{true}\Rightarrow e\mid\mathsf{false}\Rightarrow e\mid\Sigma x{:}e.\,e\mid\langle e,e\rangle\mid\mathsf{fst}\ e\mid\mathsf{snd}\ e\\&\mid\mathrm{Id}_e(e,e)\mid\mathsf{refl}\ e\mid\mathsf{transport}[z.e]\ e\ e\mid(e:e)\end{aligned}`
 
-Variables are de Bruijn indices, as in Chapter 2; the names $`x` and $`z` only mark binders. The first line is the language of this chapter: variables, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its literals, products, abstractions, applications and conditionals. The rest is a map: those constructors already have rules in the shared judgment, but each is explained by the chapter that needs it, and Chapter 7 writes transport as $`\mathsf{transport}[P]\ h\ r` with $`z` bound in $`P`. In Lean the grammar is `Dep.E` of `DTBook/Lang/Dep.lean`, and the blocks below list each constructor with its arity, which Lean checks:
+Variables are de Bruijn indices, as in Chapter 2; the names $`x` and $`z` only mark binders. The first line is this chapter's language: variables, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its literals, products, abstractions, applications and conditionals. The rest is a map: the shared module already contains the rules of every constructor, and Chapters 5–8 display each constructor's rules when they first use it; Chapter 7 writes transport as $`\mathsf{transport}[P]\ h\ r` with $`z` bound in $`P`. In Lean the grammar is `Dep.E` of `DTBook/Lang/Dep.lean`, and the blocks below list each constructor with its arity, which Lean checks:
 
 ```lean
 namespace Dep
@@ -63,7 +63,7 @@ example : E → E → E := E.app
 example : E → E → E → E := E.ite
 ```
 
-`E.pi A B` is $`\Pi x{:}A.\,B` with $`x` bound in `B`, and `E.lam b` is $`\lambda x.\,b`, without a type annotation, as in Part 1. The remaining constructors get their rules later:
+`E.pi A B` is $`\Pi x{:}A.\,B` with $`x` bound in `B`, and `E.lam b` is $`\lambda x.\,b`, without a type annotation, as in Part 1. The remaining constructors, and the chapters that explain them:
 
 ```lean
 example : E → E → E → E → E := E.elim       -- Chapter 5
@@ -93,14 +93,11 @@ example : flipBit =
 example (b : E) :
     T b = E.ite b E.bool (arr E.bool E.bool) :=
   rfl
-
-example : arr E.bool E.bool = E.pi E.bool E.bool :=
-  rfl
 ```
 
 `T` is a Lean function that builds a tree, not a function of the object language: $`T(b)` abbreviates one conditional expression for each $`b`. Raising the indices of $`\mathsf{Bool}` changes nothing, so $`\mathsf{Bool}\to\mathsf{Bool}` is the product $`\Pi x{:}\mathsf{Bool}.\,\mathsf{Bool}`.
 
-Renaming and substitution are defined as in Chapter 2, one clause per constructor. What is new is the number of binders. In Part 1 only λ bound a variable; now there are five binder positions: the body of an abstraction, the codomain of a product, the family of an eliminator, the second component of a Σ-type and the family of a transport. At each of them renaming passes `up ρ`, which keeps `#0` and raises the rest, and substitution passes `lift σ`. Two of the five:
+Renaming and substitution are defined as in Chapter 2, one clause per constructor. What is new is the number of binders. In Part 1 only λ bound a variable; now there are five binder positions: the body of an abstraction, the codomain of a product, the family of an eliminator, the second component of a Σ-type and the family of a transport. At each of them renaming passes `up ρ`, which keeps `#0` and sends `#(i+1)` to `#(ρ i + 1)`, and substitution passes `lift σ`, which keeps `#0` and sends `#(i+1)` to `σ i` with its free indices raised. Two of the five:
 
 ```lean
 example (ρ : Nat → Nat) (A B : E) :
@@ -136,11 +133,11 @@ tag := "ch25-s3"
 number := false
 %%%
 
-If types are expressions, “$`A` is a type” becomes a typing judgment, and we need types whose elements are types. These are the *universes* $`\mathsf{U}_0,\mathsf{U}_1,\ldots`. The judgment $`\Gamma\vdash A:\mathsf{U}_i` reads “$`A` is a type of level $`i`”. $`\mathsf{Bool}` and $`\mathsf{Bool}\to\mathsf{Bool}` are types of level $`0`. $`\mathsf{U}_0` is a type of level $`1`.
+If types are expressions, “$`A` is a type” becomes a typing judgment about types whose elements are types. These are the *universes* $`\mathsf{U}_0,\mathsf{U}_1,\ldots`. The judgment $`\Gamma\vdash A:\mathsf{U}_i` reads “$`A` is a type of level $`i`”. $`\mathsf{Bool}` and $`\mathsf{Bool}\to\mathsf{Bool}` are types of level $`0`. $`\mathsf{U}_0` is a type of level $`1`.
 
 Why not one universe with $`\mathsf{U}:\mathsf{U}`? Mimram's [§8.2.1](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=380) calls this the type-in-type rule and recalls Girard's result that it makes the system inconsistent, by a variant of Russell's paradox. The repair is a hierarchy $`\mathsf{U}_0:\mathsf{U}_1:\mathsf{U}_2:\cdots` in which a type built from types of levels $`i` and $`j` lives at level $`\max(i,j)`.
 
-The second question is when a context makes sense. In Part 1 any list of types would do, because a simple type mentions no variable. Now a type may mention earlier variables: in $`b{:}\mathsf{Bool},\ r{:}T(b)` the type of $`r` refers to $`b`. The order matters. The reversed context $`r{:}T(b),\ b{:}\mathsf{Bool}` mentions $`b` before declaring it, and $`b{:}\mathsf{U}_0,\ r{:}T(b)` declares it with a type that makes the condition of $`T(b)` a non-Boolean. A context is *well formed*, written $`\vdash\Gamma`, when each of its types is a type in the context of the assumptions before it.
+The second question is when a context makes sense. In Part 1 any list of types would do. Now a type may mention earlier variables: in $`b{:}\mathsf{Bool},\ r{:}T(b)` the type of $`r` refers to $`b`. The order matters. The reversed context $`r{:}T(b),\ b{:}\mathsf{Bool}` mentions $`b` before declaring it, and $`b{:}\mathsf{U}_0,\ r{:}T(b)` declares it with a type that makes the condition of $`T(b)` a non-Boolean. A context is *well formed*, written $`\vdash\Gamma`, when each of its types is a type in the context of the assumptions before it.
 
 *Definition 4.1 (Well-formed contexts and universes).* The empty context is well formed. If $`\Gamma` is well formed and $`\Gamma\vdash A:\mathsf{U}_i` for some level $`i`, then $`\Gamma,x{:}A` is well formed, and no other context is:
 
@@ -166,7 +163,7 @@ $$`\dfrac{\Gamma=\Gamma_1,x{:}A,\Gamma_2\qquad\Gamma_2\ \text{has}\ i\ \text{ent
 
 The If rule is that of Part 1, but $`A` may now be a universe. With $`A=\mathsf{U}_0` the conditional chooses between two types: the whole idea of $`T(b)`.
 
-The variable rule needs a closer reading. Write $`{\uparrow}A` for $`A` with every free index raised by one (`ren Nat.succ A`), and $`{\uparrow}^{k}A` for $`k` raises. The type $`A` of $`x` was written in $`\Gamma_1`, where $`\#0` meant the newest assumption of $`\Gamma_1`. Seen from the whole context, that assumption lies behind $`x` and the $`i` entries of $`\Gamma_2`, so every index of $`A` must be raised $`i+1` times. In $`b{:}\mathsf{Bool},\ r{:}T(b)`, newest first the list $`[T(\#0),\mathsf{Bool}]`, the variable $`r` is $`\#0` and receives the type $`T(\#1)`.
+The variable rule needs a closer reading. Write $`{\uparrow}A` for $`A` with every free index raised by one (`ren Nat.succ A`), and $`{\uparrow}^{k}A` for $`k` raises. The type $`A` of $`x` was written in $`\Gamma_1`, where $`\#0` meant the newest assumption of $`\Gamma_1`. Seen from the whole context, that assumption lies behind $`x` and the $`i` entries of $`\Gamma_2`, so every free index of $`A` must be raised $`i+1` times. In $`b{:}\mathsf{Bool},\ r{:}T(b)`, newest first the list $`[T(\#0),\mathsf{Bool}]`, the variable $`r` is $`\#0` and receives the type $`T(\#1)`.
 
 The typing judgment never inspects the whole context: the variable rule reads one position, and no rule asks for $`\vdash\Gamma`. Section 4.6 explains why.
 
@@ -194,7 +191,7 @@ Congruence means one rule per constructor, relating two expressions with the sam
 
 $$`\dfrac{c\equiv c'\qquad t\equiv t'\qquad e\equiv e'}{\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\equiv\mathsf{if}\ c'\ \mathsf{then}\ t'\ \mathsf{else}\ e'}\;\textsf{Cong-If}\qquad\dfrac{A\equiv A'\qquad B\equiv B'}{\Pi x{:}A.\,B\equiv\Pi x{:}A'.\,B'}\;\textsf{Cong-}\Pi`
 
-and likewise for every other constructor. Equivalence means
+and likewise for every other constructor; a literal, a variable or a universe has no parts, and Refl covers it. Equivalence means
 
 $$`\dfrac{}{A\equiv A}\;\textsf{Refl}\qquad\dfrac{A\equiv B}{B\equiv A}\;\textsf{Sym}\qquad\dfrac{A\equiv B\qquad B\equiv C}{A\equiv C}\;\textsf{Trans}`
 
@@ -202,17 +199,17 @@ Conversion enters typing through one rule:
 
 $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Gamma\vdash t:B}\;\textsf{Conv}`
 
-Chapters 5–8 add the computation equations of their constructors; the shared definition contains them already. “Least” means that two expressions are convertible only if some finite derivation from these rules relates them. A positive fact is proved by exhibiting a derivation; a negative one such as $`\mathsf{Bool}\not\equiv\mathsf{Bool}\to\mathsf{Bool}` requires showing that no derivation exists, which Section 4.9 leaves out of scope.
+Chapters 5–8 display the computation equations of their constructors, which the shared definition already contains. “Least” means that two expressions are convertible only if some finite derivation from these rules relates them. A positive fact is proved by exhibiting a derivation; a negative one such as $`\mathsf{Bool}\not\equiv\mathsf{Bool}\to\mathsf{Bool}` requires showing that no derivation exists, which Section 4.9 leaves out of scope.
 
-The Conv rule reads: if (1) $`t` is an element of $`A`, (2) $`A` and $`B` are equal by computation, and (3) $`B` is a type, then $`t` is an element of $`B`. Premise (3) is easy to forget, and it is needed because conversion does not know which expressions are types. By If-True read backwards, $`\mathsf{Bool}\equiv\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`. Without premise (3), Conv would give $`\vdash\mathsf{true}:\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`, whose right side is not a type: to form it, the If rule would need the literal $`\mathsf{true}` to be a type of the same level as $`\mathsf{Bool}`. Chapter 9 meets this expression again, in a checker that forgets to classify the expected type. In Mimram's §8.1.7 conversion is a judgment $`\Gamma\vdash A=B:\mathsf{Type}` and carries the third premise inside it. Our untyped conversion is simpler, and premise (3) is its price.
+The Conv rule reads: if (1) $`t` is an element of $`A`, (2) $`A` and $`B` are equal by computation, and (3) $`B` is a type, then $`t` is an element of $`B`. Premise (3) is needed because conversion does not know which expressions are types. By If-True read backwards, $`\mathsf{Bool}\equiv\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`. Without premise (3), Conv would give $`\vdash\mathsf{true}:\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`, whose right side is not a type: to form it, the If rule would need the literal $`\mathsf{true}` to be a type of the same level as $`\mathsf{Bool}`. Chapter 9 meets this expression again, in a checker that forgets to classify the expected type. Mimram's §8.1.7 avoids the premise by typing conversion, $`\Gamma\vdash A=B:\mathsf{Type}`.
 
 Execution in Part 2 is call by value, and its rules for applications and conditionals are those of Chapters 1 and 2:
 
 $$`\dfrac{f\to_v f'}{f\,a\to_v f'\,a}\;\textsf{App-Fun}\qquad\dfrac{v\ \text{value}\qquad a\to_v a'}{v\,a\to_v v\,a'}\;\textsf{App-Arg}\qquad\dfrac{v\ \text{value}}{(\lambda x.\,b)\,v\to_v b[v/x]}\;\beta`
 
-$$`\dfrac{c\to_v c'}{\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v\mathsf{if}\ c'\ \mathsf{then}\ t\ \mathsf{else}\ e}\;\textsf{If-Cond}\qquad\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v t\qquad\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v e`
+$$`\dfrac{c\to_v c'}{\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v\mathsf{if}\ c'\ \mathsf{then}\ t\ \mathsf{else}\ e}\;\textsf{If-Cond}\qquad\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v t\;\textsf{If-True}\qquad\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ t\ \mathsf{else}\ e\to_v e\;\textsf{If-False}`
 
-Each execution rule has a conversion equation of the same name (β, If-True, If-False), and the context says which judgment a name means. Every step is matched by a conversion, but not conversely. What changes is the set of values: besides literals and abstractions, universes, $`\mathsf{Bool}` and products are values, because a function may now take a type as its argument. $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}` is closed and has the type $`\mathsf{Bool}`, since $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}` is a type of level $`1`. If $`\mathsf{Bool}` were not a value, App-Arg would need a step from it and β would not apply, so this typed term would be stuck.
+The computation rules β, If-True and If-False share their names with the equations of Definition 4.2, and the context says which judgment a name means. The position rules App-Fun, App-Arg and If-Cond correspond to congruences instead; If-Cond, for instance, to Cong-If with Refl for the branches. So every step is matched by a conversion, but not conversely. What changes is the set of values: besides literals and abstractions, universes, $`\mathsf{Bool}` and products are values, because a function may now take a type as its argument. $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}` is closed and has the type $`\mathsf{Bool}`, since $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}` is a type of level $`1`. If $`\mathsf{Bool}` were not a value, App-Arg would need a step from it and β would not apply, so this typed term would be stuck.
 
 ```lean
 example :
@@ -317,7 +314,7 @@ example (hA : Conv A A') (hB : Conv B B') :
   Conv.pi hA hB
 ```
 
-*Two judgments, two definitions.* `Has` never mentions `WF`, and `WF` uses `Has` in a premise. Mimram's [§8.1.5](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374) instead defines well-formed contexts, typing and equality all at once, each rule free to mention the others; its variable rule asks that the whole context be well formed. Lean can declare such definitions with `mutual … end`, but its `induction` tactic refuses them, stopping with “The `induction` tactic does not support the type … because it is mutually inductive”. The lemmas that renaming and substitution preserve typing are inductions on derivations, and Chapter 5's substitution lemma is one of them. With the judgments split, each is a plain `induction`, as in `Has.rename` and `Has.subst` of `DTBook/Lang/DepMeta.lean`. The price is that `Has` also derives judgments in contexts that make no sense, so theorems that care assume `WF Γ` or are read for well-formed contexts; Chapter 5 shows such a meaningless derivation.
+*Two judgments, two definitions.* `Has` never mentions `WF`, and `WF` uses `Has` in a premise. Mimram's [§8.1.5](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374) instead defines the three judgments at once, so that its variable rule can ask for a well-formed context. Lean can declare such definitions with `mutual … end`, but its `induction` tactic refuses them, stopping with “The `induction` tactic does not support the type … because it is mutually inductive”. The lemmas that renaming and substitution preserve typing, Chapter 5's substitution lemma among them, are inductions on derivations; with the judgments split, each is a plain `induction`, as in `Has.rename` and `Has.subst` of `DTBook/Lang/DepMeta.lean`. The price is that `Has` also derives judgments in contexts that make no sense, so theorems that care assume `WF Γ` or are read for well-formed contexts; Chapter 5 shows such a meaningless derivation.
 
 A level computed by `max` must match the goal's level. When the premises fix both levels, Lean computes the maximum itself:
 
@@ -350,7 +347,7 @@ example (hA : Has Γ A (E.univ i))
   Has.piAtLevel hA hB (by omega)
 ```
 
-`rw [← hk]` replaces `k` in the goal by `max i j`, where `Has.pi` fits. Two new tactics prove such equations. `omega` proves linear arithmetic over natural numbers and integers, with variables, numerals, `+`, `≤`, `<`, `=`, `max` and `min`; it proves `max i i = i` and `max i j = max j i`, and fails on goals outside that fragment, such as an equation between expressions. `decide` proves a proposition without free variables by evaluating Lean's decision procedure for it, such as `max 1 0 = 1` or `T (E.lit true) ≠ E.bool`; it fails on `max i i = i`, whose variable it cannot evaluate.
+`rw [← hk]` replaces `k` in the goal by `max i j`, where `Has.pi` fits. Two new tactics prove such equations. `omega` proves linear arithmetic over natural numbers and integers, with variables, numerals, `+`, `≤`, `<`, `=`, `max` and `min`; it proves `max i i = i` and `max i j = max j i`, but no equation between expressions. `decide` proves a proposition without free variables by evaluating Lean's decision procedure for it, such as `max 1 0 = 1` or `T (E.lit true) ≠ E.bool`; it fails on `max i i = i`, whose variable it cannot evaluate.
 
 The derivations of Section 4.5 become Lean terms:
 
@@ -371,7 +368,7 @@ example :
   Has.var Lookup.here
 ```
 
-`familyIsType` and `trueAtTrue` are the two trees of Section 4.5; `Lookup.here` is accepted at `Lookup [E.bool] 0 E.bool` because Lean computes `ren Nat.succ E.bool` to `E.bool`. `T_true`, `T_false` and `T_typed` are the shared module's names for the three parts of Theorem 4.3. The last two examples check $`b{:}\mathsf{Bool},\ r{:}T(b)`: it is well formed, and $`r` receives the raised type $`T(\#1)`.
+`familyIsType` and `trueAtTrue` are the two trees of Section 4.5; Lean computes `ren Nat.succ E.bool` to `E.bool`, so `Lookup.here` fits. `T_true`, `T_false` and `T_typed` are the shared module's names for the three parts of Theorem 4.3. The last two examples check $`b{:}\mathsf{Bool},\ r{:}T(b)`: it is well formed, and $`r` receives the raised type $`T(\#1)`.
 
 *The direction of a conversion.* `T_true` is stated from the redex to its result, `Conv (T (E.lit true)) E.bool`, while `Has.conv` needs a conversion from the type we have to the type we want. To move `true` from `Bool` to `T(true)` the forward fact is rejected:
 
@@ -398,7 +395,7 @@ example : Has [] (E.lit true) (T m) :=
 
 The first argument of `Conv.ite` is the condition, where `Conv.iteFalse` rewrites $`m` to $`\mathsf{true}`; the branches stay. The second link is If-True at the root. The shared module names the first link `T_m`, and the second block uses it.
 
-Lean has a hierarchy of universes too. `Bool : Type`, `Type : Type 1`, `Type 1 : Type 2`, and so on, with `Type` short for `Type 0`; propositions live in `Prop : Type`. Lean writes `Sort u` to include `Prop`: `Sort 0` is `Prop` and `Sort (u + 1)` is `Type u`. A function type lives at the larger level of its domain and codomain, as in Π-Form:
+Lean has a hierarchy of universes too. `Bool : Type`, `Type : Type 1`, `Type 1 : Type 2`, and so on, with `Type` short for `Type 0`; propositions live in `Prop : Type`. Lean writes `Sort u` to include `Prop`: `Sort 0` is `Prop` and `Sort (u + 1)` is `Type u`. A function type whose codomain is a proposition is itself a proposition; any other function type lives at the larger level of its domain and codomain, as in Π-Form:
 
 ```lean
 end Dep
@@ -419,7 +416,7 @@ The last line is Lean's version of $`\Pi X{:}\mathsf{U}_0.\,X\to X:\mathsf{U}_1`
 example : Type 1 := Bool
 ```
 
-Lean reports that `Bool` has type `Type` where `Type 1` is expected; a small type is moved up explicitly with `ULift`. Unlike ours, Lean's levels may be variables, and its `Prop` is impredicative: `∀ p : Prop, p → p` is itself a proposition (Section 12.2 of _The Hitchhiker's Guide_).
+Lean reports that `Bool` has type `Type` where `Type 1` is expected; `ULift` moves a small type up explicitly. Unlike ours, Lean's levels may be variables, and its `Prop` is impredicative: `∀ p : Prop, p → p` is itself a proposition (Section 12.2 of _The Hitchhiker's Guide_).
 
 # 4.7 Part 1 Revisited
 %%%
@@ -450,7 +447,7 @@ example (Γ : List Simple.Ty) : embedCtx Γ = Γ.map embedTy :=
 
 *Theorem 4.4 (Embedding).* If $`\Gamma\vdash t:A` in Part 1, then $`\ulcorner\Gamma\urcorner\vdash\ulcorner t\urcorner:\ulcorner A\urcorner` in Part 2. The arrow is translated as $`\ulcorner A\to B\urcorner=\mathsf{arr}\ \ulcorner A\urcorner\ \ulcorner B\urcorner`.
 
-The care is in the arrow, as a mistake shows. Translating an arrow as a product of the same two trees, without raising the indices of the codomain, works for Part 1 only because simple types have no variables. Take the context $`x{:}\mathsf{Bool}` and the type $`T(x)\to T(x)` of a function from answers of mode $`x` to answers of the same mode, Chapter 5's post-processor $`\mathsf{post}`. With $`x=\#0` the naive tree is $`\Pi(T(\#0)).\,T(\#0)`. In the codomain, however, $`\#0` is the answer that the product binds, and $`x` has become $`\#1`. The codomain now uses the answer as a condition, and its formation breaks: the variable rule gives the answer the type $`T(\#1)`, and the If rule needs a $`\mathsf{Bool}`. The correct translation is $`\Pi(T(\#0)).\,T(\#1)`, which is what `arr` produces:
+The care is in the arrow. Translating it as a product of the same two trees, without raising the codomain's indices, works for Part 1 only because simple types have no variables. Take the context $`x{:}\mathsf{Bool}` and the type $`T(x)\to T(x)` of a function from answers of mode $`x` to answers of the same mode, Chapter 5's post-processor $`\mathsf{post}`. With $`x=\#0` the naive tree is $`\Pi(T(\#0)).\,T(\#0)`. In the codomain, however, $`\#0` is the answer that the product binds, and $`x` has become $`\#1`. The codomain now uses the answer as a condition, and its formation breaks: the variable rule gives the answer the type $`T(\#1)`, and the If rule needs a $`\mathsf{Bool}`. The correct translation is $`\Pi(T(\#0)).\,T(\#1)`, which is what `arr` produces:
 
 ```lean
 example : arr (T (E.var 0)) (T (E.var 0)) =
@@ -471,7 +468,7 @@ example :
   rfl
 ```
 
-The second example is the obstacle: in the codomain's context, `#0` has the type $`T(\#1)`. No rule gives it $`\mathsf{Bool}`; that no chain of conversions does either is the negative fact $`T(\#1)\not\equiv\mathsf{Bool}`, out of scope as Section 4.9 explains. The third example derives the correct type. The last shows what the naive tree means once the mode is known: substituting $`\mathsf{true}` for $`x` gives $`\Pi r{:}T(\mathsf{true}).\,T(r)`, a function whose result type depends on the answer it receives. That is not $`T(\mathsf{true})\to T(\mathsf{true})`, so where the mistake type-checks it means something else.
+The second example is the obstacle: in the codomain's context, `#0` has the type $`T(\#1)`. No rule gives it $`\mathsf{Bool}`; that no chain of conversions does either is the negative fact $`T(\#1)\not\equiv\mathsf{Bool}`, out of scope as Section 4.9 explains. The third example derives the correct type. The last shows what the naive tree means once the mode is known: substituting $`\mathsf{true}` for $`x` gives $`\Pi r{:}T(\mathsf{true}).\,T(r)`, a function whose result type depends on the answer it receives. That is not $`T(\mathsf{true})\to T(\mathsf{true})`: where the mistake type-checks, it means something else.
 
 *Proof.* By induction on the derivation of $`\Gamma\vdash t:A`. Two facts about translated types, both by induction on the simple type, are used throughout. A translated type is closed, so raising does not change it, $`{\uparrow}\ulcorner A\urcorner=\ulcorner A\urcorner`, and $`\ulcorner A\to B\urcorner=\Pi x{:}\ulcorner A\urcorner.\,\ulcorner B\urcorner`. And a translated type is a type of level $`0` in every context: $`\mathsf{Bool}` by Bool-Form, an arrow by Π-Form at level $`\max(0,0)=0`.
 
@@ -494,7 +491,7 @@ example : WF (embedCtx Γ) :=
   embedCtx_wf Γ
 ```
 
-The examples of Part 1 come back unchanged: the translations of $`m` and $`\mathsf{flip}` are the trees `m` and `flipBit` of the shared module, and Chapter 2's derivation of $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}` translates into the new language:
+The translations of $`m` and $`\mathsf{flip}` are the trees `m` and `flipBit` of the shared module, and Chapter 2's derivation of $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}` translates:
 
 ```lean
 example : embed Simple.m = m := rfl
@@ -509,7 +506,7 @@ theorem flipFromPart1 :
 
 `show` restates the goal in the form in which `embed_typed` concludes; both forms compute to the same trees. The homework sheet does the same for $`\mathsf{let}\ s=m\ \mathsf{in}\ \mathsf{flip}\ s`.
 
-Theorem 4.4 transfers derivations, not theorems about them. Corollary 3.4 still holds for translated programs, whose executions are those of Part 1, but says nothing about programs only the new language can type, such as Chapter 5's reader. Nor is the converse claimed: $`\mathsf{flip}` also has the type $`T(\mathsf{false})`, which translates no simple type.
+Theorem 4.4 transfers derivations, not theorems: Corollary 3.4 says nothing about programs only the new language can type, such as Chapter 5's reader. Nor is the converse claimed: $`\mathsf{flip}` also has the type $`T(\mathsf{false})`, which translates no simple type.
 
 # 4.8 Three Kinds of Sameness
 %%%
@@ -517,13 +514,13 @@ tag := "ch25-s8"
 number := false
 %%%
 
-This chapter has used three relations that deserve the word “equal”. They differ in what they relate and who decides them.
+This chapter has used three relations that deserve the word “equal”.
 
 *Equality of syntax trees.* `T (E.lit true) = E.bool` is a Lean proposition about two values of the Lean type `E`, and it is false: one tree is a conditional, the other a constant. Lean decides such equations, because `E` derives `DecidableEq`, and `decide` proves the disequation.
 
 *Conversion.* $`T(\mathsf{true})\equiv\mathsf{Bool}`, in Lean `Conv (T (E.lit true)) E.bool`, is a judgment of the object language, and it holds by If-True. Nobody computes it for us: we build a derivation and Lean checks that it is made of constructors of `Conv`. The relation means exactly what Definition 4.2 allows; for instance it has no η rule relating $`\lambda x.\,f\,x` and $`f`.
 
-*Definitional equality in Lean.* When Lean accepts `rfl` for `a = b`, or a term of type `A` where `B` is expected, it has checked that the two sides compute to the same term by Lean's own rules: unfolding definitions, β-reduction, matching on constructors. This relation belongs to Lean, and Lean's type checker decides it without a derivation from us. It is why `inst (T (E.var 0)) m = T m` held by `rfl` in Section 4.2.
+*Definitional equality in Lean.* When Lean accepts `rfl` as a proof of the proposition `a = b`, or a term of type `A` where `B` is expected, it has judged the two sides definitionally equal: they compute to the same term by Lean's own rules of unfolding definitions, β-reduction and matching on constructors. This relation belongs to Lean, and Lean's type checker decides it without a derivation from us. It is why `inst (T (E.var 0)) m = T m` held by `rfl` in Section 4.2.
 
 The command `#reduce e` computes `e` as far as Lean's definitional equality allows and prints the result. On our `T` it unfolds the Lean function and stops at the object-language conditional:
 
@@ -557,9 +554,9 @@ example : T true = Bool := rfl
 end LeanTypes
 ```
 
-`#reduce` normally leaves types alone; the option `(types := true)` makes it compute inside them, and it prints `Bool`. Here `T true` and `Bool` are definitionally equal, so `true` is accepted at type `T true` without a conversion step. Lean decides `T true = Bool` for its own `T`; for our `T` the corresponding fact is a conversion that we derive.
+`#reduce` normally leaves types alone; the option `(types := true)` makes it compute inside them, and it prints `Bool`. Here `T true` and `Bool` are definitionally equal, so `true` is accepted at type `T true` without a conversion step. Because Lean judges `T true` and `Bool` definitionally equal, `rfl` proves the equation `T true = Bool` for its own `T`; for our `T` the corresponding fact is a conversion that we derive.
 
-Lean's definitional equality also contains two rules that are not computation and that the object language lacks: η for functions, which makes `fun x => f x` and `f` equal, and proof irrelevance, which makes any two proofs of one proposition equal.
+Lean's definitional equality also contains two rules that are not computation: η for functions, which makes `fun x => f x` and `f` equal, and proof irrelevance, which makes any two proofs of one proposition equal.
 
 ```lean
 example (f : Nat → Nat) : (fun x => f x) = f := rfl
@@ -567,7 +564,7 @@ example (f : Nat → Nat) : (fun x => f x) = f := rfl
 example (p q : 2 + 2 = 4) : p = q := rfl
 ```
 
-Neither carries over. Definition 4.2 has no η rule, and in Chapter 7 two proofs of the same identity type are different expressions. A Lean intuition such as “obviously the same function” proves nothing about $`\equiv`; such a step is a conversion to be derived from the rules of Definition 4.2.
+Neither carries over. Definition 4.2 has no η rule and no rule of proof irrelevance: two proof terms of one identity type of Chapter 7 are not convertible merely because they have the same type. A Lean intuition such as “obviously the same function” proves nothing about $`\equiv`.
 
 :::table +header
 *
@@ -580,19 +577,19 @@ Neither carries over. Definition 4.2 has no η rule, and in Chapter 7 two proofs
   * Equality of syntax trees
   * `a = b` on `E`
   * Lean values of type `E`
-  * Lean, by comparing constructors (`decide`)
+  * Lean (`decide`)
   * `T (E.lit true) ≠ E.bool`
 *
   * Conversion
   * $`A\equiv B`, `Conv A B`
   * expressions of the object language
-  * us, by a derivation that Lean checks
+  * us, with a derivation
   * $`T(\mathsf{true})\equiv\mathsf{Bool}`
 *
   * Definitional equality
   * accepted by `rfl`
   * Lean terms
-  * Lean's type checker, by computation, η and proof irrelevance
+  * Lean's type checker
   * `inst (T (E.var 0)) m = T m`
 :::
 
@@ -615,7 +612,7 @@ example (hb : Has Γ b E.bool)
   Has.ite hb ht he
 ```
 
-The candidate is $`A=T(b)`. In the context $`b{:}\mathsf{Bool}`, conversion turns $`\mathsf{true}:\mathsf{Bool}` into $`\mathsf{true}:T(\mathsf{true})` but not into $`\mathsf{true}:T(b)`, since no equation applies to a conditional on a variable. In the then branch we know that $`b` is $`\mathsf{true}`, but the If rule checks both branches in the same context at the same type and never uses that knowledge. Chapter 5 adds a dependent eliminator that checks each branch against the family at its own literal.
+The candidate is $`A=T(b)`. In the context $`b{:}\mathsf{Bool}`, conversion turns $`\mathsf{true}:\mathsf{Bool}` into $`\mathsf{true}:T(\mathsf{true})` but not into $`\mathsf{true}:T(b)`, since no computation equation, read from left to right, reduces a conditional on a variable. In the then branch we know that $`b` is $`\mathsf{true}`, but the If rule checks both branches in the same context at the same type and never uses that knowledge. Chapter 5 adds a dependent eliminator that checks each branch against the family at its own literal.
 
 *An open family does not compute.* For $`T(\#0)` execution has no step: If-Cond needs a step of the condition, and If-True and If-False need a literal.
 
@@ -626,7 +623,7 @@ theorem T_var_no_step : ¬ Step (T (E.var 0)) e := by
   | iteCond h => cases h
 ```
 
-`cases h` tries every constructor of `Step` that could step a conditional; only `iteCond` fits, and its premise, a step from `E.var 0`, has no constructor. In conversion, likewise, no computation equation has a conditional on a variable on its left. An answer of type $`T(b)` for a variable $`b` can be used only where $`T(b)` is expected, or after the mode is known.
+`cases h` tries every constructor of `Step` that could step a conditional; only `iteCond` fits, and its premise, a step from `E.var 0`, has no constructor. In conversion, likewise, no computation equation has a conditional on a variable as its left side, so $`T(b)` is not computed to either branch type. Conversion can still give an answer $`r:T(b)` a type that computes to $`T(b)`, such as $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ T(b)\ \mathsf{else}\ T(b)`, but using it as a Boolean or a function requires branching on the mode, which the If rule does not exploit.
 
 *Computation in the domain.* $`\Pi z{:}T(\mathsf{true}).\,\mathsf{Bool}` and $`\Pi z{:}\mathsf{Bool}.\,\mathsf{Bool}` are convertible by Cong-Π, with If-True in the domain:
 
@@ -640,7 +637,32 @@ The previous edition compared types by computing only at the outermost position,
 
 *No rule gives $`\mathsf{U}_0:\mathsf{U}_0`.* Univ gives $`\mathsf{U}_0:\mathsf{U}_1`; that no chain of conversions reaches $`\mathsf{U}_0:\mathsf{U}_0` needs $`\mathsf{U}_0\not\equiv\mathsf{U}_1`, a separation discussed below.
 
-*Two ways to classify a product.* The previous edition also presented the λ-cube, where products are formed with two sorts, $`\ast` for types and $`\square` for kinds, and the rule $`(s_1,s_2)` puts $`\Pi x{:}A.\,B` in the sort $`s_2` of its codomain. By System F's rule $`(\square,\ast)`, the polymorphic identity type $`\Pi\alpha{:}\ast.\,\alpha\to\alpha` is in $`\ast`, among the types it quantifies over: it is impredicative, like Lean's `Prop`. Our Π-Form takes the maximum of both levels, and the domain $`\mathsf{U}_0` lives in $`\mathsf{U}_1`, so the same type lands one level up:
+*Two ways to classify a product.* The previous edition also presented the λ-cube, where products are formed with two sorts, $`\ast` for types and $`\square` for kinds. A rule $`(s_1,s_2)` forms $`\Pi x{:}A.\,B` from $`A:s_1` and $`B:s_2` and puts it in $`s_2`; System F has the first two rules of the table. By its rule $`(\square,\ast)`, the polymorphic identity type $`\Pi\alpha{:}\ast.\,\alpha\to\alpha` is in $`\ast`, among the types it quantifies over: it is impredicative, like Lean's `Prop`.
+
+:::table +header
+*
+  * Rule
+  * Functions
+  * Example
+*
+  * $`(\ast,\ast)`
+  * from terms to terms
+  * $`\mathsf{Nat}\to\mathsf{Bool}`
+*
+  * $`(\square,\ast)`
+  * from types to terms
+  * $`\Pi\alpha{:}\ast.\,\alpha\to\alpha`
+*
+  * $`(\square,\square)`
+  * from types to types
+  * $`\ast\to\ast`
+*
+  * $`(\ast,\square)`
+  * from terms to types
+  * $`\mathsf{Nat}\to\ast`
+:::
+
+Our Π-Form takes the maximum of both levels, and the domain $`\mathsf{U}_0` lives in $`\mathsf{U}_1`, so the same type lands one level up:
 
 ```lean
 theorem polyIdBody :
@@ -655,11 +677,11 @@ example : Has [] (E.pi (E.univ 0) (arr (E.var 0) (E.var 0)))
 end Dep
 ```
 
-In `polyIdBody` the context is $`X{:}\mathsf{U}_0`; the domain $`X` is $`\#0`, of type $`{\uparrow}\mathsf{U}_0=\mathsf{U}_0`, and under the arrow's binder $`X` is $`\#1`. The outer product has levels $`1` and $`0`, and `decide` proves `max 1 0 = 1`. The cube's intuition would put the polymorphic identity in the wrong universe of this language.
+In `polyIdBody` the context is $`X{:}\mathsf{U}_0`; the domain $`X` is $`\#0`, of type $`{\uparrow}\mathsf{U}_0=\mathsf{U}_0`, and under the arrow's binder $`X` is $`\#1`. The outer product has levels $`1` and $`0`, and `decide` proves `max 1 0 = 1`.
 
-*Beyond this chapter.* Several facts the chapter needed are negative: $`T(\#1)\not\equiv\mathsf{Bool}` in Section 4.7, that $`\mathsf{true}` is not a type for premise (3) of Conv, and $`\mathsf{U}_i\not\equiv\mathsf{U}_{i+1}`. The standard tool is confluence (the Church–Rosser property) of the computation equations read left to right: convertible expressions compute to a common expression. A universe, $`\mathsf{Bool}` and a product compute only to expressions of the same form, so convertible ones of these forms agree, and the separations follow. This book proves neither confluence nor the separation of universes; the proofs, usually by parallel reduction, are long and beyond its scope, and Chapter 5 points to the literature. Chapter 8's checker works around the gap with a budget of steps and an answer “exhausted”.
+*Beyond this chapter.* Several facts the chapter needed are negative: $`T(\#1)\not\equiv\mathsf{Bool}` in Section 4.7, that $`\mathsf{true}` is not a type for premise (3) of Conv, and $`\mathsf{U}_i\not\equiv\mathsf{U}_{i+1}`. The standard tool is confluence (the Church–Rosser property) of the computation equations read left to right: convertible expressions compute to a common expression. A universe and $`\mathsf{Bool}` compute only to themselves and a product only to products, so convertible expressions of these forms share their outermost constructor, and two universes also their level; convertible products need not be equal trees, as the domain example shows. $`T(\#1)` and $`\mathsf{Bool}` contain nothing to compute and differ, so they could not compute to a common expression either. Confluence, usually proved by parallel reduction, is beyond this book's scope; Chapter 5 points to the literature. Chapter 8's checker works around the gap with a budget of steps and an answer “exhausted”.
 
-The previous edition proved, as its Theorem 18.7, that no universe contains itself, for a narrower relation: it replaced conversion by the meeting of two deterministic head reductions, whose paths from one expression can always be compared. Its source is [Chapter 18 of the previous edition](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch18.lean). It does not transfer to this chapter's conversion, which computes at many positions, so that two computations from one expression need not be comparable. The homework sheet repeats the narrow argument for execution and asks what conversion would need.
+The previous edition proved, as its Theorem 18.7, that no universe contains itself, for a narrower relation built from deterministic head reductions, whose paths from one expression can always be compared ([Chapter 18 of the previous edition](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch18.lean)). Conversion computes at many positions, so the argument does not transfer; the homework sheet repeats it for execution.
 
 # 4.10 New Lean Constructs in This Chapter
 %%%
