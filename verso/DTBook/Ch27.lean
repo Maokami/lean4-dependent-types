@@ -33,7 +33,7 @@ $$`\begin{aligned}\mathsf{consume}\ \langle\mathsf{true},\mathsf{read}\ \mathsf{
 
 The first two steps evaluate the answer inside the pair. The β step puts the packet in place of $`p`; $`\mathsf{sel}[\langle\mathsf{true},\mathsf{true}\rangle/p]` is $`\mathsf{sel}` with $`\mathsf{fst}\ \langle\mathsf{true},\mathsf{true}\rangle` as its condition. The next two steps happen in function position: the first projection computes to $`\mathsf{true}`, and the case selects its first branch. Then the argument $`\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle` computes to $`\mathsf{true}`, and the last β step returns it.
 
-*Example 6.2.* For the packet $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` the stored answer is the function $`\mathsf{flip}`, and the consumer feeds it the signal $`\mathsf{true}`. After the two steps that compute the answer and the β step for $`\mathsf{consume}`, the projection and the case select the second branch, the second projection returns $`\mathsf{flip}`, and two more steps run the call of Chapter 2:
+*Example 6.2.* For the packet $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` the stored answer is the function $`\mathsf{flip}`, and the consumer feeds it the signal $`\mathsf{true}`. After the two steps that compute the answer and the β step for $`\mathsf{consume}`, the projection and the case select the second branch, the second projection returns $`\mathsf{flip}`, and the last three steps are the β step of the selected function and the call of Chapter 2:
 
 $$`(\lambda g.\,g\ \mathsf{true})\ \mathsf{flip}\ \to_v\ \mathsf{flip}\ \mathsf{true}\ \to_v\ \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\ \to_v\ \mathsf{false}`
 
@@ -55,7 +55,7 @@ $$`\dfrac{\Gamma\vdash A:\mathsf{U}_i\qquad\Gamma,x{:}A\vdash B:\mathsf{U}_j}{\G
 
 Σ-Intro reads: if (1) $`\Sigma x{:}A.\,B` is a type, (2) $`a` is an element of $`A`, and (3) $`v` is an element of the type that $`B` gives for $`a`, then $`\langle a,v\rangle` is an element of $`\Sigma x{:}A.\,B`. The type of the second component is not read off the family; it is computed by substituting the first component, as the result type in Π-Elim is. The first premise plays the role it has in Π-Intro. A pair carries no annotation, so the pair alone does not say which family it was built for. The pair $`\langle\mathsf{true},\mathsf{true}\rangle` is an element of $`\Sigma b{:}\mathsf{Bool}.\,T(b)`, since $`\mathsf{true}:T(\mathsf{true})`, and also of $`\Sigma b{:}\mathsf{Bool}.\,\mathsf{Bool}`, and the premise states which of the two types we mean.
 
-Conversion is a congruence for the three new constructors (Chapter 4): if $`A\equiv A'` and $`B\equiv B'` then $`\Sigma x{:}A.\,B\equiv\Sigma x{:}A'.\,B'`, and if $`a\equiv a'` and $`v\equiv v'` then $`\langle a,v\rangle\equiv\langle a',v'\rangle`. The congruence is what lets Σ-Intro accept a second component whose type is only convertible to $`B[a/x]`, through the conversion rule.
+Conversion is a congruence for Σ-types and for pairs (Chapter 4): if $`A\equiv A'` and $`B\equiv B'` then $`\Sigma x{:}A.\,B\equiv\Sigma x{:}A'.\,B'`, and if $`a\equiv a'` and $`v\equiv v'` then $`\langle a,v\rangle\equiv\langle a',v'\rangle`. The congruence is what lets Σ-Intro accept a second component whose type is only convertible to $`B[a/x]`, through the conversion rule.
 
 # 6.3 Projections and Computation
 %%%
@@ -228,7 +228,7 @@ example : Has [] (.snd (.pair (.lit false) flipBit))
     (.trans (.ite .fstPair .refl .refl) T_false) arr_bool_typed
 ```
 
-The statement of `hm` is `readerAt m_typed`, whose type is `T m`, and Lean accepts it at `inst (T (.var 0)) m` because `inst` computes that expression to `T m`. In the last example the first `Conv` argument is the congruence of the conditional with `Conv.fstPair` in the condition, followed by `T_false`; the computation of Example 6.3 is a chain `.trans` of two object-language conversions.
+Lean accepts `readerAt m_typed` at `inst (T (.var 0)) m` because `inst` computes that expression to `T m`. In the last example the conversion argument is a `.trans` chain of two object-language conversions, the congruence of the conditional with `Conv.fstPair` and then `T_false`; it is the computation of Example 6.3.
 
 The execution of Example 6.1 is a step sequence, as in Section 5.6 (Exercise 6.1 asks for Example 6.2). The first two steps are the call of the reader inside the pair, which `.pairR` lifts, with `.lit` proving that the left component is a value:
 
@@ -318,7 +318,7 @@ example (x : { b : Bool // b = true }) : x.1 = true := x.2
 end LeanSide
 ```
 
-The first example builds an element: the value `true` and a proof of `true = true`. The second extracts the proof; its statement is about the value `x.1` which the type itself mentions. The difference between Σ and a subtype is the second component: a Σ-pair carries a value of the family, a subtype carries a proof of the predicate and nothing the program can compute with.
+The first example builds an element: the value `true` and a proof of `true = true`. The second extracts the proof; its statement is about the value `x.1` which the type itself mentions.
 
 # 6.6 Execution Order and a Trap
 %%%
@@ -344,9 +344,7 @@ theorem pair_step_typed :
 
 The consumer of $`\langle m,\mathsf{read}\ m\rangle` runs in nine steps, the four steps of the pair and five of the consumer, and the result agrees with Example 6.1 (Exercise 6.1). The value of $`m` is computed twice, since each of the two components mentions it.
 
-The projections compute only on pairs of values (Fst-Pair and Snd-Pair). A pair whose component is not yet a value is a redex of the pair rules, not of the projections, so $`\mathsf{fst}\ \langle\mathsf{true},\mathsf{read}\ \mathsf{true}\rangle` first runs the right component by Fst-Arg and Pair-R and only then projects.
-
-*Trap: Lean's η is not the book's η.* Section 6.5 showed that in Lean $`p=\langle p.1,p.2\rangle` holds by `rfl` for every $`p`, even for a variable. The conversion of this book has no such rule. Its computation rules for pairs, $`\mathsf{fst}\ \langle a,b\rangle\equiv a` and $`\mathsf{snd}\ \langle a,b\rangle\equiv b`, apply only when the term is a pair, and nothing relates a variable $`p` to $`\langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle`. The two terms agree under both projections, but conversion does not identify them, so a type that mentions $`p` and the same type with the rebuilt pair are different types as far as the rules go. The identity type of Chapter 7 is the first type that can state the equation, and a reader who carries over the Lean habit would expect $`\mathsf{refl}\ p` to prove it; with the rules above it does not. That no chain of conversions relates the two is a negative statement and needs the confluence of conversion (Section 5.9, Section 5.10), which this book does not prove. What we can check is that the two syntax trees differ:
+*Trap: Lean's η is not the book's η.* Section 6.5 showed that in Lean $`p=\langle p.1,p.2\rangle` holds by `rfl` for every $`p`, even for a variable. The conversion of this book has no such rule. Its computation rules for pairs, $`\mathsf{fst}\ \langle a,b\rangle\equiv a` and $`\mathsf{snd}\ \langle a,b\rangle\equiv b`, apply only when the term is a pair, and nothing relates a variable $`p` to $`\langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle`. The two terms agree under both projections, but conversion does not identify them, so a type that mentions $`p` and the same type with the rebuilt pair are different types as far as the rules go. Chapter 7's identity type can state the equation, and $`\mathsf{refl}\ p` does not prove it here. That no chain of conversions relates the two is a negative statement and needs the confluence of conversion (Section 5.9, Section 5.10), which this book does not prove. What we can check is that the two syntax trees differ:
 
 ```lean
 example : E.var 0 ≠ E.pair (.fst (.var 0)) (.snd (.var 0)) := by
@@ -438,9 +436,7 @@ example : Has [] (.pair (.lit false) flipBit) Packet :=
 end Dep
 ```
 
-A packet and a product are not interchangeable: the product type does not tell a consumer whether its second component may be applied, which is what the dependent type adds.
-
-Several matters are beyond this chapter. We take projections as the elimination of Σ, so that the type of $`\mathsf{snd}\ p` mentions the whole of $`p`. Mimram's §8.3.4 eliminates pairs by pattern matching instead, with the construct $`\mathsf{unpair}` whose motive may depend on the pair, and adds a uniqueness rule, the η rule, that identifies a pair with the pair of its projections. Projections can be defined from that eliminator; defining the eliminator from projections for a motive that mentions the pair uses the η rule. We carry out neither direction, and we do not ask whether adding η keeps conversion decidable together with the identity types of Chapter 7. Aspinall and Hofmann's chapter “Dependent Types” in _Advanced Topics in Types and Programming Languages_ (MIT Press, 2005, Chapter 2) is the reference for the dependent sum in a larger system. Nor do we prove that the correct rules keep execution and typing together. Safety of the dependent language, with the projections and their computation rules, is the theorem that Section 5.10 left open; the case that Pair-L adds to it is the conversion $`T(m)\equiv T(\mathsf{true})` of Section 6.6.
+Several matters are beyond this chapter. We take projections as the elimination of Σ, so that the type of $`\mathsf{snd}\ p` mentions the whole of $`p`. Mimram's §8.3.4 eliminates pairs by pattern matching instead, with the construct $`\mathsf{unpair}` whose motive may depend on the pair, and adds a uniqueness rule, the η rule, that identifies a pair with the pair of its projections. Projections can be defined from that eliminator, whereas defining the eliminator from projections uses the η rule; we carry out neither. Aspinall and Hofmann's chapter “Dependent Types” in _Advanced Topics in Types and Programming Languages_ (MIT Press, 2005, Chapter 2) is the reference for the dependent sum in a larger system. Nor do we prove that the correct rules keep execution and typing together. Safety of the dependent language, with the projections and their computation rules, is the theorem that Section 5.10 left open; the case that Pair-L adds to it is the conversion $`T(m)\equiv T(\mathsf{true})` of Section 6.6.
 
 # 6.9 New Lean Constructs in This Chapter
 %%%

@@ -31,8 +31,9 @@ theorem consume_m_typed : Has [] (.app consume (.pair m (.app read m))) .bool :=
 
 The construct `let ⟨b, r⟩ = p in e` binds the two components of a packet `p` in a body `e`
 that lives in the context `Γ, b:Bool, r:T(b)`, that is, in the list `T (.var 0) :: .bool :: Γ`.
-Define it by two substitutions: first the first component for `b`, then the second component for `r`.
-Under the binder `r` the first substitution is the lifted substitution `lift (single (.fst p))`.
+The definition below uses two substitutions: first the first component for `b`, then the second
+component for `r`. Under the binder `r` the first substitution is the lifted substitution
+`lift (single (.fst p))`.
 
 First prove that `single a` sends `A :: Γ` to `Γ` when `a : A`; this is the heart of Lemma 5.4.
 Then prove that the body keeps its type: the type `C` of `e` is also substituted in two steps.
