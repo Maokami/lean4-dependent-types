@@ -35,4 +35,8 @@ private theorem sortClass (h : Has Path Γ t A) (eq : t = .univ i) : Path A (.un
 theorem noSelf (i : Nat) : ¬ Has Path Γ (.univ i) (.univ i) := by
   skip
 
+-- 확인 문제 · univ 1과 univ 2 사이에 공통 축약 결과가 있다면 어떤 자연수 등식이 필요한가?
+theorem apartOneTwo : ¬ Join Path (.univ 1) (.univ 2) := by
+  skip
+
 end Core
