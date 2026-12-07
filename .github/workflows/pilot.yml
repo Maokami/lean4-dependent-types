@@ -53,3 +53,28 @@ jobs:
           path: report.json
           if-no-files-found: error
           retention-days: 14
+      - name: Preserve the completed input fingerprint on the editorial issue
+        if: steps.intake.outputs.ready == 'true'
+        run: |
+          python -c 'import json; r=json.load(open("report.json")); print("editorial-run",r["protocol"],r["fingerprint"],r["status"])' > ledger.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.intake.outputs.ready == 'true'
+        with:
+          name: editorial-ledger
+          path: ledger.txt
+          retention-days: 1
+    outputs:
+      reviewed: ${{ steps.intake.outputs.ready }}
+  record:
+    needs: review
+    if: needs.review.outputs.reviewed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: editorial-ledger
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment 45 --repo "$GITHUB_REPOSITORY" --body-file ledger.txt
