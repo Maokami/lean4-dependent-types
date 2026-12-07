@@ -55,10 +55,10 @@
 | Korean translation review submitted (`translation-review.yml`) | `pull_request_review` submitted | 없음 | 소유자의 번역 PR 승인을 `workflow_run` 사건으로 바꾼다. | 없음 | 브랜치만 바꿨다. |
 | Queue maintenance after PR changes (`maintenance-dispatch.yml`) | `main` 대상 PR opened·reopened·closed·ready_for_review·converted_to_draft (사람 사건만) | actions 쓰기 | checkout·AI 키 없이 triage를 dispatch한다. | App 설정(선택) | 브랜치만 바꿨다. |
 | Verify maintenance dashboard publication (`maintenance-publication.yml`) | AI 워크플로 완료 | actions·issues 읽기 | triage의 agent가 실행됐으면 대시보드 본문에 해당 실행의 감사 링크가 있는지 확인한다. 실패하면 복구 안내를 요약에 남긴다. | `MAINTENANCE_ISSUE` | PL의 고정 #27 대신 변수를 쓴다. 감시 목록에서 Seminar reading brief를 뺐다. |
-| Refresh repository status (`maintenance-status.yml`) | Issue·댓글·Discussion·PR 사건, 지정 워크플로 완료, 매시 43분, 수동(`dry_run` 기본 true) | refresh: issues 쓰기 외 읽기 / reconcile: actions 쓰기 외 읽기 | refresh: 대시보드의 `자동 현황 · AI 없이 갱신` 댓글 하나를 갱신한다. reconcile: Pages 게시, 번역 요청, 누락된 검증, 승인된 번역 병합, 인프라 실패 재실행을 상한 안에서 다시 요청한다. | `MAINTENANCE_ISSUE`, `TEXTBOOK_AI_MODE`, `RECONCILE_DRY_RUN`, `ANTHROPIC_API_KEY` 유무 | 대시보드 번호를 변수로 받는다. 변수가 비면 사실 댓글은 notice만 남기고 건너뛴다(보정은 계속 동작). 감시 목록에서 seminar를 뺐다. |
+| Refresh repository status (`maintenance-status.yml`) | Issue·댓글·Discussion·PR 사건, 지정 워크플로 완료, 매시 43분, 수동(`dry_run` 기본 true) | refresh: issues 쓰기 외 읽기 / reconcile: actions 쓰기 외 읽기 | refresh: 대시보드의 `자동 현황 · AI 없이 갱신` 댓글 하나를 갱신한다. reconcile: Pages 게시, 번역 요청, 누락된 검증, 승인된 번역 병합, 인프라 실패 재실행을 상한 안에서 다시 요청한다. | `MAINTENANCE_ISSUE`, `TEXTBOOK_AI_MODE`, `RECONCILE_DRY_RUN`, `ANTHROPIC_API_KEY` 유무 | 대시보드 번호를 변수로 받는다. 비공개 저장소의 Actions 사용 시간을 아끼려고 `MAINTENANCE_ISSUE`가 비어 있으면 두 job을 모두 건너뛴다(수동 실행의 reconcile만 동작). 매시 cron은 월 약 720회 실행되므로 대시보드를 만든 뒤에만 켠다. 감시 목록에서 seminar를 뺐다. |
 | Template drift (`template-drift.yml`) | `main` 대상 PR·push | contents 읽기 | `.github/check_template_drift.py --strict`를 실행한다. | 없음 | PL #110을 그대로 가져왔다. |
 
-`pages.yml`(Publish textbook)과 `check.yml`은 이 문서의 범위 밖이다. 다만 위 워크플로는 다음을 전제로 한다.
+`pages.yml`(Publish textbook)은 이 문서의 범위 밖이다. 책 검증은 PL처럼 `feedback-tests.yml`의 **Textbook verification** 한 job이 `scripts/verify.sh`와 브라우저 스모크로 맡는다(PR마다 Verso 전체 빌드를 한 번만 한다). 다만 위 워크플로는 다음을 전제로 한다.
 
 - 워크플로 이름이 **Publish textbook**이다.
 - `concurrency.group`이 `pages-publish-${{ github.ref }}`다.
@@ -109,6 +109,12 @@
     1. **Continuous reader feedback → Run workflow → smoke_test=true**로 PR 생성, App 토큰, **Textbook verification**까지 확인한다. 만들어진 `[Smoke test]` PR은 병합하지 말고 닫는다.
     2. **Continuous issue and PR triage → Run workflow**를 실행한다.
     3. **Verify maintenance dashboard publication**이 초록색인지 확인한다.
+
+### 게시와 사이트 안 접수에 필요한 변수
+
+- `PAGES_ENABLED=true`: Settings → Pages에서 Source를 GitHub Actions로 켠 뒤 설정한다. 비어 있으면 `pages.yml`은 빌드와 artifact 업로드만 하고 배포하지 않는다. 비공개 저장소의 Pages는 유료 플랜이 필요하고 게시본이 공개될 수 있으니 먼저 공개 범위를 정한다.
+- `BOOK_SITE_URL`: 게시 주소가 `https://maokami.github.io/lean4-dependent-types/`가 아닐 때만 설정한다. 사이트 빌드와 독자 의견 상태 댓글의 문단 링크가 이 값을 쓴다.
+- `READER_INTAKE_ENDPOINT`, `READER_INTAKE_SITEKEY`: 사이트 안 의견 작성 창을 켤 때만 설정한다. PL #111의 접수 Worker를 이 저장소용으로 배포해야 한다. 비어 있으면 작성 창은 GitHub Issue 작성 화면으로 연결된다.
 
 ## lock 파일 다시 만들기
 

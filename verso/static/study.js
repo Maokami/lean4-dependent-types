@@ -16,7 +16,7 @@
     // Issues filed through the reader intake Worker end with a fixed location block.
     const location = /\n\nSession: (\d{2})\n\nEdition: (?:en|ko)\n\nRevision: [a-f0-9]{40}\n\nKind: (?:question|correction)\n\n<!-- reader-intake: [\w-]{43} -->$/.exec(item.body || '');
     if (location) return location[1] === chapter;
-    const field = /^Chapter:\s*(\d{1,2})\s*$/im.exec(item.body || '');
+    const field = /^(?:Chapter|Session):\s*(\d{1,2})\s*$/im.exec(item.body || '');
     if (field) return Number(field[1]) === Number(chapter);
     const page = 'chapter-' + chapter + '/';
     return item.title.startsWith('[' + tag + ']') ||

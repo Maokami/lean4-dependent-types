@@ -91,6 +91,27 @@ def state(n):
     return 'current' if header.groups() == stamps(en.read_text()) else 'stale'
 
 
+def imported_chapters(n):
+    """English chapters whose Lean declarations chapter n imports directly."""
+    source = chapter_paths(n)[0].read_text()
+    return [int(m) for m in re.findall(r'^import DTBook\.Ch(\d\d)$', source, re.M)]
+
+
+def publishable(states):
+    """Current translations whose imported Korean chapters are also publishable.
+
+    The Korean chapters import each other, so a current chapter that builds on a stale
+    translation would elaborate the old Lean definitions. It waits with its dependency.
+    """
+    ready = {}
+    def ok(n):
+        if n not in ready:
+            ready[n] = False
+            ready[n] = states.get(n) == 'current' and all(ok(m) for m in imported_chapters(n))
+        return ready[n]
+    return {n for n in states if ok(n)}
+
+
 def queue():
     states = {n: state(n) for n in CHAPTERS if chapter_paths(n)[0].exists()}
     return [n for status in ('stale', 'missing') for n in states if states[n] == status]

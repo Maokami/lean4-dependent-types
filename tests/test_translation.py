@@ -35,6 +35,20 @@ class TranslationTests(unittest.TestCase):
             with self.subTest(en=en), self.assertRaises(ValueError):
                 translation.check_pair(en, ko)
 
+    def test_current_chapter_waits_for_an_imported_stale_translation(self):
+        imports = {8: [], 9: [8], 10: [9], 11: [10], 13: [11], 14: [8], 15: []}
+        states = {n: 'current' for n in imports}
+        with patch.object(translation, 'imported_chapters', lambda n: imports[n]):
+            self.assertEqual(translation.publishable(states), set(imports))
+            states[9] = 'stale'
+            self.assertEqual(translation.publishable(states), {8, 14, 15})
+            states[9], states[8] = 'current', 'missing'
+            self.assertEqual(translation.publishable(states), {15})
+
+    def test_imported_chapters_follow_the_english_manuscript(self):
+        self.assertEqual(translation.imported_chapters(9), [8])
+        self.assertEqual(translation.imported_chapters(1), [])
+
     def test_source_and_relevant_term_changes_invalidate_independently(self):
         src = 'By structural induction.'
         initial = translation.stamps(src)

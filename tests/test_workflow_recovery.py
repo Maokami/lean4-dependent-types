@@ -324,7 +324,9 @@ class WorkflowRecoveryTests(unittest.TestCase):
         self.assertEqual(refresh['on']['discussion_comment']['types'], ['created', 'edited', 'deleted'])
         self.assertIn('category_changed', refresh['on']['discussion']['types'])
         self.assertIn('deleted', refresh['on']['discussion']['types'])
-        self.assertNotIn('if', refresh['jobs']['refresh'])
+        # Private repository: both jobs stay idle until the dashboard variable exists.
+        self.assertEqual(refresh['jobs']['refresh']['if'], "vars.MAINTENANCE_ISSUE != ''")
+        self.assertIn("github.event_name == 'workflow_dispatch'", refresh['jobs']['reconcile']['if'])
         self.assertEqual(refresh['jobs']['refresh']['permissions']['discussions'], 'read')
         self.assertEqual(refresh['on']['workflow_dispatch']['inputs']['dry_run']['default'], 'true')
         follow = workflow(reconcile.FOLLOWUP)

@@ -46,3 +46,9 @@ PR이 용어집이나 용어 근거 파일을 함께 바꾸면 헤더의 용어 
 ```html
 <!-- translation: KEY -->
 ```
+
+## 앞 장을 import하는 장
+
+한국어 장은 앞 한국어 장의 Lean 선언을 import한다(`import DTBook.Translations.ChMM`). 그래서 앞 장의 번역이 갱신 대기 중이면, 자기 지문이 최신인 뒤 장도 게시하지 않고 영어 원문으로 연결한다(`verso/translation.py`의 `publishable`). 뒤 장이 옛 Lean 정의 위에서 elaboration되어 영어판과 다른 결과를 보이는 일을 막기 위해서다.
+
+앞 장의 선언 이름이나 진술을 바꾸고 뒤 장들이 그 이름을 함께 고친 경우에는, 한 장씩 번역 PR을 병합하면 중간 상태의 한국어 사슬이 빌드되지 않을 수 있다. 이때는 자동 번역 PR을 기다리지 말고 영향을 받는 한국어 장들을 한 PR에서 사람이 함께 갱신한다. `translation.py --chapter N`으로 각 장의 헤더를 날인하고 `lake build +DTBook.Korean`으로 사슬 전체를 확인한 뒤 CODEOWNERS 승인으로 병합한다.

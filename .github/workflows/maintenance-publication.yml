@@ -25,11 +25,12 @@ jobs:
           repo = os.environ['GITHUB_REPOSITORY']
           run = os.environ['REVIEW_RUN']
           dashboard = os.environ['DASHBOARD']
-          assert run.isdecimal() and dashboard.isdecimal(), 'Set the MAINTENANCE_ISSUE repository variable'
+          assert run.isdecimal(), run
           def api(path):
               return json.loads(subprocess.check_output(['gh', 'api', 'repos/' + repo + '/' + path], text=True))
           jobs = api('actions/runs/' + run + '/jobs?per_page=100')['jobs']
           if any(j['name'] == 'agent' and j['conclusion'] == 'success' for j in jobs):
+              assert dashboard.isdecimal(), 'Set the MAINTENANCE_ISSUE repository variable'
               body = api('issues/' + dashboard).get('body') or ''
               audit = re.escape('https://github.com/' + repo + '/actions/runs/' + run + '#maintenance-snapshot-') + r'[a-f0-9]{64}\b'
               assert re.search(audit, body), 'AI completed without publishing the run-specific snapshot audit link; inspect safe_outputs logs'

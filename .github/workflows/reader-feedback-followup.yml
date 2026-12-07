@@ -53,6 +53,7 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          BOOK_SITE_URL: ${{ vars.BOOK_SITE_URL }}
         run: python3 scripts/feedback_actions.py
   resume_queue:
     needs: plan

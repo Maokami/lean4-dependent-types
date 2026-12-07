@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from editions import titles
 from study import ReaderLocations, SECTIONS
-from translation import state
+from translation import publishable, state
 from workbook import live_project, starter
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
@@ -107,10 +107,14 @@ def main():
     print(f"{len(names)} chapters checked, with reader tools and Lean workbook starters.")
 
     translated = 0
+    states = {number: state(number) for number in names}
+    available = publishable(states)
     for number in names:
         slug = f"chapter-{number:02}"
         english = (ROOT / slug / "index.html").read_text()
-        status = state(number)
+        status = states[number]
+        if status == "current" and number not in available:
+            status = "stale"  # waits for an imported chapter's translation
         if status != "current":
             assert f"ko/index.html#ch{number:02}" in english, number
             korean = ROOT / "ko" / slug / "index.html"

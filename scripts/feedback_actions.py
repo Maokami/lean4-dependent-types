@@ -213,7 +213,8 @@ def notification(pr, published=False, record=None, revision=None):
         lines.append(f'게시 리비전 [{revision[:7]}](https://github.com/{REPO}/commit/{revision})')
         target = record.get('target') or ''
         if re.fullmatch(r'(?:ko/)?chapter-(?:0[1-9]|1[0-9]|2[01])/#ch[0-9]{2}[-a-z0-9]*', target):
-            lines.append('[교재 문단 보기](https://maokami.github.io/lean4-dependent-types/' + target + ')')
+            site = os.environ.get('BOOK_SITE_URL') or 'https://maokami.github.io/lean4-dependent-types/'
+            lines.append('[교재 문단 보기](' + site.rstrip('/') + '/' + target + ')')
         if disposition == 'change' and record.get('kind') == 'issue':
             lines.append('PR의 해결 이슈로 연결된 Issue는 병합할 때 닫힙니다. '
                          '아직 열린 Issue에 `close after publication` 라벨이 있으면 게시 확인 후 종료 조건을 확인합니다. '

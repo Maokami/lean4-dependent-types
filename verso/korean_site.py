@@ -6,7 +6,7 @@ import re
 import subprocess
 
 from editions import course_nav, reader_buttons, render, titles, units
-from translation import ROOT, chapter_paths, state, terms, verify
+from translation import ROOT, chapter_paths, publishable, state, terms, verify
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
 HEADING = re.compile(r'<h[123](?: id="[^"]*")?>\s*(.*?)<span class="permalink-widget', re.S)
@@ -133,7 +133,10 @@ def build_translations(available, work):
 def publish(site, work):
     english_names = titles()
     states = {n: state(n) for n in english_names}
-    available = {n for n in states if states[n] == 'current'}
+    available = publishable(states)
+    # A current chapter whose imported translation is stale waits like a stale chapter.
+    blocked = {n for n in states if states[n] == 'current' and n not in available}
+    states = {n: 'stale' if n in blocked else status for n, status in states.items()}
     for n in sorted(available):
         verify(n)
     if available:
@@ -164,11 +167,12 @@ def publish(site, work):
                 dest.write_text('<!doctype html><html lang="ko"><meta charset="utf-8">'
                                 '<meta name="viewport" content="width=device-width, initial-scale=1">'
                                 '<title>번역 갱신 대기</title><h1>번역 갱신 대기</h1>'
-                                '<p>원문 또는 용어가 바뀌어 이 장의 번역을 다시 대조하고 있습니다.</p>'
+                                '<p>원문, 용어 또는 이 장이 가져오는 앞 장이 바뀌어 이 장의 번역을 다시 대조하고 있습니다.</p>'
                                 f'<a id="original" href="../../{slug}/index.html">같은 위치의 영어 원문</a> · '
                                 '<a href="../index.html">한국어판 목차</a>'
                                 '<script>document.querySelector("#original").hash=location.hash;</script></html>')
-            label = '원문 변경 · 번역 갱신 대기' if status == 'stale' else '번역 대기'
+            label = ('앞 장 번역 갱신 대기' if n in blocked else
+                     '원문 변경 · 번역 갱신 대기' if status == 'stale' else '번역 대기')
             target, language, suffix = f'{slug}/index.html', 'en', f' · {label}'
             path.write_text(edition_link(english, f'ko/index.html#ch{n:02}', f'한국어 · {label}', 'ko'))
         names[n] = name

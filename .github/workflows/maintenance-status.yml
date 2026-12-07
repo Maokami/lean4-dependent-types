@@ -28,6 +28,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh:
+    # Private repository minutes: stay idle until the owner creates the dashboard issue.
+    if: vars.MAINTENANCE_ISSUE != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -50,6 +52,7 @@ jobs:
         run: python3 scripts/maintenance_status.py
 
   reconcile:
+    if: vars.MAINTENANCE_ISSUE != '' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
