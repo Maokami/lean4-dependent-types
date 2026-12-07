@@ -3,6 +3,6 @@
     "key": "infer_iff",
     "sha256": "d96ccd42545a17d0ff2236d049fc624f774017dd8199cb7d1f4935801c6a172b",
     "english": "Both sides of infer_iff use the same context, term and type. In this annotated language, returning that type is equivalent to the corresponding typing judgment.",
-    "terms_sha256": "92bbdddaffe5efa18f1002f5029ccebc7c6d1fac963051fe19b64e00fc254a90"
+    "terms_sha256": "bea977d763956f9c88e36d93ece2d71fb7e3bad825ffccba9e7243370efddd1b"
   }
 ]
