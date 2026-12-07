@@ -1,0 +1,7 @@
+[
+  {
+    "key": "previousLast",
+    "sha256": "db918c05f806576c65cd7d9e3a7b3db81de11cd2f9e2e54740cd065fdeb5f44f",
+    "english": "The index in previousLast is 2. To use it in the extended vector, prove the bound against the new length, 4."
+  }
+]

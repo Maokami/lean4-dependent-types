@@ -1,0 +1,7 @@
+[
+  {
+    "key": "dependentApp",
+    "sha256": "bd5f6b1e9a8650c7fb86cb0b2ad05f77bf6be6d3f1e0c94f5df1e3c1fbea8e94",
+    "english": "The function codomain in dependentApp is variable 0. Substitute the actual argument for that variable to obtain the type of the application."
+  }
+]

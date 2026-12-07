@@ -1,0 +1,23 @@
+name: Merge reviewed translation
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: 현재 head에서 사람의 승인을 받은 번역 전용 PR 번호
+        required: true
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+jobs:
+  merge:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 tools/merge_translation.py "$TRANSLATION_PR"
+        env:
+          TRANSLATION_PR: ${{ inputs.pr }}
+          GH_TOKEN: ${{ github.token }}

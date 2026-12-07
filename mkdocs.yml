@@ -5,6 +5,7 @@ theme:
 nav:
   - 시작: index.md
   - 과정표: curriculum.md
+  - 번역 검토 대기열: translation-queue.md
   - 영한 용어집: glossary.md
   - 원서 읽기: sources.md
   - 첫 증명: first.md
@@ -79,5 +80,6 @@ validation:
 hooks:
   - tools/review_index.py
   - tools/paragraphs.py
+  - tools/editions.py
 extra_css:
   - feedback.css

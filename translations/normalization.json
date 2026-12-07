@@ -1,0 +1,7 @@
+[
+  {
+    "key": "normalize",
+    "sha256": "15cd5a2d52cffbfcc3a9308c97cb9b085fa83a4d8e709878d7017e886236818a",
+    "english": "Given HasType [] t A, normalize produces a value v and a finite path to it. This is weak normalization for this evaluation strategy. A lambda is a value even if its body still contains a redex."
+  }
+]

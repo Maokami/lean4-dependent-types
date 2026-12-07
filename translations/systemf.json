@@ -1,0 +1,7 @@
+[
+  {
+    "key": "unbound",
+    "sha256": "e7ac5e21052d3c0b0e15b1f5369abe4f8b2bc7d8b7884984aec6f7b3135e63aa",
+    "english": "The type application in unbound supplies type variable 0 at type-context depth zero. Check the scope of type variables separately from that of term variables."
+  }
+]

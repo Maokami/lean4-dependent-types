@@ -1,0 +1,7 @@
+[
+  {
+    "key": "app_inv",
+    "sha256": "aee8c7973d357e3231b81136811391f1868730d28e9fa94c2eed400864337a94",
+    "english": "The input to app_inv is a typing derivation for an entire application. The existential witness in the conclusion tells us the domain of the function."
+  }
+]

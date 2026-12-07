@@ -1,0 +1,7 @@
+[
+  {
+    "key": "sameLabel",
+    "sha256": "fab7164c18b16cd96da9fbe17b7184c6c180813c1ee2107545159ee6bb59c9ef",
+    "english": "The two inputs of sameLabel are arbitrary natural numbers. Computation alone cannot identify them. Use h : old = fresh to replace old on the left side of the goal with fresh."
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "key": "infer_iff",
+    "sha256": "d5de282fbd1edb987951264cffc09439ed53759e8947e5fdac8b93fab5785a4e",
+    "english": "Both sides of infer_iff use the same context, term and type. In this annotated language, returning that type is equivalent to the corresponding typing judgment."
+  }
+]

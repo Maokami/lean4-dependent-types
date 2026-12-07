@@ -1,0 +1,7 @@
+[
+  {
+    "key": "labels_join",
+    "sha256": "ea8258c19f1e3e34cf5e67e58b6786124b35013ea6ef410a746b35c89330ae90",
+    "english": "The equation labels_join holds for any two lists. Keep the second list fixed and apply the induction hypothesis for the tail of the first list."
+  }
+]
