@@ -57,7 +57,7 @@ theorem replyIdSymm_typed (hb : Has Γ b .bool) (hh : Has Γ h (.id .bool b c)) 
 def replyIdTrans (b h k : E) : E :=
   .transport (.id .bool (ren Nat.succ b) (.var 0)) k h
 
--- This time b stays fixed on the left. The evidence h is a value of the source
+-- This time b stays fixed on the left. The evidence h is a term of the source
 -- instance Id(b,c); k connects the two indices at which the family is instantiated.
 theorem replyIdTrans_typed (hb : Has Γ b .bool) (hh : Has Γ h (.id .bool b c))
     (hk : Has Γ k (.id .bool c d)) :
