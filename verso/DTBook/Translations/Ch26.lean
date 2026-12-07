@@ -1,4 +1,4 @@
--- English SHA-256: 1a2d311183f132fa096fe3103b773b703a30ce2faf0f36a5d62b224891594d04
+-- English SHA-256: 2e940b7cd5c6f97b80ae4d806d8a92f5c36f9bd0364fc849c35b5b662189e08d
 -- Terminology SHA-256: be15a751520b030b733e3b8b7c00483ec8960665997d7a212055f3e966c823d8
 import VersoManual
 import DTBook.Disclosure
@@ -23,7 +23,7 @@ number := false
 
 이 책 전체에서 쓰는 예는 다음과 같다. 입력선 $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`(`m`, 타입은 `m_typed`)이 있다. 함수 $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`(`flipBit`, $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}`는 `flipBit_typed`)도 있다. 타입 $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})`(`T`)는 대상 언어의 조건식으로, 조건에는 어떤 항이든 올 수 있다.
 
-판단 $`\Gamma\vdash t:A`는 `Has Γ t A`이다. 문맥은 가장 새로운 가정이 맨 앞에 오는 리스트이고, 변수 규칙은 그 위치를 찾아본다(`Lookup`). 적형 문맥은 별도의 판단 `WF`로 나타낸다. 변환 $`A\equiv B`(`Conv A B`)는 β와 조건식의 계산 규칙을 포함하는 가장 작은 합동 관계이자 동치 관계다. 실행 $`t\to_v u`(`Step t u`)는 값 호출이다. 값(`Value`)은 리터럴, λ 추상화, 그리고 우주, $`\mathsf{Bool}`, 곱 같은 타입 형성자이고(6–7장이 값의 쌍과 값의 반사성 증명을 더한다), $`t\to_v^{*}u`(`Steps t u`)는 유한 번의 실행이다. 변환 규칙(`Has.conv`)은 다음과 같다.
+판단 $`\Gamma\vdash t:A`는 `Has Γ t A`이다. 문맥은 가장 새로운 가정이 맨 앞에 오는 리스트이고, 변수 규칙은 그 위치를 찾아본다(`Lookup`). 적형 문맥은 별도의 판단 `WF`로 나타내고, 규칙 WF-Empty와 WF-Ext로 정한다. Bool-Form은 $`\mathsf{Bool}:\mathsf{U}_0`를, Univ는 $`\mathsf{U}_i:\mathsf{U}_{i+1}`를 준다. 5.2절에서 다시 진술하는 Π-Form은 곱과 화살표의 우주를 정한다. 변환 $`A\equiv B`(`Conv A B`)는 β와 조건식의 계산 규칙을 포함하는 가장 작은 합동 관계이자 동치 관계다. 실행 $`t\to_v u`(`Step t u`)는 값 호출이다. 값(`Value`)은 리터럴, λ 추상화, 그리고 우주, $`\mathsf{Bool}`, 곱 같은 타입 형성자이고(6–7장이 값의 쌍과 값의 반사성 증명을 더한다), $`t\to_v^{*}u`(`Steps t u`)는 유한 번의 실행이다. 변환 규칙(`Has.conv`)은 다음과 같다.
 
 $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Gamma\vdash t:B}\;\textsf{Conv}`
 
@@ -63,6 +63,8 @@ $$`\begin{aligned}(\mathsf{read}\ \mathsf{false})\ \mathsf{true}&\to_v(\mathsf{c
 tag := "ch26-s2"
 number := false
 %%%
+
+아래의 형성 규칙 Π-Form은 4.3절에서 이미 나왔다. 거기서는 화살표 $`\mathsf{Bool}\to\mathsf{Bool}`의 우주를 정하는 데 썼다. 정의 5.1은 이 규칙을 함수를 만들고 적용하는 두 규칙과 함께 다시 진술한다. 새로운 점은 둘째 전제로, 이 전제 덕분에 $`B`에 $`x`가 나타날 수 있다.
 
 *정의 5.1 (의존 곱).* 곱 $`\Pi x{:}A.\,B`에서 변수 $`x`는 $`B` 안에서 묶이고, 추상화 $`\lambda x.\,b`에서는 $`b` 안에서 묶인다. λ 추상화에는 인자의 타입 주석이 없다. 타입 규칙은 형성, 도입, 제거의 세 가지다.
 
