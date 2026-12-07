@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import secrets
 import signal
-from threading import Lock
+from threading import Event, Lock
 import subprocess
 import tempfile
 import sys
@@ -43,6 +43,21 @@ def worksheet_lock(path):
         yield  # Closing the file releases the OS lock, including after exceptions.
 
 
+def stop_check(process):
+    if os.name == "posix":
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    elif process.poll() is None:
+        subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+
+
+class LabServer(ThreadingHTTPServer):
+    # Join request threads after stopping their checks so each Popen context reaps its child.
+    daemon_threads = False
+
+
 def serve(unit, open_browser):
     starter = ROOT / f"docs/start/{unit}.lean"
     work = ROOT / ".workbook/browser"
@@ -62,6 +77,9 @@ def serve(unit, open_browser):
     secret = "/" + secrets.token_urlsafe(32)
 
     write_lock = Lock()
+    lifecycle = Lock()
+    stopping = Event()
+    active = set()
 
     class Editor(BaseHTTPRequestHandler):
         timeout = 60
@@ -122,28 +140,48 @@ def serve(unit, open_browser):
                 os.replace(f.name, trial)
                 command = ([sys.executable, str(ROOT / "tools/grade.py"), unit, str(trial)]
                            if grading else ["lean", str(trial)])
-                with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                      text=True, start_new_session=os.name == "posix") as process:
-                    try:
-                        output, _ = process.communicate(timeout=45)
-                        if not output:
-                            output = "Lean 검사 통과" if process.returncode == 0 else f"Lean 종료 코드 {process.returncode}"
-                    except subprocess.TimeoutExpired:
-                        if os.name == "posix":
-                            os.killpg(process.pid, signal.SIGKILL)
-                        else:
-                            subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
-                        process.communicate()
-                        output = "45초 제한에 도달했습니다. 수정본을 저장했습니다."
+                with lifecycle:
+                    if stopping.is_set():
+                        return self.send(503, "{}")
+                    process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE,
+                                               stderr=subprocess.STDOUT, text=True,
+                                               start_new_session=os.name == "posix")
+                    active.add(process)
+                try:
+                    with process:
+                        try:
+                            output, _ = process.communicate(timeout=45)
+                            if not output:
+                                output = "Lean 검사 통과" if process.returncode == 0 else f"Lean 종료 코드 {process.returncode}"
+                        except subprocess.TimeoutExpired:
+                            stop_check(process)
+                            process.communicate()
+                            output = "45초 제한에 도달했습니다. 수정본을 저장했습니다."
+                finally:
+                    with lifecycle:
+                        active.discard(process)
             self.send(200, json.dumps({"diagnostic": output, "revision": hashlib.sha256(content).hexdigest()}))
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Editor) as server:
+    with LabServer(("127.0.0.1", 0), Editor) as server:
         address = f"127.0.0.1:{server.server_port}"
         url = "http://" + address + secret + "/"
         print(f"{trial}\n{url}", flush=True)
         if open_browser:
             webbrowser.open(url)
-        server.serve_forever()
+        def interrupt(_signum, _frame):
+            raise KeyboardInterrupt
+
+        previous = signal.signal(signal.SIGTERM, interrupt)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            with lifecycle:
+                stopping.set()
+                for process in active:
+                    stop_check(process)
+            signal.signal(signal.SIGTERM, previous)
 
 
 if __name__ == "__main__":
