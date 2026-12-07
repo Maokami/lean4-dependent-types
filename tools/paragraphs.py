@@ -3,6 +3,7 @@ from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
 import json
+import os
 import subprocess
 from urllib.parse import urlencode
 from xml.etree import ElementTree as ET
@@ -16,7 +17,23 @@ REPO = "https://github.com/Maokami/lean4-dependent-types"
 
 @lru_cache(maxsize=1)
 def revision():
-    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    if os.environ.get("GITHUB_REPOSITORY") == "Maokami/lean4-dependent-types" and os.environ.get("GITHUB_SHA") == sha:
+        return sha
+    refs = subprocess.check_output(["git", "branch", "-r", "--contains", sha, "--list", "origin/*"],
+                                   cwd=ROOT, text=True)
+    return sha if refs.strip() else None
+
+
+@lru_cache(maxsize=None)
+def published(slug):
+    return revision() and not subprocess.check_output(
+        ["git", "status", "--porcelain", "--", f"docs/{slug}.md"], cwd=ROOT)
+
+
+@lru_cache(maxsize=1)
+def aliases():
+    return json.loads((ROOT / "tools/paragraph_aliases.json").read_text())
 
 
 class Feedback(Treeprocessor):
@@ -32,7 +49,10 @@ class Feedback(Treeprocessor):
             key = "p-" + sha256(f"{slug}\n{quote}".encode()).hexdigest()[:12]
             counts[key] = counts.get(key, 0) + 1
             anchor = key if counts[key] == 1 else f"{key}-{counts[key]}"
+            anchor = aliases().get(slug, {}).get(anchor, anchor)
             paragraph.set("id", anchor)
+            if not published(slug):
+                continue
             details = ET.SubElement(paragraph, "span", {"class": "paragraph-feedback"})
             for kind in ["질문", "정정"]:
                 title = f"[원고 {kind}] {slug}#{anchor}"

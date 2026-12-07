@@ -47,3 +47,4 @@ Actions의 **Textbook pilot → Run workflow**에서 원고 PR 번호와 장을 
 실행의 `textbook-pilot-…` artifact에 있는 `report.json`을 연다. `code_review`는 같은 PR head에 달린 Codex 앱의 코드 리뷰 상태이며, `response`는 장별 모델의 편집 제안이다. 제안의 인용과 선언을 `evidence`에서 대조한다. 근거가 맞으면 **같은 원고 PR**에서 해당 문장과 필요한 힌트·풀이를 고치고, 검토한 입력 지문을 `tools/editorial_decisions.json`에 남긴다. 예를 들면 지문을 키로, `{"decision":"유지","reason":"검사기의 성공 전제가 본문에 명시돼 있다","pr":49}`를 값으로 기록한다. 적용·기각을 기록한 입력은 이후에도 생략한다. 진행 중인 검토의 중복은 artifact 이력으로 거른다.
 
 모델이나 러너 대기 중에도 편집자는 PR의 Files changed에서 문제 문장과 같은 장의 Lean 선언을 열어 대조하고 기존 PR을 보완할 수 있다. 새 판본에서 다시 확인하려면 원고 변경을 push한 뒤 같은 PR 번호로 실행한다.
+문단을 교정할 때 기존 이슈의 처리 이력을 유지하려면 새 문단 ID에서 기존 ID로의 대응을 `tools/paragraph_aliases.json`의 해당 페이지에 기록한다. 예를 들어 7장 풀이에서는 두 test 유도의 설명을 고친 뒤에도 이전 문단 주소와 질문 이력을 사용한다. 로컬 수정본이나 원격에서 확인할 수 없는 커밋에는 원고 접수 버튼이 표시되지 않는다.
