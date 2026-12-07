@@ -1,0 +1,174 @@
+"""Check the rendered site: reader tools, Lean workbooks, and parity between the two editions."""
+import json
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from editions import titles
+from study import ReaderLocations, SECTIONS
+from translation import state
+from workbook import live_project, starter
+
+ROOT = Path(__file__).resolve().parent / "site/html-multi"
+
+
+class Chapter(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.passages = []
+        self.panels = []
+        self.labs = []
+        self.links = []
+        self.scripts = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if "data-passage" in a:
+            self.passages.append(a["id"])
+        if tag == "aside" and "data-chapter" in a:
+            self.panels.append(a)
+        if tag == "div" and "lean-lab" in a.get("class", "").split():
+            self.labs.append(a)
+        if tag == "script":
+            self.scripts.append(a.get("src"))
+        if tag == "a" and "href" in a:
+            self.links.append(a["href"] or "")
+
+
+def parsed(page):
+    chapter = Chapter()
+    chapter.feed(page)
+    return chapter
+
+
+def check_chapter(i, page, ko, served_revision):
+    chapter = parsed(page)
+    assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), i
+    assert len(chapter.passages) == len(set(chapter.passages)) >= 5, i
+    assert all(anchor.startswith(f"ch{i:02}") for anchor in chapter.passages), i
+    assert page.count('class="passage-picker"') == 1 and page.count('id="study-together"') == 1, i
+    assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons">'), i
+    assert len(chapter.panels) == 1 and chapter.panels[0]["data-chapter"] == f"{i:02}", i
+    panel = chapter.panels[0]
+    revision = panel["data-revision"]
+    assert revision == served_revision, i
+    assert panel["data-tag"] == f"Chapter {i:02}" and panel["data-site"].endswith("/"), i
+    inline = "data-intake-endpoint" in panel
+    assert any("lean4-dependent-types/issues/new?" in link for link in chapter.links) == (not inline), i
+    for action in ("question", "correction"):
+        assert page.count(f'data-compose="{action}"') == 1, (i, action)
+    composer = f"static/composer.js?rev={revision}"
+    assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1, i
+    assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer), i
+    assert chapter.scripts.count(f"static/workbook.js?rev={revision}") == 1, i
+    source = f"/blob/{revision}/verso/DTBook/{'Translations/' if ko else ''}Ch{i:02}.lean"
+    assert any(link.endswith(source) for link in chapter.links), (i, source)
+    assert "docs/reader-guide.ko.md" in page and '<details class="feedback-progress">' in page, i
+    for name in SECTIONS[1 if ko else 0]:
+        assert f'>{name}<span' in page, (i, name)
+    kinds = [page.index(f'data-kind="{kind}"') for kind in ("exercises", "solutions", "sources")]
+    assert kinds == sorted(kinds), i
+    assert len(chapter.labs) == 1, i
+    lab = chapter.labs[0]
+    assert kinds[0] < page.index('class="lean-lab"') < kinds[1], i
+    assert lab["data-starter"] == f"lean/chapter-{i:02}.lean" and lab["data-project"] == live_project(), i
+    assert lab["data-starter"] in chapter.links, i
+    assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
+    return chapter
+
+
+def check_registry(path, page, served_revision, i):
+    registry = path.with_name("reader-location.json")
+    if "<main>" not in page:
+        assert not registry.exists(), path
+        return
+    locations = ReaderLocations()
+    locations.feed(page[page.index("<main>"):page.index("</main>")])
+    data = json.loads(registry.read_text())
+    assert data["revision"] == served_revision, path
+    assert f"ch{i:02}" in data["anchors"] and len(data["anchors"]) >= 5, path
+    assert set(data["anchors"]).issubset(locations.anchors), path
+
+
+def main():
+    names = titles()
+    served_revision = json.loads((ROOT / "release.json").read_text())["source_commit"]
+    for i in names:
+        path = ROOT / f"chapter-{i:02}/index.html"
+        page = path.read_text()
+        check_chapter(i, page, False, served_revision)
+        check_registry(path, page, served_revision, i)
+        published = (ROOT / f"lean/chapter-{i:02}.lean").read_text()
+        assert published == starter(i), (i, "published starter is out of date")
+    for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js",
+                  "reader.js", "reader.css", "korean-search.js"):
+        assert (ROOT / "static" / asset).is_file(), asset
+    assert (ROOT / "lean/index.html").is_file()
+    print(f"{len(names)} chapters checked, with reader tools and Lean workbook starters.")
+
+    translated = 0
+    for number in names:
+        slug = f"chapter-{number:02}"
+        english = (ROOT / slug / "index.html").read_text()
+        status = state(number)
+        if status != "current":
+            assert f"ko/index.html#ch{number:02}" in english, number
+            korean = ROOT / "ko" / slug / "index.html"
+            if status == "stale":
+                page = korean.read_text()
+                assert "<title>번역 갱신 대기</title>" in page, number
+                assert f'id="original" href="../../{slug}/index.html"' in page, number
+                assert 'href="../index.html">한국어판 목차</a>' in page, number
+                assert 'document.querySelector("#original").hash=location.hash' in page, number
+                assert not korean.with_name("reader-location.json").exists(), number
+            else:
+                assert not korean.exists(), number
+            continue
+        translated += 1
+        path = ROOT / "ko" / slug / "index.html"
+        korean = path.read_text()
+        assert f'href="ko/{slug}/index.html">한국어</a>' in english, number
+        assert f'href="{slug}/index.html">English</a>' in korean, number
+        assert '<html lang="ko">' in korean and '<base href="../../">' in korean, number
+        en = parsed(english)
+        ko = check_chapter(number, korean, True, served_revision)
+        check_registry(path, korean, served_revision, number)
+        assert en.passages == ko.passages, (slug, "bilingual passage IDs")
+        assert en.panels[0]["data-revision"] == ko.panels[0]["data-revision"], number
+        assert en.labs[0]["data-starter"] == ko.labs[0]["data-starter"], number
+    print(f"Korean edition: {translated} current chapters with passage parity; the others link to the English text.")
+
+    # Both language choices should open the same book UI, including when the sidebar is collapsed.
+    for relative, alternate in [("index.html", "ko/index.html"), ("ko/index.html", "index.html")]:
+        home = (ROOT / relative).read_text()
+        for element in ("<header>", 'id="toggle-toc"', 'class="split-toc book"', 'class="titlepage"',
+                        'class="prev-next-buttons"', 'href="book.css"', 'class="edition-switch"',
+                        'class="course-toc"'):
+            assert element in home, (relative, element)
+        assert f'href="{alternate}"' in home.split('class="edition-switch"', 1)[1].split("</nav>", 1)[0]
+    ko_home = (ROOT / "ko/index.html").read_text()
+    assert '<base href="../">' in ko_home and '<html lang="ko">' in ko_home
+    for n in names:
+        assert ko_home.count(f'id="ch{n:02}"') == 1, n
+    assert 'id="preface-1"' in ko_home
+    print("Both homepages share the reader layout, edition switch and chapter targets.")
+
+    # Published Korean search results must point to a real passage in this edition.
+    search = json.loads((ROOT / "ko/search-passages.json").read_text())
+    assert search and any(href.startswith("ko/index.html#preface-") for _, href, _ in search)
+    pages = {}
+    for _, href, snippet in search:
+        dest = urlsplit(href)
+        assert dest.path.startswith("ko/") and dest.fragment and snippet
+        if dest.path not in pages:
+            pages[dest.path] = (ROOT / dest.path).read_text()
+        assert f'id="{dest.fragment}"' in pages[dest.path], href
+    terms = json.loads((ROOT / "ko/terms.json").read_text())
+    assert terms and all(entry["ko"] for entry in terms)
+    for name in ("index.html", "ko/index.html", *(f"chapter-{n:02}/index.html" for n in names)):
+        assert "maximum-scale=1" not in (ROOT / name).read_text(), name
+    print("Korean search, terminology data and page metadata checked.")
+
+
+if __name__ == "__main__":
+    main()

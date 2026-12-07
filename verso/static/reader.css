@@ -1,0 +1,115 @@
+@media screen {
+  main section p { line-height: 1.57; }
+  main section :is(pre, .hl.lean.block, .math.display) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  main section .hl.lean.block {
+    box-sizing: border-box;
+    margin-inline: 0;
+    padding: .8rem 1rem;
+    border-inline-start: 2px solid #8495a3;
+    background: #f4f6f8;
+    color: #17212a;
+  }
+  main section .math.display > .katex-display {
+    width: max-content;
+    min-width: 100%;
+  }
+  @media (max-width: 700px) {
+    main section p, main section li { overflow-wrap: anywhere; }
+    main .math.inline { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; }
+  }
+}
+.course-toc ul {list-style:none; margin:0; padding:0}
+.course-toc li a {display:block; overflow-wrap:break-word; white-space:normal}
+.course-toc .chapter-no {color:#526578; font-size:.86em; white-space:nowrap}
+.course-toc [aria-current=page] {font-weight:bold; background:#eaf1f5}
+main .course-toc section {margin:1.6rem 0}
+main .course-toc section h3 {margin-bottom:.1rem}
+main .course-toc section p {margin:.1rem 0 .65rem; color:#43576b}
+#toc .course-toc {font-size:.93em}
+#toc .split-toc .title .current {text-decoration:none; font-weight:600}
+
+.study { margin: 3rem auto 1rem; border-top: 1px solid #89989e; padding: 1rem 0; }
+.study details { margin: .7rem 0; }
+.study summary { cursor: pointer; }
+.study-selection:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; position: fixed; z-index: 100; bottom: 1rem; left: 50%; transform: translateX(-50%); background: Canvas; color: CanvasText; border: 1px solid GrayText; padding: .7rem; width: max-content; max-width: 92vw; box-sizing: border-box; }
+.study-selection a { color: LinkText; }
+@media print { .study, .study-selection { display: none !important; } }
+.reading-detail {margin:.6rem 0}
+.reading-detail > summary {cursor:pointer;font-weight:600}
+.chapter-appendix {margin:0;border-top:1px solid #bdc9c7}
+.chapter-appendix>summary {cursor:pointer;display:flex;align-items:baseline;gap:.75rem;padding:.85rem 0;list-style:none}
+.chapter-appendix>summary::-webkit-details-marker {display:none}
+.chapter-appendix>summary::before {content:"▸";color:#476963}
+.chapter-appendix[open]>summary::before {content:"▾"}
+.chapter-appendix>summary h2 {font-size:1.12rem;line-height:1.45;margin:0;scroll-margin-block-start:5rem}
+.chapter-appendix>summary:focus-visible {outline:2px solid #528278;outline-offset:2px}
+.chapter-appendix[open] {padding-bottom:1rem}
+.lean-lab {padding:.85rem 1rem;margin:.75rem 0 1.2rem;border-inline-start:2px solid #669084;background:#f4f7f6;color:#203f47}
+.lean-lab h3 {font-size:1.1rem;margin:0}
+.lean-lab p {margin:.35rem 0 .7rem}.lean-lab .lab-status:empty {display:none}
+.lean-lab .lab-instruction code {white-space:nowrap}
+.lab-actions {display:flex;align-items:center;gap:.6rem 1rem;flex-wrap:wrap;font-size:.92rem}
+.lab-actions a {color:#234f49}.lab-start {font:inherit;padding:.45rem .85rem;border:0;border-radius:.35rem;background:#23584c;color:white;cursor:pointer}
+.lean-lab iframe[hidden] {display:none}
+.lean-lab iframe {display:block;width:100%;height:clamp(28rem,75vh,50rem);margin-top:.8rem;border:1px solid #a3b8b1;box-sizing:border-box}
+@media print {.chapter-appendix>summary::before,.lean-lab {display:none}}
+
+[data-passage] { scroll-margin-block-start: 5rem; }
+[data-passage]:target, .picking-passage [data-passage]:is(:hover,:focus) {
+  outline: 2px solid currentColor; outline-offset: 4px; border-radius: 2px;
+  background: color-mix(in srgb, #edbc48 20%, transparent);
+}
+.picking-passage [data-passage] { cursor: pointer; }
+.passage-picker { font: inherit; color: LinkText; text-decoration: underline; background: none; border: 0; padding: .2rem; cursor: pointer; }
+.study-selection:not([hidden]) { gap: .25rem; justify-content: center; border-radius: .6rem; box-shadow: 0 3px 14px #0002; bottom: max(.7rem, env(safe-area-inset-bottom)); }
+.study-selection :is(a,button) { font: inherit; font-size: .9rem; line-height: 1.4; color: CanvasText; background: none; border: none; padding: .4rem .55rem; text-decoration: none; cursor: pointer; border-radius: .3rem; }
+.study-selection :is(a,button):is(:hover,:focus-visible) { text-decoration: underline; }
+.study-selection a:first-child { background: CanvasText; color: Canvas; }
+.passage-status:not(:empty) { position: fixed; z-index: 102; bottom: 1rem; left: 50%; transform: translateX(-50%); max-width: 84vw; background: CanvasText; color: Canvas; padding: .55rem .9rem; border-radius: .4rem; pointer-events: none; }
+@media print { .passage-status, .passage-moved { display: none; } [data-passage]:target { outline: none; background: none; } }
+
+
+@media screen {
+  header .header-title h1 {font-size:clamp(1.08rem, 1.2vw + .55rem, 1.45rem);line-height:1.2}
+}
+@media screen {
+  header .header-title-wrapper {min-width:0}
+  header .header-title h1 {overflow:hidden;text-overflow:ellipsis}
+  header #search-wrapper {position:static;flex:none;--search-bar-width:clamp(7rem,16vw,18rem)}
+}
+@media screen and (max-width:700px) {
+  header #search-wrapper {--search-bar-width:clamp(4.6rem,22vw,9rem)}
+  header #search-wrapper [role=listbox] {width:min(24rem,calc(100vw - 1rem));right:0;left:auto}
+}
+/* Keep KaTeX's positioned accessibility layer inside each scrollable formula. */
+main .math {position:relative}
+
+.edition-switch {
+  display:inline-flex; flex-wrap:wrap; align-items:center; gap:.2rem; margin:.25rem 0 1rem;
+  padding:.18rem; border:1px solid #a5b7af; border-radius:.55rem; background:Canvas;
+  font:500 .88rem/1.3 system-ui,sans-serif;
+}
+.edition-switch :is(span,a) {padding:.5rem .8rem;border-radius:.36rem}
+.edition-switch [aria-current] {background:#20554a;color:white;font-weight:650}
+.edition-switch a {color:CanvasText;text-underline-offset:.18em}
+.edition-switch a:hover,.edition-switch a:focus-visible {background:#e8f2ed;color:#183e34}
+.chapter-appendix:not([open]) > summary .permalink-widget {display:none}
+@media print {.edition-switch {display:none}}
+.course-toc li:target { outline: 2px solid currentColor; }
+
+header .korean-search {display:flex;align-items:center;gap:.25rem;margin-inline-start:auto}
+.korean-search input {width:clamp(5rem,14vw,13rem);min-width:0;font:inherit;border:0;border-bottom:1px solid currentColor;background:Canvas;color:CanvasText}
+.korean-search button {padding:.35rem .45rem;background:Canvas;color:CanvasText;border:1px solid #a5b7af;border-radius:.3rem;cursor:pointer}
+#book-search {scroll-margin-block-start:4rem}
+#book-search ol {padding-inline-start:1.5rem}
+#book-search li {margin-block:.55rem}
+html[lang=ko] main section p {word-break:keep-all;overflow-wrap:anywhere}
+@media print { .korean-search,#book-search {display:none} }
+main .titlepage :is(h1,.authors) {text-align:start}
+@media screen and (max-width:700px) {
+  main:has(.study) .content-wrapper > .prev-next-buttons:first-child {display:none}
+}

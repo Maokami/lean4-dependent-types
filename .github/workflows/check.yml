@@ -1,15 +1,19 @@
-name: Workbook checks
+name: Book checks
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+concurrency:
+  group: book-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
-  workbook:
+  book:
+    name: Verso book, workbooks and translations
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -18,25 +22,42 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install pinned elan and workbook toolchain
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install pinned elan and the book toolchain
         run: |
           curl -fsSLo "$RUNNER_TEMP/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
           echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
           tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
           "$RUNNER_TEMP/elan-init" -y --default-toolchain none
-          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat verso/lean-toolchain)"
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - run: lean --version && python tools/check.py
-      - run: |
-          pip install -r requirements.txt
-          python -m unittest discover -s tools -p 'test_*.py'
-          python tools/check_terms.py
-          python -m mkdocs build --strict
-          python tools/check_links.py
-          python tools/check_course_table.py
-          python .github/check_template_drift.py --root . --strict
+      - name: Build both editions' Lean modules
+        working-directory: verso
+        run: |
+          lean --version
+          lake build +DTBook +DTBook.Korean
+      - name: Elaborate every Lean workbook starter
+        run: python3 verso/workbook.py --check
+      - name: Check the Korean edition
+        env:
+          TRANSLATION_BASE: ${{ github.event.pull_request.base.sha || '' }}
+        run: |
+          python3 verso/check_translation.py
+          python3 verso/translation.py
+      - name: Build and check the site
+        run: |
+          python3 verso/build_site.py
+          python3 verso/check_study.py
+      - name: Test the build and translation tools
+        run: python3 -m unittest tests.test_build_site tests.test_translation
+      - name: Reader smoke test in Chrome
+        run: python3 scripts/check_reader_browser.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
         with:
-          name: private-workbook
-          path: site/
+          name: book-site
+          path: verso/site/html-multi
           retention-days: 7
+          if-no-files-found: ignore
