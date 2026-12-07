@@ -48,18 +48,18 @@ theorem true_at_flip_false :
 
 /-! ## Exercise 4.3 (Congruence, three ways)
 
-Conversion is a congruence: equal conditions give equal types. (a) Prove `T_congr` with one
+Conversion is a congruence: equal conditions give equal types. (a) Prove `T_cond_congr` with one
 congruence rule. (b) The hypothesis now points the other way; before writing the proof, say
 where `Conv.symm` goes. (c) The condition is itself a conditional on `b`, as in the body of
 `flip`; prove the statement from the inner congruence and then the outer one, using (a).
 Finally, explain in a comment why none of these lemmas turns `T(#0)` into `Bool` in the
 context `b : Bool`. -/
 
-theorem T_congr (h : Conv b c) : Conv (T b) (T c) := sorry
+theorem T_cond_congr (h : Conv b c) : Conv (T b) (T c) := sorry
 
-theorem T_congr_symm (h : Conv c b) : Conv (T b) (T c) := sorry
+theorem T_cond_congr_symm (h : Conv c b) : Conv (T b) (T c) := sorry
 
-theorem T_flip_congr (h : Conv b c) :
+theorem T_flipCond_congr (h : Conv b c) :
     Conv (T (E.ite b (E.lit false) (E.lit true)))
       (T (E.ite c (E.lit false) (E.lit true))) := sorry
 

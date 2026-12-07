@@ -55,18 +55,18 @@ theorem true_at_flip_false :
 /-! ## Exercise 4.3 -/
 
 -- The condition is the first argument of the conditional `T b`; the branches stay.
-theorem T_congr (h : Conv b c) : Conv (T b) (T c) :=
+theorem T_cond_congr (h : Conv b c) : Conv (T b) (T c) :=
   Conv.ite h Conv.refl Conv.refl
 
 -- The hypothesis goes from `c` to `b`, so it is turned around before the congruence.
-theorem T_congr_symm (h : Conv c b) : Conv (T b) (T c) :=
-  T_congr (Conv.symm h)
+theorem T_cond_congr_symm (h : Conv c b) : Conv (T b) (T c) :=
+  T_cond_congr (Conv.symm h)
 
 -- Inner congruence for the condition of the flipped conditional, then (a) for `T`.
-theorem T_flip_congr (h : Conv b c) :
+theorem T_flipCond_congr (h : Conv b c) :
     Conv (T (E.ite b (E.lit false) (E.lit true)))
       (T (E.ite c (E.lit false) (E.lit true))) :=
-  T_congr (Conv.ite h Conv.refl Conv.refl)
+  T_cond_congr (Conv.ite h Conv.refl Conv.refl)
 
 -- None of these lemmas turns `T(#0)` into `Bool`: each needs a conversion of the condition,
 -- and to reach `T(true)` from `T(#0)` that would be `#0 ≡ true`. No computation equation has a
@@ -89,23 +89,23 @@ theorem pi_level_swap (hA : Has Γ A (E.univ i)) (hB : Has (A :: Γ) B (E.univ j
 
 /-! ## Homework 4.5 -/
 
-def R (b : E) : E := E.ite b (arr E.bool E.bool) E.bool
+def revFamily (b : E) : E := E.ite b (arr E.bool E.bool) E.bool
 
-theorem R_true : Conv (R (E.lit true)) (arr E.bool E.bool) := Conv.iteTrue
+theorem revFamily_true : Conv (revFamily (E.lit true)) (arr E.bool E.bool) := Conv.iteTrue
 
-theorem R_false : Conv (R (E.lit false)) E.bool := Conv.iteFalse
+theorem revFamily_false : Conv (revFamily (E.lit false)) E.bool := Conv.iteFalse
 
-theorem R_typed (h : Has Γ b E.bool) : Has Γ (R b) (E.univ 0) :=
+theorem revFamily_typed (h : Has Γ b E.bool) : Has Γ (revFamily b) (E.univ 0) :=
   Has.ite h (Has.pi Has.bool Has.bool) Has.bool
 
 -- `arr Bool (R false)` is `Π(Bool). ↑R(false)`, and `↑R(false)` computes to `R(false)`.
--- Cong-Π keeps the domain (`Conv.refl`) and computes in the codomain (`R_false`).
-theorem arr_R_false : Conv (arr E.bool (R (E.lit false))) (arr E.bool E.bool) :=
-  Conv.pi Conv.refl R_false
+-- Cong-Π keeps the domain (`Conv.refl`) and computes in the codomain (`revFamily_false`).
+theorem arr_revFamily_false : Conv (arr E.bool (revFamily (E.lit false))) (arr E.bool E.bool) :=
+  Conv.pi Conv.refl revFamily_false
 
 -- As in Example 4.1: If-False inside the condition, then If-True at the root.
-theorem R_m : Conv (R m) (arr E.bool E.bool) :=
-  Conv.trans (Conv.ite Conv.iteFalse Conv.refl Conv.refl) R_true
+theorem revFamily_m : Conv (revFamily m) (arr E.bool E.bool) :=
+  Conv.trans (Conv.ite Conv.iteFalse Conv.refl Conv.refl) revFamily_true
 
 /-! ## Homework 4.6 -/
 
@@ -146,27 +146,27 @@ theorem letExample_runs :
 /-! ## Homework 4.7 -/
 
 -- No constructor of `Step` has a universe on its left.
-theorem univ_no_step : ¬ Step (E.univ i) e := by
+theorem univStep_none : ¬ Step (E.univ i) e := by
   intro h
   cases h
 
 -- An execution is empty or starts with a step, and (a) excludes the step.
-theorem univ_steps (h : Steps (E.univ i) e) : e = E.univ i := by
+theorem univSteps_eq (h : Steps (E.univ i) e) : e = E.univ i := by
   cases h with
   | refl => rfl
   | head s _ => cases s
 
 -- Both executions end at `U_i` and at `U_j` by (b), so `U_i = U_j`, and `cases` on that
 -- equation of trees identifies the levels.
-theorem univ_apart (h₁ : Steps (E.univ i) e) (h₂ : Steps (E.univ j) e) : i = j := by
-  cases univ_steps h₁
-  cases univ_steps h₂
+theorem univSteps_apart (h₁ : Steps (E.univ i) e) (h₂ : Steps (E.univ j) e) : i = j := by
+  cases univSteps_eq h₁
+  cases univSteps_eq h₂
   rfl
 
-theorem univ_one_two : ¬ ∃ e, Steps (E.univ 1) e ∧ Steps (E.univ 2) e := by
+theorem univ_one_two_apart : ¬ ∃ e, Steps (E.univ 1) e ∧ Steps (E.univ 2) e := by
   intro h
   obtain ⟨e, h₁, h₂⟩ := h
-  exact absurd (univ_apart h₁ h₂) (by decide)
+  exact absurd (univSteps_apart h₁ h₂) (by decide)
 
 -- If-True read backwards makes a universe convertible to a conditional.
 theorem univ_conv_moves : ∃ e, Conv (E.univ 1) e ∧ e ≠ E.univ 1 :=

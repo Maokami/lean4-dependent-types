@@ -13,24 +13,25 @@ namespace Dep
 
 A second device uses the opposite convention. Its family is
 `R(b) = unless b then Bool else (Bool → Bool)`, that is, `if b then (Bool → Bool) else Bool`
-(Exercise 4.1). Prove the two literal computations and the formation rule of `R`. Then derive
+(Exercise 4.1); in Lean it is `revFamily`. Prove the two literal computations and the formation
+rule of `R`. Then derive
 `Bool → R(false) ≡ Bool → Bool`. Mark the position of the computation: `arr` puts `R(false)`
 in the codomain of a product, raised by one index, so the derivation is a congruence for
 products whose first argument keeps the domain and whose second carries the computation.
 (Raising changes nothing here, because `R(false)` has no free index.) Finally compute `R(m)`
 in two steps, as `T(m)` was computed in Example 4.1. -/
 
-def R (b : E) : E := E.ite b (arr E.bool E.bool) E.bool
+def revFamily (b : E) : E := E.ite b (arr E.bool E.bool) E.bool
 
-theorem R_true : Conv (R (E.lit true)) (arr E.bool E.bool) := sorry
+theorem revFamily_true : Conv (revFamily (E.lit true)) (arr E.bool E.bool) := sorry
 
-theorem R_false : Conv (R (E.lit false)) E.bool := sorry
+theorem revFamily_false : Conv (revFamily (E.lit false)) E.bool := sorry
 
-theorem R_typed (h : Has Γ b E.bool) : Has Γ (R b) (E.univ 0) := sorry
+theorem revFamily_typed (h : Has Γ b E.bool) : Has Γ (revFamily b) (E.univ 0) := sorry
 
-theorem arr_R_false : Conv (arr E.bool (R (E.lit false))) (arr E.bool E.bool) := sorry
+theorem arr_revFamily_false : Conv (arr E.bool (revFamily (E.lit false))) (arr E.bool E.bool) := sorry
 
-theorem R_m : Conv (R m) (arr E.bool E.bool) := sorry
+theorem revFamily_m : Conv (revFamily m) (arr E.bool E.bool) := sorry
 
 /-! ## Homework 4.6 (The local name of Chapter 3, in the new language)
 
@@ -66,13 +67,13 @@ different: find an expression convertible to `U₁` that is not the tree `U₁`.
 a comment why (b) fails for conversion and which property of conversion would let you prove
 `¬ Conv (E.univ 1) (E.univ 2)`. -/
 
-theorem univ_no_step : ¬ Step (E.univ i) e := sorry
+theorem univStep_none : ¬ Step (E.univ i) e := sorry
 
-theorem univ_steps (h : Steps (E.univ i) e) : e = E.univ i := sorry
+theorem univSteps_eq (h : Steps (E.univ i) e) : e = E.univ i := sorry
 
-theorem univ_apart (h₁ : Steps (E.univ i) e) (h₂ : Steps (E.univ j) e) : i = j := sorry
+theorem univSteps_apart (h₁ : Steps (E.univ i) e) (h₂ : Steps (E.univ j) e) : i = j := sorry
 
-theorem univ_one_two : ¬ ∃ e, Steps (E.univ 1) e ∧ Steps (E.univ 2) e := sorry
+theorem univ_one_two_apart : ¬ ∃ e, Steps (E.univ 1) e ∧ Steps (E.univ 2) e := sorry
 
 theorem univ_conv_moves : ∃ e, Conv (E.univ 1) e ∧ e ≠ E.univ 1 := sorry
 
