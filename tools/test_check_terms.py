@@ -27,3 +27,8 @@ class TermTests(unittest.TestCase):
                              ("꼬리의 귀납가설에도 같은 보조정리를 적용한다.", "귀납가설"),
                              ("논리합의 두 구성자들을 비교한다.", "구성자")]:
             self.assertEqual(violations(source, terms), [term])
+
+    def test_bare_plural_and_independent_boolean_clause(self):
+        terms = {"판정식", "구성자"}
+        self.assertEqual(violations("# 두 구성자들", terms), ["구성자"])
+        self.assertEqual(violations("judgment는 판단이며, 짝수 여부를 계산하는 판정식을 쓴다.", terms), [])
