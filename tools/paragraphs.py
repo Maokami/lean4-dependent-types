@@ -29,7 +29,7 @@ class Feedback(Treeprocessor):
             quote = "".join(paragraph.itertext()).strip()
             if not quote or "\x02" in quote or len(quote) < 12:
                 continue
-            key = "p-" + sha256(quote.encode()).hexdigest()[:12]
+            key = "p-" + sha256(f"{slug}\n{quote}".encode()).hexdigest()[:12]
             counts[key] = counts.get(key, 0) + 1
             anchor = key if counts[key] == 1 else f"{key}-{counts[key]}"
             paragraph.set("id", anchor)
@@ -44,7 +44,7 @@ class Feedback(Treeprocessor):
                 link.text = kind
                 link.tail = " "
             history = ET.SubElement(details, "a", {"href": REPO + "/issues?" +
-                                   urlencode({"q": f'is:issue in:title "{anchor}"'})})
+                                   urlencode({"q": f'is:issue in:title "{slug}#{anchor}"'})})
             history.text = "처리 이력"
 
 
