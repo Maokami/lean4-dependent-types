@@ -58,7 +58,19 @@ def serve_fixture(root):
 
 
 @unittest.skipUnless(os.name == "posix", "Requires POSIX signals")
-class ShutdownTest(unittest.TestCase):
+class BrowserWorksheetTest(unittest.TestCase):
+    def test_grade_downloaded_utf8_file_under_ascii_locale(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = browser_lab.ROOT
+            trial = Path(directory) / "TrialFirstProof.lean"
+            trial.write_bytes((root / "docs/solutions/FirstProof.lean").read_bytes() + "-- 내 풀이\n".encode())
+            checked = subprocess.run(
+                [sys.executable, str(root / "tools/grade.py"), "FirstProof", str(trial)],
+                env=dict(os.environ, LC_ALL="C", PYTHONCOERCECLOCALE="0", PYTHONUTF8="0"),
+                capture_output=True, encoding="utf-8", timeout=45, check=True,
+            )
+            self.assertIn("통과 FirstProof", checked.stdout)
+
     def test_queued_grade_keeps_last_accepted_revision(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

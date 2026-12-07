@@ -3,6 +3,7 @@ import argparse
 from prepare import compile_module, prepare
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -206,7 +207,7 @@ FIXED_PREFIX = {
 
 
 def fixed_header(unit):
-    starter = (ROOT / "docs/start" / (unit + ".lean")).read_text()
+    starter = (ROOT / "docs/start" / (unit + ".lean")).read_text(encoding="utf-8")
     fixed, marker, _ = starter.partition(FIXED_PREFIX[unit])
     if not marker:
         raise ValueError(f"{unit}: 시작 파일에서 고정 머리말 경계를 찾을 수 없습니다")
@@ -229,9 +230,9 @@ def audit_module(unit, module, folder, env):
         reference = Path(folder) / "WorkbookReference.lean"
         if unit == "Signals":
             # This chapter also compares theorem signatures against the reference.
-            reference.write_text((ROOT / "docs/solutions/Signals.lean").read_text())
+            reference.write_bytes((ROOT / "docs/solutions/Signals.lean").read_bytes())
         else:
-            reference.write_text(fixed_header(unit))
+            reference.write_text(fixed_header(unit), encoding="utf-8")
         compile_module(reference, Path(folder), env)
         result = subprocess.run(
             ["lean", "--run", str(ROOT / "tools/DeclarationAudit.lean"), unit, module],
@@ -240,25 +241,25 @@ def audit_module(unit, module, folder, env):
         if result.returncode or (unit == "Signals" and not checkpoint.exists()):
             return result.returncode
     audit = Path(folder) / "WorkbookCheck.lean"
-    script = (ROOT / "tools/Audit.lean").read_text().replace("Submission", module)
+    script = (ROOT / "tools/Audit.lean").read_text(encoding="utf-8").replace("Submission", module)
     contract = CONTRACTS[unit] or ""
     if checkpoint.exists():
-        contract += "\n" + checkpoint.read_text()
-    audit.write_text(script + "\n" + contract)
+        contract += "\n" + checkpoint.read_text(encoding="utf-8")
+    audit.write_text(script + "\n" + contract, encoding="utf-8")
     return subprocess.run(["lean", str(audit)], cwd=ROOT, env=env).returncode
 
 
 def grade(unit, source, checker=None):
-    submission = source.read_text()
+    submission = source.read_text(encoding="utf-8")
     if not fixed_header_ok(unit, submission):
         return 1
     with tempfile.TemporaryDirectory() as folder:
         if checker is not None:
             print(f"19장 제출 검사기와 함께 채점: {checker}", flush=True)
             snapshot = Path(folder) / "Checker.lean"
-            snapshot.write_text(checker.read_text())
+            snapshot.write_bytes(checker.read_bytes())
             checker = snapshot
-            if not fixed_header_ok("Checker", checker.read_text()):
+            if not fixed_header_ok("Checker", checker.read_text(encoding="utf-8")):
                 return 1
         elif unit == "Soundness":
             print("20장 단독 채점: 기준 Checker 사용", flush=True)
@@ -271,7 +272,7 @@ def grade(unit, source, checker=None):
             if status:
                 return status
         path = Path(folder) / "Submission.lean"
-        path.write_text(submission)
+        path.write_text(submission, encoding="utf-8")
         result = subprocess.run(
             ["lean", "--root", folder, "-o", str(path.with_suffix(".olean")), str(path)], cwd=ROOT, env=env
         )
@@ -281,6 +282,7 @@ def grade(unit, source, checker=None):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("unit", choices=CONTRACTS)
     parser.add_argument("source", type=Path)

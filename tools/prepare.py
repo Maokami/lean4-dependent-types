@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +37,7 @@ def prepare(unit, folder, checker=None):
             # Lean derives the module name from the path under --root.
             with tempfile.TemporaryDirectory() as staging:
                 copied = Path(staging) / "Checker.lean"
-                copied.write_text(checker.read_text())
+                copied.write_bytes(checker.read_bytes())
                 compile_module(copied, folder, env)
         else:
             compile_module(source_dir / (name + ".lean"), folder, env)
@@ -44,6 +45,7 @@ def prepare(unit, folder, checker=None):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("unit", choices=PREREQUISITES)
     parser.add_argument("--checker", type=Path, help="20장이 불러올 19장 제출 파일")
