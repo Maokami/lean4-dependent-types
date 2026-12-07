@@ -23,12 +23,14 @@ class BuildSiteReleaseTests(unittest.TestCase):
         def render_fixture(_main, output, modules=None):
             stage = Path(output) / "html-multi"
             stage.mkdir()
-            (stage / "index.html").write_text("<html><head></head><body></body></html>")
+            (stage / "index.html").write_text(
+                '<html><head><base href="./"></head><body><main><p>Book</p></main></body></html>')
 
         def publish_korean(stage, _work):
             chapter = stage / "ko" / "chapter-01"
             chapter.mkdir(parents=True)
-            (chapter / "index.html").write_text("<html><head></head><body></body></html>")
+            (chapter / "index.html").write_text(
+                '<html><head><base href="../../"></head><body><main><p>장</p></main></body></html>')
             (chapter / "waiting.html").write_text(
                 '<!doctype html><html lang="ko"><meta charset="utf-8"><title>Waiting</title>'
                 '<h1>Waiting</h1></html>'
@@ -77,6 +79,20 @@ class BuildSiteReleaseTests(unittest.TestCase):
                     '<title>Waiting</title>',
                     (site / "ko/chapter-01/waiting.html").read_text(),
                 )
+                english = (site / "index.html").read_text()
+                korean = (site / "ko/chapter-01/index.html").read_text()
+                self.assertIn('<p>Book</p><footer class="license-notice" lang="en">', english)
+                self.assertIn('<a href="LICENSE.txt">Apache-2.0</a>', english)
+                self.assertIn('<p>장</p><footer class="license-notice" lang="ko">', korean)
+                self.assertIn('<a href="LICENSE-CONTENT.txt">CC BY 4.0</a>', korean)
+                for page in (english, korean):
+                    self.assertIn(build_site.LICENSE_URL, page)
+                    self.assertIn("</footer></main>", page)
+                self.assertNotIn("license-notice", (site / "ko/chapter-01/waiting.html").read_text())
+                for name in ("LICENSE", "LICENSE.txt"):
+                    self.assertIn("Apache License", (site / name).read_text())
+                for name in ("LICENSE-CONTENT", "LICENSE-CONTENT.txt"):
+                    self.assertIn("Attribution 4.0 International", (site / name).read_text())
                 if has_commit:
                     self.assertEqual(warnings.getvalue(), "")
                 else:

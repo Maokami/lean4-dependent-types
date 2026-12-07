@@ -132,6 +132,19 @@ def main():
                   "reader.js", "reader.css", "korean-search.js"):
         assert (ROOT / "static" / asset).is_file(), asset
     assert (ROOT / "lean/index.html").is_file()
+    # Licences travel with the published site, its pages and every standalone starter.
+    for name, marker in (("LICENSE.txt", "Apache License"), ("LICENSE-CONTENT.txt", "Attribution 4.0 International")):
+        assert marker in (ROOT / name).read_text(encoding="utf-8"), name
+        assert (ROOT / name.removesuffix(".txt")).is_file(), name
+    assert 'href="../LICENSE.txt"' in (ROOT / "lean/index.html").read_text(encoding="utf-8")
+    for starter_file in sorted((ROOT / "lean").glob("chapter-*.lean")):
+        head = starter_file.read_text(encoding="utf-8").splitlines()[:3]
+        assert head[0] == "-- SPDX-License-Identifier: Apache-2.0", starter_file.name
+        assert "https://www.apache.org/licenses/LICENSE-2.0" in "\n".join(head), starter_file.name
+    for page in [ROOT / "index.html", *ROOT.glob("*/index.html"), *ROOT.glob("ko/*/index.html"), ROOT / "ko/index.html"]:
+        html = page.read_text(encoding="utf-8")
+        if "<main" in html and page.parent.name != "lean":
+            assert html.count('class="license-notice"') == 1 and 'href="LICENSE.txt"' in html, page
     mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
     print(f"{len(names)} chapters checked, with reader tools ({mode}) and Lean workbook starters.")
 

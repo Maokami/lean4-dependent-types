@@ -70,8 +70,8 @@ PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기�
 
 | 파일 | 대상 | 라이선스 | 이유 |
 |---|---|---|---|
-| `LICENSE` | 코드: `verso/*.py`, `scripts/`, `tests/`, `verso/static/`, `.github/`, 원고의 Lean 코드 블록과 사이트가 내보내는 `lean/chapter-NN.lean` 시작 파일 | Apache-2.0 | Lean 4, Verso, vscode-lean4와 같다. 특허 조항을 포함한다. 학습자가 풀이 코드를 자유롭게 재사용할 수 있다. MIT를 택해도 막히는 의존성은 없다. |
-| `LICENSE-CONTENT` | 글: `verso/DTBook/*.lean`과 `Translations/*.lean`의 산문, 용어집, `docs/`, `term-evidence.json` | CC BY 4.0 | 번역·개작 기여와 강의 재사용을 허락하면서 출처 표시를 요구한다. 2차 저작물도 공개로 묶고 싶으면 CC BY-SA 4.0을 택한다. |
+| `LICENSE` | 코드: 원고의 ```` ```lean ```` 코드 블록, 사이트가 내보내는 `lean/chapter-NN.lean` 시작 파일, 블록 밖의 Lean 선언과 실행 파일(`verso/DTBook/Disclosure.lean`, `verso/Main.lean`, `verso/MainKo.lean`, `verso/DTBook/Korean.lean`, 각 `.lean` 파일의 `import`·`open`·메타데이터 줄), `verso/*.py`, `verso/static/`, `verso/lakefile.toml`, `scripts/`, `tests/`, `.github/` | Apache-2.0 | Lean 4, Verso, vscode-lean4와 같다. 학습자가 풀이 코드를 자유롭게 재사용할 수 있다. 게시된 사이트에는 `LICENSE.txt` 사본이 함께 올라가고, 시작 파일마다 `SPDX-License-Identifier: Apache-2.0` 머리 주석이 붙는다(Apache-2.0 §4(a)). |
+| `LICENSE-CONTENT` | 글: `verso/DTBook/ChNN.lean`과 `Translations/ChNN.lean`의 산문·수식·연습문제 설명, 서문과 부록의 문장, `docs/`, `feedback/`, README 같은 문서, 원고와 함께 쓰는 데이터 `verso/term-evidence.json` | CC BY 4.0 | 번역·개작 기여와 강의 재사용을 허락하면서 출처 표시를 요구한다. 사이트에는 `LICENSE-CONTENT.txt` 사본과 장 하단 고지가 있다. |
 | README의 "라이선스" 절 | 위 구분 | — | `.lean` 파일 하나에 글과 코드가 섞여 있으므로 "Lean 선언과 코드 블록은 Apache-2.0, 그 밖의 문장은 CC BY 4.0"이라고 명시한다. 제외 대상도 적는다: 인용한 원서(이 저장소에 포함되지 않음), Verso가 사이트에 싣는 제3자 자산(각자의 라이선스, 사이트의 라이선스 목록 참조). |
 
 ### 4.3 공개 전 체크리스트
@@ -79,7 +79,7 @@ PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기�
 1. [x] **반영함:** `LICENSE`(Apache-2.0 전문)와 `LICENSE-CONTENT`(CC BY 4.0 전문, GitHub 라이선스 API 원문)를 추가했다. README 「라이선스」 절, 사이트 Sources 부록의 「Licence of this book」 절, 영·한 서문에 구분을 적었다.
 2. [x] **(필수, Pages 전, 2f2f82e 다음 커밋에서 반영)** `verso/DTBook/Sources.lean` 끝에 `# Open-Source Components` 절과 `{licenseInfo}`를 넣는다(Verso 사용자 안내 `doc/UsersGuide/Basic.lean`의 Dependencies 절과 같은 방식). 부록(용어집, Sources and Licences)은 두 판이 함께 쓰는 영어 페이지 `sources/index.html` 하나이며, 한국어 서문도 이 페이지로 연결한다. unicode-input(Apache-2.0) 한 줄을 손으로 덧붙인다. `lake build && python3 build_site.py` 뒤 사이트에 KaTeX, Popper.js, Tippy.js, elasticlunr.js, fuzzysort, W3C 고지가 보이는지 본다.
 3. [x] (반영함) `Sources.lean`의 Thompson 문장을 표제지 고지("© Simon Thompson, 1999. Not to be reproduced")에 맞게 고친다. 영어 정본을 먼저 고치고 한국어판은 번역 절차를 따른다.
-4. [x] **반영함:** 기여 라이선스. README, 사이트 부록, `docs/reader-guide.ko.md`, `docs/feedback-maintenance.ko.md`에 inbound = outbound 문장을 두었다. PR 양식은 템플릿 관리 파일이라 바꾸지 않았다. 남은 일: PR 양식에도 같은 문장을 넣으려면 `Maokami/textbook-template`에서 바꾼 뒤 다시 렌더한다.
+4. [x] **반영함:** 기여 라이선스. 범위는 PL #117과 같게 **저장소에 반영되는 기여**다(정정 Issue·PR, Discussions 댓글, 사이트의 독자 제출, AI PR). README, 사이트 부록, 장 하단 고지, `docs/reader-guide.ko.md`, `docs/feedback-maintenance.ko.md`에 적었다. PR 양식과 정정 Issue 양식에는 PL #117과 같은 한 줄을 넣고, 템플릿 관리 파일 예외를 `template-overrides.json`에 기록했다(`check_template_drift.py --strict`에서 `override`로 통과).
 5. [ ] PL·컴파일러 검증 교재에도 같은 구성을 둔다(PM item 135, 다른 저장소 소관). 이 저장소의 상당 부분이 PL 코드의 사본이므로, 두 저장소의 조건을 맞춰 두면 혼선이 없다.
 6. [x] **결정 완료:** 커밋 이력(작성자 이메일 포함)을 그대로 두고 공개한다. 이력 재작성이나 별도 공개 저장소는 만들지 않는다. 확인한 범위: 300 KB를 넘는 blob은 없고, 이력의 비텍스트 파일은 `.gitkeep`, `tools/browser/index.html` 등 직접 작성 파일뿐이며 원서 PDF나 vendored 라이브러리는 없다.
 7. [ ] 공개 직후 GitHub secret scanning 결과를 확인한다. 워크플로는 이름으로만 secret을 참조한다(`ANTHROPIC_API_KEY`, `TEXTBOOK_APP_PRIVATE_KEY` 등).

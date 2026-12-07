@@ -53,7 +53,7 @@ The text of this book, in English and in Korean, including the glossary and the 
 
 The works cited above are not part of this book and keep their own terms; the book links to them and cites chapters and pages. The third-party components listed below keep their own licences.
 
-Contributions, including correction pull requests, reader questions and discussions, and pull requests prepared by the automation, are accepted under the same terms: text under CC BY 4.0 and code under the Apache License 2.0.
+Contributions incorporated into the book, including correction issues and pull requests, discussion comments, reader submissions through the site and pull requests prepared by the automation, are accepted under the same terms: text under CC BY 4.0 and code under the Apache License 2.0.
 
 # Open-Source Components
 %%%

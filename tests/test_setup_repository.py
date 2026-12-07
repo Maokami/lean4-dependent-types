@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +22,8 @@ SITEKEY = '0x4AAAASHAREDSITEKEY'
 class FakeGh:
     """Records every gh call; answers the read-only queries the script makes."""
 
-    def __init__(self, permission='ADMIN', secrets=(), variables=(), labels=(), discussions=True, fail=()):
+    def __init__(self, permission='ADMIN', secrets=(), variables=(), labels=(), discussions=True, fail=(), values=None):
+        self.values = values or {}  # this repository's current variable values
         self.calls = []
         self.permission, self.secrets, self.variables = permission, set(secrets), set(variables)
         self.labels, self.discussions, self.fail = labels, discussions, set(fail)
@@ -42,6 +43,8 @@ class FakeGh:
         elif args[:2] in (['secret', 'list'], ['variable', 'list']):
             names = self.secrets if args[0] == 'secret' else self.variables
             out = json.dumps([{'name': n} for n in names])
+        elif args[:2] == ['variable', 'get'] and args[-1] == 'o/r':
+            out = self.values.get(args[2], '')
         elif args[:2] == ['variable', 'get']:
             out = {'TEXTBOOK_APP_CLIENT_ID': CLIENT, 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS': '500',
                    'READER_INTAKE_ENDPOINT': ENDPOINT, 'READER_INTAKE_SITEKEY': SITEKEY}.get(args[2], '')
@@ -176,6 +179,54 @@ class SetupRepositoryTests(unittest.TestCase):
         with patch.object(setup, 'reference_variable',
                           lambda name: {'READER_INTAKE_ENDPOINT': 'https://example.org/submit'}.get(name, SITEKEY)):
             code, _ = run(fake, ['-', '-', '-', '-', 'n', '', 'y'], [''], ['--publication'])
+        self.assertEqual(code, 2)
+        self.assertEqual(fake.writes(), [])
+
+    def test_publication_keeps_an_existing_ai_mode_unless_changed(self):
+        for current in ('manual', 'off'):
+            fake = FakeGh(labels=list(setup.LABELS), secrets=setup.REQUIRED_SECRETS,
+                          variables=(*setup.REQUIRED_VARIABLES, 'TEXTBOOK_AI_MODE'), values={'TEXTBOOK_AI_MODE': current})
+            code, out = run(fake, ['-', '-', '-', '', 'n', '', 'n', 'yes'], [''], ['--publication'])
+            self.assertEqual(code, 0)
+            self.assertNotIn('TEXTBOOK_AI_MODE', [argv[3] for argv, _ in fake.writes() if argv[1] == 'variable'])
+            self.assertIn(f'현재 값 {current}를 유지', out)
+        fake = FakeGh(labels=list(setup.LABELS), secrets=setup.REQUIRED_SECRETS,
+                      variables=(*setup.REQUIRED_VARIABLES, 'TEXTBOOK_AI_MODE'), values={'TEXTBOOK_AI_MODE': 'manual'})
+        code, out = run(fake, ['-', '-', '-', 'auto', 'n', '', 'n', 'yes'], [''], ['--publication'])
+        self.assertEqual(code, 0)
+        self.assertIn(('TEXTBOOK_AI_MODE', 'auto'),
+                      [(argv[3], value) for argv, value in fake.writes() if argv[1] == 'variable'])
+        self.assertIn('manual → auto', out)
+
+    def test_custom_domain_does_not_register_the_shared_intake(self):
+        fake = FakeGh(labels=list(setup.LABELS), secrets=setup.REQUIRED_SECRETS, variables=setup.REQUIRED_VARIABLES)
+        code, out = run(fake, ['-', '-', '-', '-', 'n', 'https://book.example', 'y', 'yes'], [''], ['--publication'])
+        self.assertEqual(code, 0)
+        stored = {argv[3]: value for argv, value in fake.writes() if argv[1] == 'variable'}
+        self.assertEqual(stored['BOOK_SITE_URL'], 'https://book.example/')
+        self.assertNotIn('READER_INTAKE_ENDPOINT', stored)
+        self.assertIn('등록하지 않는다', out)
+        # The default address keeps the shared intake available.
+        fake = FakeGh(labels=list(setup.LABELS), secrets=setup.REQUIRED_SECRETS, variables=setup.REQUIRED_VARIABLES)
+        code, _ = run(fake, ['-', '-', '-', '-', 'n', 'https://maokami.github.io/lean4-dependent-types', 'y', 'yes'],
+                      [''], ['--publication'])
+        self.assertEqual(code, 0)
+        self.assertIn('READER_INTAKE_ENDPOINT', [argv[3] for argv, _ in fake.writes() if argv[1] == 'variable'])
+
+    def test_site_build_turns_the_shared_intake_off_on_a_custom_domain(self):
+        sys.path.insert(0, str(ROOT / 'verso'))
+        import study
+        env = {'READER_INTAKE_ENDPOINT': ENDPOINT, 'READER_INTAKE_SITEKEY': SITEKEY}
+        with patch.dict(study.os.environ, env, clear=True):
+            self.assertEqual(study.reader_intake_config(), (ENDPOINT, SITEKEY))
+        with patch.dict(study.os.environ, env | {'BOOK_SITE_URL': 'https://book.example/'}, clear=True), \
+                redirect_stderr(io.StringIO()):
+            self.assertIsNone(study.reader_intake_config())
+
+    def test_custom_domain_with_existing_intake_variables_stops_before_writing(self):
+        fake = FakeGh(labels=list(setup.LABELS), secrets=setup.REQUIRED_SECRETS,
+                      variables=(*setup.REQUIRED_VARIABLES, 'READER_INTAKE_ENDPOINT', 'READER_INTAKE_SITEKEY'))
+        code, _ = run(fake, ['-', '-', '-', '-', 'n', 'https://book.example'], [''], ['--publication'])
         self.assertEqual(code, 2)
         self.assertEqual(fake.writes(), [])
 

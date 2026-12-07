@@ -31,6 +31,7 @@ GISCUS_INSTALL_URL = 'https://github.com/apps/giscus'
 # Shared with the PL book: one intake Worker and one Issues-only App serve every textbook.
 INTAKE_APP_SETTINGS = 'https://github.com/settings/installations (maokami-pl-reader-intake → Configure)'
 INTAKE_BOOK = 'lean4-dependent-types'
+DEFAULT_SITE = 'https://maokami.github.io/lean4-dependent-types/'
 # Same patterns as verso/study.py, which refuses to build the site with other values.
 INTAKE_ENDPOINT = r'https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/submit'
 INTAKE_SITEKEY = r'[A-Za-z0-9_-]{10,100}'
@@ -87,8 +88,8 @@ def existing_names(kind, repo):
     return {item['name'] for item in json.loads(out or '[]')}
 
 
-def reference_variable(name):
-    result = gh('variable', 'get', name, '--repo', REFERENCE, check=False)
+def reference_variable(name, repo=REFERENCE):
+    result = gh('variable', 'get', name, '--repo', repo, check=False)
     return result.stdout.strip() if result.returncode == 0 else ''
 
 
@@ -134,11 +135,17 @@ def plan_automation(repo, secrets, variables, ask=None, ask_secret=None):
         if not credits.isdecimal():
             raise SetupError('하루 크레딧 상한은 숫자여야 한다.')
         actions.append(Action('variable', 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS', 'PL과 같은 상한', credits))
-    mode = ask_text('  AI 실행 방식 TEXTBOOK_AI_MODE (auto=자동, manual=사람이 시작한 실행만, off=모두 정지)', 'auto', ask)
+    # Keep an existing mode unless the owner types a different one: a later --publication run
+    # must not turn manual or off back into auto by an Enter.
+    current = reference_variable('TEXTBOOK_AI_MODE', repo) if 'TEXTBOOK_AI_MODE' in variables else ''
+    mode = ask_text('  AI 실행 방식 TEXTBOOK_AI_MODE (auto=자동, manual=사람이 시작한 실행만, off=모두 정지)'
+                    + (f', 현재 {current}' if current else ''), current or 'auto', ask)
     if mode not in ('', 'auto', 'manual', 'off'):
         raise SetupError('TEXTBOOK_AI_MODE는 auto, manual, off 중 하나다.')
-    if mode:
-        actions.append(Action('variable', 'TEXTBOOK_AI_MODE', '선택한 방식', mode))
+    if mode and mode != current:
+        actions.append(Action('variable', 'TEXTBOOK_AI_MODE', f'{current or "(없음)"} → {mode}', mode))
+    elif current:
+        print(f'  TEXTBOOK_AI_MODE는 현재 값 {current}를 유지한다.')
     if 'MAINTENANCE_ISSUE' not in variables:
         actions.append(Action('issue', DASHBOARD_TITLE, '대시보드 Issue를 찾거나 새로 만든다 → MAINTENANCE_ISSUE'))
 
@@ -154,14 +161,22 @@ def plan_automation(repo, secrets, variables, ask=None, ask_secret=None):
     return actions
 
 
-def plan_publication(repo, ask=None):
+def plan_publication(repo, variables=(), ask=None):
     print('\n[4/4] 게시와 Discussions (저장소 공개, Pages·Discussions 활성 이후)')
     actions = [Action('variable', 'PAGES_ENABLED', 'Pages 배포 켜기', 'true')]
     site = ask_text('  게시 주소 BOOK_SITE_URL (기본 주소면 Enter)', '', ask)
     if site:
         if not site.startswith('https://'):
             raise SetupError('BOOK_SITE_URL은 https:// 주소여야 한다.')
-        actions.append(Action('variable', 'BOOK_SITE_URL', '직접 입력', site.rstrip('/') + '/'))
+        site = site.rstrip('/') + '/'
+        actions.append(Action('variable', 'BOOK_SITE_URL', '직접 입력', site))
+    else:
+        site = reference_variable('BOOK_SITE_URL', repo) if 'BOOK_SITE_URL' in variables else ''
+    # The shared Worker accepts only the maokami.github.io origin and this book's fixed path.
+    custom_domain = bool(site) and site.rstrip('/') + '/' != DEFAULT_SITE
+    if custom_domain and {'READER_INTAKE_ENDPOINT', 'READER_INTAKE_SITEKEY'} & set(variables):
+        raise SetupError(f'게시 주소 {site}는 공유 접수 Worker가 받지 않는 Origin이다. 먼저 '
+                         'gh variable delete READER_INTAKE_ENDPOINT, READER_INTAKE_SITEKEY로 접수 변수를 지운다.')
     owner, name = repo.split('/')
     query = ('query($o:String!,$n:String!){repository(owner:$o,name:$n){id hasDiscussionsEnabled '
              'discussionCategories(first:25){nodes{id name slug}}}}')
@@ -180,7 +195,10 @@ def plan_publication(repo, ask=None):
     actions.append(Action('variable', 'DISCUSSIONS_CHAPTER_CATEGORY_ID', 'GraphQL에서 읽은 General 범주 ID', chapters))
     ready = ask_text(f'  공유 접수 Worker의 BOOKS에 {INTAKE_BOOK}가 배포됐고 maokami-pl-reader-intake App에 '
                      '이 저장소를 추가했나? (y/n)', 'n', ask)
-    if ready == 'y':
+    if ready == 'y' and custom_domain:
+        print(f'  경고: 공유 접수 Worker는 {DEFAULT_SITE}에서 온 요청만 받는다. 사용자 도메인({site})에서는 '
+              '접수가 거절되므로 접수 변수를 등록하지 않는다. 작성 창은 GitHub 작성 화면으로 연결된다.')
+    elif ready == 'y':
         endpoint, sitekey = (reference_variable(name) for name in ('READER_INTAKE_ENDPOINT', 'READER_INTAKE_SITEKEY'))
         if not (re.fullmatch(INTAKE_ENDPOINT, endpoint) and re.fullmatch(INTAKE_SITEKEY, sitekey)):
             raise SetupError(f'{REFERENCE}의 READER_INTAKE_ENDPOINT·READER_INTAKE_SITEKEY가 없거나 '
@@ -267,7 +285,7 @@ def main(argv=None):
         print(f'저장소 {args.repo} 설정 계획을 만든다. 아무것도 바꾸기 전에 확인을 받는다.')
         actions = plan_automation(args.repo, existing_names('secret', args.repo), existing_names('variable', args.repo))
         if args.publication:
-            actions += plan_publication(args.repo)
+            actions += plan_publication(args.repo, existing_names('variable', args.repo))
         print('\n설정할 항목 (값은 표시하지 않는다)')
         for action in actions:
             print('  ' + action.describe())

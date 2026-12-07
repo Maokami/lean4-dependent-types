@@ -29,8 +29,17 @@ Pull request마다 Actions가 Lean 빌드, 사이트 생성, 번역 대응, 연�
 
 ## 라이선스
 
-- **글** (영어 원고와 한국어판의 산문, 용어집, 서문, `docs/`의 문서): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 전문은 [`LICENSE-CONTENT`](LICENSE-CONTENT)에 있다.
-- **코드** (원고의 모든 Lean 코드 블록, 사이트가 내보내는 Lean 시작 파일, `verso/`의 Python·Lean 실행 파일, `verso/static/`, `scripts/`, `tests/`, `.github/`의 workflow와 gh-aw 원본): [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). 전문은 [`LICENSE`](LICENSE)에 있다.
-- `.lean` 원고 파일에는 글과 코드가 함께 있다. ```` ```lean ```` 블록은 Apache-2.0이고, 그 밖의 문장은 CC BY 4.0이다.
-- 제외 대상: 인용한 원서는 이 저장소에 없으며 각자의 이용 조건을 따른다. Verso가 사이트에 싣는 제3자 구성 요소(KaTeX 등)는 각자의 라이선스를 따르고, 사이트의 「Sources and Licences」 부록에 목록이 있다. 점검 근거는 [docs/licensing.ko.md](docs/licensing.ko.md)에 있다.
-- **기여**: 정정 PR, 독자 질문·Discussions·Issue, 자동화가 만든 PR을 포함한 모든 기여는 같은 조건으로 받는다(글은 CC BY 4.0, 코드는 Apache-2.0). 기여를 제출하면 이 조건에 동의한 것으로 본다.
+본문은 [CC BY 4.0](LICENSE-CONTENT), 코드는 [Apache-2.0](LICENSE)이다. 파일이나 절에 따로 적은 경우와 아래 제3자 자료는 예외다. 게시된 사이트에도 두 전문(`LICENSE.txt`, `LICENSE-CONTENT.txt`)과 장마다 하단 고지가 있고, 내려받는 Lean 시작 파일은 `SPDX-License-Identifier: Apache-2.0` 머리 주석을 단다.
+
+| 라이선스 | 경로 |
+|---|---|
+| CC BY 4.0 (본문) | `verso/DTBook/ChNN.lean`과 `verso/DTBook/Translations/ChNN.lean`의 산문·수식·연습문제 설명, 서문(`verso/DTBook.lean`, `Translations/home.html`의 문장), 부록(`verso/DTBook/Glossary.lean`, `verso/DTBook/Sources.lean`)의 문장, `docs/`, `feedback/`, `README.md`, `AGENTS.md`, `verso/README.md` 같은 문서, 원고와 함께 쓰는 데이터(`verso/term-evidence.json`) |
+| Apache-2.0 (코드) | 원고 안 ```` ```lean ```` 코드 블록, 사이트가 내보내는 Lean 시작 파일(`lean/chapter-NN.lean`), 블록 밖의 Lean 선언과 실행 파일(`verso/DTBook/Disclosure.lean`의 Verso 확장, `verso/Main.lean`, `verso/MainKo.lean`, `verso/DTBook/Korean.lean`과 각 `.lean` 파일의 `import`·`open`·메타데이터 줄), `verso/*.py`, 직접 작성한 `verso/static/`의 JS·CSS, `verso/lakefile.toml`, `scripts/`, `tests/`, `.github/`의 workflow·gh-aw 원본·스크립트·템플릿 |
+
+제3자 자료는 원래 라이선스를 유지한다. 저장소에는 제3자 코드를 두지 않는다. Verso가 빌드 때 사이트에 싣는 구성 요소(KaTeX, Popper, Tippy, elasticlunr, fuzzysort, W3C 파생 코드, unicode-input)는 MIT·W3C·Apache-2.0 조건을 따르며, 사이트의 「Sources and Licences」 부록에 고지가 있다. 본문이 인용하는 원서(Mimram _Program = Proof_, Pierce _TAPL_, Nederpelt–Geuvers, _The Little Typer_, Thompson, 오학주)는 서지 인용과 링크로만 참조하며 이 저장소에 포함하지 않는다. 각 저작권은 원저자에게 있다. 점검 근거는 [docs/licensing.ko.md](docs/licensing.ko.md)에 있다.
+
+**기여도 같은 조건으로 받는다(inbound = outbound).** 정정 이슈·PR, Discussions 댓글, 사이트의 독자 제출(reader intake), AI가 만든 PR을 포함해 이 저장소에 반영되는 기여는 본문이면 CC BY 4.0, 코드면 Apache-2.0으로 제공하는 것으로 본다.
+
+재사용할 때의 표기 예: “Lean 4 Workbook: From Specifications to Proofs”, https://maokami.github.io/lean4-dependent-types/, CC BY 4.0. 바꾼 내용이 있으면 함께 밝힌다.
+
+Text is licensed under CC BY 4.0 and code under Apache-2.0; third-party material keeps its own license. Contributions incorporated into the repository are accepted under the same terms.

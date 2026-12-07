@@ -107,9 +107,17 @@ def dependencies(number, folder=BOOK):
     return order[:-1]
 
 
+# Starters are code from the book: they carry the Apache-2.0 notice when downloaded alone.
+STARTER_LICENSE = ('-- SPDX-License-Identifier: Apache-2.0\n'
+                   '-- Part of “Lean 4 Workbook: From Specifications to Proofs”. Code is licensed under the\n'
+                   '-- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0 (copy: ../LICENSE.txt).\n'
+                   '-- The book text is CC BY 4.0. Details: https://github.com/Maokami/lean4-dependent-types#라이선스')
+
+
 def starter(number, folder=BOOK):
     chapter = parse(number, folder)
-    parts = [f'-- Lean workbook · Chapter {number}: {chapter.title}\n'
+    parts = [f'{STARTER_LICENSE}\n'
+             f'-- Lean workbook · Chapter {number}: {chapter.title}\n'
              f'-- Generated from verso/DTBook/Ch{number:02}.lean for {toolchain()}.\n'
              '-- Replace each `sorry` after the Exercises marker with a proof.']
     for n in dependencies(number, folder):
@@ -175,6 +183,9 @@ def write_starters(site, chapters=None):
         '<meta name="viewport" content="width=device-width, initial-scale=1"><title>Lean workbook starters</title></head>'
         '<body><p><a href="../index.html">Back to the book</a></p><h1>Lean workbook starters</h1>'
         f'<p>Each file is standalone Lean for {escape(toolchain())}. Check it with <code>lean chapter-NN.lean</code>.</p>'
+        '<p class="license-notice">The starter files are code from this book, licensed under the '
+        '<a href="../LICENSE.txt">Apache License 2.0</a> (SPDX-License-Identifier: Apache-2.0). '
+        'The book text is licensed under <a href="../LICENSE-CONTENT.txt">CC BY 4.0</a>.</p>'
         '<ul>' + ''.join(rows) + '</ul></body></html>\n', encoding='utf-8')
 
 

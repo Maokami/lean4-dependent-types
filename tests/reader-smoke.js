@@ -53,12 +53,14 @@ window.addEventListener('load', async () => {
     const start = lab.querySelector('.lab-start');
     check(lab && !start.hidden, 'Lean workbook button missing');
     const starter = await fetch(new URL(lab.dataset.starter, document.baseURI));
-    check(starter.ok && (await starter.text()).startsWith('-- Lean workbook · Chapter ' + Number(chapter)), 'Starter file missing');
+    const starterText = starter.ok ? await starter.text() : '';
+    check(starterText.startsWith('-- SPDX-License-Identifier: Apache-2.0\n') &&
+          starterText.includes('\n-- Lean workbook · Chapter ' + Number(chapter) + ':'), 'Starter file or its licence header missing');
     exercises.open = true;
     start.click();
     for (let i = 0; i < 50 && !lab.querySelector('iframe'); i++) await new Promise(done => setTimeout(done, 100));
     const frame = lab.querySelector('iframe');
-    check(frame && frame.src.startsWith('https://live.lean-lang.org/#project=' + lab.dataset.project + '&code=--%20Lean%20workbook'),
+    check(frame && frame.src.startsWith('https://live.lean-lang.org/#project=' + lab.dataset.project + '&code=--%20SPDX-License-Identifier%3A%20Apache-2.0'),
           'Lean editor did not open the starter');
     lab.querySelector('.lab-start').click();
     check(frame.hidden, 'Editor toggle failed');

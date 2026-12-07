@@ -14,6 +14,32 @@ from translation import CHAPTERS
 from workbook import write_starters
 
 ROOT = Path(__file__).resolve().parent
+LICENSE_URL = "https://github.com/Maokami/lean4-dependent-types#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4"
+LICENSE_SOURCE = Path(__file__).resolve().parents[1]  # repository root
+LICENSE_FILES = {"LICENSE": "LICENSE.txt", "LICENSE-CONTENT": "LICENSE-CONTENT.txt"}
+LICENSE_NOTICE = {
+    "en": ("Text: <a href=\"{root}LICENSE-CONTENT.txt\">CC BY 4.0</a> · Code, including every Lean block and "
+           "starter file: <a href=\"{root}LICENSE.txt\">Apache-2.0</a> · Third-party components keep their own "
+           "licences. Contributions incorporated into the book are accepted under the same terms."),
+    "ko": ("본문: <a href=\"{root}LICENSE-CONTENT.txt\">CC BY 4.0</a> · 모든 Lean 블록과 시작 파일을 포함한 코드: "
+           "<a href=\"{root}LICENSE.txt\">Apache-2.0</a> · 제3자 구성 요소는 원래 라이선스를 따릅니다. "
+           "교재에 반영되는 기여도 같은 조건으로 받습니다."),
+}
+LICENSE_LINK = {"en": "Licence details", "ko": "라이선스 안내"}
+
+
+def license_footer(language, depth):
+    """A notice at the end of <main>; depth is the page's directory depth below the site root."""
+    notice = LICENSE_NOTICE[language].format(root="../" * depth)
+    return (f'<footer class="license-notice" lang="{language}"><p>{notice}'
+            f' <a href="{LICENSE_URL}">{LICENSE_LINK[language]}</a></p></footer>')
+
+
+def copy_licenses(stage):
+    for source, published in LICENSE_FILES.items():
+        text = (LICENSE_SOURCE / source).read_text(encoding="utf-8")
+        (stage / source).write_text(text, encoding="utf-8")
+        (stage / published).write_text(text, encoding="utf-8")
 
 
 def source_commit():
@@ -68,12 +94,20 @@ def build(partial=False):
         publish(stage, out)
         finish_chapters(stage, titles(), commit)
         write_starters(stage)
+        copy_licenses(stage)
         (stage / "release.json").write_text(
             json.dumps({"source_commit": commit}) + "\n", encoding="utf-8"
         )
         meta = f'<meta name="book-source-commit" content="{commit}">'
         for page in stage.rglob("*.html"):
             html = page.read_text(encoding="utf-8")
+            relative = page.relative_to(stage)
+            if "</main>" in html and relative.parts[0] != "lean":
+                language = "ko" if relative.parts[0] == "ko" else "en"
+                head, tail = html.rsplit("</main>", 1)
+                # Verso pages carry <base href> pointing at the site root.
+                depth = 0 if "<base href" in html else len(relative.parts) - 1
+                html = head + license_footer(language, depth) + "</main>" + tail
             if "</head>" in html:
                 html = html.replace("</head>", f"{meta}</head>", 1)
             else:

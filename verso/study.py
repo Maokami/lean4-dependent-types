@@ -15,7 +15,8 @@ from workbook import exercise_names, dependencies, live_project
 ROOT = Path(__file__).resolve().parent
 REPO = "https://github.com/Maokami/lean4-dependent-types"
 # The address readers share; set BOOK_SITE_URL when Pages serves the book elsewhere.
-SITE = os.environ.get('BOOK_SITE_URL', 'https://maokami.github.io/lean4-dependent-types/')
+DEFAULT_SITE = 'https://maokami.github.io/lean4-dependent-types/'
+SITE = os.environ.get('BOOK_SITE_URL') or DEFAULT_SITE
 # giscus files a chapter thread in this category the first time a reader comments.
 DISCUSSION_CATEGORY = 'General'
 SECTIONS = (('Exercises', 'Solutions and Further Reading', 'Sources and Formalization'),
@@ -37,6 +38,11 @@ def reader_intake_config():
         raise ValueError('Invalid reader intake Worker URL')
     if not re.fullmatch(INTAKE_SITEKEY, sitekey):
         raise ValueError('Invalid reader intake Turnstile site key')
+    site = os.environ.get('BOOK_SITE_URL') or DEFAULT_SITE
+    if site.rstrip('/') + '/' != DEFAULT_SITE:
+        # The shared PL Worker accepts only the maokami.github.io origin and this book's path.
+        print(f'Warning: reader intake disabled; the shared Worker does not accept {site}', file=sys.stderr)
+        return None
     return endpoint, sitekey
 
 
