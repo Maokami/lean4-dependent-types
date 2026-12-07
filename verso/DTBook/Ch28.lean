@@ -18,11 +18,11 @@ tag := "ch28-s1"
 number := false
 %%%
 
-Chapter 6 stores the mode beside a reader's reply so that the component that retrieves the packet knows how to consume it. What if that component has a second name for the mode and receives evidence that the two names stand for the same one? If conversion is how the rules recognise sameness by computation, identity evidence is a value a program can use when computation leaves two names apart. We will move the reply to the mode under its new name and build a packet with that name. For identity and transport, see the _Homotopy Type Theory_ book, [§1.12 “Identity types” and §2.3 “Type families are fibrations”](https://homotopytypetheory.org/book/).
+In Chapter 6 the reader's mode travels with its reply so the receiver knows how to use it. What happens when the receiver has another name for the same mode? Conversion recognises sameness by computation. Identity evidence is a value the receiver can use when computation leaves the two names apart. We will use that evidence to move the reply and form a packet with the new tag. For identity and transport, see the _Homotopy Type Theory_ book, [§1.12 “Identity types” and §2.3 “Type families are fibrations”](https://homotopytypetheory.org/book/).
 
-The reader uses $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})` as its reply type. The tag of a packet tells its consumer which operation the reply permits. If we have a reply $`r:T(b)` and replace the tag by $`c`, the new second component is checked at $`T(c)`. A packet headed by $`c` but carrying a reply that is usable only in mode $`b` would undo the guarantee of the dependent pair. With tag $`\mathsf{false}` the consumer is entitled to apply the reply to $`\mathsf{true}`, and that application needs a function in the reply position.
+The reader's reply type is $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})`. Chapter 6 puts the mode and reply together in $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`. For example, $`\langle b,\mathsf{read}\ b\rangle` carries a reply at mode $`b`. If we change the tag of a stored reply $`r:T(b)` to $`c`, the second component must fit $`T(c)`. With the tag $`\mathsf{false}`, the receiver can apply the reply to $`\mathsf{true}`. That requires a function in the reply position.
 
-Consider $`b` and $`c` as two variables of type $`\mathsf{Bool}`. Unfolding $`T` leaves a conditional at each name. The conditionals agree on their branches, but neither condition selects a branch, and a conversion by congruence would still need a conversion between the conditions. A new assumption saying that the modes are equal is useful precisely here. As with a reply, we want to be able to pass that assumption to a function, store it with other data, and specify in the function's type exactly which endpoints the evidence concerns. For this, we need a type for the evidence.
+Take distinct variables $`b` and $`c` of type $`\mathsf{Bool}`. Unfolding $`T` exposes two conditionals. Both have the same branches, but neither variable selects a branch. Cong-If would need a conversion between their conditions. To move the reply in this open context, the receiver needs evidence connecting the two modes. A type for that evidence lets a function say which modes it connects and lets the caller pass it as an argument.
 
 # 7.2 The Identity Type and Reflexivity
 %%%
@@ -30,9 +30,9 @@ tag := "ch28-s2"
 number := false
 %%%
 
-Read $`\mathrm{Id}_A(a,b)` as “the type of evidence that $`a` and $`b` are equal as elements of $`A`.” The subscript records the common type and the two arguments record the endpoints. When the type is clear, we will sometimes omit the subscript. Forming this type requires typing the endpoints. For example, the two literals give a type $`\mathrm{Id}_{\mathsf{Bool}}(\mathsf{true},\mathsf{false})` by formation alone. Formation has no premise that asks for an inhabitant. Thus we can state a proposed equality even when there is no evidence for it. On the other hand, a literal and a function cannot simply be put into an identity type together by labelling both endpoints $`\mathsf{Bool}`. That would leave the premise typing the function as a Boolean unproved.
+Read $`\mathrm{Id}_A(a,b)` as “the type of evidence that $`a` and $`b` are equal as elements of $`A`.” The subscript gives the common type and the arguments give the endpoints. We omit the subscript when the type is clear. For example, the literals form a type $`\mathrm{Id}_{\mathsf{Bool}}(\mathsf{true},\mathsf{false})` with no evidence required. To put a literal and a function in an identity type over $`\mathsf{Bool}`, we would first have to type the function as a Boolean.
 
-The introduction rule gives $`\mathsf{refl}\ a`, read “reflexivity at $`a`.” Both endpoints of its type come from the same premise. For an open mode $`b:\mathsf{Bool}` we get $`\mathsf{refl}\ b:\mathrm{Id}_{\mathsf{Bool}}(b,b)` without having to decide the value of $`b`. This works just as well for a closed mode. If one endpoint is written in a different form and is convertible to $`b`, we can first introduce reflexivity and then convert the resulting identity type. The conversion uses congruence on the identity type's arguments, and the ordinary conversion rule still requires that its destination type be well formed.
+Read $`\mathsf{refl}\ a` as “reflexivity at $`a`.” Both endpoints come from one typing premise. In an open context with $`b:\mathsf{Bool}`, the rule gives $`\mathsf{refl}\ b:\mathrm{Id}_{\mathsf{Bool}}(b,b)` without computing $`b`. If an endpoint is written differently but converts to $`b`, introduce reflexivity first. Then use congruence on the identity type and check that the destination type is well formed, as Conv requires.
 
 *Definition 7.1 (Identity and reflexivity).* If $`A:\mathsf{U}_i` and $`a,b:A`, then $`\mathrm{Id}_A(a,b):\mathsf{U}_i`. If $`a:A`, then $`\mathsf{refl}\ a:\mathrm{Id}_A(a,a)`. In a well-formed context $`\Gamma` the typing rules are
 
@@ -42,7 +42,7 @@ $$`\dfrac{\Gamma\vdash a:A}{\Gamma\vdash\mathsf{refl}\ a:\mathrm{Id}_A(a,a)}\ \t
 
 Id-Form takes its universe from the common type. Identity over Booleans lies in $`\mathsf{U}_0`, while identity over $`\mathsf{U}_0` itself lies in $`\mathsf{U}_1`. The argument’s typing premise supplies the unannotated common type.
 
-In the context $`b,c:\mathsf{Bool},h:\mathrm{Id}_{\mathsf{Bool}}(b,c)`, the variable rule gives $`h` its type, as it would for any other variable. So far there is nothing that lets the program use the contents of this assumption. In particular $`h` adds no conversion equation for the variables $`b` and $`c`. If we want to make the new packet without assuming $`T(b)\equiv T(c)`, we have to put an operation that uses $`h` into the program.
+In the context $`b,c:\mathsf{Bool},h:\mathrm{Id}_{\mathsf{Bool}}(b,c)`, Var gives $`h` its declared type. The assumption adds no conversion equation for $`b` and $`c`. To build a packet without assuming $`T(b)\equiv T(c)`, the program needs an operation that uses $`h`.
 
 # 7.3 Transport and Its Computation
 %%%
@@ -50,19 +50,18 @@ tag := "ch28-s3"
 number := false
 %%%
 
-Suppose $`P(x)` is the type promised at $`x`. To *transport* a reply is to keep the promise at $`b` using a value for the promise at $`a` and evidence that $`a` equals $`b`. We write $`\mathsf{transport}[P]\ h\ r`, with source $`a` and destination $`b` read from the type of $`h` in that order. In the reader example $`P(x)=T(x)`. A transport term stores the family, the evidence and the reply. Only the family has a new bound variable, $`x`, which stands for a place where we will substitute one of the endpoints. The evidence and the reply are both terms of the original context.
+Let $`P(x)` be the promised type at $`x`. Suppose we have a reply at $`a` and evidence that $`a` and $`b` are equal. To *transport* the reply is to meet the promise at $`b` with that reply. Write $`\mathsf{transport}[P]\ h\ r`. Read the source $`a` and the destination $`b` from the type of $`h` in that order. For the reader $`P(x)=T(x)`. The family binds $`x`, the slot for an endpoint. The evidence and reply stay in the original context.
 
-First try the input line $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. The conditional equation of Definition 4.2 gives $`m\equiv\mathsf{true}`, so the two identity types in the following derivation are convertible by congruence in the first endpoint. Both $`m` and $`\mathsf{true}` have type $`\mathsf{Bool}`, hence Id-Form supplies the destination type at $`\mathsf{U}_0`. Write $`h_m` for the resulting evidence.
+Start with the input line $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. The If-False equation of Definition 4.2 gives $`m\equiv\mathsf{true}`. Congruence in the first endpoint relates the two identity types below. Both $`m` and $`\mathsf{true}` have type $`\mathsf{Bool}`, so Id-Form places the destination type in $`\mathsf{U}_0`. Call the evidence $`h_m`. Its term is $`\mathsf{refl}\ \mathsf{true}` with the type shown in the conclusion.
 
 $$`\dfrac{\vdash \mathsf{refl}\ \mathsf{true}:\mathrm{Id}_{\mathsf{Bool}}(\mathsf{true},\mathsf{true})\quad \mathrm{Id}_{\mathsf{Bool}}(\mathsf{true},\mathsf{true})\equiv\mathrm{Id}_{\mathsf{Bool}}(m,\mathsf{true})\quad\vdash\mathrm{Id}_{\mathsf{Bool}}(m,\mathsf{true}):\mathsf{U}_0}{\vdash \mathsf{refl}\ \mathsf{true}:\mathrm{Id}_{\mathsf{Bool}}(m,\mathsf{true})}\ \textsf{Conv}`
 
-Theorem 5.3 gives $`\mathsf{read}\ m:T(m)`. The family $`T` expects a Boolean and computes a type in $`\mathsf{U}_0`, so the two instances for transport are $`T(m)` and $`T(\mathsf{true})`. Transport gives a term of the latter type. The computation erases the transport we just inserted.
+Theorem 5.3 gives $`\mathsf{read}\ m:T(m)`. The family $`T` gives a type in $`\mathsf{U}_0` for each Boolean. Transport takes a reply at $`T(m)` to one at $`T(\mathsf{true})`. Write out the evidence in the transport term to see the computation.
 
-$$`\mathsf{transport}[T]\ h_m\ (\mathsf{read}\ m)
-  \ \equiv\ \mathsf{transport}[T]\ (\mathsf{refl}\ \mathsf{true})\ (\mathsf{read}\ m)
+$$`\mathsf{transport}[T]\ (\mathsf{refl}\ \mathsf{true})\ (\mathsf{read}\ m)
   \ \equiv\ \mathsf{read}\ m.`
 
-Expanding $`h_m` reveals reflexivity, so the transport returns the original reply expression, which eventually yields $`\mathsf{true}`. Conversion let us type the evidence with endpoints $`m` and $`\mathsf{true}`. The program then used that evidence to produce a reply at the destination type.
+Transport-Refl gives back the original reply expression, which evaluates to $`\mathsf{true}`. Here conversion of the mode $`m` already gives $`T(m)\equiv T(\mathsf{true})`, so Conv alone could change the reply's type. The example shows how transport computes. In Section 7.4, the open modes $`b` and $`c` come with evidence, and the packet derivation uses that evidence to move the reply.
 
 *Definition 7.2 (Transport).* If $`\Gamma,x{:}A\vdash P:\mathsf{U}_j`, $`h:\mathrm{Id}_A(a,b)` and $`r:P(a)`, then $`\mathsf{transport}[P]\ h\ r:P(b)`. Its computation is $`\mathsf{transport}[P]\ (\mathsf{refl}\ a)\ r\equiv r`. The primitive elimination rule is transport along a family.
 
@@ -75,7 +74,7 @@ $$`\mathsf{transport}[P]\ (\mathsf{refl}\ a)\ r\equiv r
 
 Read the typing rule from left to right. (1) The body of a family is a type when we allow a new variable $`x:A`. (2) We have evidence that two particular elements $`a` and $`b` of $`A` are equal. (3) We have a term at the instance obtained by putting $`a` in the hole for $`x`. The result fits the instance with $`b` in the same hole. One way to use the rule backwards is to start from the destination $`P[b/x]` and mark the occurrences of $`b` that should change. The family abstracts those occurrences. A separate occurrence of $`b` left free in the family will stay at $`b` in both instances. The rule therefore tells us where to use the evidence as well as what the evidence must say.
 
-Both substitutions are capture-avoiding. For instance, a family that places $`x` in the result type of a product needs the same lifting under the product binder that Chapter 5 used for application. We can apply Lemma 5.4 to the family derivation, with the other variables kept and $`x` replaced by a well-typed argument. With $`a` this explains why $`P[a/x]` is a type, and with $`b` it explains why $`P[b/x]` is a type. The universe in each case is $`\mathsf{U}_j`. The universe in which $`A` lives does not restrict $`j`. As with the motive of the eliminator in Chapter 5, the family tells the rule which universe is involved.
+The two substitutions avoid capture. When $`x` occurs under a product binder, lift the substitution as in Chapter 5. Lemma 5.4 applied to the family derivation and $`a` gives $`P[a/x]` as a type in $`\mathsf{U}_j`. Applying it with $`b` gives the same for $`P[b/x]`. The family gives the level $`j`, independently of the universe of $`A`, as with the Boolean eliminator's motive in Chapter 5.
 
 Transport has one computation equation, Transport-Refl, even for a constant family. In conversion it can be used under other constructors and before the reply is a value. Call-by-value execution, written $`\to_v`, has separate rules. Write $`\operatorname{Val}(t)` for “$`t` is a value.” The evidence term $`\mathsf{refl}\ a` is a value if $`a` is a value, and it steps inside its argument when that argument can step. Transport evaluates the evidence first and then the reply.
 
@@ -89,7 +88,7 @@ $$`\dfrac{\operatorname{Val}(h)\qquad r\to_v r'}{\mathsf{transport}[P]\ h\ r\to_
 
 $$`\dfrac{\operatorname{Val}(a)\qquad\operatorname{Val}(r)}{\mathsf{transport}[P]\ (\mathsf{refl}\ a)\ r\to_v r}\ \textsf{Transport-Refl (execution)}`
 
-An identity type itself is a value in this semantics, as are the other type formers. The machine has no step inside the family of a transport. Conversion, by contrast, has congruence for identity types, for the argument of reflexivity, and for all three components of transport. For example, in conversion we may change just the source endpoint of an identity type using congruence, as we did for $`h_m`, even though an execution of the identity type would take no step. In the example with $`\mathsf{read}\ m` the evidence is already a value. Actual execution therefore lifts App-Arg for the step in $`m`, then the reader's β step and the choice of the true branch, through Transport-Arg. It finally takes Transport-Refl on the reply $`\mathsf{true}`. The displayed conversion could erase the transport immediately because it has no value premise.
+Identity types are values. Execution leaves the family alone, while conversion has congruence for identity types, reflexivity arguments and all three parts of transport. Congruence changed the source endpoint when we typed $`h_m`. To execute the transport of $`\mathsf{read}\ m`, the proof is already a value. Lift the call's three steps through Transport-Arg. The first is If-False on $`m` under App-Arg. The next two are β and Case-True. Now Transport-Refl returns the value $`\mathsf{true}`. The conversion equation could erase the transport before the reply took any steps.
 
 # 7.4 Moving a Reply: A Derivation by Hand
 %%%
@@ -99,9 +98,9 @@ number := false
 
 *Theorem 7.3 (Moving a reply).* In the context $`b,c:\mathsf{Bool},\ h:\mathrm{Id}_{\mathsf{Bool}}(b,c),\ r:T(b)`, we have $`\langle c,\mathsf{transport}[T]\ h\ r\rangle:\mathsf{Packet}`.
 
-Let $`\Gamma` abbreviate that context, in old-to-new order. Start at the root, where the requested type is $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`, the running example of Chapter 6. Formation by Definition 6.1 in $`\mathsf{U}_0` uses $`\mathsf{Bool}:\mathsf{U}_0` and $`\Gamma,b:\mathsf{Bool}\vdash T(b):\mathsf{U}_0`. For the second premise, the conditional for $`T(b)` has a Boolean test and both branches lie in $`\mathsf{U}_0`. The universe level of the pair type is therefore $`\max(0,0)=0`. Here the bound $`b` in the family shadows the source mode. The formation uses neither the reply nor the evidence.
+Write $`\Gamma` for this context, oldest declaration first. The root type is Chapter 6's $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`. To form it in $`\mathsf{U}_0` by Definition 6.1, derive $`\mathsf{Bool}:\mathsf{U}_0` and $`\Gamma,b:\mathsf{Bool}\vdash T(b):\mathsf{U}_0`. The condition of $`T(b)` is Boolean and both branches are in $`\mathsf{U}_0`, so the pair type's level is $`\max(0,0)=0`. The bound $`b` in the family is a different variable from the source mode.
 
-At the introduction rule of Definition 6.1, the new tag has the required type $`\mathsf{Bool}` by the variable rule. The second premise for the components asks for $`T(c)`, since the first component is $`c`. To obtain that premise, the three branches of Transport end in the family derivation we just used, the assumption for $`h` and the assumption for $`r`. In particular the substitution in the third branch uses $`b`, even though the pair constructor needs the result of substituting $`c`. Putting $`r` directly in that slot would require $`T(b)\equiv T(c)`, which conversion does not give for distinct open modes (Section 7.1).
+Apply Σ-Intro from Definition 6.1. By Var the tag $`c` has type $`\mathsf{Bool}`, so the second component must fit $`T(c)`. For Transport, use the family derivation above, the evidence $`h:\mathrm{Id}_{\mathsf{Bool}}(b,c)`, and the stored reply $`r:T(b)`. The reply fits the family at the source $`b`. Transport concludes with the family at the destination $`c`, exactly the type needed for Σ-Intro. Using $`r` directly would need $`T(b)\equiv T(c)`. For distinct open modes the calculations in Section 7.1 supply no such derivation. Ruling out every chain of conversions needs confluence, which this book leaves open (Section 5.10).
 
 $$`\dfrac{\Gamma\vdash\mathsf{Packet}:\mathsf{U}_0\qquad\Gamma\vdash c:\mathsf{Bool}\qquad
    \dfrac{\Gamma,x{:}\mathsf{Bool}\vdash T(x):\mathsf{U}_0\quad
@@ -120,9 +119,9 @@ To see why the two endpoints in Id-Refl must come from one occurrence of $`a`, a
 $$`(\mathsf{transport}[T]\ (\mathsf{refl}\ \mathsf{true})\ \mathsf{true})\ \mathsf{true}
     \ \to_v\ \mathsf{true}\ \mathsf{true}.`
 
-*Case of the final application.* App-Fun needs a step out of the function, a literal that cannot step. App-Arg needs a step out of the argument, also a literal. The β rule needs a lambda in function position. These are all the rules that could step an application, and there is no value rule for an application. Thus the extended typing judgment accepts a closed program that takes a step to a stuck term. In a packet, the same mistake would allow an immediate reply to be packed under the query tag. The failure here needs only one elimination of the bogus evidence, with both branches of the family supplied by the existing reader example.
+*Case of the final application.* App-Fun and App-Arg would need a step from a literal. The β rule would need a lambda in function position. This application takes no step and has no value rule, so the extended judgment types a closed term that steps to a stuck term. A packet built with the bad rule could carry the reply $`\mathsf{true}` under the tag $`\mathsf{false}`. Its consumer would apply that reply to $`\mathsf{true}`.
 
-The companion file defines `Dep.BadRefl.HasBadRefl`, the extended judgment, and proves that it includes every old derivation. The proof follows the constructors of `Has`. For a variable or literal it uses the unchanged rule. At a rule with subderivations it first moves the subderivations to the extended judgment and reapplies the rule, keeping any conversion premise. At reflexivity it can still use the original introduction rule. The new rule is needed only to give the false endpoints to the counterexample. The companion's inversion proof of stuckness concerns `Step` and `Value` from the original language, since neither was changed by the new typing rule.
+The companion file defines `Dep.BadRefl.HasBadRefl` and embeds every original derivation. The embedding follows the constructors of `Has`. It reuses variable and literal rules, embeds subderivations before reapplying a rule, and keeps any conversion premise. It still uses ordinary reflexivity for an original derivation. Only the counterexample needs the added rule. The stuckness proof inverts the original `Step` and `Value` judgments.
 
 # 7.5 The Lean Encoding and Lean's Eq
 %%%
@@ -130,7 +129,7 @@ tag := "ch28-s5"
 number := false
 %%%
 
-The notation of Sections 7.2 and 7.3 separates the type of evidence, the evidence itself, and the term that uses it. The shared syntax gives those three positions different constructors, `.id A a b`, `.refl a`, and `.transport P h r`. The proof in Lean concerns trees of type `Dep.E`. For instance, an expression `.refl a` is a tree even when `a` has no derivable type. The typing constructor `Has.refl` needs a derivation for `a` and is what witnesses the well-typed use of that tree. Here are the three rules as applications of the corresponding constructors.
+The syntax separates the evidence type, the evidence and the operation using it as `.id A a b`, `.refl a` and `.transport P h r`. All three are trees of type `Dep.E`. We can build `.refl a` even before typing `a`. To type the tree with `Has.refl` we need the derivation for `a`.
 
 ```lean
 namespace Dep
@@ -162,7 +161,7 @@ example (ha : Value a) (hr : Value r) :
   .transportRefl ha hr
 ```
 
-We chose transport as the primitive eliminator because each reply type is indexed by the mode alone. With the destination fixed, the result type makes the same promise for every piece of evidence that connects the source to that destination. An eliminator whose result type could also mention the evidence term itself would express more, as Section 7.8 describes. Here the three premises record exactly the information we used in the hand derivation.
+Transport suffices as a primitive eliminator because the result type depends only on the destination mode. Every proof connecting the same endpoints gives the same promised type. Section 7.8 describes an eliminator whose result type can also mention the evidence itself.
 
 The term of Theorem 7.3 is `moveReply c h r`. The source mode is read from the evidence type in its typing premises. The family binds its own `#0`. The tag, evidence and reply keep their indices in the surrounding context.
 
@@ -216,7 +215,7 @@ example :
         (.head (.transportRefl .lit .lit) .refl)))
 ```
 
-The four execution steps are App-Arg inside the call, β, Case-True and Transport-Refl. Typing uses `readerAt m_typed` on the unevaluated call.
+Lift App-Arg around If-False, then β and Case-True, through Transport-Arg. The fourth step is Transport-Refl. Typing uses `readerAt m_typed` on the unevaluated call.
 
 The bad judgment of Section 7.4 gives a direct comparison. The code uses `ofHas` on the family, source reply, and destination arrow type. Thus those premises still come from valid derivations, and only the evidence needs the extra rule. The calculation underneath uses the shared `Step`.
 
@@ -274,7 +273,7 @@ def transportByCast {α : Sort u} (P : α → Sort v) {a b : α}
   exact cast e r
 ```
 
-In `h ▸ r`, Lean uses the expected type and the type of `r` to infer the family along which to substitute. If inference chooses an unintended occurrence or fails to find the family, the explicit motive of `Eq.rec` gives us control. With the source fixed at `a`, its motive takes the other endpoint `x` and evidence of `a = x`. We use `fun x _ => P x` because this transport needs only the endpoint. The base value `r` is at the motive's reflexive instance, and the result at `h` has type `P b`. In the third definition `cast` takes an equality of the two *types*, `P a = P b`. The equality of indices `a = b` is what we used to prove it. Passing the latter equality to `cast` directly would leave the source type of `r` unrelated to the cast.
+In `h ▸ r`, Lean infers the family from the expected type and the type of `r`. Use an explicit motive in `Eq.rec` if Lean chooses the wrong occurrence or cannot infer the family. With `a` fixed, the motive takes the other endpoint `x` and evidence of `a = x`. Here `fun x _ => P x` uses only the endpoint. Pass `r` at the reflexive instance to get a result at `h` of type `P b`. The third definition supplies `cast` with the type equality `P a = P b`, proved using `a = b`. Passing `h : a = b` directly to `cast` is a type error. The cast expects an equality of types, while `h` equates elements of `α`.
 
 The tactic `rw` uses the same operation when it changes a goal. Start at `P b` and rewrite backwards with `rw [← h]`. This asks us for `P a`. When we supply `r`, the proof term still needs to inhabit the original goal `P b`. The tactic builds the transport back to that goal. Thus the arrow in the tactic describes how the *goal changes*, while the value we supply moves in the opposite direction. `simp` can do the same rewriting. The definition with an explicit `Eq.mpr` below isolates the cast back to the original goal. In a term left by simplification, read `Eq.mpr e r` by looking first at the two sides of `e`. If `e : P b = P a`, then `r : P a` goes from the right-hand type to the left-hand type. A displayed term may have additional congruence or transitivity proofs inside `e`.
 
@@ -294,7 +293,7 @@ example {α : Type} (P : α → Type) {a b : α}
   Eq.mpr (show P b = P a by rw [h]) r
 ```
 
-When equality has a local variable at an endpoint, `subst` can replace the variable throughout the goal and dependent assumptions. Here `subst b` uses `h : a = b`. It leaves the reply's type and the goal at the same instance of `P`. This tactic needs an eligible variable endpoint, so an equality with applications at both endpoints, such as `h : f a = f b`, cannot be used to substitute away `a` or `b`. We could use `rw` on the matching application or take the motive explicitly. The other endpoint also has to make sense without the variable being removed. An equation such as `b = f b` is no replacement definition of `b`.
+When equality has a local variable at one end, `subst` can replace it in the goal and dependent assumptions. Here `subst b` uses `h : a = b` and leaves the reply and the goal at the same instance of `P`. With `h : f a = f b`, neither endpoint is a variable, so this equality cannot substitute for `a` or `b`. Use `rw` on a matching application or supply the motive explicitly. A replacement must also be free of the variable it replaces. For instance, `b = f b` cannot replace `b` with an expression that still contains it.
 
 ```lean
 example {α : Type} (P : α → Type) {a b : α}
@@ -344,12 +343,12 @@ Section 4.8 distinguished Lean's computation, Lean's equality of syntax trees, a
   * Who checks it
 *
   * Lean definitional equality
-  * `LeanSide.read true` computes to `true`, so `rfl` proves `LeanSide.read true = true`.
-  * Lean compares the endpoints by computation while checking the reflexivity proof.
+  * `inst (T (E.var 0)) m = T m`, proved by `rfl`.
+  * Lean computes the substitution on the left while checking reflexivity.
 *
   * Lean equality of object trees
-  * `Dep.inst (Dep.T (.var 0)) q = Dep.T q` holds, while `Dep.m = .lit true` is false.
-  * Lean checks each proposition or proof about trees of type `Dep.E`. Both equations express `Eq`, although only the first has a proof by `rfl`.
+  * `T (E.lit true) ≠ E.bool`, proved by `decide`.
+  * Lean compares the two syntax trees. The decision procedure refutes their equality.
 *
   * Object conversion
   * $`m\equiv\mathsf{true}`
@@ -360,16 +359,16 @@ Section 4.8 distinguished Lean's computation, Lean's equality of syntax trees, a
   * The object typing rules check the evidence as a term. In the encoding Lean checks a `Dep.Has` derivation for it.
 :::
 
-Use the input line to compare equality of trees with object conversion. Lean can unfold `Dep.m` to an `E.ite` tree with three children. There is no computation rule for a Lean inductive constructor, so unfolding leaves the conditional and the `E.lit` tree distinct. The equation of the two trees would identify different constructors, so it is false as Lean equality. In contrast, the object conversion constructor `.iteFalse` relates exactly these two trees. It encodes a rule of the language, whose existence imposes no equality between the trees that the rule relates.
+The first two examples are from Section 4.8. The substitution computes in Lean itself. The reply type at the literal is an `E.ite` tree, and `E.bool` is a different constructor. Their Lean equality is false, as `decide` confirms. Object conversion can still relate them by If-True, witnessed by `T_true`. Similarly `m` is a conditional tree, and the object conversion rule If-False relates it to the literal.
 
 ```lean
-example (q : Dep.E) :
-    Dep.inst (Dep.T (.var 0)) q = Dep.T q :=
-  rfl
+namespace Dep
 
-example : ¬ Dep.m = .lit true := by
-  intro h
-  nomatch h
+example : inst (T (E.var 0)) m = T m := rfl
+
+example : T (E.lit true) ≠ E.bool := by decide
+
+end Dep
 
 example : Dep.Conv Dep.m (.lit true) :=
   .iteFalse
@@ -391,11 +390,11 @@ number := false
 
 Part 2 has followed a single reply from construction to use. Theorem 5.3 lets us call $`\mathsf{read}\ q` and obtain a result of type $`T(q)`. Theorem 6.3 types $`\mathsf{consume}` as a function from $`\mathsf{Packet}` to $`\mathsf{Bool}`, using the stored tag to select how it handles the reply. Theorem 7.3 types a packet whose tag is supplied under a different name together with identity evidence. In each case we had to decide which rule to use, give the family at the right binder, and supply every conversion. Even in Lean, building one example derivation tells us very little about how to find the next one. Part 3 makes those decisions into a program. For a transport the program has to find the endpoints from the evidence's type before checking the reply against the source instance and returning the destination instance.
 
-*Evidence from a variable.* Keep $`b,c:\mathsf{Bool}` open and assume $`h:\mathrm{Id}_{\mathsf{Bool}}(b,c)`. The variable $`h` is neutral. It stands for a term to be supplied later and gives the evaluator no step now. With $`r:T(b)`, $`\mathsf{transport}[T]\ h\ r` is well typed. None of the three transport execution rules applies. There is no step out of $`h`, it does not meet the value premise for moving on to the reply, and it has no reflexivity constructor for the final rule. This example is open, so it gives no contradiction to a progress theorem for closed terms. Substituting actual terms for the variables can change which rule applies. Even if both endpoints are the same variable and $`h:\mathrm{Id}_{\mathsf{Bool}}(b,b)`, the computation equation still needs reflexivity in the evidence position. In this language it does not fire solely because the endpoints coincide.
+*Evidence from a variable.* Keep $`b,c:\mathsf{Bool}` open and assume $`h:\mathrm{Id}_{\mathsf{Bool}}(b,c)`. The variable $`h` is neutral and cannot step. With $`r:T(b)`, $`\mathsf{transport}[T]\ h\ r` is well typed. The three execution rules need a step from the evidence, value evidence, or reflexivity. A variable supplies none of these. The example is open. The progress theorem proved in Part 1 concerns closed terms of its simpler language. Substitution of actual terms can change which rule applies. Even with $`h:\mathrm{Id}_{\mathsf{Bool}}(b,b)`, the computation equation needs reflexivity in the evidence position.
 
-*Two moves.* With $`h:\mathrm{Id}_{\mathsf{Bool}}(b,c)` and $`k:\mathrm{Id}_{\mathsf{Bool}}(c,d)`, the term that puts the reply at $`d` is $`\mathsf{transport}[T]\ k\ (\mathsf{transport}[T]\ h\ r)`. Read this from the inside out for typing. The inner move produces $`T(c)`, which is the source instance required by the outer move. Starting with $`k` instead would require a reply already at $`T(c)`. When both pieces of evidence are $`\mathsf{refl}\ b`, apply the conversion equation to the outer move, then to the inner one, which leaves $`r`. Execution has a different order. After the outer evidence is a value, the inner move must finish before the outer move can return. A neutral outer proof would prevent either move from executing, even when the inner move already has reflexive evidence.
+*Two moves.* With $`h:\mathrm{Id}_{\mathsf{Bool}}(b,c)` and $`k:\mathrm{Id}_{\mathsf{Bool}}(c,d)`, the reply reaches $`d` as $`\mathsf{transport}[T]\ k\ (\mathsf{transport}[T]\ h\ r)`. The inner move produces $`T(c)`, the source of the outer move. Using $`k` first would require the reply to be at $`T(c)` already. When both proofs are $`\mathsf{refl}\ b`, conversion can erase either transport first and end at $`r`. Execution finishes evaluating the outer evidence before entering the inner transport. The outer transport returns only after that inner reply becomes a value. Neutral outer evidence prevents the inner transport from executing.
 
-*The two literals.* We can form $`\mathrm{Id}_{\mathsf{Bool}}(\mathsf{true},\mathsf{false})`, and the genuine reflexivity rule does not introduce an inhabitant with those two endpoints. The rules of this book do not prove its emptiness as a statement inside the language. An empty type for stating that negation is absent. Nor have we proved a metatheorem saying that no closed term inhabits it. The failure of one introduction rule to produce such evidence is only a fact about that rule. A metatheorem needs an argument about *all* closed derivations, including applications, conversions and transports. Lean can distinguish its own two Boolean constructors by equality elimination, but that is a fact about Lean's Booleans and its equality elimination, and provides no such metatheorem for the object calculus.
+*The two literals.* Id-Form gives the type $`\mathrm{Id}_{\mathsf{Bool}}(\mathsf{true},\mathsf{false})`. Reflexivity cannot introduce evidence with those two literal endpoints directly. Our object language has no empty type for expressing the negation that this identity type is inhabited. The separate claim that no closed term inhabits it would need a metatheorem about all closed derivations, including application, conversion and transport. We leave that metatheorem open here. Lean can distinguish its own Boolean constructors by equality elimination. That argument concerns Lean's equality.
 
 # 7.8 Further Reading: Path Induction
 %%%
@@ -407,7 +406,7 @@ The full identity eliminator, often called $`J`, permits a result type that also
 
 To recover transport from that eliminator take $`C(x,p)=P(x)`, independent of $`p`. Then the base case is exactly $`r:P(a)`, and the general conclusion gives $`P(b)`. The motive in the object rule deliberately has only the argument $`x`. A motive such as $`C(x,p)=\mathrm{Id}_{\mathrm{Id}_A(a,x)}(p,p)` illustrates the additional places that a general motive can refer to. The endpoints of the outer identity type are evidence terms. This particular conclusion also has a direct proof by reflexivity, so the example illustrates the shape of a motive without asserting any separation theorem between formulations.
 
-Lean's `Eq` is in `Prop`, where Lean treats any two proofs of the same proposition as definitionally equal. Our object calculus instead represents identity evidence as an object term and does not import Lean's proof irrelevance as an object conversion rule. Whether every two inhabitants of one identity type are themselves propositionally equal is the assertion known as uniqueness of identity proofs, or UIP. The reply theorem uses neither proof irrelevance nor UIP. In particular the computation for reflexivity at a fixed endpoint is a statement about a particular term, not a rule that compares arbitrary inhabitants of its type. For the two forms of path induction and the derivation of transport, read [§1.12 and Lemma 2.3.1 of the _Homotopy Type Theory_ book](https://homotopytypetheory.org/book/). For UIP and its relationship to the structure of identity types, see [§9.1.6 “Uniqueness of identity proofs” in Mimram’s _Program = Proof_](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438).
+Lean's `Eq` is in `Prop`. By proof irrelevance, Lean treats proofs of the same proposition as definitionally equal. The object language has no corresponding conversion rule for identity evidence. Uniqueness of identity proofs, or UIP, asks whether any two inhabitants of one identity type are themselves propositionally equal. The full eliminator, its general computation rule and the consistency of the extended theory are beyond this book. For the two forms of path induction and the derivation of transport, see [§1.12 and Lemma 2.3.1 of the _Homotopy Type Theory_ book](https://homotopytypetheory.org/book/). For UIP, see [§9.1.6 “Uniqueness of identity proofs” in Mimram’s _Program = Proof_](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438).
 
 # 7.9 New Lean Constructs in This Chapter
 %%%
