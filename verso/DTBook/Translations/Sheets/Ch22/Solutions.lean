@@ -13,9 +13,12 @@ namespace Simple
 -- `g`는 `B`의 증명이 필요하다. 가진 증명 `a`는 `A`의 증명이므로 먼저 `f`를 적용하고 그 결과를
 -- `g`에 넘긴다. `g a`로 바꾸면 기대하는 타입은 `B`이고 실제 타입은 `A`다. 빠진 증거는 `B`의
 -- 증명이며, 그것을 줄 수 있는 것은 `f`뿐이다.
-theorem composeTerm {A B C : Prop} : (B → C) → (A → B) → A → C :=
-  fun g f a => g (f a)
+theorem composeTerm {A B C : Prop}
+    (g : B → C) (f : A → B) (a : A) : C :=
+  g (f a)
 
+-- 사슬 `(B → C) → (A → B) → A → C`에서 규칙은 진술 전체의 인자이므로 각각 괄호가 필요하다.
+-- 괄호가 없으면 화살표가 오른쪽으로 묶인다.
 -- `intro g f a` 뒤의 목표는 `C`다. `apply g`가 `B`로, `apply f`가 `A`로 바꾼다.
 theorem composeTactic {A B C : Prop} : (B → C) → (A → B) → A → C := by
   intro g f a
@@ -204,8 +207,9 @@ inductive NStepBad : NTm → NTm → Prop where
   | notNot : NStepBad (NTm.not (NTm.not t)) t
 
 -- 항 `not (not true)`는 `notNot`으로 `true`가 되고, `notArg`와 `notTrue`로 `not false`가
--- 된다. 둘은 다르고, 원인은 `notNot`과 `notArg`의 겹침이다. 바깥 부정의 인자 `not true`는
--- 리터럴이 아니므로 `notArg`가 그 인자에 적용된다.
+-- 된다. 둘은 다르다. 바깥 `not`에는 두 규칙이 적용된다. 바깥 부정의 인자 `not true`는
+-- 리터럴이 아니라서 한 걸음 갈 수 있고, 그래서 `notArg`가 적용된다. 과제 1.9에서는 인자가
+-- 리터럴이라 걸음이 없었고, 그 점이 `notArg`를 배제했다.
 theorem notNot_not_deterministic :
     ¬ (∀ t u v, NStepBad t u → NStepBad t v → u = v) := by
   intro h

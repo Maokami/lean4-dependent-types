@@ -13,15 +13,17 @@ namespace Simple
 
 /-! ## Exercise 1.1 (Two implications in a chain)
 
-If `B` implies `C` and `A` implies `B`, then `A` implies `C`. In the statement below the two
-rules are arguments, so each is parenthesized; the proof of `A` comes last. Prove it twice,
-once as a term and once with the tactics `intro`, `apply` and `exact`.
+If `B` implies `C` and `A` implies `B`, then `A` implies `C`. The first statement below gives the
+two rules `g` and `f` and the proof `a` as arguments. The second one states the same fact as a
+chain of implications: why does each rule need its own parentheses there? Prove the first as a
+term and the second with the tactics `intro`, `apply` and `exact`.
 
 Then, in your term, replace `g (f a)` by `g a`. Before you run it, predict the type that Lean
 expects and the type that it finds, and say which piece of evidence is missing. Undo the
 change afterwards. -/
 
-theorem composeTerm {A B C : Prop} : (B → C) → (A → B) → A → C := sorry
+theorem composeTerm {A B C : Prop}
+    (g : B → C) (f : A → B) (a : A) : C := sorry
 
 theorem composeTactic {A B C : Prop} : (B → C) → (A → B) → A → C := sorry
 
@@ -77,9 +79,9 @@ theorem swapped_not_false : ¬ IfStep swapped (Tm.lit false) := sorry
 
 /-! ## Exercise 1.6 (Circuits without a rule)
 
-A free variable `Tm.var i` is not a literal and no rule of this chapter mentions it. Prove that
-it takes no step, and that a conditional whose condition is a free variable takes no step
-either. Which rule would have to end each derivation, and why can it not? -/
+A variable `Tm.var i` standing alone, not bound by any λ, is not a literal and no rule of this
+chapter mentions it. Prove that it takes no step, and that a conditional whose condition is
+such a variable takes no step either. Which rule would have to end each derivation, and why can it not? -/
 
 theorem var_no_step : ¬ IfStep (Tm.var i) u := sorry
 

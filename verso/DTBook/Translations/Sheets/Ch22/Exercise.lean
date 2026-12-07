@@ -12,14 +12,15 @@ namespace Simple
 
 /-! ## 연습 1.1 (함의 두 개를 잇기)
 
-`B`가 `C`를 함의하고 `A`가 `B`를 함의하면 `A`는 `C`를 함의한다. 아래 진술에서 두 규칙은
-인자이므로 각각 괄호로 묶고, `A`의 증명은 맨 끝에 온다. 이 진술을 두 번 증명한다. 한 번은
-항으로, 한 번은 전술 `intro`, `apply`, `exact`로 증명한다.
+`B`가 `C`를 함의하고 `A`가 `B`를 함의하면 `A`는 `C`를 함의한다. 아래 첫 진술은 두 규칙 `g`, `f`와
+증명 `a`를 인자로 받는다. 둘째 진술은 같은 사실을 함의의 사슬로 쓴 것이다. 거기서는 왜 규칙마다
+괄호가 따로 필요한가? 첫째는 항으로, 둘째는 전술 `intro`, `apply`, `exact`로 증명한다.
 
 그런 다음 항에서 `g (f a)`를 `g a`로 바꿔 본다. 실행하기 전에 Lean이 기대하는 타입과
 실제로 찾는 타입을 예측하고, 어떤 증거가 빠졌는지 말한다. 확인한 뒤에는 되돌린다. -/
 
-theorem composeTerm {A B C : Prop} : (B → C) → (A → B) → A → C := sorry
+theorem composeTerm {A B C : Prop}
+    (g : B → C) (f : A → B) (a : A) : C := sorry
 
 theorem composeTactic {A B C : Prop} : (B → C) → (A → B) → A → C := sorry
 
@@ -75,8 +76,9 @@ theorem swapped_not_false : ¬ IfStep swapped (Tm.lit false) := sorry
 
 /-! ## 연습 1.6 (규칙이 없는 회로)
 
-자유 변수 `Tm.var i`는 리터럴이 아니고, 이 장의 어떤 규칙도 변수를 언급하지 않는다. 변수는
-한 걸음도 가지 못하고, 조건이 자유 변수인 조건식도 한 걸음 가지 못함을 증명한다. 각 유도를
+어떤 λ에도 묶이지 않고 홀로 놓인 변수 `Tm.var i`는 리터럴이 아니고, 이 장의 어떤 규칙도 변수를
+언급하지 않는다. 이런 변수는 한 걸음도 가지 못하고, 조건이 이런 변수인 조건식도 한 걸음 가지
+못함을 증명한다. 각 유도를
 끝내려면 어느 규칙이어야 하고, 그 규칙이 왜 안 되는가? -/
 
 theorem var_no_step : ¬ IfStep (Tm.var i) u := sorry

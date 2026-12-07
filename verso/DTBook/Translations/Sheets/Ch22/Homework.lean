@@ -69,9 +69,10 @@ theorem nstep_deterministic {t u v : NTm}
 
 /-! ## 과제 1.11 (결정성을 깨는 규칙)
 
-설계자가 이중 부정을 한 걸음에 없애는 규칙 `notNot`을 더한다. 아래에 `NStep`의 모든 규칙과
-새 규칙을 가진 새 관계 `NStepBad`를 선언해 두었다. 다음 항이 둘인 항을 찾고, 그것으로
-`NStepBad`가 결정적이지 않음을 증명한다. 과제 1.9의 겹침 중 어느 것이 원인인가? -/
+설계자가 이중 부정을 한 걸음에 없애는 규칙 `notNot`을 더한다. 아래 관계 `NStepBad`에는 `NStep`의
+모든 규칙과 새 규칙이 있다. 다음 항이 둘인 항을 찾고, 그것으로 `NStepBad`가 결정적이지 않음을
+증명한다. 찾은 항의 바깥 `not`에는 어느 두 규칙이 적용되는가? 과제 1.9에서 겹침을 막은 논증은
+여기서 왜 통하지 않는가? -/
 
 inductive NStepBad : NTm → NTm → Prop where
   | iteTrue : NStepBad (NTm.ite (NTm.lit true) t e) t

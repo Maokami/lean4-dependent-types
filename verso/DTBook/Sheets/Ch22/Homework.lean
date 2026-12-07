@@ -71,10 +71,11 @@ theorem nstep_deterministic {t u v : NTm}
 
 /-! ## Homework 1.11 (A rule that breaks determinism)
 
-A designer adds the rule `notNot`, which removes a double negation in one step. Declare the
-new relation `NStepBad` below, with all rules of `NStep` and the new one. Find a term with two
-different successors, and use it to prove that `NStepBad` is not deterministic. Which of the
-overlaps of Homework 1.9 is the cause? -/
+A designer adds the rule `notNot`, which removes a double negation in one step. The relation
+`NStepBad` below has all rules of `NStep` and the new one. Find a term with two different
+successors, and use it to prove that `NStepBad` is not deterministic. Which two rules apply to
+the outer `not` of your term? Why does the argument that excluded the overlap in Homework 1.9
+not work here? -/
 
 inductive NStepBad : NTm → NTm → Prop where
   | iteTrue : NStepBad (NTm.ite (NTm.lit true) t e) t

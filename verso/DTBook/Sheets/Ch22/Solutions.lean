@@ -13,9 +13,12 @@ namespace Simple
 -- `g` needs a proof of `B`. The proof `a` in hand proves `A`, so `f` is applied first and its
 -- result is passed to `g`. With `g a` the expected type is `B` and the actual type is `A`: the
 -- missing evidence is a proof of `B`, which only `f` can supply.
-theorem composeTerm {A B C : Prop} : (B → C) → (A → B) → A → C :=
-  fun g f a => g (f a)
+theorem composeTerm {A B C : Prop}
+    (g : B → C) (f : A → B) (a : A) : C :=
+  g (f a)
 
+-- In the chain `(B → C) → (A → B) → A → C` the rules are arguments of the whole statement, so
+-- each needs its own parentheses; without them the arrows would group to the right.
 -- After `intro g f a` the goal is `C`; `apply g` turns it into `B`, `apply f` into `A`.
 theorem composeTactic {A B C : Prop} : (B → C) → (A → B) → A → C := by
   intro g f a
@@ -205,8 +208,9 @@ inductive NStepBad : NTm → NTm → Prop where
   | notNot : NStepBad (NTm.not (NTm.not t)) t
 
 -- The term `not (not true)` steps to `true` by `notNot` and to `not false` by `notArg` and
--- `notTrue`. These differ, and the cause is the overlap of `notNot` with `notArg`: the
--- argument `not true` of the outer negation is not a literal, so `notArg` applies to it.
+-- `notTrue`. These differ. Two rules apply to the outer `not`. The argument `not true` of the
+-- outer negation is not a literal, so it can take a step and `notArg` applies to it. In
+-- Homework 1.9 the argument was a literal, which cannot step, and that excluded `notArg`.
 theorem notNot_not_deterministic :
     ¬ (∀ t u v, NStepBad t u → NStepBad t v → u = v) := by
   intro h
