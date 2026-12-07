@@ -185,6 +185,7 @@ def serve(unit, open_browser):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", errors="surrogateescape")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("unit", choices=sorted(p.stem for p in (ROOT / "docs/start").glob("*.lean")
                                               if p.stem not in PREREQUISITES))

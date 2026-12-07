@@ -72,6 +72,29 @@ class BrowserWorksheetTest(unittest.TestCase):
             )
             self.assertIn("통과 FirstProof", checked.stdout)
 
+    def test_start_in_korean_checkout_with_redirected_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "한글 교재"
+            shutil.copytree(browser_lab.ROOT / "tools", root / "tools")
+            starter = root / "docs/start/FirstProof.lean"
+            starter.parent.mkdir(parents=True)
+            shutil.copy(browser_lab.ROOT / "docs/start/FirstProof.lean", starter)
+            shutil.copy(browser_lab.ROOT / "lean-toolchain", root)
+            for utf8 in ("0", "1"):
+                with self.subTest(utf8_mode=utf8):
+                    env = dict(os.environ, LC_ALL="C", PYTHONCOERCECLOCALE="0", PYTHONUTF8=utf8,
+                               PYTHONIOENCODING="cp1252:strict")
+                    with subprocess.Popen([sys.executable, "tools/browser_lab.py", "FirstProof", "--no-open"],
+                                          cwd=root, env=env, stdout=subprocess.PIPE) as server:
+                        try:
+                            printed = server.stdout.readline().removesuffix(b"\n")
+                            self.assertEqual(printed, os.fsencode(root / ".workbook/browser/TrialFirstProof.lean"))
+                            url = server.stdout.readline().strip().decode("ascii")
+                            with urlopen(url + "source", timeout=5) as response:
+                                self.assertEqual(json.load(response)["source"].encode(), starter.read_bytes())
+                        finally:
+                            server.terminate()
+
     def test_prepare_and_grade_checker_in_korean_checkout(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "한글 교재"
@@ -80,14 +103,15 @@ class BrowserWorksheetTest(unittest.TestCase):
             shutil.copy(browser_lab.ROOT / "lean-toolchain", root)
             checker = root / "내검사기.lean"
             checker.write_bytes((root / "docs/solutions/Checker.lean").read_bytes()
-                                + b"\ndef readerStampCh19 : Nat := 731\n")
+                                + b"\ndef checkStamp2026 : Nat := 731\n#check checkStamp2026\n")
             submission = root / "TrialSoundness.lean"
             submission.write_bytes((root / "docs/solutions/Soundness.lean").read_bytes()
-                                   + b"\nexample : readerStampCh19 = 731 := rfl\n")
+                                   + b"\nexample : checkStamp2026 = 731 := rfl\n")
             env = dict(os.environ, LC_ALL="C", PYTHONCOERCECLOCALE="0", PYTHONUTF8="0")
             prepared = subprocess.run([sys.executable, "tools/prepare.py", "Soundness", "--checker", checker.name],
                                       cwd=root, env=env, capture_output=True, check=True)
             self.assertIn(os.fsencode(checker.name), prepared.stderr)
+            self.assertIn(b"checkStamp2026 : Nat", prepared.stderr)
             module_path = prepared.stdout.removesuffix(b"\n")
             self.assertEqual(module_path, os.fsencode(root / ".workbook/Soundness"))
             subprocess.run(["lean", submission.name], cwd=root,
@@ -96,6 +120,15 @@ class BrowserWorksheetTest(unittest.TestCase):
                                      "--checker", checker.name], cwd=root, env=env, check=True, capture_output=True)
             self.assertIn(os.fsencode(checker.name), graded.stdout)
             self.assertIn("통과 Soundness".encode(), graded.stdout)
+
+            with checker.open("ab") as f:
+                f.write(b"#check missingReaderDeclaration\n")
+            failed = subprocess.run([sys.executable, "tools/prepare.py", "Soundness", "--checker", checker.name],
+                                    cwd=root, env=env, capture_output=True)
+            self.assertEqual(failed.returncode, 1)
+            self.assertEqual(failed.stdout, b"")
+            self.assertIn(b"missingReaderDeclaration", failed.stderr)
+            self.assertIn(b"error", failed.stderr)
 
     def test_queued_grade_keeps_last_accepted_revision(self):
         with tempfile.TemporaryDirectory() as directory:

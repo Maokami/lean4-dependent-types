@@ -21,14 +21,14 @@ PREREQUISITES = {
 }
 
 
-def compile_module(source, folder, env):
+def compile_module(source, folder, env, *, stdout=None):
     subprocess.run(
         ["lean", "--root", str(source.parent), "-o", str(folder / (source.stem + ".olean")),
-         str(source)], cwd=ROOT, env=env, check=True,
+         str(source)], cwd=ROOT, env=env, stdout=stdout, check=True,
     )
 
 
-def prepare(unit, folder, checker=None):
+def prepare(unit, folder, checker=None, *, stdout=None):
     env = os.environ.copy()
     env["LEAN_PATH"] = os.pathsep.join(filter(None, [str(folder), env.get("LEAN_PATH")]))
     source_dir = ROOT / "docs/solutions"
@@ -38,9 +38,9 @@ def prepare(unit, folder, checker=None):
             with tempfile.TemporaryDirectory() as staging:
                 copied = Path(staging) / "Checker.lean"
                 copied.write_bytes(checker.read_bytes())
-                compile_module(copied, folder, env)
+                compile_module(copied, folder, env, stdout=stdout)
         else:
-            compile_module(source_dir / (name + ".lean"), folder, env)
+            compile_module(source_dir / (name + ".lean"), folder, env, stdout=stdout)
     return env
 
 
@@ -58,5 +58,8 @@ if __name__ == "__main__":
         print(f"19장 모듈: {args.checker or '기준 Checker'}", file=sys.stderr)
     folder = ROOT / ".workbook" / unit
     folder.mkdir(parents=True, exist_ok=True)
-    prepare(unit, folder, args.checker)
+    try:
+        prepare(unit, folder, args.checker, stdout=sys.stderr)
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(error.returncode)
     print(folder)
