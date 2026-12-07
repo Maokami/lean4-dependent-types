@@ -128,15 +128,15 @@ number := false
   * dependent product
   * 의존 곱
   * The type $`\Pi x{:}A.\,B` of functions whose result type $`B` may mention the argument $`x`; an application $`f\,a` has type $`B[a/x]`. When $`x` does not occur in $`B` it is the arrow $`A\to B`. Also called the dependent function type.
-  * Pilot of Chapter 5 · [§5.2](chapter-22/index.html#ch22-s2)
+  * Pilot of Chapter 5 · [§5.2](chapter-26/index.html#ch26-s2)
 *
   * eliminator
   * 제거자
   * A term former that uses a value of a type by cases on how the value was built. The dependent eliminator of $`\mathsf{Bool}` chooses a branch for $`\mathsf{true}` and for $`\mathsf{false}` and gives the whole expression the type of its motive at the scrutinee.
-  * Pilot of Chapter 5 · [§5.3](chapter-22/index.html#ch22-s3)
+  * Pilot of Chapter 5 · [§5.3](chapter-26/index.html#ch26-s3)
 *
   * motive
   * 모티브
   * The type family $`z\mapsto P(z)` written in an eliminator; it says what type each branch must have and what type the result has. Lean's `Bool.rec` takes it as the argument `motive`.
-  * Pilot of Chapter 5 · [§5.3](chapter-22/index.html#ch22-s3)
+  * Pilot of Chapter 5 · [§5.3](chapter-26/index.html#ch26-s3)
 :::

@@ -1,16 +1,16 @@
--- English SHA-256: 4ac838e7d2013b26c6c5fcb383e68564a50db2ca9facb8bc2e86b83cf2b3b4dc
+-- English SHA-256: f691cc3724561c4c9dbedf2ec7b274529a51bae2184fde0eb8484cc7853a40d0
 -- Terminology SHA-256: 42b89dad4ebb3b7d22b6dd0b5d8706ba57ab470864d1cc3eee72995c5f513826
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
-import DTBook.Demo.Ch22
+import DTBook.Demo.Ch26
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
 #doc (Manual) "의존 함수" =>
 %%%
-tag := "ch22"
-file := "chapter-22"
+tag := "ch26"
+file := "chapter-26"
 number := false
 %%%
 
@@ -32,7 +32,7 @@ $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Ga
 
 # 5.1 호출자의 두 종류
 %%%
-tag := "ch22-s1"
+tag := "ch26-s1"
 number := false
 %%%
 
@@ -60,7 +60,7 @@ $$`\begin{aligned}(\mathsf{read}\ \mathsf{false})\ \mathsf{true}&\to_v(\mathsf{c
 
 # 5.2 의존 곱의 규칙
 %%%
-tag := "ch22-s2"
+tag := "ch26-s2"
 number := false
 %%%
 
@@ -84,7 +84,7 @@ $$`\dfrac{f\to_v f'}{f\,a\to_v f'\,a}\;\textsf{App-Fun}\qquad\dfrac{v\ \text{val
 
 # 5.3 타입이 다른 가지
 %%%
-tag := "ch22-s3"
+tag := "ch26-s3"
 number := false
 %%%
 
@@ -106,7 +106,7 @@ Bool-Elim을 풀어 읽으면 이렇다. (1) $`P`가 모든 불 값 $`z`에 대�
 
 # 5.4 판독기의 타입 유도
 %%%
-tag := "ch22-s4"
+tag := "ch26-s4"
 number := false
 %%%
 
@@ -130,7 +130,7 @@ $$`\dfrac{\dfrac{\Gamma\vdash\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_0\qquad\Gam
 
 # 5.5 Lean 인코딩
 %%%
-tag := "ch22-s5"
+tag := "ch26-s5"
 number := false
 %%%
 
@@ -217,7 +217,7 @@ end LeanSide
 
 # 5.6 Lean으로 쓴 판독기
 %%%
-tag := "ch22-s6"
+tag := "ch26-s6"
 number := false
 %%%
 
@@ -297,7 +297,7 @@ theorem run_false :
 
 # 5.7 치환은 타입에 닿는다
 %%%
-tag := "ch22-s7"
+tag := "ch26-s7"
 number := false
 %%%
 
@@ -323,7 +323,7 @@ $$`(\lambda c.\,\mathsf{read}\ \mathsf{true})\ \mathsf{false}\ \mathsf{true}\ \t
 
 이 프로그램은 모드를 무시하고 언제나 즉시 모드로 응답한다. 그런데 지름길 때문에 타입은 $`\mathsf{false}`를 넣으면 질의 모드가 된다고 약속했다. 마지막 항은 값이 아니고 적용할 수 있는 규칙도 없다.
 
-지름길은 Π-Elim을 대신하지 않고 그 곁에 추가된다. 지름길이 Π-Elim을 대체했다면 실수가 곧바로 드러났을 것이다. 빈 문맥에서 $`\mathsf{read}\ \mathsf{false}`가 존재하지 않는 변수를 언급하는 타입 $`T(\#0)`를 얻고, $`(\mathsf{read}\ \mathsf{false})\ \mathsf{true}`는 필요한 타입을 잃기 때문이다. 추가한 규칙이 위험한 것은 올바른 유도가 모두 그대로 남고 새 유도 중 일부만 틀리기 때문이다. 이 장의 동반 파일 `DTBook/Demo/Ch22.lean`은 `Has`를 복사해 모든 규칙을 두고 규칙 하나를 더한 `HasBadApp`을 정의한다. 또 `Has`의 각 유도를 복사본의 같은 이름 규칙으로 보내는 `ofHas`를 증명한다. 더한 규칙은 다음과 같다.
+지름길은 Π-Elim을 대신하지 않고 그 곁에 추가된다. 지름길이 Π-Elim을 대체했다면 실수가 곧바로 드러났을 것이다. 빈 문맥에서 $`\mathsf{read}\ \mathsf{false}`가 존재하지 않는 변수를 언급하는 타입 $`T(\#0)`를 얻고, $`(\mathsf{read}\ \mathsf{false})\ \mathsf{true}`는 필요한 타입을 잃기 때문이다. 추가한 규칙이 위험한 것은 올바른 유도가 모두 그대로 남고 새 유도 중 일부만 틀리기 때문이다. 이 장의 동반 파일 `DTBook/Demo/Ch26.lean`은 `Has`를 복사해 모든 규칙을 두고 규칙 하나를 더한 `HasBadApp`을 정의한다. 또 `Has`의 각 유도를 복사본의 같은 이름 규칙으로 보내는 `ofHas`를 증명한다. 더한 규칙은 다음과 같다.
 
 ```lean
 namespace BadApp
@@ -418,7 +418,7 @@ example :
 
 # 5.8 실용적인 보조정리와 함정
 %%%
-tag := "ch22-s8"
+tag := "ch26-s8"
 number := false
 %%%
 
@@ -485,7 +485,7 @@ example :
 
 # 5.9 한계와 경계 사례
 %%%
-tag := "ch22-s9"
+tag := "ch26-s9"
 number := false
 %%%
 
@@ -555,7 +555,7 @@ end Dep
 
 # 5.10 이 장 너머
 %%%
-tag := "ch22-s10"
+tag := "ch26-s10"
 number := false
 %%%
 
@@ -582,7 +582,7 @@ end Dep
 
 # 5.11 이 장에서 새로 나온 Lean 구성 요소
 %%%
-tag := "ch22-s11"
+tag := "ch26-s11"
 number := false
 %%%
 

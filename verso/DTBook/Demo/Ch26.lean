@@ -1,5 +1,5 @@
 /-
-Companion to Chapter 5 (pilot, tooling slot 22), Section 5.7. Owned by the chapter.
+Companion to Chapter 5 (tooling slot 26), Section 5.7. Owned by the chapter.
 
 `HasBadApp` copies the typing judgment `Has` of the shared language, keeps every rule and adds
 `appShortcut`, an application rule that forgets to substitute the argument into the result

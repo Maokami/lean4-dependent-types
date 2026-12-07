@@ -1,4 +1,4 @@
-import DTBook.Ch22
+import DTBook.Ch26
 
 /-!
 # Chapter 5 · Solutions

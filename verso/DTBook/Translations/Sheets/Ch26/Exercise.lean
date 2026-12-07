@@ -1,4 +1,4 @@
-import DTBook.Translations.Ch22
+import DTBook.Translations.Ch26
 
 /-!
 # 5장 · 연습 시트

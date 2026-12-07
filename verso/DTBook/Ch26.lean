@@ -1,14 +1,14 @@
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
-import DTBook.Demo.Ch22
+import DTBook.Demo.Ch26
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
 #doc (Manual) "Dependent Functions" =>
 %%%
-tag := "ch22"
-file := "chapter-22"
+tag := "ch26"
+file := "chapter-26"
 number := false
 %%%
 
@@ -30,7 +30,7 @@ Chapter 4 proves Theorem 4.3: if $`\Gamma\vdash b:\mathsf{Bool}` then $`\Gamma\v
 
 # 5.1 Two Kinds of Callers
 %%%
-tag := "ch22-s1"
+tag := "ch26-s1"
 number := false
 %%%
 
@@ -58,7 +58,7 @@ The outer application cannot take a β step while its function position is not a
 
 # 5.2 Rules for the Dependent Product
 %%%
-tag := "ch22-s2"
+tag := "ch26-s2"
 number := false
 %%%
 
@@ -82,7 +82,7 @@ Another view of the product is as a generalized arrow. The arrow $`A\to B` of Ch
 
 # 5.3 Branches of Different Types
 %%%
-tag := "ch22-s3"
+tag := "ch26-s3"
 number := false
 %%%
 
@@ -104,7 +104,7 @@ No execution rule reduces inside the family or inside a branch, so the unselecte
 
 # 5.4 Deriving the Type of the Reader
 %%%
-tag := "ch22-s4"
+tag := "ch26-s4"
 number := false
 %%%
 
@@ -128,7 +128,7 @@ The theorem gives each caller its permission. Conversion turns $`\mathsf{read}\ 
 
 # 5.5 The Lean Encoding
 %%%
-tag := "ch22-s5"
+tag := "ch26-s5"
 number := false
 %%%
 
@@ -215,7 +215,7 @@ end LeanSide
 
 # 5.6 The Reader in Lean
 %%%
-tag := "ch22-s6"
+tag := "ch26-s6"
 number := false
 %%%
 
@@ -295,7 +295,7 @@ Each `.head` is one line of the hand computation, and in `.beta .lit` the argume
 
 # 5.7 Substitution Reaches the Type
 %%%
-tag := "ch22-s7"
+tag := "ch26-s7"
 number := false
 %%%
 
@@ -321,7 +321,7 @@ $$`(\lambda c.\,\mathsf{read}\ \mathsf{true})\ \mathsf{false}\ \mathsf{true}\ \t
 
 The program ignores its mode and always answers in immediate mode, but the shortcut let its type promise query mode for $`\mathsf{false}`. The final term is not a value and no rule applies to it.
 
-The shortcut is added beside Π-Elim, not in its place. Had it replaced Π-Elim, the mistake would show at once: in the empty context $`\mathsf{read}\ \mathsf{false}` would get the type $`T(\#0)`, which mentions a variable that does not exist, and $`(\mathsf{read}\ \mathsf{false})\ \mathsf{true}` would lose the type it needs. The added rule is dangerous because every correct derivation survives and only some new ones are wrong. The chapter's companion file `DTBook/Demo/Ch22.lean` defines `HasBadApp`, a copy of `Has` that keeps every rule and adds one, and proves `ofHas`, which sends each derivation of `Has` to the rule of the same name in the copy. The added rule is
+The shortcut is added beside Π-Elim, not in its place. Had it replaced Π-Elim, the mistake would show at once: in the empty context $`\mathsf{read}\ \mathsf{false}` would get the type $`T(\#0)`, which mentions a variable that does not exist, and $`(\mathsf{read}\ \mathsf{false})\ \mathsf{true}` would lose the type it needs. The added rule is dangerous because every correct derivation survives and only some new ones are wrong. The chapter's companion file `DTBook/Demo/Ch26.lean` defines `HasBadApp`, a copy of `Has` that keeps every rule and adds one, and proves `ofHas`, which sends each derivation of `Has` to the rule of the same name in the copy. The added rule is
 
 ```lean
 namespace BadApp
@@ -416,7 +416,7 @@ The second example substitutes $`\mathsf{false}` into $`c{:}\mathsf{Bool}\vdash\
 
 # 5.8 Practical Lemmas and Pitfalls
 %%%
-tag := "ch22-s8"
+tag := "ch26-s8"
 number := false
 %%%
 
@@ -483,7 +483,7 @@ In the namespace `Has` the short name `inst` would mean `Has.inst`, Lemma 5.4, s
 
 # 5.9 Limits and Edge Cases
 %%%
-tag := "ch22-s9"
+tag := "ch26-s9"
 number := false
 %%%
 
@@ -553,7 +553,7 @@ The last example is the warning: `Has` does not inspect the context, so in the r
 
 # 5.10 Beyond This Chapter
 %%%
-tag := "ch22-s10"
+tag := "ch26-s10"
 number := false
 %%%
 
@@ -580,7 +580,7 @@ The product also quantifies over types: $`\Pi X{:}\mathsf{U}_0.\,X\to X`, the ty
 
 # 5.11 New Lean Constructs in This Chapter
 %%%
-tag := "ch22-s11"
+tag := "ch26-s11"
 number := false
 %%%
 

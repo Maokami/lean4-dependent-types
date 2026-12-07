@@ -7,7 +7,7 @@ from passages import address_passages
 from functools import lru_cache
 from pathlib import Path
 
-from translation import CHAPTERS
+from translation import CHAPTERS, NEW_EDITION
 
 ROOT = Path(__file__).resolve().parent
 # (first, last, Korean label, English label)
@@ -16,10 +16,10 @@ PARTS = (
     (7, 14, '2부 · 객체언어의 평가·바인딩·타입', 'Part 2 · Evaluation, Binding and Types of an Object Language'),
     (15, 20, '3부 · 의존 타입과 작은 코어 검사기', 'Part 3 · Dependent Types and a Small Core Checker'),
     (21, 21, '보충', 'Supplement'),
-    (22, 22, '새 판 시범 · 5장', 'New edition pilot · Chapter 5'),
+    (22, 24, '새 판 1부 · 실행과 타입', 'New edition, Part 1 · Execution and Types'),
+    (25, 28, '새 판 2부 · 값에 의존하는 타입', 'New edition, Part 2 · Types That Depend on Values'),
+    (29, 30, '새 판 3부 · 타입 검사기', 'New edition, Part 3 · A Type Checker'),
 )
-# Slots after the current chapters that hold a pilot chapter of the new edition: slot -> new number.
-PILOTS = {22: 5}
 REFERENCES = (
     ("glossary", "Glossary"),
     ("sources", "Sources and licences"),
@@ -63,16 +63,16 @@ def titles():
 
 
 def chapter_label(n, ko=False):
-    """How navigation names a chapter slot; a pilot carries its number in the new edition."""
-    if n in PILOTS:
-        return f'시범 · 새 판 {PILOTS[n]}장' if ko else f'Pilot · new Chapter {PILOTS[n]}'
+    """How navigation names a chapter slot; a new-edition slot carries its number in that edition."""
+    if n in NEW_EDITION:
+        return f'새 판 {NEW_EDITION[n]}장' if ko else f'New edition · Chapter {NEW_EDITION[n]}'
     return f'{n}장' if ko else f'Chapter {n}'
 
 
 def chapter_number(n, ko=False):
     """The short number shown on the previous and next buttons."""
-    if n in PILOTS:
-        return f'시범 {PILOTS[n]}.' if ko else f'Pilot {PILOTS[n]}.'
+    if n in NEW_EDITION:
+        return f'새 판 {NEW_EDITION[n]}.' if ko else f'New {NEW_EDITION[n]}.'
     return f'{n}.'
 
 

@@ -16,8 +16,11 @@ import re
 ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / 'DTBook'
 KOREAN = BOOK / 'Translations'
-# Chapter 22 is the pilot of Chapter 5 of the new edition (docs/curriculum-redesign.ko.md).
-CHAPTERS = range(1, 23)
+# Slots 1-21 hold the current edition. Slots 22-30 hold the nine chapters of the new edition
+# (docs/writing-plan.ko.md): new chapter n is slot 21+n. Until a chapter is written its slot
+# holds a short placeholder without sheets.
+CHAPTERS = range(1, 31)
+NEW_EDITION = {21 + n: n for n in range(1, 10)}
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
 PROTECTED = re.compile(r'```[^\n]*\n.*?\n```|\$\$?`[^`]+`|`[^`]+`|\]\([^ )]+\)', re.S)
 HEADER = re.compile(r'-- English SHA-256: ([0-9a-f]{64})\n-- Terminology SHA-256: ([0-9a-f]{64})\n')

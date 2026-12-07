@@ -20,6 +20,14 @@ import DTBook.Translations.Ch19
 import DTBook.Translations.Ch20
 import DTBook.Translations.Ch21
 import DTBook.Translations.Ch22
+import DTBook.Translations.Ch23
+import DTBook.Translations.Ch24
+import DTBook.Translations.Ch25
+import DTBook.Translations.Ch26
+import DTBook.Translations.Ch27
+import DTBook.Translations.Ch28
+import DTBook.Translations.Ch29
+import DTBook.Translations.Ch30
 import DTBook.Glossary
 import DTBook.Sources
 
@@ -87,6 +95,22 @@ tag := "dt-book-ko"
 {include 1 DTBook.Translations.Ch21}
 
 {include 1 DTBook.Translations.Ch22}
+
+{include 1 DTBook.Translations.Ch23}
+
+{include 1 DTBook.Translations.Ch24}
+
+{include 1 DTBook.Translations.Ch25}
+
+{include 1 DTBook.Translations.Ch26}
+
+{include 1 DTBook.Translations.Ch27}
+
+{include 1 DTBook.Translations.Ch28}
+
+{include 1 DTBook.Translations.Ch29}
+
+{include 1 DTBook.Translations.Ch30}
 
 {include 1 DTBook.Glossary}
 

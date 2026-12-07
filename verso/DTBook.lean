@@ -20,6 +20,14 @@ import DTBook.Ch19
 import DTBook.Ch20
 import DTBook.Ch21
 import DTBook.Ch22
+import DTBook.Ch23
+import DTBook.Ch24
+import DTBook.Ch25
+import DTBook.Ch26
+import DTBook.Ch27
+import DTBook.Ch28
+import DTBook.Ch29
+import DTBook.Ch30
 import DTBook.Glossary
 import DTBook.Sources
 
@@ -86,6 +94,22 @@ We begin in [Chapter 1](chapter-01/index.html) by reading implication as the fun
 {include 1 DTBook.Ch21}
 
 {include 1 DTBook.Ch22}
+
+{include 1 DTBook.Ch23}
+
+{include 1 DTBook.Ch24}
+
+{include 1 DTBook.Ch25}
+
+{include 1 DTBook.Ch26}
+
+{include 1 DTBook.Ch27}
+
+{include 1 DTBook.Ch28}
+
+{include 1 DTBook.Ch29}
+
+{include 1 DTBook.Ch30}
 
 {include 1 DTBook.Glossary}
 

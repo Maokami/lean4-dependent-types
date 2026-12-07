@@ -9,8 +9,8 @@ from urllib.parse import urlsplit
 from editions import titles
 from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
 from translation import publishable, state
-from workbook import live_project, starter
-from sheets import KINDS, published_name, sheet_chapters, standalone
+from workbook import live_project, present, starter
+from sheets import KINDS, placeholders, published_name, sheet_chapters, standalone
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 
@@ -74,6 +74,11 @@ def check_chapter(i, page, ko, served_revision):
     if i in sheet_chapters():
         check_sheet_panel(i, page, chapter, ko)
         assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
+        return chapter
+    if i in placeholders():
+        assert 'class="sheet-panel"' not in page and not chapter.labs, i
+        for name in SECTIONS[1 if ko else 0]:
+            assert f'>{name}<span' not in page, (i, name)
         return chapter
     for name in SECTIONS[1 if ko else 0]:
         assert f'>{name}<span' in page, (i, name)
@@ -145,7 +150,7 @@ def main():
         page = path.read_text()
         check_chapter(i, page, False, served_revision)
         check_registry(path, page, served_revision, i)
-        if i not in sheet_chapters():
+        if i in present():
             published = (ROOT / f"lean/chapter-{i:02}.lean").read_text()
             assert published == starter(i), (i, "published starter is out of date")
     for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js",
@@ -202,7 +207,7 @@ def main():
         check_registry(path, korean, served_revision, number)
         assert en.passages == ko.passages, (slug, "bilingual passage IDs")
         assert en.panels[0]["data-revision"] == ko.panels[0]["data-revision"], number
-        if number not in sheet_chapters():
+        if number in present():
             assert en.labs[0]["data-starter"] == ko.labs[0]["data-starter"], number
     print(f"Korean edition: {translated} current chapters with passage parity; the others link to the English text.")
 

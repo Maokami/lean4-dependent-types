@@ -16,7 +16,7 @@
 
 ## 새 판 시범 장과 시트
 
-22번 칸(`Ch22.lean`)은 새 판 5장 「의존 함수」의 시범 원고다([커리큘럼 제안](curriculum-redesign.ko.md)). 다른 장과 같은 지문·단위 대응 검사를 받지만 장 끝의 세 절이 없고, 연습·과제·해답이 `verso/DTBook/Sheets/Ch22/`의 Lean 파일로 따로 있다. 한국어판은 `verso/DTBook/Translations/Sheets/Ch22/`에 같은 파일을 두고 주석만 번역한다. Lean 코드는 영어 시트와 같아야 하고, import만 `DTBook.Translations.Ch22`로 바뀐다(`python3 verso/sheets.py --check`). 번역은 영어 문장 구조를 따르지 않고 [문체 규칙](style.ko.md)의 「한국어 번역을 다듬는 규칙」대로 다듬는다.
+22–30번 칸(`Ch22.lean`–`Ch30.lean`)은 새 판 1–9장이다(장 n은 21+n번 칸, [집필 진행](writing-plan.ko.md)). 26번 칸이 5장 「의존 함수」 시범 원고이고, 나머지 칸은 집필 전까지 짧은 자리표시 장이다. 다른 장과 같은 지문·단위 대응 검사를 받지만 장 끝의 세 절이 없고, 연습·과제·해답이 `verso/DTBook/Sheets/ChNN/`의 Lean 파일로 따로 있다. 한국어판은 `verso/DTBook/Translations/Sheets/ChNN/`에 같은 파일을 두고 주석만 번역한다. Lean 코드는 영어 시트와 같아야 하고, import만 `DTBook.Translations.ChNN`으로 바뀐다(`python3 verso/sheets.py --check`). 번역은 영어 문장 구조를 따르지 않고 [문체 규칙](style.ko.md)의 「한국어 번역을 다듬는 규칙」대로 다듬는다.
 
 ## 용어를 정할 때
 
