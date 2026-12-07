@@ -8,6 +8,9 @@ from pathlib import Path
 import secrets
 import subprocess
 import tempfile
+import sys
+
+from grade import CONTRACTS
 import webbrowser
 
 from prepare import ROOT, PREREQUISITES
@@ -55,12 +58,13 @@ def serve(unit, open_browser):
                     return self.send(200, (ROOT / "tools/browser" / asset).read_text(), mime)
             if self.allowed("/source"):
                 content = trial.read_bytes()
-                return self.send(200, json.dumps({"unit": unit, "version": expected, "source": content.decode(),
+                return self.send(200, json.dumps({"unit": unit, "version": expected, "source": content.decode(), "graded": unit in CONTRACTS,
                                                   "revision": hashlib.sha256(content).hexdigest()}))
             self.send(404, "{}")
 
         def do_POST(self):
-            if not self.allowed("/check", post=True) or self.headers.get("Content-Type") != "application/json":
+            grading = unit in CONTRACTS and self.allowed("/grade", post=True)
+            if not (grading or self.allowed("/check", post=True)) or self.headers.get("Content-Type") != "application/json":
                 return self.send(403, "{}")
             try:
                 length = int(self.headers.get("Content-Length", 0))
@@ -76,7 +80,9 @@ def serve(unit, open_browser):
                 f.write(content)
             os.replace(f.name, trial)
             try:
-                result = subprocess.run(["lean", str(trial)], cwd=ROOT, capture_output=True,
+                command = ([sys.executable, str(ROOT / "tools/grade.py"), unit, str(trial)]
+                           if grading else ["lean", str(trial)])
+                result = subprocess.run(command, cwd=ROOT, capture_output=True,
                                         text=True, timeout=45)
                 output = result.stdout + result.stderr or "Lean 검사 통과"
             except subprocess.TimeoutExpired:

@@ -27,3 +27,5 @@ P §3.1.4·3.6.2, T §6.1–2와 N §1.4–6에서 자유 변수와 대입을 �
 ## 브라우저에서 실습하기
 
 저장소 루트에서 `python3 tools/browser_lab.py Binding`을 실행한다. 열린 브라우저에서 시작 파일을 편집하고 **저장하고 Lean 검사**를 누르면 이 컴퓨터의 Lean 진단이 표시된다. 다시 실행하면 `.workbook/browser/TrialBinding.lean`에 저장한 사본에서 이어간다.
+
+**저장하고 공식 채점**을 누르면 바로 이 사본을 검사한다. 터미널에서는 `python3 tools/grade.py Binding .workbook/browser/TrialBinding.lean`으로 같은 결과를 확인한다. **편집본 .lean 내려받기**는 저장 전 수정도 포함한다.

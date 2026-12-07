@@ -10,7 +10,7 @@
 export PATH="$HOME/.elan/bin:$PATH"
 elan toolchain install leanprover/lean4:v4.36.0
 lean --version
-cp docs/start/FirstProof.lean Trial.lean
+cp -n docs/start/FirstProof.lean Trial.lean
 lean Trial.lean
 ```
 
