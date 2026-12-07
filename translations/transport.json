@@ -1,7 +1,8 @@
 [
   {
     "key": "weaken",
-    "sha256": "bfca78c88313b780de05a9acae1ba2dcea84674b377df60aec8b91752f100e3c",
-    "english": "Given HasType Γ e A, weaken derives HasType (B :: Γ) (rename Nat.succ e) A. Shifting free indices preserves the bindings they refer to. Index 0 bound by an enclosing lambda stays in place."
+    "sha256": "ffaed3e6380c6e66df0832af4c0f709d2e3a611cdfaed6cdd265178ff8abc68f",
+    "english": "Given HasType Γ e A, weaken derives HasType (B :: Γ) (rename Nat.succ e) A. Shifting free indices preserves the bindings they refer to. Index 0 bound by an enclosing lambda stays in place.",
+    "terms_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 ]

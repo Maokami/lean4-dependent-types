@@ -1,7 +1,8 @@
 [
   {
     "key": "checkSound",
-    "sha256": "4c3814e4a9466aea192bca2d74b80d8c8fde444e604a0c6ba720af8ccb992af7",
-    "english": "The sole premise of checkSound is checkCore d k Γ t A = .ok () for the specified depth and fuel. Its conclusion gives a well-formed context, a universe containing A, and a derivation assigning A to t."
+    "sha256": "7f6ad70e509cc200b42ac1687839219ae38dcebf06afe87da2236d52b2ff85ac",
+    "english": "The sole premise of checkSound is checkCore d k Γ t A = .ok () for the specified depth and fuel. Its conclusion gives a well-formed context, a universe containing A, and a derivation assigning A to t.",
+    "terms_sha256": "b2309dc428600431f61d288d64c2aedbd9bff165175b1395c9199b2277afcace"
   }
 ]

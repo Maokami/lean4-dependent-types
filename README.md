@@ -28,7 +28,7 @@ python3 .github/check_template_drift.py --root . --strict
 
 Python 3.12에서 검증한다. 로컬 렌더 진입점은 site/index.html이다. Maokami/textbook-template v0.3.0 (811685c426c3a4a67bc15d398c2fcdae9c91ffc4)의 release.py init과 static-pages 프로필에서 생성한 관리 파일을 사용한다. 비공개 저장소에서 실습을 검증하며 외부 게시 워크플로는 없다.
 
-Actions의 Workbook checks가 고정 Lean으로 결정적 검사를 실행한다. Textbook pilot은 수동 또는 월요일 01:37 UTC에 GitHub 호스트에서 실행되어 예약 실행에서는 6장을, 수동 실행에서는 선택한 장의 명세와 시작 파일을 검토한다. textbook-pilot/report.json에 모델·판본·SHA·입력 발췌·실제 응답을 저장한다. 제안의 채택 여부는 해당 SHA의 Lean 실행 결과와 대조한다.
+Actions의 Workbook checks가 고정 Lean으로 결정적 검사를 실행한다. 같은 판본의 한국어 편집 검토는 아래의 한국어 원고 재검토 절을 따른다.
 
 ## 객체언어와 의존 타입 이론 · 7–20장
 

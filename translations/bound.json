@@ -1,7 +1,8 @@
 [
   {
     "key": "lookup_some",
-    "sha256": "1ceaa13da5b0e62adac80a8adeb28af359b4bcb067a3e27d96de12a3de36c2ca",
-    "english": "Assume the check succeeds with checkedSlot n i = some p. The lookup reads the vector at p, so we can identify the returned element as well."
+    "sha256": "06e9e97d52b045d0c52e9f515f935f6f42c06defe3c62a75cb6b00097c7148c2",
+    "english": "Assume the check succeeds with checkedSlot n i = some p. The lookup reads the vector at p, so we can identify the returned element as well.",
+    "terms_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 ]

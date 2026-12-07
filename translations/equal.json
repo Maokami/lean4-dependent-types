@@ -1,7 +1,8 @@
 [
   {
     "key": "sameLabel",
-    "sha256": "fab7164c18b16cd96da9fbe17b7184c6c180813c1ee2107545159ee6bb59c9ef",
-    "english": "The two inputs of sameLabel are arbitrary natural numbers. Computation alone cannot identify them. Use h : old = fresh to replace old on the left side of the goal with fresh."
+    "sha256": "25628c8ffcb28f2dc1af4e6ed7ee247d8b9079772add91083afac242a1312819",
+    "english": "The two inputs of sameLabel are arbitrary natural numbers. Computation alone cannot identify them. Use h : old = fresh to replace old on the left side of the goal with fresh.",
+    "terms_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   }
 ]

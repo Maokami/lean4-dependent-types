@@ -1,7 +1,8 @@
 [
   {
     "key": "noSelf",
-    "sha256": "fbb8ae0edc975382c798abed9d539c2ece2d06d649dfae99ac7162fe2a33b8d6",
-    "english": "For every context and universe level, noSelf rules out a derivation assigning a universe to itself. A different derivation assigns it to the next higher universe."
+    "sha256": "45ffe767fd6e96f42a9a3bccbbc621133e79a902c244d8686cd97598c42a5ae4",
+    "english": "For every context and universe level, noSelf rules out a derivation assigning a universe to itself. A different derivation assigns it to the next higher universe.",
+    "terms_sha256": "b2309dc428600431f61d288d64c2aedbd9bff165175b1395c9199b2277afcace"
   }
 ]

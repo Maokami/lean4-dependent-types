@@ -7,29 +7,23 @@ import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from editorial_intake import MODEL, REVISION
+from editorial_target import declarations
 
 path = Path("report.json")
 report = json.loads(path.read_text())
 body, hint, solution, starter, reference = report.pop("sources").items()
-# Checkpoint explanations and the full start/solution signatures are available
-# even when an exercise appears late in a chapter or inside a mutual block.
-def signatures(source):
-    pattern = r"(?ms)^[ \t]*(?:private +)?(?:theorem|def|inductive) +[\w']+.*?(?= :=| where|^\s*\||\Z)"
-    return [m.group().strip() for m in re.finditer(pattern, source)]
-
-
+selected = report["selected"]
+sentence = selected["quote"]
+declaration = selected["declaration"]
 evidence = {"manuscript": dict([body, hint, solution]), "starter": starter[1],
-            "declarations": signatures(reference[1])}
-# Ask about one Korean paragraph grounded in the current checkpoint, rather
-# than inviting the model to mistake source code for a manuscript sentence.
-paragraphs = solution[1].split("## 확인 문제 복기")[-1].split("```")[0].strip().split("\n\n")
-sentence = paragraphs[-1]
-declaration = evidence["declarations"][-1]
-prompt = ("한국어 편집자 역할이다. 아래 한국어 문장을 선언에 비추어 더 명확하게 다시 쓰고 이유를 설명한다. "
-          "JSON 객체 하나만 출력한다. 필드 replacement와 reason에 각각 다른 한국어 문장을 넣는다. "
-          "코드 블록을 출력하지 않는다.\n원문: " + sentence + "\n대응 선언: " + declaration +
-          "\n시작 파일:\n" + starter[1] + "\n장 원고:\n" + body[1] +
-          "\n단서:\n" + hint[1] + "\n풀이:\n" + solution[1])
+            "declarations": list(declarations(reference[1]).values())}
+# Put supporting material first and end on the selected sentence, not Lean code.
+prompt = ("참고 자료 · 시작 파일\n" + starter[1] + "\n장 본문\n" + body[1] +
+          "\n힌트\n" + hint[1] + "\n풀이\n" + solution[1] +
+          "\n위 자료에서 편집할 문장 한 곳을 골랐습니다. 대응하는 Lean 선언은 " + declaration +
+          " 입니다. 다음 한국어 문단을 초보자가 이해하도록 더 명확한 한국어로 다시 쓰세요. "
+          "선언은 참고만 하세요. 코드나 번역을 출력하지 마세요. "
+          "수정한 문장과 수정 이유를 각각 JSON의 replacement, reason 문자열에 쓰세요.\n원문: " + sentence)
 tokenizer = AutoTokenizer.from_pretrained(MODEL, revision=REVISION)
 model = AutoModelForCausalLM.from_pretrained(MODEL, revision=REVISION, torch_dtype=torch.bfloat16,
                                             low_cpu_mem_usage=True, use_safetensors=True)

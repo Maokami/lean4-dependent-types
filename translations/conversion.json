@@ -1,7 +1,8 @@
 [
   {
     "key": "changeType",
-    "sha256": "85a2d838d8b50e69ce817b61ca5d431892ad0cfe351a92a766134c50f9638270",
-    "english": "The premise of changeType assigns an alias type to the term. Conversion changes the type in the judgment while preserving the term."
+    "sha256": "6a6e1256e1deb240aa5e8929e61e45e0ff587987c90b49f2297cb3fcb56b8a4d",
+    "english": "The premise of changeType assigns an alias type to the term. Conversion changes the type in the judgment while preserving the term.",
+    "terms_sha256": "b2309dc428600431f61d288d64c2aedbd9bff165175b1395c9199b2277afcace"
   }
 ]
