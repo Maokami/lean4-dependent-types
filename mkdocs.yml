@@ -76,3 +76,5 @@ validation:
   links:
     anchors: warn
     unrecognized_links: warn
+hooks:
+  - tools/review_index.py

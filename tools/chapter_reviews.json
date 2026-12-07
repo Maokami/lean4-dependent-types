@@ -1,0 +1,102 @@
+{
+  "first": {
+    "chapter": 1,
+    "issue": 1,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "cases": {
+    "chapter": 2,
+    "issue": 3,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "equal": {
+    "chapter": 3,
+    "issue": 4,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "induction": {
+    "chapter": 4,
+    "issue": 5,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "slots": {
+    "chapter": 5,
+    "issue": 9,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "bound": {
+    "chapter": 6,
+    "issue": 10,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "signals": {
+    "chapter": 7,
+    "issue": 11,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "binding": {
+    "chapter": 8,
+    "issue": 12,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "typing": {
+    "chapter": 9,
+    "issue": 15,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "transport": {
+    "chapter": 10,
+    "issue": 16,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "safety": {
+    "chapter": 11,
+    "issue": 19,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "inference": {
+    "chapter": 12,
+    "issue": 21,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "normalization": {
+    "chapter": 13,
+    "issue": 22,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "systemf": {
+    "chapter": 14,
+    "issue": 24,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "cube": {
+    "chapter": 15,
+    "issue": 26,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "products": {
+    "chapter": 16,
+    "issue": 31,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "conversion": {
+    "chapter": 17,
+    "issue": 32,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "universes": {
+    "chapter": 18,
+    "issue": 33,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "checker": {
+    "chapter": 19,
+    "issue": 37,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  },
+  "soundness": {
+    "chapter": 20,
+    "issue": 38,
+    "reviewed": "987f8c39a915b0d6668597086110858f925fbb4f"
+  }
+}
