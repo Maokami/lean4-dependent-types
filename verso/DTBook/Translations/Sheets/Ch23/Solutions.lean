@@ -6,7 +6,7 @@ import DTBook.Translations.Ch23
 연습 시트와 과제 시트의 정의와 증명이다.
 -/
 
-namespace Simple.Ch23.Sheet
+namespace Simple.FunctionsAndSubstitution.Sheet
 
 /-! ## 연습 2.1 -/
 
@@ -100,4 +100,4 @@ theorem twoInputs_openSecond :
     inst (Tm.app flipBit (Tm.app flipBit (Tm.var 1))) (Tm.lit false) =
       Tm.app flipBit (Tm.app flipBit (Tm.var 0)) := rfl
 
-end Simple.Ch23.Sheet
+end Simple.FunctionsAndSubstitution.Sheet

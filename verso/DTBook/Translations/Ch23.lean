@@ -1,4 +1,4 @@
--- English SHA-256: fd1d3b863f0601a04d38e98fea46c44836552954f17a2dc8dcc12cd53ab5252b
+-- English SHA-256: db53776538e87a0de755325ea59f2e222e486019b3409cd91b0ceb1232a949b2
 -- Terminology SHA-256: 061303fd80ab35df88369bc175b8fdb984e18afff74ef7a94b6836cdd69cf07f
 import VersoManual
 import DTBook.Lang.SimpleMeta
@@ -149,7 +149,7 @@ number := false
 
 ```lean
 namespace Simple
-namespace Ch23
+namespace FunctionsAndSubstitution
 
 def lambdaCount : Tm → Nat
   | Tm.lit _ => 0
@@ -399,7 +399,7 @@ example
   cases h with
   | app hf _ => cases hf
 
-end Ch23
+end FunctionsAndSubstitution
 end Simple
 ```
 

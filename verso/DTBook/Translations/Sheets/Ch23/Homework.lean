@@ -7,7 +7,7 @@ import DTBook.Translations.Ch23
 각 `sorry`를 정의나 증명으로 채운다.
 -/
 
-namespace Simple.Ch23.Sheet
+namespace Simple.FunctionsAndSubstitution.Sheet
 
 /-! ## 과제 2.5 (두 입력)
 
@@ -49,4 +49,4 @@ theorem twoInputs_openSecond :
     inst (Tm.app flipBit (Tm.app flipBit (Tm.var 1))) (Tm.lit false) =
       Tm.app flipBit (Tm.app flipBit (Tm.var 0)) := sorry
 
-end Simple.Ch23.Sheet
+end Simple.FunctionsAndSubstitution.Sheet

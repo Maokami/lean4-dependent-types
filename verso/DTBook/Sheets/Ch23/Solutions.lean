@@ -6,7 +6,7 @@ import DTBook.Ch23
 Definitions and proofs for the exercise sheet and the homework sheet.
 -/
 
-namespace Simple.Ch23.Sheet
+namespace Simple.FunctionsAndSubstitution.Sheet
 
 /-! ## Exercise 2.1 -/
 
@@ -100,4 +100,4 @@ theorem twoInputs_openSecond :
     inst (Tm.app flipBit (Tm.app flipBit (Tm.var 1))) (Tm.lit false) =
       Tm.app flipBit (Tm.app flipBit (Tm.var 0)) := rfl
 
-end Simple.Ch23.Sheet
+end Simple.FunctionsAndSubstitution.Sheet

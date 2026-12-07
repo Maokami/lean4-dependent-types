@@ -147,7 +147,7 @@ A `def` gives a name to a value or function. To define a function by *pattern ma
 
 ```lean
 namespace Simple
-namespace Ch23
+namespace FunctionsAndSubstitution
 
 def lambdaCount : Tm → Nat
   | Tm.lit _ => 0
@@ -397,7 +397,7 @@ example
   cases h with
   | app hf _ => cases hf
 
-end Ch23
+end FunctionsAndSubstitution
 end Simple
 ```
 

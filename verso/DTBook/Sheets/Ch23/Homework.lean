@@ -7,7 +7,7 @@ Extend the notation to two inputs. The extension uses the existing language
 constructors. Replace each `sorry` with a definition or a proof.
 -/
 
-namespace Simple.Ch23.Sheet
+namespace Simple.FunctionsAndSubstitution.Sheet
 
 /-! ## Homework 2.5 (Two inputs)
 
@@ -48,4 +48,4 @@ theorem twoInputs_openSecond :
     inst (Tm.app flipBit (Tm.app flipBit (Tm.var 1))) (Tm.lit false) =
       Tm.app flipBit (Tm.app flipBit (Tm.var 0)) := sorry
 
-end Simple.Ch23.Sheet
+end Simple.FunctionsAndSubstitution.Sheet

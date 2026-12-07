@@ -7,7 +7,7 @@ Compute each right side by hand before proving the equation in Lean. Replace eac
 `sorry` with a definition or a proof.
 -/
 
-namespace Simple.Ch23.Sheet
+namespace Simple.FunctionsAndSubstitution.Sheet
 
 /-! ## Exercise 2.1 (Counting list entries)
 
@@ -70,4 +70,4 @@ theorem capturedBodyImpossible
     (h : HasType [Ty.arr Ty.bool Ty.bool] (Tm.lam (Tm.var 0))
       (Ty.arr Ty.bool (Ty.arr Ty.bool Ty.bool))) : False := sorry
 
-end Simple.Ch23.Sheet
+end Simple.FunctionsAndSubstitution.Sheet

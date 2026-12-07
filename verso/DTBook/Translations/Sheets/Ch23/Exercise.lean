@@ -7,7 +7,7 @@ import DTBook.Translations.Ch23
 정의나 증명으로 채운다.
 -/
 
-namespace Simple.Ch23.Sheet
+namespace Simple.FunctionsAndSubstitution.Sheet
 
 /-! ## 연습 2.1 (리스트의 항목 세기)
 
@@ -71,4 +71,4 @@ theorem capturedBodyImpossible
     (h : HasType [Ty.arr Ty.bool Ty.bool] (Tm.lam (Tm.var 0))
       (Ty.arr Ty.bool (Ty.arr Ty.bool Ty.bool))) : False := sorry
 
-end Simple.Ch23.Sheet
+end Simple.FunctionsAndSubstitution.Sheet
