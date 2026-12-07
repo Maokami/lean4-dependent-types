@@ -97,6 +97,7 @@ stamp = "(stamp : Barcode → Signed)"
 swapped = cases_source.replace(f"{record} {stamp}", f"{stamp} {record}")
 expect_grade("Cases", swapped, False, "acceptRecord record")
 cases_term = cases_source.split(" := by")[0] + " := ⟨record.1, record.2.elim stamp id⟩"
+cases_term += "\n\n" + cases_source[cases_source.index("theorem signedReceipt"):]
 expect_grade("Cases", cases_term, True)
 print("2장 계약 확인: 대안 증명 통과, 정리 이름·인자 순서 오류 거절")
 expect_grade("Cases", cases_source.replace("theorem acceptRecord", "axiom acceptRecord")
