@@ -16,7 +16,7 @@ the mode and a pair of the answer and the bit. The inner product ignores its var
 de Bruijn notation its family is `.bool` and its first component `T (.var 0)` lives under
 the binder of the outer Σ.
 
-Prove that `Packet2` is a type in every context. Type the packet `⟨m, ⟨read m, false⟩⟩`, an
+Prove that `Packet2` is a type in every context. Type the packet `⟨m, ⟨true, false⟩⟩`, an
 element of `Packet2`: the inner pair is checked against the inner Σ-type with the first
 component of the outer pair substituted. Then show that the bit of a packet in the context
 `[Packet2]`, `snd (snd #0)`, has type `Bool`: Σ-Snd gives the inner Σ-type with `fst #0`
@@ -27,7 +27,7 @@ def Packet2 : E := .sigma .bool (.sigma (T (.var 0)) .bool)
 theorem Packet2_typed : Has Γ Packet2 (.univ 0) := sorry
 
 theorem packet2_m :
-    Has [] (.pair m (.pair (.app read m) (.lit false))) Packet2 := sorry
+    Has [] (.pair m (.pair (.lit true) (.lit false))) Packet2 := sorry
 
 theorem packet2_bit : Has [Packet2] (.snd (.snd (.var 0))) .bool := sorry
 
@@ -36,16 +36,18 @@ theorem packet2_bit : Has [Packet2] (.snd (.snd (.var 0))) .bool := sorry
 An execution step in the first component of a pair changes the type that the second component
 must have (Section 6.6). Prove the general statement for packets: if `⟨a, b⟩` is a packet whose
 answer `b : T(a)`, and `a` converts to `a'` (a Boolean), then `⟨a', b⟩` is a packet too. The
-conversion needed is a congruence of the conditional, `T(a) ≡ T(a')`. Then use it to type the
-packet after the first step of `⟨m, read m⟩`, and say in a comment where `Conv.ite` and the
-conversion rule enter. -/
+conversion needed is a congruence of the conditional, `T(a) ≡ T(a')`. Then type the packet
+`⟨m, true⟩` and the packet `⟨true, true⟩` after its first step, and say in a comment where
+`Conv.ite` and the conversion rule enter. -/
 
 theorem T_congr (h : Conv a a') : Conv (T a) (T a') := sorry
 
 theorem packet_first_conv (ha : Has Γ a .bool) (hb : Has Γ b (T a)) (h : Conv a a')
     (ha' : Has Γ a' .bool) : Has Γ (.pair a' b) Packet := sorry
 
-theorem packet_after_step : Has [] (.pair (.lit true) (.app read m)) Packet := sorry
+theorem packet_m_true : Has [] (.pair m (.lit true)) Packet := sorry
+
+theorem packet_after_step : Has [] (.pair (.lit true) (.lit true)) Packet := sorry
 
 end Dep
 

@@ -1,5 +1,6 @@
 import VersoManual
 import DTBook.Ch26
+import DTBook.Lang.DepMeta
 import DTBook.Demo.Ch27
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -177,7 +178,8 @@ def consume : E :=
 The proof of Theorem 6.3 is the five parts of the paper proof, as a `have` chain. `arrTyped` and `family` are part (1), `onTrue` and `onFalse` are part (2), `fn` is part (3) and `arg` is part (4). The final `exact` is part (5).
 
 ```lean
-theorem consume_typed : Has Γ consume (arr Packet .bool) := by
+theorem consume_typed :
+    Has Γ consume (arr Packet .bool) := by
   have arrTyped : Has Γ (arr Packet .bool) (.univ 0) :=
     Has.pi (i := 0) (j := 0) Packet_typed .bool
   have family : Has (.bool :: Packet :: Γ)
@@ -208,33 +210,40 @@ theorem consume_typed : Has Γ consume (arr Packet .bool) := by
   exact .lam arrTyped (.app fn arg)
 ```
 
-In `onTrue` the variable `.var .here` has the type `ren Nat.succ (T (.lit true))`, the entry of the context seen from inside, and Lean accepts it as `T (.lit true)` by computing; the object-language conversion is `T_true`. In `arg` the named argument `(B := T (.var 0))` fixes the family, because Lean cannot recover `B` from `inst B (.fst p) = T (.fst p)` (Section 5.8). The type of `fn` and the type of `arg` are the same tree `T (.fst (.var 0))`, which is the point of the paper proof, and `.app fn arg` is accepted because they agree. The packet of Example 6.4, the call of the consumer on it, and the repair of Example 6.3 follow:
+In `onTrue` the variable `.var .here` has the type `ren Nat.succ (T (.lit true))`, the entry of the context seen from inside, and Lean accepts it as `T (.lit true)` by computing; the object-language conversion is `T_true`. In `arg` the named argument `(B := T (.var 0))` fixes the family, because Lean cannot recover `B` from `inst B (.fst p) = T (.fst p)` (Section 5.8). The type of `fn` and the type of `arg` are the same tree `T (.fst (.var 0))`, which is the point of the paper proof, and `.app fn arg` is accepted because they agree. The packet of Example 6.4 and the call of the consumer on it follow. They use `read` and `readerAt` of Chapter 5, so the block is marked `-keep` and the standalone sheet files, which do not contain Chapter 5, leave it out:
 
-```lean
+```lean -keep
 theorem packet_m_typed :
     Has [] (.pair m (.app read m)) Packet := by
   have hm : Has [] (.app read m) (inst (T (.var 0)) m) :=
     readerAt m_typed
   exact .pair Packet_typed m_typed hm
 
-example : Has [] (.app consume (.pair m (.app read m))) .bool :=
+example :
+    Has [] (.app consume (.pair m (.app read m))) .bool :=
   .app (B := .bool) consume_typed packet_m_typed
+```
 
+Lean accepts `readerAt m_typed` at `inst (T (.var 0)) m` because `inst` computes that expression to `T m`. The repair of Example 6.3, a conversion in the type of the projection, needs nothing from Chapter 5:
+
+```lean
 example : Has [] (.snd (.pair (.lit false) flipBit))
     (arr .bool .bool) :=
   .conv (.snd (A := .bool) (B := T (.var 0))
     (.pair Packet_typed .lit
       (.conv flipBit_typed (.symm T_false) (T_typed .lit))))
-    (.trans (.ite .fstPair .refl .refl) T_false) arr_bool_typed
+    (.trans (.ite .fstPair .refl .refl) T_false)
+    arr_bool_typed
 ```
 
-Lean accepts `readerAt m_typed` at `inst (T (.var 0)) m` because `inst` computes that expression to `T m`. In the last example the conversion argument is a `.trans` chain of two object-language conversions, the congruence of the conditional with `Conv.fstPair` and then `T_false`; it is the computation of Example 6.3.
+The conversion argument is a `.trans` chain of two object-language conversions, the congruence of the conditional with `Conv.fstPair` and then `T_false`; it is the computation of Example 6.3.
 
-The execution of Example 6.1 is a step sequence, as in Section 5.6 (Exercise 6.1 asks for Example 6.2). The first two steps are the call of the reader inside the pair, which `.pairR` lifts, with `.lit` proving that the left component is a value:
+The execution of Example 6.1 is a step sequence, as in Section 5.6 (Exercise 6.1 asks for a packet whose answer is already computed). The first two steps are the call of the reader inside the pair, which `.pairR` lifts, with `.lit` proving that the left component is a value:
 
-```lean
+```lean -keep
 theorem consume_true :
-    Steps (.app consume (.pair (.lit true) (.app read (.lit true))))
+    Steps (.app consume
+      (.pair (.lit true) (.app read (.lit true))))
       (.lit true) :=
   .head (.appArg .lam (.pairR .lit (.beta .lit)))
    (.head (.appArg .lam (.pairR .lit .elimTrue))
@@ -251,13 +260,15 @@ In `.beta (.pair .lit .lit)` the argument proves, by `Value.pair`, that the pack
 def pairTT : E := .pair (.lit true) (.lit true)
 
 theorem pairTT_typed : Has Γ pairTT Packet :=
-  .pair Packet_typed .lit (.conv .lit (.symm T_true) (T_typed .lit))
+  .pair Packet_typed .lit
+    (.conv .lit (.symm T_true) (T_typed .lit))
 
 namespace BadSnd
 
 def stuckSnd : E := .app (.snd pairTT) (.lit true)
 
-theorem snd_bad : HasBadSnd Γ (.snd pairTT) (T (.lit false)) :=
+theorem snd_bad :
+    HasBadSnd Γ (.snd pairTT) (T (.lit false)) :=
   .sndAny (ofHas pairTT_typed) .lit
 
 theorem stuckSnd_typed : HasBadSnd [] stuckSnd .bool := by
@@ -278,7 +289,7 @@ The argument `.lit` of `sndAny` is the term $`\mathsf{false}:\mathsf{Bool}`, the
 
 Lean is itself dependently typed and has this construct. The block below lives outside `Dep` and uses Lean's `Bool`, the `T` and `read` of Section 5.5, and Lean's `Sigma`. The type `(b : Bool) × T b` is the type of dependent pairs: it stands for `Sigma (fun b => T b)`, a structure with a first field and a second field whose type mentions the first. The pair is written with the anonymous constructor `⟨a, v⟩`, and the fields are `.1` and `.2` (their names are `fst` and `snd`). Where Lean writes `(b : Bool) → T b` for the dependent function type, it writes `(b : Bool) × T b` for the dependent pair type; when the second type does not mention `b`, the usual product `Bool × Nat` (`Prod`) has the same two fields:
 
-```lean
+```lean -keep
 namespace LeanSide
 
 def consume : ((b : Bool) × T b) → Bool
@@ -290,13 +301,17 @@ example : consume ⟨true, read true⟩ = true := rfl
 example : consume ⟨false, read false⟩ = false := rfl
 
 example (p : (b : Bool) × T b) : T p.1 := p.2
+
+end LeanSide
 ```
 
 The function pattern-matches on the pair and, in the same pattern, on the stored mode, so the branches see `x : T true` and `g : T false`. Lean computes `T true` to `Bool` by unfolding, as in Section 5.5, so `x` can be returned as a Boolean and `g` can be applied. The object language has no pattern matching; its `consume` projects, and the case on `fst p` selects the function. The last example is Σ-Snd: the type of `p.2` is `T p.1`, the family at the first component of `p`.
 
 Lean declares `Sigma` itself as a `structure`, an inductive type with one constructor and named fields. Writing the packet as a structure of our own gives the fields meaningful names:
 
-```lean
+```lean -keep
+namespace LeanSide
+
 structure Reply where
   mode : Bool
   answer : T mode
@@ -304,6 +319,8 @@ structure Reply where
 example (r : Reply) : T r.mode := r.answer
 
 example (r : Reply) : r = ⟨r.mode, r.answer⟩ := rfl
+
+end LeanSide
 ```
 
 The type of the second field mentions the first by its name, `mode`, as in Σ. A structure has the *η rule*: a value is definitionally equal to the constructor applied to its fields, so the last example is `rfl`, and the same holds for `Sigma` with `p = ⟨p.1, p.2⟩`. Section 6.6 shows that this is not so for the pairs of the object language.
@@ -314,8 +331,6 @@ When the second component is a proof, we get a subtype. The type `{x : A // P x}
 example : { b : Bool // b = true } := ⟨true, rfl⟩
 
 example (x : { b : Bool // b = true }) : x.1 = true := x.2
-
-end LeanSide
 ```
 
 The first example builds an element: the value `true` and a proof of `true = true`. The second extracts the proof; its statement is about the value `x.1` which the type itself mentions.
@@ -332,7 +347,7 @@ $$`\langle m,\mathsf{read}\ m\rangle\ \to_v\ \langle\mathsf{true},\mathsf{read}\
 
 The first step changes the first component, and with it the type that the second component must have: it was $`T(m)`, and it is now $`T(\mathsf{true})`. The packet after the step is still a packet, but only because of conversion. The second component $`\mathsf{read}\ m` has the type $`T(m)`, and Σ-Intro for $`\langle\mathsf{true},\mathsf{read}\ m\rangle` asks for $`T(b)[\mathsf{true}/b]=T(\mathsf{true})`; the conversion rule bridges them with $`T(m)\equiv T(\mathsf{true})` (Chapter 4). A type safety theorem for Σ would need this step in the case Pair-L, and the same conversion at every step of the consumer. The following checks the intermediate packet in Lean, by the conversion `T_m`:
 
-```lean
+```lean -keep
 namespace Dep
 
 theorem pair_step_typed :
@@ -340,14 +355,19 @@ theorem pair_step_typed :
   have h : Has [] (.app read m) (T m) := readerAt m_typed
   have hT : Has [] (T (.lit true)) (.univ 0) := T_typed .lit
   exact .pair Packet_typed .lit (.conv h T_m hT)
+
+end Dep
 ```
 
-The consumer of $`\langle m,\mathsf{read}\ m\rangle` runs in nine steps, the four steps of the pair and five of the consumer, and the result agrees with Example 6.1 (Exercise 6.1). The value of $`m` is computed twice, since each of the two components mentions it.
+The consumer of $`\langle m,\mathsf{read}\ m\rangle` runs in nine steps, the four steps of the pair and five of the consumer, and the result agrees with Example 6.1 (Exercise 6.1 runs a variant of this packet whose answer is already a literal). The value of $`m` is computed twice, since each of the two components mentions it.
 
 *Trap: Lean's η is not the book's η.* Section 6.5 showed that in Lean $`p=\langle p.1,p.2\rangle` holds by `rfl` for every $`p`, even for a variable. The conversion of this book has no such rule. Its computation rules for pairs, $`\mathsf{fst}\ \langle a,b\rangle\equiv a` and $`\mathsf{snd}\ \langle a,b\rangle\equiv b`, apply only when the term is a pair, and nothing relates a variable $`p` to $`\langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle`. The two terms agree under both projections, but conversion does not identify them, so a type that mentions $`p` and the same type with the rebuilt pair are different types as far as the rules go. Chapter 7's identity type can state the equation, and $`\mathsf{refl}\ p` does not prove it here. That no chain of conversions relates the two is a negative statement and needs the confluence of conversion (Section 5.9, Section 5.10), which this book does not prove. What we can check is that the two syntax trees differ:
 
 ```lean
-example : E.var 0 ≠ E.pair (.fst (.var 0)) (.snd (.var 0)) := by
+namespace Dep
+
+example :
+    E.var 0 ≠ E.pair (.fst (.var 0)) (.snd (.var 0)) := by
   decide
 
 end Dep
@@ -371,8 +391,9 @@ def row4 : Vector Nat 4 := row3.push 59
 def rows : List ((n : Nat) × Vector Nat n) :=
   [⟨3, row3⟩, ⟨4, row4⟩]
 
-example : (⟨2, #v[5, 8]⟩ : (n : Nat) × Vector Nat n).2.toList =
-    [5, 8] := rfl
+example :
+    (⟨2, #v[5, 8]⟩ : (n : Nat) × Vector Nat n).2.toList =
+      [5, 8] := rfl
 ```
 
 The first component of an element of `(n : Nat) × Vector Nat n` is the tag, and it takes every natural number as a value instead of the two Booleans of $`\mathsf{Packet}`. The consumer for this tag is a function that matches on the number, as `consume` matched on the Boolean:

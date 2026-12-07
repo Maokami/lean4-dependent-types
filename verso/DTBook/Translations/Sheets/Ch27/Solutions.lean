@@ -10,36 +10,31 @@ namespace Dep
 
 /-! ## 연습 6.1 -/
 
--- 두 걸음이 쌍 안에서 응답을 계산하고, 이어서 `consume`의 β, 함수 자리의 첫째 사영과 case,
--- 둘째 사영, 마지막 β가 온다. 거짓 가지 `λg. g true`는 `flip`에 적용되어 두 걸음을 더 쓴다.
-theorem consume_false :
-    Steps (.app consume (.pair (.lit false) (.app read (.lit false)))) (.lit false) :=
-  .head (.appArg .lam (.pairR .lit (.beta .lit)))
-   (.head (.appArg .lam (.pairR .lit .elimFalse))
-    (.head (.beta (.pair .lit .lam))
-     (.head (.appFun (.elimCond (.fstPair .lit .lam)))
-      (.head (.appFun .elimFalse)
-       (.head (.appArg .lam (.sndPair .lit .lam))
-        (.head (.beta .lam)
-         (.head (.beta .lit) (.head .iteTrue .refl))))))))
+-- 패킷은 값이므로 β가 패킷을 `p` 자리에 넣는다. 이어서 첫째 사영과 case가 둘째 가지
+-- `λg. g true`를 고르고, 둘째 사영이 `flip`을 돌려주며, β 두 번과 조건식이 마무리한다.
+theorem consume_flip :
+    Steps (.app consume (.pair (.lit false) flipBit)) (.lit false) :=
+  .head (.beta (.pair .lit .lam))
+   (.head (.appFun (.elimCond (.fstPair .lit .lam)))
+    (.head (.appFun .elimFalse)
+     (.head (.appArg .lam (.sndPair .lit .lam))
+      (.head (.beta .lam) (.head (.beta .lit) (.head .iteTrue .refl))))))
 
--- Pair-L이 `m`을 계산하고, 이어서 `read m`이 Pair-R과 App-Arg(여기서 `m`을 다시 계산한다),
--- β, Case-True로 실행된다. 그다음은 예 6.1과 같은 소비 함수의 다섯 걸음이다.
+-- Pair-L이 `m`을 계산하고, 그다음은 예 6.1과 같은 소비 함수의 다섯 걸음이다.
 theorem consume_m_runs :
-    Steps (.app consume (.pair m (.app read m))) (.lit true) :=
+    Steps (.app consume (.pair m (.lit true))) (.lit true) :=
   .head (.appArg .lam (.pairL .iteFalse))
-   (.head (.appArg .lam (.pairR .lit (.appArg .lam .iteFalse)))
-    (.head (.appArg .lam (.pairR .lit (.beta .lit)))
-     (.head (.appArg .lam (.pairR .lit .elimTrue))
-      (.head (.beta (.pair .lit .lit))
-       (.head (.appFun (.elimCond (.fstPair .lit .lit)))
-        (.head (.appFun .elimTrue)
-         (.head (.appArg .lam (.sndPair .lit .lit))
-          (.head (.beta .lit) .refl))))))))
+   (.head (.beta (.pair .lit .lit))
+    (.head (.appFun (.elimCond (.fstPair .lit .lit)))
+     (.head (.appFun .elimTrue)
+      (.head (.appArg .lam (.sndPair .lit .lit)) (.head (.beta .lit) .refl)))))
 
--- 정리 6.3과 예 6.4에 이어 화살표 `Packet → Bool`에 대한 Π-Elim을 쓴다.
-theorem consume_m_typed : Has [] (.app consume (.pair m (.app read m))) .bool :=
-  .app (B := .bool) consume_typed packet_m_typed
+-- 응답 `true`의 타입은 `T(m)`이다. `Bool ≡ T(true) ≡ T(m)`이기 때문이다. 이어서 Σ-Intro가
+-- 패킷을 주고, 화살표 `Packet → Bool`에 대한 Π-Elim이 호출을 준다.
+theorem consume_m_typed : Has [] (.app consume (.pair m (.lit true))) .bool :=
+  .app (B := .bool) consume_typed
+    (.pair Packet_typed m_typed
+      (.conv .lit (.symm (.trans T_m T_true)) (T_typed m_typed)))
 
 /-! ## 연습 6.2 -/
 
@@ -128,12 +123,13 @@ theorem Packet2_typed : Has Γ Packet2 (.univ 0) :=
   Has.sigma (i := 0) (j := 0) .bool
     (Has.sigma (i := 0) (j := 0) (T_typed (.var .here)) .bool)
 
--- 안쪽 쌍은 모드 자리에 `m`을 넣은 안쪽 Σ 타입에 대해 검사한다. 첫째 성분은 `read m : T(m)`,
--- 둘째 성분은 `false : Bool`이고, 안쪽 형성 전제는 `Σ_:T(m).Bool : U₀`이다.
+-- 안쪽 쌍은 모드 자리에 `m`을 넣은 안쪽 Σ 타입에 대해 검사한다. 첫째 성분 `true`는 변환으로
+-- `T(m)`의 원소이고, 둘째 성분은 `false : Bool`이며, 안쪽 형성 전제는 `Σ_:T(m).Bool : U₀`이다.
 theorem packet2_m :
-    Has [] (.pair m (.pair (.app read m) (.lit false))) Packet2 :=
+    Has [] (.pair m (.pair (.lit true) (.lit false))) Packet2 :=
   .pair Packet2_typed m_typed
-    (.pair (Has.sigma (i := 0) (j := 0) (T_typed m_typed) .bool) (readerAt m_typed) .lit)
+    (.pair (Has.sigma (i := 0) (j := 0) (T_typed m_typed) .bool)
+      (.conv .lit (.symm (.trans T_m T_true)) (T_typed m_typed)) .lit)
 
 -- `snd #0`의 타입은 `Σ_:T(fst #0).Bool`이고, 여기에 `snd`를 한 번 더 하면 타입이 `Bool`이다.
 theorem packet2_bit : Has [Packet2] (.snd (.snd (.var 0))) .bool :=
@@ -151,9 +147,13 @@ theorem packet_first_conv (ha : Has Γ a .bool) (hb : Has Γ b (T a)) (h : Conv 
     (ha' : Has Γ a' .bool) : Has Γ (.pair a' b) Packet :=
   .pair Packet_typed ha' (.conv hb (T_congr h) (T_typed ha'))
 
--- `⟨m, read m⟩`의 첫 걸음은 `m`을 `true`로 바꾸고, `m ≡ true`가 `m_conv`이다.
-theorem packet_after_step : Has [] (.pair (.lit true) (.app read m)) Packet :=
-  packet_first_conv m_typed (readerAt m_typed) m_conv .lit
+-- 응답 `true`의 타입은 `T(m)`이다. `Bool ≡ T(true) ≡ T(m)`이기 때문이다.
+theorem packet_m_true : Has [] (.pair m (.lit true)) Packet :=
+  .pair Packet_typed m_typed (.conv .lit (.symm (.trans T_m T_true)) (T_typed m_typed))
+
+-- `⟨m, true⟩`의 첫 걸음은 `m`을 `true`로 바꾸고, `m ≡ true`가 `m_conv`이다.
+theorem packet_after_step : Has [] (.pair (.lit true) (.lit true)) Packet :=
+  packet_first_conv m_typed (.conv .lit (.symm (.trans T_m T_true)) (T_typed m_typed)) m_conv .lit
 
 end Dep
 

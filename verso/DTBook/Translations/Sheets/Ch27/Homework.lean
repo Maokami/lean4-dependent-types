@@ -15,7 +15,7 @@ namespace Dep
 "응답과 비트의 쌍"의 쌍이다. 안쪽 곱은 자기 변수를 무시하므로 de Bruijn 표기에서 그 가족은
 `.bool`이고, 첫 성분 `T (.var 0)`은 바깥 Σ의 바인더 밑에 산다.
 
-`Packet2`가 모든 문맥에서 타입임을 증명한다. 패킷 `⟨m, ⟨read m, false⟩⟩`가 `Packet2`의 원소임을
+`Packet2`가 모든 문맥에서 타입임을 증명한다. 패킷 `⟨m, ⟨true, false⟩⟩`가 `Packet2`의 원소임을
 보인다. 안쪽 쌍은 바깥 쌍의 첫째 성분을 치환한 안쪽 Σ 타입에 대해 검사한다. 그런 다음 문맥
 `[Packet2]`에서 패킷의 비트 `snd (snd #0)`가 타입 `Bool`임을 보인다. Σ-Snd는 `fst #0`을 치환한
 안쪽 Σ 타입을 주고, 사영을 한 번 더 하면 가족 `.bool`에는 변수가 남지 않는다. -/
@@ -25,7 +25,7 @@ def Packet2 : E := .sigma .bool (.sigma (T (.var 0)) .bool)
 theorem Packet2_typed : Has Γ Packet2 (.univ 0) := sorry
 
 theorem packet2_m :
-    Has [] (.pair m (.pair (.app read m) (.lit false))) Packet2 := sorry
+    Has [] (.pair m (.pair (.lit true) (.lit false))) Packet2 := sorry
 
 theorem packet2_bit : Has [Packet2] (.snd (.snd (.var 0))) .bool := sorry
 
@@ -33,15 +33,18 @@ theorem packet2_bit : Has [Packet2] (.snd (.snd (.var 0))) .bool := sorry
 
 쌍의 첫째 성분에서 실행 걸음이 일어나면 둘째 성분에 요구되는 타입이 바뀐다(6.6절). 패킷에 대한
 일반 진술을 증명한다. `⟨a, b⟩`가 패킷이고 응답이 `b : T(a)`이며 `a`가 `a'`(불 값)로 변환되면
-`⟨a', b⟩`도 패킷이다. 필요한 변환은 조건식의 합동 `T(a) ≡ T(a')`이다. 이것으로 `⟨m, read m⟩`의
-첫 걸음 뒤 패킷의 타입을 매기고, 주석에 `Conv.ite`와 변환 규칙이 어디서 들어오는지 적는다. -/
+`⟨a', b⟩`도 패킷이다. 필요한 변환은 조건식의 합동 `T(a) ≡ T(a')`이다. 이어서 패킷
+`⟨m, true⟩`와 그 첫 걸음 뒤의 패킷 `⟨true, true⟩`의 타입을 매기고, 주석에 `Conv.ite`와 변환
+규칙이 어디서 들어오는지 적는다. -/
 
 theorem T_congr (h : Conv a a') : Conv (T a) (T a') := sorry
 
 theorem packet_first_conv (ha : Has Γ a .bool) (hb : Has Γ b (T a)) (h : Conv a a')
     (ha' : Has Γ a' .bool) : Has Γ (.pair a' b) Packet := sorry
 
-theorem packet_after_step : Has [] (.pair (.lit true) (.app read m)) Packet := sorry
+theorem packet_m_true : Has [] (.pair m (.lit true)) Packet := sorry
+
+theorem packet_after_step : Has [] (.pair (.lit true) (.lit true)) Packet := sorry
 
 end Dep
 

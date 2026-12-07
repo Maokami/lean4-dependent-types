@@ -10,37 +10,32 @@ namespace Dep
 
 /-! ## Exercise 6.1 -/
 
--- Two steps compute the answer inside the pair, then β for `consume`, the first projection and
--- the case (function position), the second projection, and the last β. The false branch
--- `λg. g true` is applied to `flip`, which takes two more steps.
-theorem consume_false :
-    Steps (.app consume (.pair (.lit false) (.app read (.lit false)))) (.lit false) :=
-  .head (.appArg .lam (.pairR .lit (.beta .lit)))
-   (.head (.appArg .lam (.pairR .lit .elimFalse))
-    (.head (.beta (.pair .lit .lam))
-     (.head (.appFun (.elimCond (.fstPair .lit .lam)))
-      (.head (.appFun .elimFalse)
-       (.head (.appArg .lam (.sndPair .lit .lam))
-        (.head (.beta .lam)
-         (.head (.beta .lit) (.head .iteTrue .refl))))))))
+-- The packet is a value, so β puts it for `p`; then the first projection and the case select the
+-- second branch `λg. g true`, the second projection returns `flip`, and two more β steps and the
+-- conditional finish.
+theorem consume_flip :
+    Steps (.app consume (.pair (.lit false) flipBit)) (.lit false) :=
+  .head (.beta (.pair .lit .lam))
+   (.head (.appFun (.elimCond (.fstPair .lit .lam)))
+    (.head (.appFun .elimFalse)
+     (.head (.appArg .lam (.sndPair .lit .lam))
+      (.head (.beta .lam) (.head (.beta .lit) (.head .iteTrue .refl))))))
 
--- Pair-L computes `m`; then `read m` runs by Pair-R and App-Arg (which computes `m` again),
--- β and Case-True; then the five steps of the consumer as in Example 6.1.
+-- Pair-L computes `m`; then the five steps of the consumer as in Example 6.1.
 theorem consume_m_runs :
-    Steps (.app consume (.pair m (.app read m))) (.lit true) :=
+    Steps (.app consume (.pair m (.lit true))) (.lit true) :=
   .head (.appArg .lam (.pairL .iteFalse))
-   (.head (.appArg .lam (.pairR .lit (.appArg .lam .iteFalse)))
-    (.head (.appArg .lam (.pairR .lit (.beta .lit)))
-     (.head (.appArg .lam (.pairR .lit .elimTrue))
-      (.head (.beta (.pair .lit .lit))
-       (.head (.appFun (.elimCond (.fstPair .lit .lit)))
-        (.head (.appFun .elimTrue)
-         (.head (.appArg .lam (.sndPair .lit .lit))
-          (.head (.beta .lit) .refl))))))))
+   (.head (.beta (.pair .lit .lit))
+    (.head (.appFun (.elimCond (.fstPair .lit .lit)))
+     (.head (.appFun .elimTrue)
+      (.head (.appArg .lam (.sndPair .lit .lit)) (.head (.beta .lit) .refl)))))
 
--- Theorem 6.3 and Example 6.4, then Π-Elim with the arrow `Packet → Bool`.
-theorem consume_m_typed : Has [] (.app consume (.pair m (.app read m))) .bool :=
-  .app (B := .bool) consume_typed packet_m_typed
+-- The answer `true` has the type `T(m)`: `Bool ≡ T(true) ≡ T(m)`. Then Σ-Intro gives the packet
+-- and Π-Elim with the arrow `Packet → Bool` the call.
+theorem consume_m_typed : Has [] (.app consume (.pair m (.lit true))) .bool :=
+  .app (B := .bool) consume_typed
+    (.pair Packet_typed m_typed
+      (.conv .lit (.symm (.trans T_m T_true)) (T_typed m_typed)))
 
 /-! ## Exercise 6.2 -/
 
@@ -130,12 +125,13 @@ theorem Packet2_typed : Has Γ Packet2 (.univ 0) :=
     (Has.sigma (i := 0) (j := 0) (T_typed (.var .here)) .bool)
 
 -- The inner pair is checked against the inner Σ-type with `m` for the mode: its first
--- component is `read m : T(m)`, its second `false : Bool`, and the inner formation premise is
--- `Σ_:T(m).Bool : U₀`.
+-- component is `true : T(m)` by conversion, its second `false : Bool`, and the inner formation
+-- premise is `Σ_:T(m).Bool : U₀`.
 theorem packet2_m :
-    Has [] (.pair m (.pair (.app read m) (.lit false))) Packet2 :=
+    Has [] (.pair m (.pair (.lit true) (.lit false))) Packet2 :=
   .pair Packet2_typed m_typed
-    (.pair (Has.sigma (i := 0) (j := 0) (T_typed m_typed) .bool) (readerAt m_typed) .lit)
+    (.pair (Has.sigma (i := 0) (j := 0) (T_typed m_typed) .bool)
+      (.conv .lit (.symm (.trans T_m T_true)) (T_typed m_typed)) .lit)
 
 -- `snd #0` has type `Σ_:T(fst #0).Bool`, and a second `snd` of it has the type `Bool`.
 theorem packet2_bit : Has [Packet2] (.snd (.snd (.var 0))) .bool :=
@@ -154,9 +150,13 @@ theorem packet_first_conv (ha : Has Γ a .bool) (hb : Has Γ b (T a)) (h : Conv 
     (ha' : Has Γ a' .bool) : Has Γ (.pair a' b) Packet :=
   .pair Packet_typed ha' (.conv hb (T_congr h) (T_typed ha'))
 
--- The first step of `⟨m, read m⟩` replaces `m` by `true`, and `m ≡ true` is `m_conv`.
-theorem packet_after_step : Has [] (.pair (.lit true) (.app read m)) Packet :=
-  packet_first_conv m_typed (readerAt m_typed) m_conv .lit
+-- The answer `true` has the type `T(m)`: `Bool ≡ T(true) ≡ T(m)`.
+theorem packet_m_true : Has [] (.pair m (.lit true)) Packet :=
+  .pair Packet_typed m_typed (.conv .lit (.symm (.trans T_m T_true)) (T_typed m_typed))
+
+-- The first step of `⟨m, true⟩` replaces `m` by `true`, and `m ≡ true` is `m_conv`.
+theorem packet_after_step : Has [] (.pair (.lit true) (.lit true)) Packet :=
+  packet_first_conv m_typed (.conv .lit (.symm (.trans T_m T_true)) (T_typed m_typed)) m_conv .lit
 
 end Dep
 

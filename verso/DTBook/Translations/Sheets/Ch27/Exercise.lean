@@ -4,27 +4,26 @@ import DTBook.Translations.Ch27
 # 6장 · 연습 시트
 
 6장의 패킷 소비 함수에 대한 계산과 짧은 증명 문제다. 각 `sorry`를 증명이나 정의로 바꾼다.
-정의 `read`, `T`, `m`, `Packet`, `consume`, `pairTT`, 정리 `readerAt`, `consume_typed`,
-`packet_m_typed`와 4–5장의 사실, 그리고 치환 보조정리 `Has.inst`(보조정리 5.4)와 `Has.subst`를
-쓸 수 있다.
+정의 `T`, `m`, `Packet`, `consume`, `pairTT`, 정리 `consume_typed`, `pairTT_typed`와 4장의 사실,
+그리고 치환 보조정리 `Has.inst`(보조정리 5.4)와 `Has.subst`를 쓸 수 있다.
 -/
 
 namespace Dep
 
 /-! ## 연습 6.1 (소비 함수 실행하기)
 
-예 6.2의 패킷 `⟨false, read false⟩`와 예 6.4의 패킷 `⟨m, read m⟩`에서 소비 함수의 실행을
-한 줄에 한 걸음씩 손으로 적는다. 뒤의 패킷은 첫째 성분이 아직 값이 아니다. 두 번째 실행의
-첫 걸음은 Pair-L이고, 응답 `read m`은 그 뒤에 실행된다. 그런 다음 아래 세 진술을 증명한다.
-두 실행과, 예 6.4를 정리 6.3과 합친 두 번째 호출의 타입이다. -/
+응답이 이미 계산된 예 6.2의 패킷 `⟨false, flip⟩`와, 첫째 성분이 아직 값이 아닌 패킷 `⟨m, true⟩`에서
+소비 함수의 실행을 한 줄에 한 걸음씩 손으로 적는다. 두 번째 실행의 첫 걸음은 Pair-L이다. 그런
+다음 아래 세 진술을 증명한다. 두 실행과 두 번째 호출의 타입이다. 타입에서는 예 6.4처럼 변환
+`T(m) ≡ T(true) ≡ Bool`로 응답 `true`가 타입 `T(m)`을 가진다. -/
 
-theorem consume_false :
-    Steps (.app consume (.pair (.lit false) (.app read (.lit false)))) (.lit false) := sorry
+theorem consume_flip :
+    Steps (.app consume (.pair (.lit false) flipBit)) (.lit false) := sorry
 
 theorem consume_m_runs :
-    Steps (.app consume (.pair m (.app read m))) (.lit true) := sorry
+    Steps (.app consume (.pair m (.lit true))) (.lit true) := sorry
 
-theorem consume_m_typed : Has [] (.app consume (.pair m (.app read m))) .bool := sorry
+theorem consume_m_typed : Has [] (.app consume (.pair m (.lit true))) .bool := sorry
 
 /-! ## 연습 6.2 (사영으로 쌍 풀기)
 

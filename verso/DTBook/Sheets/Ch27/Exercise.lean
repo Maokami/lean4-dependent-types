@@ -4,28 +4,28 @@ import DTBook.Ch27
 # Chapter 6 · Exercise sheet
 
 Computation and short proofs on the packet consumer of Chapter 6. Replace each `sorry` by a
-proof or a definition. The definitions `read`, `T`, `m`, `Packet`, `consume`, `pairTT`, the
-theorems `readerAt`, `consume_typed`, `packet_m_typed` and the facts of Chapters 4–5 are
-available, together with the substitution lemma `Has.inst` (Lemma 5.4) and `Has.subst`.
+proof or a definition. The definitions `T`, `m`, `Packet`, `consume`, `pairTT`, the theorems
+`consume_typed`, `pairTT_typed` and the facts of Chapter 4 are available, together with the
+substitution lemmas `Has.inst` (Lemma 5.4) and `Has.subst`.
 -/
 
 namespace Dep
 
 /-! ## Exercise 6.1 (Running the consumer)
 
-Execute the consumer by hand, one step per line, on the packet `⟨false, read false⟩` of
-Example 6.2 and on the packet `⟨m, read m⟩` of Example 6.4, whose first component is not yet a
-value. The first step of the second execution is Pair-L, and the answer `read m` runs after it.
-Then prove the three statements below: the two executions, and the typing of the second call,
-which combines Example 6.4 with Theorem 6.3. -/
+Execute the consumer by hand, one step per line, on the packet `⟨false, flip⟩` of Example 6.2,
+whose answer is already computed, and on the packet `⟨m, true⟩`, whose first component is not
+yet a value. The first step of the second execution is Pair-L. Then prove the three statements
+below: the two executions, and the typing of the second call. For the typing, the answer `true`
+has the type `T(m)` by the conversion `T(m) ≡ T(true) ≡ Bool`, as in Example 6.4. -/
 
-theorem consume_false :
-    Steps (.app consume (.pair (.lit false) (.app read (.lit false)))) (.lit false) := sorry
+theorem consume_flip :
+    Steps (.app consume (.pair (.lit false) flipBit)) (.lit false) := sorry
 
 theorem consume_m_runs :
-    Steps (.app consume (.pair m (.app read m))) (.lit true) := sorry
+    Steps (.app consume (.pair m (.lit true))) (.lit true) := sorry
 
-theorem consume_m_typed : Has [] (.app consume (.pair m (.app read m))) .bool := sorry
+theorem consume_m_typed : Has [] (.app consume (.pair m (.lit true))) .bool := sorry
 
 /-! ## Exercise 6.2 (Unpacking a pair with projections)
 

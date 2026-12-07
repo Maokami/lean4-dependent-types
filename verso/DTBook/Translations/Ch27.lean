@@ -1,7 +1,8 @@
--- English SHA-256: fb607d2c6db07715f69918289bf0c3997c749c968efd3c2b7ccae63d87b77644
+-- English SHA-256: efb1d8785eee67d5675f406dbe44089aea9f28426e7d20e262678a2e8c40bf40
 -- Terminology SHA-256: c2cd46ca51203742db8ca97175d85f22e7ee4a71f66aac92a36043e9a767a16f
 import VersoManual
 import DTBook.Translations.Ch26
+import DTBook.Lang.DepMeta
 import DTBook.Demo.Ch27
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -13,7 +14,7 @@ file := "chapter-27"
 number := false
 %%%
 
-의존 함수가 입력에 맞춘 결과를 돌려준다면, 의존 쌍은 그 결과를 고른 입력을 결과와 함께 보관한다. 5장에서 만든 $`\mathsf{read}`의 응답 $`\mathsf{read}\ q`은 타입이 $`T(q)`이고, 호출자는 $`q`를 아는 동안에만 그 응답으로 무엇을 해도 되는지 안다. 여러 호출의 응답을 받는 구성 요소는 $`q`를 모두 잃은 상태다. 이 장은 모드를 응답 옆에 두어 하나의 값 $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`에 저장하고 이 장의 질문을 던진다. 어느 호출에서 왔는지 모르는 채 패킷에서 응답을 꺼낼 때, 그 응답의 타입은 어디서 얻는가? 답은 둘째 사영의 규칙에 있다. 그 규칙의 타입이 첫째 성분을 언급한다. 이 장은 규칙을 제시하고, 패킷 소비 함수의 타입이 $`\mathsf{Packet}\to\mathsf{Bool}`임을 유도하며, 잘못 만든 사영 규칙으로 의존성이 무엇을 막는지 보인다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.3.4 “Dependent sums”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395)(395–396쪽)는 쌍을 패턴 매칭 구성으로 제거한다. 이 장의 사영은 [§6.5.8 “Σ-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312)(312쪽)의 Agda 정의를 따르며, 거기서 둘째 사영의 타입은 $`B\ (\mathsf{proj}_1\ s)`이다.
+의존 함수가 입력에 맞춘 결과를 돌려준다면, 의존 쌍은 그 결과를 고른 입력을 결과와 함께 보관한다. 5장에서 만든 $`\mathsf{read}`의 응답 $`\mathsf{read}\ q`는 타입이 $`T(q)`이고, 호출자는 $`q`를 아는 동안에만 그 응답으로 무엇을 해도 되는지 안다. 여러 호출의 응답을 받는 구성 요소는 $`q`를 모두 잃은 상태다. 이 장은 모드를 응답 옆에 두어 하나의 값 $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`에 저장하고 이 장의 질문을 던진다. 어느 호출에서 왔는지 모르는 채 패킷에서 응답을 꺼낼 때, 그 응답의 타입은 어디서 얻는가? 답은 둘째 사영의 규칙에 있다. 그 규칙의 타입이 첫째 성분을 언급한다. 이 장은 규칙을 제시하고, 패킷 소비 함수의 타입이 $`\mathsf{Packet}\to\mathsf{Bool}`임을 유도하며, 잘못 만든 사영 규칙으로 의존성이 무엇을 막는지 보인다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.3.4 “Dependent sums”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395)(395–396쪽)는 쌍을 패턴 매칭 구성으로 제거한다. 이 장의 사영은 [§6.5.8 “Σ-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312)(312쪽)의 Agda 정의를 따르며, 거기서 둘째 사영의 타입은 $`B\ (\mathsf{proj}_1\ s)`이다.
 
 # 6.1 모드를 잃은 응답
 %%%
@@ -23,7 +24,7 @@ number := false
 
 $`\mathsf{read}`의 호출자는 모드를 알기 때문에 응답을 쓸 수 있다. 이번에는 어떤 장치가 모드와 그 모드로 준 응답의 쌍을 저장하고, 다른 구성 요소가 나중에 그 쌍을 받아 불 값 하나를 만든다고 하자. 소비하는 쪽은 저장된 모드에 따라 갈라져야 한다. $`\mathsf{true}`이면 응답이 곧 불 값이고, $`\mathsf{false}`이면 응답이 함수이므로 소비하는 쪽이 신호 $`\mathsf{true}`를 넣는다. 곱 $`\mathsf{Bool}\times(\mathsf{Bool}\to\mathsf{Bool})`로는 이런 쌍의 타입을 쓸 수 없다. 모드가 $`\mathsf{true}`인 패킷의 응답은 함수가 아니라 불 값이기 때문이다. 둘째 성분의 타입이 첫째 성분의 함수다.
 
-$`\langle a,v\rangle`은 $`a`과 $`v`의 쌍이고, 쌍의 두 성분은 $`\mathsf{fst}\ p`와 $`\mathsf{snd}\ p`로 쓴다. 소비 함수는 다음과 같다.
+$`\langle a,v\rangle`은 $`a`와 $`v`의 쌍이고, 쌍의 두 성분은 $`\mathsf{fst}\ p`와 $`\mathsf{snd}\ p`로 쓴다. 소비 함수는 다음과 같다.
 
 $$`\mathsf{consume}=\lambda p.\,(\mathsf{case}\ \mathsf{fst}\ p\ \mathsf{return}\ z.(T(z)\to\mathsf{Bool})\ \mathsf{of}\ \mathsf{true}\Rightarrow\lambda x.\,x\mid\mathsf{false}\Rightarrow\lambda g.\,g\ \mathsf{true})\ (\mathsf{snd}\ p)`
 
@@ -105,7 +106,7 @@ $$`(\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle)\ \mathsf{true}\ \to
 
 항 $`\mathsf{true}\ \mathsf{true}`는 값이 아니고 적용할 규칙도 없다. 3장과 5.7절의 막힌 항이다. 패킷은 응답이 불 값이라고 말하는데, 잘못된 규칙이 호출자가 그 응답을 함수로 읽게 했다.
 
-5.7절에서처럼 잘못된 규칙은 올바른 규칙 옆에 덧붙여, 올바른 유도가 모두 살아남게 한다. 동반 파일 `DTBook/Demo/Ch27.lean`은 `HasBadSnd`을 정의하는데, 이것은 `Has`에 규칙 하나를 더한 사본이다. 이 파일은 `ofHas`도 증명하며, 이것은 `Has`의 각 유도를 사본에서 이름이 같은 규칙으로 보낸다. 6.5절에서 이 사본으로 막힌 호출을 유도한다. 이것이 보이는 것은 잘못된 규칙이 타입과 실행의 연결을 깬다는 점이지, 올바른 규칙이 그 연결을 지킨다는 점이 아니다. 후자는 5.10절의 안전성 정리가 다룰 일이다. 올바른 규칙이 다른 점은 둘째 성분의 타입을 *같은 값의* 첫째 성분으로 매긴다는 것이고, 아래 증명이 바로 이것을 쓴다.
+5.7절에서처럼 잘못된 규칙은 올바른 규칙 옆에 덧붙여, 올바른 유도가 모두 살아남게 한다. 동반 파일 `DTBook/Demo/Ch27.lean`은 `HasBadSnd`를 정의하는데, 이것은 `Has`에 규칙 하나를 더한 사본이다. 이 파일은 `ofHas`도 증명하며, 이것은 `Has`의 각 유도를 사본에서 이름이 같은 규칙으로 보낸다. 6.5절에서 이 사본으로 막힌 호출을 유도한다. 이것이 보이는 것은 잘못된 규칙이 타입과 실행의 연결을 깬다는 점이지, 올바른 규칙이 그 연결을 지킨다는 점이 아니다. 후자는 5.10절의 안전성 정리가 다룰 일이다. 올바른 규칙이 다른 점은 둘째 성분의 타입을 *같은 값의* 첫째 성분으로 매긴다는 것이고, 아래 증명이 바로 이것을 쓴다.
 
 *정리 6.3 (소비 함수의 타입).* 모든 문맥 $`\Gamma`에 대해 $`\Gamma\vdash\mathsf{consume}:\mathsf{Packet}\to\mathsf{Bool}`이다.
 
@@ -164,9 +165,9 @@ example (ha : Value a) (hb : Value b) :
   .fstPair ha hb
 ```
 
-`Has.pi`에서처럼 `.sigma A B`의 가족은 `A :: Γ`에 산다. `Has.pair`에서 둘째 성분의 타입 `inst B a`는 Π-Elim의 치환으로 계산하고, 첫째 전제는 Σ 타입 전체의 형성이다. `Has.snd`의 결론 `inst B (.fst p)`은 가족을 식 `.fst p`에서 구체화한 것이며, 이 식은 계산하지 않는다. `Conv.fstPair`과 `Step.fstPair`은 서로 다른 귀납 타입의 서로 다른 생성자이다. 예마다 기대 타입이 점 표기가 어느 쪽을 뜻하는지 정한다.
+`Has.pi`에서처럼 `.sigma A B`의 가족은 `A :: Γ`에 산다. `Has.pair`에서 둘째 성분의 타입 `inst B a`는 Π-Elim의 치환으로 계산하고, 첫째 전제는 Σ 타입 전체의 형성이다. `Has.snd`의 결론 `inst B (.fst p)`는 가족을 식 `.fst p`에서 구체화한 것이며, 이 식은 계산하지 않는다. `Conv.fstPair`와 `Step.fstPair`는 서로 다른 귀납 타입의 서로 다른 생성자이다. 예마다 기대 타입이 점 표기가 어느 쪽을 뜻하는지 정한다.
 
-de Bruijn 표기의 소비 함수는 4장의 공유 `T`와 화살표 `arr`을 쓴다. 제거자 밑의 가족은 $`z`를 `#0`으로 묶으므로 $`T(z)\to\mathsf{Bool}`는 `arr (T (.var 0)) .bool`이고, 그 공역은 화살표 자신의 바인더를 피하도록 `arr`가 한 칸 옮긴다. 본체에서 `#0`은 패킷 $`p`이다.
+de Bruijn 표기의 소비 함수는 4장의 공유 `T`와 화살표 `arr`을 쓴다. 제거자 밑의 가족은 $`z`를 `#0`으로 묶으므로 $`T(z)\to\mathsf{Bool}`는 `arr (T (.var 0)) .bool`이고, 그 공역은 화살표 자신의 바인더를 피하도록 `arr`이 한 칸 옮긴다. 본체에서 `#0`은 패킷 $`p`이다.
 
 ```lean
 def consume : E :=
@@ -176,10 +177,11 @@ def consume : E :=
     (.snd (.var 0)))
 ```
 
-정리 6.3의 증명은 종이 증명의 다섯 부분을 `have` 사슬로 옮긴 것이다. `arrTyped`과 `family`가 (1)이고, `onTrue`과 `onFalse`가 (2)이며, `fn`가 (3), `arg`이 (4)이다. 마지막 `exact`이 (5)이다.
+정리 6.3의 증명은 종이 증명의 다섯 부분을 `have` 사슬로 옮긴 것이다. `arrTyped`와 `family`가 (1)이고, `onTrue`와 `onFalse`가 (2)이며, `fn`이 (3), `arg`가 (4)이다. 마지막 `exact`가 (5)이다.
 
 ```lean
-theorem consume_typed : Has Γ consume (arr Packet .bool) := by
+theorem consume_typed :
+    Has Γ consume (arr Packet .bool) := by
   have arrTyped : Has Γ (arr Packet .bool) (.univ 0) :=
     Has.pi (i := 0) (j := 0) Packet_typed .bool
   have family : Has (.bool :: Packet :: Γ)
@@ -210,33 +212,40 @@ theorem consume_typed : Has Γ consume (arr Packet .bool) := by
   exact .lam arrTyped (.app fn arg)
 ```
 
-`onTrue`에서 변수 `.var .here`의 타입은 안쪽에서 본 문맥 항목 `ren Nat.succ (T (.lit true))`이고, Lean은 계산으로 이것을 `T (.lit true)`으로 받아들인다. 객체언어의 변환은 `T_true`이다. `arg`에서 이름 붙인 인자 `(B := T (.var 0))`가 가족을 고정한다. Lean이 `B`를 `inst B (.fst p) = T (.fst p)`에서 복원하지 못하기 때문이다(5.8절). `fn`의 타입과 `arg`의 타입은 같은 트리 `T (.fst (.var 0))`이고, 종이 증명의 요점이 이것이다. 둘이 일치하므로 `.app fn arg`가 받아들여진다. 예 6.4의 패킷, 그 패킷에 대한 소비 함수 호출, 예 6.3의 보정이 이어진다.
+`onTrue`에서 변수 `.var .here`의 타입은 안쪽에서 본 문맥 항목 `ren Nat.succ (T (.lit true))`이고, Lean은 계산으로 이것을 `T (.lit true)`로 받아들인다. 객체언어의 변환은 `T_true`이다. `arg`에서 이름 붙인 인자 `(B := T (.var 0))`가 가족을 고정한다. Lean이 `B`를 `inst B (.fst p) = T (.fst p)`에서 복원하지 못하기 때문이다(5.8절). `fn`의 타입과 `arg`의 타입은 같은 트리 `T (.fst (.var 0))`이고, 종이 증명의 요점이 이것이다. 둘이 일치하므로 `.app fn arg`가 받아들여진다. 이어지는 블록은 예 6.4의 패킷과 그 패킷에 대한 소비 함수 호출이다. 5장의 `read`와 `readerAt`를 쓰므로 이 블록은 `-keep`로 표시하며, 5장을 담지 않는 독립 시트 파일에서는 빠진다.
 
-```lean
+```lean -keep
 theorem packet_m_typed :
     Has [] (.pair m (.app read m)) Packet := by
   have hm : Has [] (.app read m) (inst (T (.var 0)) m) :=
     readerAt m_typed
   exact .pair Packet_typed m_typed hm
 
-example : Has [] (.app consume (.pair m (.app read m))) .bool :=
+example :
+    Has [] (.app consume (.pair m (.app read m))) .bool :=
   .app (B := .bool) consume_typed packet_m_typed
+```
 
+Lean은 `readerAt m_typed`를 `inst (T (.var 0)) m`에서 받아들이는데, `inst`가 그 식을 `T m`으로 계산하기 때문이다. 예 6.3의 보정, 곧 사영의 타입 안에서 일어나는 변환에는 5장의 것이 필요하지 않다.
+
+```lean
 example : Has [] (.snd (.pair (.lit false) flipBit))
     (arr .bool .bool) :=
   .conv (.snd (A := .bool) (B := T (.var 0))
     (.pair Packet_typed .lit
       (.conv flipBit_typed (.symm T_false) (T_typed .lit))))
-    (.trans (.ite .fstPair .refl .refl) T_false) arr_bool_typed
+    (.trans (.ite .fstPair .refl .refl) T_false)
+    arr_bool_typed
 ```
 
-Lean은 `readerAt m_typed`를 `inst (T (.var 0)) m`에서 받아들이는데, `inst`가 그 식을 `T m`로 계산하기 때문이다. 마지막 예의 변환 인자는 객체언어의 변환 둘을 `.trans`로 이은 사슬로, 조건식의 합동에 `Conv.fstPair`를 쓴 것과 `T_false`이며, 예 6.3의 계산이다.
+변환 인자는 객체언어의 변환 둘을 `.trans`로 이은 사슬로, 조건식의 합동에 `Conv.fstPair`를 쓴 것과 `T_false`이다. 예 6.3의 계산이다.
 
-예 6.1의 실행은 5.6절처럼 걸음의 열이다(예 6.2는 연습 6.1이 다룬다). 처음 두 걸음은 쌍 안에서 판독기를 호출하는 것이며 `.pairR`가 이를 들어 올리고, `.lit`은 왼쪽 성분이 값임을 증명한다.
+예 6.1의 실행은 5.6절처럼 걸음의 열이다(연습 6.1은 응답이 이미 계산된 패킷을 다룬다). 처음 두 걸음은 쌍 안에서 판독기를 호출하는 것이며 `.pairR`이 이를 들어 올리고, `.lit`는 왼쪽 성분이 값임을 증명한다.
 
-```lean
+```lean -keep
 theorem consume_true :
-    Steps (.app consume (.pair (.lit true) (.app read (.lit true))))
+    Steps (.app consume
+      (.pair (.lit true) (.app read (.lit true))))
       (.lit true) :=
   .head (.appArg .lam (.pairR .lit (.beta .lit)))
    (.head (.appArg .lam (.pairR .lit .elimTrue))
@@ -247,19 +256,21 @@ theorem consume_true :
         (.head (.beta .lit) .refl))))))
 ```
 
-`.beta (.pair .lit .lit)`에서 인자는 `Value.pair`로 리터럴 두 개의 패킷이 값임을 증명한다. 6.4절의 실패는 동반 파일을 쓴다. 쌍 $`\langle\mathsf{true},\mathsf{true}\rangle`은 패킷이고, 잘못된 규칙 `sndAny`은 그 둘째 사영에 타입 $`T(\mathsf{false})`를 준다.
+`.beta (.pair .lit .lit)`에서 인자는 `Value.pair`로 리터럴 두 개의 패킷이 값임을 증명한다. 6.4절의 실패는 동반 파일을 쓴다. 쌍 $`\langle\mathsf{true},\mathsf{true}\rangle`은 패킷이고, 잘못된 규칙 `sndAny`는 그 둘째 사영에 타입 $`T(\mathsf{false})`를 준다.
 
 ```lean
 def pairTT : E := .pair (.lit true) (.lit true)
 
 theorem pairTT_typed : Has Γ pairTT Packet :=
-  .pair Packet_typed .lit (.conv .lit (.symm T_true) (T_typed .lit))
+  .pair Packet_typed .lit
+    (.conv .lit (.symm T_true) (T_typed .lit))
 
 namespace BadSnd
 
 def stuckSnd : E := .app (.snd pairTT) (.lit true)
 
-theorem snd_bad : HasBadSnd Γ (.snd pairTT) (T (.lit false)) :=
+theorem snd_bad :
+    HasBadSnd Γ (.snd pairTT) (T (.lit false)) :=
   .sndAny (ofHas pairTT_typed) .lit
 
 theorem stuckSnd_typed : HasBadSnd [] stuckSnd .bool := by
@@ -276,11 +287,11 @@ end BadSnd
 end Dep
 ```
 
-인자 `.lit`는 `sndAny`에 주는 항 $`\mathsf{false}:\mathsf{Bool}`, 곧 우리가 고른 첫째 성분이다. 마지막 항은 5.7절의 막힌 항이며, `BadApp.stuck_not_value`와 `BadApp.stuck_no_step`가 이것이 값이 아니고 걸음도 없음을 보인다. 이 유도는 `HasBadSnd`에 있고 `Has`에는 없다. `ofHas`이 사본을 그 대역으로 쓸 수 있게 한다.
+인자 `.lit`는 `sndAny`에 주는 항 $`\mathsf{false}:\mathsf{Bool}`, 곧 우리가 고른 첫째 성분이다. 마지막 항은 5.7절의 막힌 항이며, `BadApp.stuck_not_value`와 `BadApp.stuck_no_step`이 이것이 값이 아니고 걸음도 없음을 보인다. 이 유도는 `HasBadSnd`에 있고 `Has`에는 없다. `ofHas`가 사본을 그 대역으로 쓸 수 있게 한다.
 
-Lean도 의존 타입 언어이고 이 구성이 있다. 아래 블록은 `Dep` 밖에 있고, Lean의 `Bool`, 5.5절의 `T`와 `read`, Lean의 `Sigma`를 쓴다. 타입 `(b : Bool) × T b`은 의존 쌍의 타입이다. 이것은 `Sigma (fun b => T b)`의 줄임이며, 첫째 필드와, 타입이 첫째 필드를 언급하는 둘째 필드로 이루어진 구조체다. 쌍은 익명 생성자 `⟨a, v⟩`로 쓰고, 필드는 `.1`과 `.2`이다(필드 이름은 `fst`와 `snd`이다). Lean이 의존 함수 타입을 `(b : Bool) → T b`로 쓰듯 의존 쌍 타입은 `(b : Bool) × T b`로 쓴다. 둘째 타입이 `b`를 언급하지 않으면 보통의 곱 `Bool × Nat`(`Prod`)도 필드는 같은 둘이다.
+Lean도 의존 타입 언어이고 이 구성이 있다. 아래 블록은 `Dep` 밖에 있고, Lean의 `Bool`, 5.5절의 `T`와 `read`, Lean의 `Sigma`를 쓴다. 타입 `(b : Bool) × T b`는 의존 쌍의 타입이다. 이것은 `Sigma (fun b => T b)`의 줄임이며, 첫째 필드와, 타입이 첫째 필드를 언급하는 둘째 필드로 이루어진 구조체다. 쌍은 익명 생성자 `⟨a, v⟩`로 쓰고, 필드는 `.1`과 `.2`이다(필드 이름은 `fst`와 `snd`이다). Lean이 의존 함수 타입을 `(b : Bool) → T b`로 쓰듯 의존 쌍 타입은 `(b : Bool) × T b`로 쓴다. 둘째 타입이 `b`를 언급하지 않으면 보통의 곱 `Bool × Nat`(`Prod`)도 필드는 같은 둘이다.
 
-```lean
+```lean -keep
 namespace LeanSide
 
 def consume : ((b : Bool) × T b) → Bool
@@ -292,13 +303,17 @@ example : consume ⟨true, read true⟩ = true := rfl
 example : consume ⟨false, read false⟩ = false := rfl
 
 example (p : (b : Bool) × T b) : T p.1 := p.2
+
+end LeanSide
 ```
 
-함수는 쌍에 패턴 매칭을 하고, 같은 패턴에서 저장된 모드로도 갈라지므로 가지에서 `x : T true`와 `g : T false`을 볼 수 있다. Lean은 5.5절처럼 `T true`을 풀어 `Bool`으로 계산하므로 `x`는 불 값으로 돌려줄 수 있고 `g`는 적용할 수 있다. 객체언어에는 패턴 매칭이 없다. 객체언어의 `consume`은 사영을 쓰고, `fst p`에 대한 case가 함수를 고른다. 마지막 예가 Σ-Snd이다. `p.2`의 타입은 `T p.1`로, `p`의 첫째 성분에서 가족을 구체화한 것이다.
+함수는 쌍에 패턴 매칭을 하고, 같은 패턴에서 저장된 모드로도 갈라지므로 가지에서 `x : T true`와 `g : T false`를 볼 수 있다. Lean은 5.5절처럼 `T true`를 풀어 `Bool`로 계산하므로 `x`는 불 값으로 돌려줄 수 있고 `g`는 적용할 수 있다. 객체언어에는 패턴 매칭이 없다. 객체언어의 `consume`은 사영을 쓰고, `fst p`에 대한 case가 함수를 고른다. 마지막 예가 Σ-Snd이다. `p.2`의 타입은 `T p.1`로, `p`의 첫째 성분에서 가족을 구체화한 것이다.
 
 Lean은 `Sigma` 자체를 `structure`로 선언한다. 구조체는 생성자가 하나이고 필드에 이름이 붙은 귀납 타입이다. 패킷을 직접 만든 구조체로 쓰면 필드에 뜻이 있는 이름이 붙는다.
 
-```lean
+```lean -keep
+namespace LeanSide
+
 structure Reply where
   mode : Bool
   answer : T mode
@@ -306,21 +321,21 @@ structure Reply where
 example (r : Reply) : T r.mode := r.answer
 
 example (r : Reply) : r = ⟨r.mode, r.answer⟩ := rfl
+
+end LeanSide
 ```
 
-둘째 필드의 타입은 Σ에서처럼 첫째 필드를 이름 `mode`로 언급한다. 구조체에는 *η 규칙*이 있다. 값은 자기 필드들에 생성자를 적용한 것과 정의상 같다. 그래서 마지막 예는 `rfl`이고, `Sigma`에도 `p = ⟨p.1, p.2⟩`으로 같은 일이 성립한다. 객체언어의 쌍은 그렇지 않다는 것을 6.6절에서 본다.
+둘째 필드의 타입은 Σ에서처럼 첫째 필드를 이름 `mode`로 언급한다. 구조체에는 *η 규칙*이 있다. 값은 자기 필드들에 생성자를 적용한 것과 정의상 같다. 그래서 마지막 예는 `rfl`이고, `Sigma`에도 `p = ⟨p.1, p.2⟩`로 같은 일이 성립한다. 객체언어의 쌍은 그렇지 않다는 것을 6.6절에서 본다.
 
-둘째 성분이 증명이면 부분타입이 된다. 타입 `{x : A // P x}`은 값 `val : A`과 증명 `property : P val`를 필드로 하는 구조체이다. 둘째 성분은 명제여서 프로그램이 그것으로 계산할 수 없고, Lean은 같은 명제의 두 증명을 같다고 본다(증명 무관성, 4.8절).
+둘째 성분이 증명이면 부분타입이 된다. 타입 `{x : A // P x}`는 값 `val : A`와 증명 `property : P val`을 필드로 하는 구조체이다. 둘째 성분은 명제여서 프로그램이 그것으로 계산할 수 없고, Lean은 같은 명제의 두 증명을 같다고 본다(증명 무관성, 4.8절).
 
 ```lean
 example : { b : Bool // b = true } := ⟨true, rfl⟩
 
 example (x : { b : Bool // b = true }) : x.1 = true := x.2
-
-end LeanSide
 ```
 
-첫째 예는 원소를 만든다. 값 `true`과 `true = true`의 증명이다. 둘째 예는 증명을 꺼내며, 그 진술은 타입이 직접 언급하는 값 `x.1`에 관한 것이다.
+첫째 예는 원소를 만든다. 값 `true`와 `true = true`의 증명이다. 둘째 예는 증명을 꺼내며, 그 진술은 타입이 직접 언급하는 값 `x.1`에 관한 것이다.
 
 # 6.6 실행 순서와 함정
 %%%
@@ -334,7 +349,7 @@ $$`\langle m,\mathsf{read}\ m\rangle\ \to_v\ \langle\mathsf{true},\mathsf{read}\
 
 첫 걸음은 첫째 성분을 바꾸고, 그와 함께 둘째 성분에 요구되는 타입도 바뀐다. 원래 $`T(m)`이던 것이 이제 $`T(\mathsf{true})`이다. 걸음 뒤에도 패킷은 패킷이지만, 그것은 변환 덕분이다. 둘째 성분 $`\mathsf{read}\ m`의 타입은 $`T(m)`이고, $`\langle\mathsf{true},\mathsf{read}\ m\rangle`에 대한 Σ-Intro는 $`T(b)[\mathsf{true}/b]=T(\mathsf{true})`를 요구한다. 변환 규칙이 $`T(m)\equiv T(\mathsf{true})`(4장)로 둘을 잇는다. Σ의 타입 안전성 정리는 Pair-L 경우에서 이 걸음을, 소비 함수의 모든 걸음에서 같은 변환을 필요로 한다. 아래는 중간 패킷을 변환 `T_m`로 Lean에서 검사한다.
 
-```lean
+```lean -keep
 namespace Dep
 
 theorem pair_step_typed :
@@ -342,14 +357,19 @@ theorem pair_step_typed :
   have h : Has [] (.app read m) (T m) := readerAt m_typed
   have hT : Has [] (T (.lit true)) (.univ 0) := T_typed .lit
   exact .pair Packet_typed .lit (.conv h T_m hT)
+
+end Dep
 ```
 
-$`\langle m,\mathsf{read}\ m\rangle`에 대한 소비 함수는 아홉 걸음으로 실행된다. 쌍이 네 걸음, 소비 함수가 다섯 걸음이고, 결과는 예 6.1과 일치한다(연습 6.1). $`m`의 값은 두 번 계산된다. 두 성분이 모두 이것을 언급하기 때문이다.
+$`\langle m,\mathsf{read}\ m\rangle`에 대한 소비 함수는 아홉 걸음으로 실행된다. 쌍이 네 걸음, 소비 함수가 다섯 걸음이고, 결과는 예 6.1과 일치한다(연습 6.1은 응답이 이미 리터럴인 변형을 실행한다). $`m`의 값은 두 번 계산된다. 두 성분이 모두 이것을 언급하기 때문이다.
 
 *함정: Lean의 η는 이 책의 η가 아니다.* 6.5절에서 보았듯 Lean에서는 $`p=\langle p.1,p.2\rangle`이 `rfl`로 증명되고, 이는 모든 $`p`에, 변수에도 성립한다. 이 책의 변환에는 그런 규칙이 없다. 쌍의 계산식 $`\mathsf{fst}\ \langle a,b\rangle\equiv a`와 $`\mathsf{snd}\ \langle a,b\rangle\equiv b`는 항이 쌍일 때만 적용되고, 변수 $`p`와 $`\langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle`을 잇는 규칙은 없다. 두 항은 두 사영에서 같게 행동하지만 변환은 이 둘을 같게 보지 않는다. 그래서 $`p`를 언급하는 타입과 다시 조립한 쌍으로 쓴 같은 타입은 규칙이 말하는 한 서로 다른 타입이다. 7장의 동일성 타입은 이 등식을 진술할 수 있지만, 여기서는 $`\mathsf{refl}\ p`이 그것을 증명하지 못한다. 어떤 변환 사슬도 둘을 잇지 못한다는 것은 부정 진술이며 변환의 합류성(5.9절, 5.10절)이 필요한데, 이 책은 합류성을 증명하지 않는다. 확인할 수 있는 것은 두 구문 트리가 다르다는 것뿐이다.
 
 ```lean
-example : E.var 0 ≠ E.pair (.fst (.var 0)) (.snd (.var 0)) := by
+namespace Dep
+
+example :
+    E.var 0 ≠ E.pair (.fst (.var 0)) (.snd (.var 0)) := by
   decide
 
 end Dep
@@ -373,8 +393,9 @@ def row4 : Vector Nat 4 := row3.push 59
 def rows : List ((n : Nat) × Vector Nat n) :=
   [⟨3, row3⟩, ⟨4, row4⟩]
 
-example : (⟨2, #v[5, 8]⟩ : (n : Nat) × Vector Nat n).2.toList =
-    [5, 8] := rfl
+example :
+    (⟨2, #v[5, 8]⟩ : (n : Nat) × Vector Nat n).2.toList =
+      [5, 8] := rfl
 ```
 
 `(n : Nat) × Vector Nat n`의 원소의 첫째 성분이 태그이며, $`\mathsf{Packet}`의 두 불 값 대신 모든 자연수를 값으로 삼는다. 이 태그의 소비 함수는 `consume`이 불 값에 대해 갈랐듯 수에 대해 가르는 함수다.
