@@ -1,5 +1,7 @@
 # 7. 조건 신호 하나를 한 걸음 읽기
 
+**시작 파일을 열기 전에** 조건 신호에서 허용된 첫 도착점을 결정성으로 식별한다. probe에서 한 걸음으로 갈 수 있는 임의의 u는 middle과 어떤 관계인가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/11)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 두 갈래 선로의 표시판이 한 번 깜빡일 때 조건 하나를 읽는다. 조건 자체가 다른 표시판이라면 먼저 안쪽 조건을 처리한다. 한 번 깜빡인 다음 화면을 그려 보고, 같은 화면에서 서로 다른 다음 화면이 나올 수 있는지 증명해 보자.
 
 4장에서 목록의 생성자로 귀납했고 6장에서 검사 결과에 따라 분기했다. 이번에는 실행 규칙을 적용한 **유도**에 귀납한다. Mimram의 §1.4.3 그림 1.1(35쪽)은 정수 덧셈·비교와 조건식의 축약 규칙을 함께 제시한다. 이 장은 불 리터럴과 if만 골라, 조건이 참일 때와 거짓일 때의 선택 및 조건 자리의 한 걸음을 Lean으로 옮긴다. Pierce §3.5에서는 이런 규칙의 전제와 결론을 읽고, Mimram §3.2.5에서는 여러 걸음을 이은 경로의 길이를 확인한다. [조건식 규칙 · 그림 1.1](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=35) · [β 경로 · §3.2.5](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=123) · [TAPL 출판사 목차](https://mitpress.ublish.com/book/types-and-programming-languages)
@@ -28,3 +30,7 @@ F와 T를 리터럴로, 괄호 (c ? y : n)를 gate로 읽자. 실습의 probe는
 4. `python3 tools/grade.py Signals TrialSignals.lean`을 실행한다. 마지막으로 두 후보를 맞바꾼 (T ? T : F)의 다음 화면을 그리고 그 화면으로 가는 생성자를 적는다.
 
 다음 장에서는 변수 이름을 거리로 바꾸고, 바인더 아래에 들어갈 때 그 거리를 조정한다. 11장에서는 조건을 먼저 평가하는 이 규칙에 함수 적용을 더한다. [단서](hints/signals.md) · [풀이와 변형 문제 검산](solutions/signals.md) · [과정표](curriculum.md#object)
+
+## 확인 문제 채점과 복기
+
+작업본 끝의 `firstTarget` 정리를 완성한다. `python3 tools/grade.py Signals TrialSignals.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/signals.md)와 예측을 대조해 결과를 설명한다.
