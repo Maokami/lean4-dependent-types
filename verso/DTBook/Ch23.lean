@@ -11,7 +11,7 @@ file := "chapter-23"
 number := false
 %%%
 
-If the conditional of Chapter 1 is a circuit with its input wire soldered in place, a lambda leaves the input terminal open. We can connect the same circuit to different inputs, including the old signal $`m`. The connection is made by substitution. Its difficult case is a wire that passes through a second function: the inner function has an input terminal of its own, and the two must stay distinct. To see both the calculation and its typing, we will run one call and build a separate derivation for it. The treatment of binding, evaluation order and simple types follows Benjamin C. Pierce's _Types and Programming Languages_ ([§§5.1, 5.3, 6.1–6.3 and 9.1–9.3](https://mitpress.ublish.com/book/types-and-programming-languages)); we use simultaneous substitutions and leave parameter types off the term syntax. For the presentation of typing trees and individual execution steps, see _The Hitchhiker's Guide to Logical Verification_, [§1.3, pp. 6–7](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16) and [§9.5, pp. 137–138](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147).
+If the conditional of Chapter 1 is a circuit with its input wire soldered in place, a lambda leaves the input terminal open. This lets us reuse the circuit, for example with the old signal $`m`. The connection is made by substitution. Its difficult case is a wire that passes through a second function: the inner function has an input terminal of its own, and the two must stay distinct. To see both the calculation and its typing, we will run one call and build a separate derivation for it. The treatment of binding, evaluation order and simple types follows Benjamin C. Pierce's _Types and Programming Languages_ ([§§5.1, 5.3, 6.1–6.3 and 9.1–9.3](https://www.cis.upenn.edu/~bcpierce/tapl/)); we use simultaneous substitutions and leave parameter types off the term syntax. For the presentation of typing trees and individual execution steps, see _The Hitchhiker's Guide to Logical Verification_, [§1.3, pp. 6–7](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16) and [§9.5, pp. 137–138](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147).
 
 # 2.1 Giving the Input a Name
 %%%
@@ -177,7 +177,7 @@ example : (fun i : Nat => i + 1) = Nat.succ := by
   rfl
 ```
 
-The last proof uses function extensionality, `funext`. Applying it to the equality of functions changes the goal to equality of the results for an arbitrary input. For functions that use pattern matching, this is often the moment to split the input into cases. Agreement on a single index, even on zero where every raised renaming agrees, says nothing about agreement on the other indices. The proof here can close by computation, but the same pointwise method also works when corresponding results are equal by lemmas. A host function is distinct from a tree built by `Tm.lam`. Lean's `fun` makes a host function that Lean can apply. The constructors of `Tm` make data on which the evaluation rules act.
+The last proof uses function extensionality, `funext`, to reduce equality of functions to equality of their results at each input. If the functions match on the input, split into the same cases. Agreement at zero alone says nothing about the other indices. A tree built by `Tm.lam` is data. Lean's `fun` builds a function Lean can apply directly, while the constructors of `Tm` make terms for our execution rules.
 
 In the shared definitions, `up` and `lift` are the two auxiliary functions defined by matching an index on zero and successor. They make no recursive call on that index. The tree functions `ren` and `sub` recurse structurally. Their definition has the same five branches as `lambdaCount`. The recursive argument is still the body in the lambda case, even though the renaming or substitution passed along has changed. Watch the variable branches: `ren` constructs a variable with the mapped index, whereas `sub` returns the term found at that index. In particular, `sub` does not recurse into a term it has just looked up. The following equations expose the interesting clauses of those definitions.
 
@@ -193,6 +193,19 @@ example (σ : Nat → Tm) (i : Nat) :
 example (σ : Nat → Tm) (b : Tm) :
     sub σ (Tm.lam b) = Tm.lam (sub (lift σ) b) := rfl
 ```
+
+The substitution that returns each variable unchanged is `Tm.var`. Lifting it still returns the variable at each position. To prove equality of the two substitutions, use `funext` and split the input into zero and successor.
+
+```lean
+example : lift Tm.var = Tm.var := by
+  apply funext
+  intro i
+  cases i with
+  | zero => rfl
+  | succ i => rfl
+```
+
+At zero both sides return variable zero. At a successor, the lift looks up the preceding variable and shifts it forward by one.
 
 Compare `simp [sub]` with plain `simp`. The bracket list requests the equations of `sub` for this invocation, so an application of `sub` to a lambda exposes a smaller substitution in the body. At a variable it exposes a lookup in a host function. Reducing that lookup may need equations of another definition, such as `lift` or `single`. In the next example the goal after unfolding is a computation on explicit constructors; the simplifier has all the equations it needs. With an unknown term in place of the body, its constructor is unknown, so there may be no applicable computation equation for that part of the goal.
 
@@ -214,7 +227,7 @@ When a computation equation is useful often, marking a theorem with `@[simp]` le
 
 Keep rules that compute from the outside of a constructor or remove an operation such as substitution on a literal. Composition equations take more care. Orienting an equation first to combine nested substitutions and then allowing the inverse equation to expand the combined substitution invites the simplifier to return to the same expression. Even a single direction can expand a compact composite into large intermediate terms. Use such an equation explicitly with `rw` when the proof needs it. The point of the distinction is to give everyday simplification a predictable destination.
 
-For typing, the context is a `List Ty`. The empty list is `[]`, and `A :: Γ` constructs a list with new head `A` and tail `Γ`. The list `[Ty.bool, Ty.arr Ty.bool Ty.bool]` grants a Boolean at index zero and an arrow at index one. It can appear directly in a typing judgment:
+For typing, the context is a `List Ty`. The empty list is `[]`, and `A :: Γ` constructs a list with new head `A` and tail `Γ`. The list `[Ty.bool, Ty.arr Ty.bool Ty.bool]` grants a Boolean at index zero and an arrow at index one. It can appear directly in a typing judgment. The annotation `(e : T)` tells Lean to check `e` at the expected type `T`.
 
 ```lean
 example :
@@ -441,6 +454,10 @@ Later chapters use these constructs without further explanation.
 *
   * `show P`
   * Presents the goal as a proposition that computes to the same form.
+  * 2.6
+*
+  * `(e : T)`
+  * Checks an expression against the stated Lean type.
   * 2.6
 *
   * `⟨u, h⟩` for `∃ u, P u`
