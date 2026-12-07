@@ -1,0 +1,64 @@
+# 저장소 설정 안내: secrets, variables, GitHub App
+
+이 문서는 소유자가 Continuous AI와 게시를 켜기 위해 저장소에 넣을 값을 한 번에 설정하는 방법이다. 대부분은 `scripts/setup_repository.py`가 묻고 넣는다. 사람이 브라우저에서 해야 하는 일은 GitHub App 설치 하나와, 공개 전환 뒤의 Pages·Discussions 활성화뿐이다. 각 workflow가 이 값을 어디에 쓰는지는 [Continuous AI 안내](continuous-ai.ko.md)에 있다.
+
+## 한 줄 요약
+
+PR #55가 `main`에 병합된 뒤, 저장소 관리자 계정으로 `gh auth login`이 된 컴퓨터의 체크아웃 루트에서 다음을 실행한다.
+
+```sh
+python3 scripts/setup_repository.py
+```
+
+스크립트는 값을 하나씩 묻는다. secret은 화면에 보이지 않게 입력받는다. 그다음 설정할 항목의 이름과 출처만 보여 주고, `yes`를 입력해야 적용한다. 값은 `gh`의 표준 입력으로만 전달하므로 명령줄 인자, 셸 기록, 화면 출력에 남지 않는다. 먼저 `--dry-run`으로 계획만 볼 수 있고, `--verify`로 설정된 이름을 확인할 수 있다.
+
+## 준비물: 무엇을 어디서 얻는가
+
+| 값 | 종류 | PL에서 재사용? | 얻는 곳 | 스크립트가 묻는 방식 |
+|---|---|---|---|---|
+| `ANTHROPIC_API_KEY` | secret | 같은 키를 써도 되고 새로 만들어도 된다. GitHub는 secret 값을 다시 보여 주지 않으므로, PL 저장소에서 복사할 수는 없다. | [console.anthropic.com](https://console.anthropic.com) → Settings → API Keys → Create Key. `sk-ant-`로 시작한다. 사용량을 따로 보려면 이 저장소용 키를 새로 만든다. | 숨김 입력 |
+| `TEXTBOOK_APP_PRIVATE_KEY` | secret | 재사용. PL과 같은 GitHub App `maokami-pl-textbook`을 쓴다. | 처음 받은 `.pem` 파일이 있으면 그 파일을 쓴다. 없으면 GitHub → Settings → Developer settings → GitHub Apps → `maokami-pl-textbook` → General → Private keys → **Generate a private key**로 새 `.pem`을 받는다. 새 키를 만들어도 기존 키는 유지된다. PL 저장소의 secret은 바꿀 필요 없다. | `.pem` 파일 경로 |
+| `TEXTBOOK_APP_CLIENT_ID` | variable | 재사용 | 같은 App 설정의 General → Client ID. 스크립트가 PL 저장소 변수에서 자동으로 읽어 기본값으로 쓴다. | Enter면 PL 값 복사 |
+| `GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS` | variable | 재사용(PL 값 `500`) | gh-aw의 하루 AI 크레딧 상한이다. 1 AIC = USD 0.01이므로 500은 하루 약 USD 5다. | Enter면 PL 값 |
+| `TEXTBOOK_AI_MODE` | variable | 새로 정함 | `auto`면 사건과 예약으로 자동 실행된다. `manual`이면 사람이 Run workflow로 시작한 실행만 모델을 부른다. 처음 며칠은 `manual`로 시작해도 된다. | 기본 `auto` |
+| `MAINTENANCE_ISSUE` | variable | 새로 만듦 | 스크립트가 제목이 정확히 `[Maintenance] Issue·PR 정리 현황`인 Issue를 찾고, 없으면 만든 뒤 그 번호를 넣는다. | 자동 |
+| 라벨 4개 | 저장소 라벨 | 새로 만듦 | `textbook feedback`, `reader proposal`, `close after publication`, `translation: retry` | 자동 |
+| Actions 권한 | 저장소 설정 | PL과 같게 | 기본 토큰은 read, "Allow GitHub Actions to create and approve pull requests"는 켠다. | 자동 |
+| `main` 브랜치 보호 | 저장소 설정 | PL과 같게 | 필수 검사 **Textbook verification**(strict 아님), Code Owners 리뷰, 오래된 승인 무효화, 관리자 예외 허용. 비공개 저장소는 GitHub Pro 이상이 필요하다. 실패해도 나머지 설정은 계속 적용된다. | y/n |
+
+### 게시 단계 값 (`--publication`)
+
+저장소를 공개로 바꾸고 Pages와 Discussions를 켠 뒤, 같은 스크립트를 `--publication`과 함께 다시 실행한다. 공개 전환은 [원서 이용 조건 점검](licensing.ko.md)을 owner가 승인한 뒤에 한다.
+
+| 값 | 얻는 곳 | 스크립트가 하는 일 |
+|---|---|---|
+| `PAGES_ENABLED=true` | Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 바꾼 뒤 | 변수를 `true`로 넣는다. 이 값이 없으면 `pages.yml`은 빌드와 artifact 업로드만 한다. |
+| `BOOK_SITE_URL` | 기본 주소 `https://maokami.github.io/lean4-dependent-types/`를 쓰면 필요 없다. 사용자 도메인을 쓸 때만 입력한다. | 입력한 경우만 넣는다. |
+| `DISCUSSIONS_REPO_ID`, `DISCUSSIONS_CATEGORY_ID` | Settings → General → Features → **Discussions**를 켜고, Discussions의 **Q&A** 범주가 있는지 확인한다. | GitHub GraphQL에서 저장소 ID와 Q&A 범주 ID를 읽어 넣는다. 직접 찾을 필요가 없다. |
+| `READER_INTAKE_ENDPOINT`, `READER_INTAKE_SITEKEY` | 선택. 사이트 안 의견 작성 창을 쓰려면 PL #111의 접수 Worker를 이 저장소용으로 배포하고 Cloudflare Turnstile site key를 만든다. 없으면 작성 창은 GitHub Issue·Discussion 작성 화면으로 연결된다. | 입력한 경우만 넣는다. |
+
+## 브라우저에서 할 일: GitHub App 설치
+
+1. [App 설치 화면](https://github.com/apps/maokami-pl-textbook/installations/new)을 연다. 이미 설치되어 있으면 **Configure**를 누른다.
+2. **Only select repositories**에서 `Maokami/lean4-dependent-types`를 추가하고 **Save**를 누른다.
+3. 권한 요청 화면이 나오면 Contents·Pull requests·Actions 읽기/쓰기, Metadata 읽기가 맞는지 확인한다.
+
+App을 설치하지 않아도 workflow는 기본 `GITHUB_TOKEN`으로 동작한다. 다만 bot이 만든 PR이 다음 workflow를 자동으로 깨우지 못해, 보정기가 늦게 이어 준다.
+
+## 설정 후 확인
+
+1. `python3 scripts/setup_repository.py --verify`로 secret·variable 이름이 모두 ✓인지 본다. 값은 출력되지 않는다.
+2. Actions → **Continuous reader feedback** → Run workflow → `smoke_test`를 `true`로 실행한다. 다음을 확인한다.
+   - `[Smoke test]` PR이 만들어진다.
+   - PR 작성자가 `maokami-pl-textbook[bot]`이면 App 설치도 확인된 것이다.
+   - **Textbook verification**이 통과한다.
+
+   이 PR은 병합하지 말고 닫는다.
+3. Actions → **Continuous issue and PR triage** → Run workflow를 실행한다. 대시보드 Issue 본문이 갱신되고 **Verify maintenance dashboard publication**이 초록색이면 정상이다.
+4. 게시 단계 뒤에는 `main`에 push하거나 Actions → **Publish textbook** → Run workflow를 실행한다. Settings → Pages에 표시된 주소에서 교재가 열리는지, 장의 **질문하기**가 Discussions Q&A로 이어지는지 확인한다.
+5. 실패하면 실행 화면의 요약에 원인이 적힌다. 키 없음, 대시보드 미설정, 하루 상한 도달이 흔한 원인이다. 사용량 한도나 결제 문제는 [자동 검토가 멈췄을 때](review-recovery.ko.md)를 따른다.
+
+## 되돌리기
+
+- secret·variable 삭제: `gh secret delete NAME`, `gh variable delete NAME`. 모든 AI 실행을 즉시 멈추려면 `TEXTBOOK_AI_MODE`를 `manual`로 바꾸거나 `ANTHROPIC_API_KEY`를 지운다.
+- 게시 중단: `PAGES_ENABLED`를 지운다. 이미 게시된 사이트는 Settings → Pages에서 내린다.

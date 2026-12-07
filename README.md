@@ -23,6 +23,6 @@ python3 -m http.server 8042 --bind 127.0.0.1 --directory site/html-multi
 
 ## 검증과 자동화
 
-Pull request마다 Actions가 Lean 빌드, 사이트 생성, 번역 대응, 연습문제와 풀이의 대응, Python 테스트, 템플릿 드리프트를 검사한다. 독자 의견, 한국어 번역 갱신, PR 수정 요청, Issue·PR 정리는 gh-aw로 컴파일한 Continuous AI 워크플로가 맡는다. 트리거, 예약, 권한, 상한과 활성화에 필요한 설정은 [Continuous AI 안내](docs/continuous-ai.ko.md)에 있다. 사용량 한도에 도달했을 때는 [수동 검토·재개 안내](docs/review-recovery.ko.md)를 따른다.
+Pull request마다 Actions가 Lean 빌드, 사이트 생성, 번역 대응, 연습문제와 풀이의 대응, Python 테스트, 템플릿 드리프트를 검사한다. 독자 의견, 한국어 번역 갱신, PR 수정 요청, Issue·PR 정리는 gh-aw로 컴파일한 Continuous AI 워크플로가 맡는다. 트리거, 예약, 권한, 상한과 활성화에 필요한 설정은 [Continuous AI 안내](docs/continuous-ai.ko.md)에 있다. secret·variable·GitHub App 설정은 [저장소 설정 안내](docs/repository-setup.ko.md)를 따라 `python3 scripts/setup_repository.py`로 한 번에 한다. 사용량 한도에 도달했을 때는 [수동 검토·재개 안내](docs/review-recovery.ko.md)를 따른다.
 
 이 저장소는 비공개이고 GitHub Pages 게시는 저장소 변수로 꺼 두었다. PL 교재와 이 교재의 구조 대조와 이전 판단은 [대조 문서](docs/pl-alignment.ko.md)에 있다.

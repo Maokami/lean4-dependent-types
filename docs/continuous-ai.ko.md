@@ -69,7 +69,7 @@
 
 ## 활성화 전 소유자 작업
 
-아래 작업은 저장소 설정이라 이 PR이 하지 않는다. 순서대로 진행한다.
+아래 작업은 저장소 설정이라 이 PR이 하지 않는다. 순서대로 진행한다. 2–3·5–8번은 `python3 scripts/setup_repository.py`가 묻고 한 번에 설정한다. 값을 어디서 얻는지와 설정 후 확인 방법은 [저장소 설정 안내](repository-setup.ko.md)에 있다.
 
 1. **기본 브랜치에 병합한다.** 일반 워크플로와 AI 워크플로는 `main`에 있어야 사건을 받는다.
 2. **Secrets** (Settings → Secrets and variables → Actions → Secrets)

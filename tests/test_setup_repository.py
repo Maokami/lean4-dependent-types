@@ -1,0 +1,130 @@
+from pathlib import Path
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+import setup_repository as setup
+
+KEY = 'sk-ant-api03-SECRETVALUE'
+PEM = '-----BEGIN RSA PRIVATE KEY-----\nPEMSECRET\n-----END RSA PRIVATE KEY-----\n'
+CLIENT = 'Iv23TESTCLIENT'
+
+
+class FakeGh:
+    """Records every gh call; answers the read-only queries the script makes."""
+
+    def __init__(self, permission='ADMIN', secrets=(), variables=(), labels=(), discussions=True):
+        self.calls = []
+        self.permission, self.secrets, self.variables = permission, secrets, variables
+        self.labels, self.discussions = labels, discussions
+
+    def __call__(self, argv, input=None, capture_output=True, text=True):
+        self.calls.append((argv, input))
+        args = argv[1:]
+        out = ''
+        if args[:2] == ['repo', 'view']:
+            out = json.dumps({'viewerPermission': self.permission})
+        elif args[:2] in (['secret', 'list'], ['variable', 'list']):
+            names = self.secrets if args[0] == 'secret' else self.variables
+            out = json.dumps([{'name': n} for n in names])
+        elif args[:2] == ['variable', 'get']:
+            out = {'TEXTBOOK_APP_CLIENT_ID': CLIENT, 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS': '500'}.get(args[2], '')
+        elif args[:2] == ['label', 'list']:
+            out = json.dumps([{'name': n} for n in self.labels])
+        elif args[:2] == ['issue', 'list']:
+            out = '[]'
+        elif args[:2] == ['issue', 'create']:
+            out = 'https://github.com/o/r/issues/7\n'
+        elif args[:2] == ['api', 'graphql']:
+            out = json.dumps({'data': {'repository': {'id': 'R_1', 'hasDiscussionsEnabled': self.discussions,
+                              'discussionCategories': {'nodes': [{'id': 'DIC_qa', 'name': 'Q&A'}]}}}})
+        return subprocess.CompletedProcess(argv, 0, out, '')
+
+    def writes(self):
+        return [(argv, value) for argv, value in self.calls
+                if argv[1] in ('secret', 'variable', 'label', 'issue') and argv[2] in ('set', 'create')
+                or argv[1:3] == ['api', '-X']]
+
+
+def run(fake, answers, secret_answers=(), args=()):
+    answers, secret_answers = iter(answers), iter(secret_answers)
+    out = io.StringIO()
+    with patch.object(setup.subprocess, 'run', fake), \
+            patch('builtins.input', lambda prompt='': next(answers)), \
+            patch.object(setup.getpass, 'getpass', lambda prompt='': next(secret_answers)), \
+            redirect_stdout(out):
+        code = setup.main(['--repo', 'o/r', *args])
+    return code, out.getvalue()
+
+
+class SetupRepositoryTests(unittest.TestCase):
+    def setUp(self):
+        self.pem = tempfile.NamedTemporaryFile('w', suffix='.pem', delete=False)
+        self.pem.write(PEM)
+        self.pem.close()
+
+    def tearDown(self):
+        Path(self.pem.name).unlink()
+
+    def test_values_go_through_stdin_and_are_never_printed(self):
+        fake = FakeGh()
+        # PEM path, client id, credits, mode, protection, confirmation
+        code, out = run(fake, [self.pem.name, '', '', '', 'y', 'yes'], [KEY])
+        self.assertEqual(code, 0)
+        for argv, _ in fake.calls:
+            for value in (KEY, 'PEMSECRET', CLIENT):
+                self.assertNotIn(value, ' '.join(argv))
+        for value in (KEY, 'PEMSECRET', CLIENT):
+            self.assertNotIn(value, out)
+        stored = {argv[3]: value for argv, value in fake.writes() if argv[1] in ('secret', 'variable')}
+        self.assertEqual(stored['ANTHROPIC_API_KEY'], KEY)
+        self.assertEqual(stored['TEXTBOOK_APP_PRIVATE_KEY'], PEM)
+        self.assertEqual(stored['TEXTBOOK_APP_CLIENT_ID'], CLIENT)
+        self.assertEqual(stored['MAINTENANCE_ISSUE'], '7')
+        created = [argv[3] for argv, _ in fake.writes() if argv[1:3] == ['label', 'create']]
+        self.assertEqual(created, list(setup.LABELS))
+        puts = [argv[4] for argv, _ in fake.writes() if argv[1:3] == ['api', '-X']]
+        self.assertEqual(puts, ['repos/o/r/actions/permissions/workflow', 'repos/o/r/branches/main/protection'])
+
+    def test_nothing_changes_without_yes(self):
+        fake = FakeGh()
+        code, out = run(fake, [self.pem.name, '', '', '', 'n', 'y'], [KEY])
+        self.assertEqual(code, 1)
+        self.assertEqual(fake.writes(), [])
+        self.assertIn('변경하지 않았다', out)
+
+    def test_dry_run_only_plans(self):
+        fake = FakeGh(labels=list(setup.LABELS), variables=['MAINTENANCE_ISSUE'])
+        code, out = run(fake, ['', '', '', '', 'n'], [''], ['--dry-run'])
+        self.assertEqual(code, 0)
+        self.assertEqual(fake.writes(), [])
+        self.assertIn('TEXTBOOK_APP_CLIENT_ID', out)
+        self.assertNotIn('label ', out)
+
+    def test_requires_admin_and_valid_inputs(self):
+        code, _ = run(FakeGh(permission='WRITE'), [], [])
+        self.assertEqual(code, 2)
+        code, _ = run(FakeGh(), ['-', '', '', '', 'n', 'yes'], ['not-a-key'])
+        self.assertEqual(code, 2)
+
+    def test_publication_reads_discussion_ids_and_requires_discussions(self):
+        fake = FakeGh(labels=list(setup.LABELS), variables=['MAINTENANCE_ISSUE'])
+        code, _ = run(fake, ['-', '-', '-', '-', 'n', '', '-', 'yes'], [''], ['--publication'])
+        self.assertEqual(code, 0)
+        stored = {argv[3]: value for argv, value in fake.writes() if argv[1] == 'variable'}
+        self.assertEqual(stored['PAGES_ENABLED'], 'true')
+        self.assertEqual(stored['DISCUSSIONS_REPO_ID'], 'R_1')
+        self.assertEqual(stored['DISCUSSIONS_CATEGORY_ID'], 'DIC_qa')
+        code, _ = run(FakeGh(discussions=False), ['-', '-', '-', '-', 'n', ''], [''], ['--publication'])
+        self.assertEqual(code, 2)
+
+
+if __name__ == '__main__':
+    unittest.main()
