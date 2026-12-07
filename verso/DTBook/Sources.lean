@@ -43,6 +43,18 @@ number := false
 
 *Simon Thompson, Type Theory and Functional Programming.* Addison-Wesley, 1991. Compare chapter 4, printed pages 72 (conjunction elimination) and 76 (the two branches of disjunction elimination), and the table of rules at the end of the book when writing context, introduction and elimination judgments on paper. The author offers the PDF and PostScript of the out-of-print original free of charge. The title page of that PDF reads “© Simon Thompson, 1999. Not to be reproduced”, so this book only cites chapters and page numbers and links to the author's copy. [Author's distribution page](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/) · [Chapter 4, disjunction elimination](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/ttfp.pdf#page=89) · [Author's preface](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/ttfp.html)
 
+# Licence of this book
+%%%
+tag := "sources-licence"
+number := false
+%%%
+
+The text of this book, in English and in Korean, including the glossary and the maintainer documents in `docs/`, is licensed under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); the full text is in the repository file `LICENSE-CONTENT`. The code, including every Lean code block of the manuscript, the Lean starter files that the site publishes, the Python and JavaScript tooling and the GitHub workflows, is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); the full text is in `LICENSE`. When you reuse the text, credit “Lean 4 Workbook: From Specifications to Proofs” and link to the source.
+
+The works cited above are not part of this book and keep their own terms; the book links to them and cites chapters and pages. The third-party components listed below keep their own licences.
+
+Contributions, including correction pull requests, reader questions and discussions, and pull requests prepared by the automation, are accepted under the same terms: text under CC BY 4.0 and code under the Apache License 2.0.
+
 # Open-Source Components
 %%%
 tag := "sources-software"

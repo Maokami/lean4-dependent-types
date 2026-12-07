@@ -27,6 +27,10 @@
 - 격리된 임시 작업 공간에서는 파일 편집과 로컬 Git을 쓸 수 있다. 저장소에 쓰는 권한은 별도 `safe_outputs` 작업에만 있다. 그 작업도 허용 경로·파일 수·패치 크기를 검사한 PR 생성 하나로 제한된다. AI의 GitHub 조회 도구는 읽기 전용이다.
 - **Reader correction review**는 Issue 하나에 대한 설명 초안을 미리보기로만 만드는 수동 도구다. 교재 수정 파이프라인과는 별개다.
 
+## 기여 라이선스
+
+독자 Issue·Discussions·정정 PR과 자동화가 만든 PR(reader-feedback, korean-translation, pr-revision)은 저장소와 같은 조건으로 받는다(inbound = outbound). 글은 CC BY 4.0(`LICENSE-CONTENT`), 코드와 Lean 블록은 Apache-2.0(`LICENSE`)이다. PR 양식은 템플릿 관리 파일이라 이 문장을 넣지 않았다. 대신 README, 사이트의 「Licence of this book」 절, [독자 이용 안내](reader-guide.ko.md)에 적었다.
+
 ## 사람이 직접 고치는 경우
 
 1. `python3 scripts/reader_feedback.py --queue`로 대기 중인 정정의 리비전 키와 원문 URL을 확인한다.

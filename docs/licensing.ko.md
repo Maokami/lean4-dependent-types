@@ -10,7 +10,7 @@
 2. PL(`Maokami/programming-languages`)과 `Maokami/textbook-template`에서 가져온 코드·문서는 모두 같은 소유자(`Maokami`)의 저작물이다. 이 저장소에 새 라이선스를 붙이는 데 제3자 허락은 필요 없다.
 3. **공개 전 조치(반영함).** Pages 게시 전에 빌드 사이트가 싣는 MIT 라이브러리(KaTeX, Popper, Tippy, elasticlunr, fuzzysort)와 W3C 코드의 고지를 사이트에 표시해야 한다. `Sources.lean`에 Verso의 `{licenseInfo}` 블록과 unicode-input 고지를 넣었다.
 4. **공개를 막지는 않지만 고칠 것(반영함).** `Sources.lean`의 Thompson 항목은 "공개 페이지에 조건이 없다"고 적었다. 그런데 배포 PDF의 표제지에 "© Simon Thompson, 1999 / Not to be reproduced"가 있다. 쪽 링크만 쓰므로 판정은 바뀌지 않는다. 다만 문장은 이 고지에 맞게 고친다.
-5. **저장소 라이선스: owner 결정 완료(2026-12-07).** PL 교재와 컴파일러 검증 교재처럼 LICENSE 파일 없이 공개한다. 이 PR은 LICENSE를 추가하지 않는다. 독자에게는 GitHub 이용약관이 허용하는 열람과 포크가 남는다. 아래 §4.2는 나중에 라이선스를 정할 때 참고할 기록이다.
+5. **저장소 라이선스: owner 결정 완료(PM item 135, 2026-12-07).** 공개 교재 3종과 같게 글(원고·번역·용어집·문서)은 CC BY 4.0(`LICENSE-CONTENT`), 코드(Lean 블록·시작 파일·Python·JS·workflow)는 Apache-2.0(`LICENSE`)이다. 외부 기여는 같은 조건으로 받는다(inbound = outbound). 처음에는 LICENSE 없이 공개하기로 했으나, 이 결정으로 대체됐다. 원서·자산 이용 조건 점검 결과와 충돌하는 부분은 없다(§4.2).
 6. **커밋 이력의 이메일: owner 결정 완료(2026-12-07).** 이력을 다시 쓰거나 별도 공개 저장소를 만들지 않고, 현재 이력 그대로 이 저장소를 공개한다.
 
 ## 2. 출처별 표
@@ -64,23 +64,23 @@
 
 ### 4.1 PL의 현재 상태
 
-PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기본적으로 모든 권리가 소유자에게 있고, 독자에게는 GitHub 이용약관이 허용하는 열람과 포크만 남는다. 디렉터리 단위 라이선스는 IMP 개발의 LGPL-2.1과 vendored marked·슬라이드 자산의 라이선스뿐이다. owner는 이 교재도 PL·컴파일러 검증 교재와 같게 LICENSE 없이 공개하기로 정했다(2026-12-07).
+PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기본적으로 모든 권리가 소유자에게 있고, 독자에게는 GitHub 이용약관이 허용하는 열람과 포크만 남는다. 디렉터리 단위 라이선스는 IMP 개발의 LGPL-2.1과 vendored marked·슬라이드 자산의 라이선스뿐이다. owner는 처음에 LICENSE 없이 공개하기로 했다가, PM item 135에서 공개 교재 3종에 같은 라이선스를 붙이기로 바꿨다(2026-12-07).
 
-### 4.2 참고: 라이선스를 붙일 때의 구성 (현재 채택하지 않음)
+### 4.2 채택한 구성
 
 | 파일 | 대상 | 라이선스 | 이유 |
 |---|---|---|---|
 | `LICENSE` | 코드: `verso/*.py`, `scripts/`, `tests/`, `verso/static/`, `.github/`, 원고의 Lean 코드 블록과 사이트가 내보내는 `lean/chapter-NN.lean` 시작 파일 | Apache-2.0 | Lean 4, Verso, vscode-lean4와 같다. 특허 조항을 포함한다. 학습자가 풀이 코드를 자유롭게 재사용할 수 있다. MIT를 택해도 막히는 의존성은 없다. |
-| `LICENSE-TEXT`(또는 `LICENSES/CC-BY-4.0.txt`) | 글: `verso/DTBook/*.lean`과 `Translations/*.lean`의 산문, 용어집, `docs/`, `term-evidence.json` | CC BY 4.0 | 번역·개작 기여와 강의 재사용을 허락하면서 출처 표시를 요구한다. 2차 저작물도 공개로 묶고 싶으면 CC BY-SA 4.0을 택한다. |
+| `LICENSE-CONTENT` | 글: `verso/DTBook/*.lean`과 `Translations/*.lean`의 산문, 용어집, `docs/`, `term-evidence.json` | CC BY 4.0 | 번역·개작 기여와 강의 재사용을 허락하면서 출처 표시를 요구한다. 2차 저작물도 공개로 묶고 싶으면 CC BY-SA 4.0을 택한다. |
 | README의 "라이선스" 절 | 위 구분 | — | `.lean` 파일 하나에 글과 코드가 섞여 있으므로 "Lean 선언과 코드 블록은 Apache-2.0, 그 밖의 문장은 CC BY 4.0"이라고 명시한다. 제외 대상도 적는다: 인용한 원서(이 저장소에 포함되지 않음), Verso가 사이트에 싣는 제3자 자산(각자의 라이선스, 사이트의 라이선스 목록 참조). |
 
 ### 4.3 공개 전 체크리스트
 
-1. [x] **결정 완료:** PL 교재와 같게 LICENSE 없이 공개한다. 추가하지 않는다.
-2. [x] **(필수, Pages 전, 2f2f82e 다음 커밋에서 반영)** `verso/DTBook/Sources.lean` 끝에 `# Open-Source Components` 절과 `{licenseInfo}`를 넣는다(Verso 사용자 안내 `doc/UsersGuide/Basic.lean`의 Dependencies 절과 같은 방식). 한국어판에도 같은 블록이 렌더되는지 `ko/sources/`에서 확인한다. unicode-input(Apache-2.0) 한 줄을 손으로 덧붙인다. `lake build && python3 build_site.py` 뒤 사이트에 KaTeX, Popper.js, Tippy.js, elasticlunr.js, fuzzysort, W3C 고지가 보이는지 본다.
+1. [x] **반영함:** `LICENSE`(Apache-2.0 전문)와 `LICENSE-CONTENT`(CC BY 4.0 전문, GitHub 라이선스 API 원문)를 추가했다. README 「라이선스」 절, 사이트 Sources 부록의 「Licence of this book」 절, 영·한 서문에 구분을 적었다.
+2. [x] **(필수, Pages 전, 2f2f82e 다음 커밋에서 반영)** `verso/DTBook/Sources.lean` 끝에 `# Open-Source Components` 절과 `{licenseInfo}`를 넣는다(Verso 사용자 안내 `doc/UsersGuide/Basic.lean`의 Dependencies 절과 같은 방식). 부록(용어집, Sources and Licences)은 두 판이 함께 쓰는 영어 페이지 `sources/index.html` 하나이며, 한국어 서문도 이 페이지로 연결한다. unicode-input(Apache-2.0) 한 줄을 손으로 덧붙인다. `lake build && python3 build_site.py` 뒤 사이트에 KaTeX, Popper.js, Tippy.js, elasticlunr.js, fuzzysort, W3C 고지가 보이는지 본다.
 3. [x] (반영함) `Sources.lean`의 Thompson 문장을 표제지 고지("© Simon Thompson, 1999. Not to be reproduced")에 맞게 고친다. 영어 정본을 먼저 고치고 한국어판은 번역 절차를 따른다.
-4. [ ] (LICENSE를 나중에 정할 때만) 기여 라이선스: 독자 PR·제안이 같은 라이선스로 들어온다는 문장(inbound = outbound)을 PR 템플릿이나 `CONTRIBUTING`에 둔다. `.github/pull_request_template.md`는 템플릿 관리 파일이므로 `Maokami/textbook-template`에서 바꾼다.
-5. [ ] (LICENSE를 나중에 정할 때만) PL에도 같은 구성의 라이선스를 둔다. 이 저장소의 상당 부분이 PL 코드의 사본이므로, 두 저장소의 조건을 맞춰 두면 혼선이 없다.
+4. [x] **반영함:** 기여 라이선스. README, 사이트 부록, `docs/reader-guide.ko.md`, `docs/feedback-maintenance.ko.md`에 inbound = outbound 문장을 두었다. PR 양식은 템플릿 관리 파일이라 바꾸지 않았다. 남은 일: PR 양식에도 같은 문장을 넣으려면 `Maokami/textbook-template`에서 바꾼 뒤 다시 렌더한다.
+5. [ ] PL·컴파일러 검증 교재에도 같은 구성을 둔다(PM item 135, 다른 저장소 소관). 이 저장소의 상당 부분이 PL 코드의 사본이므로, 두 저장소의 조건을 맞춰 두면 혼선이 없다.
 6. [x] **결정 완료:** 커밋 이력(작성자 이메일 포함)을 그대로 두고 공개한다. 이력 재작성이나 별도 공개 저장소는 만들지 않는다. 확인한 범위: 300 KB를 넘는 blob은 없고, 이력의 비텍스트 파일은 `.gitkeep`, `tools/browser/index.html` 등 직접 작성 파일뿐이며 원서 PDF나 vendored 라이브러리는 없다.
 7. [ ] 공개 직후 GitHub secret scanning 결과를 확인한다. 워크플로는 이름으로만 secret을 참조한다(`ANTHROPIC_API_KEY`, `TEXTBOOK_APP_PRIVATE_KEY` 등).
 8. [ ] Pages: 변수 `PAGES_ENABLED=true`(`.github/workflows/pages.yml:46`). Discussions를 켜고 `DISCUSSIONS_*` 변수를 설정한다. 사이트 안 접수(Cloudflare)를 켤 때는 개인정보 안내를 둔다.
@@ -93,3 +93,10 @@ PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기�
 - 기계 대조는 영어 정본만 대상으로 했다. 한국어판은 영어 정본의 번역이므로 따로 하지 않았다. 옛 mkdocs 한국어 원고(이력에만 있음)가 Mimram 등을 한국어로 옮긴 부분이 있는지는 언어가 달라 기계 대조할 수 없었다. 옛 `docs/sources.md`의 "번역해 싣지 않았다"는 서술과 장당 21–56줄인 분량만 확인했다.
 - Cloudflare Turnstile과 live.lean-lang.org의 서비스 약관은 읽지 않았다.
 - 봇 계정(`github-actions[bot]`, App)과 AI 워크플로가 작성한 커밋의 저작권 귀속은 법적으로 정리되지 않은 영역이다. 이 문서는 소유자가 이를 자기 저작물로 라이선스한다는 전제로 판단했다.
+
+### 4.4 라이선스와 점검 결과의 관계
+
+- 원서(Mimram, TAPL, TTFP, The Little Typer, Thompson, 오학주)는 이 저장소에 들어 있지 않다. 이 교재는 서지, 절·쪽 번호, 링크만 쓴다. 그래서 CC BY 4.0이 원서의 표현에 미치지 않는다. Thompson PDF의 "Not to be reproduced" 고지와도 충돌하지 않는다.
+- Verso가 사이트에 싣는 제3자 코드(KaTeX, Popper, Tippy, elasticlunr, fuzzysort, W3C 파생 코드, unicode-input)는 각자의 MIT·W3C·Apache-2.0 조건을 따른다. 저장소 `LICENSE`의 대상이 아니다. 고지는 사이트 부록의 `{licenseInfo}`에 있다.
+- PL과 textbook-template에서 가져온 코드와 문서는 같은 소유자의 저작물이라, 이 저장소의 조건으로 다시 내놓는 데 제약이 없다.
+- `term-evidence.json`의 근거 항목은 외부 문헌의 서지와 URL이다. 인용 문장은 담고 있지 않다.
