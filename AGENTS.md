@@ -1,0 +1,10 @@
+# Repository collaboration
+
+- The English manuscript `verso/DTBook/ChNN.lean` is canonical. When editing shared content, compare and update the Korean counterpart `verso/DTBook/Translations/ChNN.lean` (identical Lean blocks, math, links and structure; Korean imports map `DTBook.ChMM` to `DTBook.Translations.ChMM`). Read `docs/curriculum.ko.md`, `docs/feedback-maintenance.ko.md`, and `docs/korean-translation.ko.md` as applicable.
+- Every Lean declaration in the book is elaborated by Verso. Exercise statements live in `-keep` blocks with `sorry`; the Solutions section must prove them with the identical declaration header. Run `cd verso && lake build` and `python3 build_site.py` before proposing manuscript changes.
+- The user reviews manuscript changes in PRs. Do not infer merge or publication approval from a request to prepare or revise a PR.
+- For every repository task, explain in Korean: the current workflow stage, what was changed and verified, what automation does next, and the exact remaining user action (or explicitly that no action is needed).
+- Distinguish local checks, GitHub CI at the current commit, merge, and successful GitHub Pages publication. Do not call a feature active before its workflow PR reaches the default branch and its required secrets and variables are set (see `docs/continuous-ai.ko.md`).
+- Reader proposals and human-authored PRs use manual Merge after verification and any required CODEOWNERS approval. Changes to `verso/DTBook/Translations/Ch*.lean` or `.github/CODEOWNERS` require `@Maokami` approval. See `docs/feedback-maintenance.ko.md`.
+- For supported bot translation PRs, use Ready for review and Approve on the current head. Automation can merge after verification passes. See `docs/pr-revisions.ko.md` for AI revision requests.
+- Template-managed files (`.copier-answers.yml`, `.github/CODEOWNERS`, `.github/book.json`, `.github/ISSUE_TEMPLATE/correction.md`, `.github/pull_request_template.md`, `.github/check_template_drift.py`) are rendered from `Maokami/textbook-template` v0.3.0 profile `verso-translated`; change them only through the template.
