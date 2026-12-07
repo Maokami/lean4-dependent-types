@@ -117,6 +117,8 @@ def main():
             else:
                 selected = target(files)
             if not selected:
+                report["status"] = "문단·선언 대응 수동 검토 필요"
+                report.setdefault("unmatched_chapters", []).append(slug)
                 continue
             report.update(status="ready", chapter=slug, fingerprint=key, sources=files, selected=selected)
             break

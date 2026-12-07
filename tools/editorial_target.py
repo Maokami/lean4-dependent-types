@@ -37,6 +37,11 @@ def target(files, changes=None):
                 score = 2 * bool(re.search(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", paragraph))
                 if name in CONCEPTS and CONCEPTS[name] in paragraph:
                     score += 5
+                # The Cases explanation describes both branches using the names
+                # of the two actual parameters, without naming the theorem.
+                if (name == "acceptRecord" and "record :" in signature and "stamp :" in signature
+                        and all(word in paragraph for word in ("record", "stamp", "바코드", "서명"))):
+                    score += 5
                 if score:
                     candidates.append((score, path, paragraph, signature))
     if candidates:
