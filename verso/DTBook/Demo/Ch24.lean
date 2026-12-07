@@ -14,6 +14,13 @@ import DTBook.Lang.SimpleMeta
 
 namespace Simple
 
+/-- Canonical forms for arrow types (Lemma 3.1 (2)); `canonical_bool` is in the chapter. -/
+theorem canonical_arr (hv : Value v) (h : HasType Γ v (.arr A B)) :
+    ∃ b, v = .lam b := by
+  cases hv with
+  | lit => cases h
+  | lam => exact ⟨_, rfl⟩
+
 namespace Mistaken
 
 /-- The typing rules of Part 1, except that the conditional keeps the type of its true branch and
@@ -153,7 +160,9 @@ theorem good_halts (h : Good A t) : Halts t := by
   | bool =>
     obtain ⟨b, hs⟩ := h
     exact ⟨_, hs, .lit⟩
-  | arr => exact h.1
+  | arr =>
+    obtain ⟨hh, _⟩ := h
+    exact hh
 
 theorem good_backward (h : Steps t u) (g : Good A u) : Good A t := by
   induction A generalizing t u with
@@ -213,7 +222,8 @@ theorem fundamental (h : HasType Γ t A) (σ : Nat → Tm)
     have path : Steps (.app (sub σ f) (sub σ a)) (.app g v) :=
       (Steps.map (fun x => .app x (sub σ a)) .appFun kf).trans
         (Steps.map (fun x => .app g x) (.appArg vf) ka)
-    exact good_backward path ((good_forward (ihf σ hσ) kf).2 v va (good_forward (iha σ hσ) ka))
+    obtain ⟨_, hfun⟩ := good_forward (ihf σ hσ) kf
+    exact good_backward path (hfun v va (good_forward (iha σ hσ) ka))
 
 theorem normalize (h : HasType [] t A) : Halts t := by
   have g := fundamental h Tm.var (fun hl => by cases hl)

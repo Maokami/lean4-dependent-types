@@ -104,8 +104,9 @@ def idLam : Tm := .lam (.var 0)
 -- β substitutes the argument for `#0`, so the result is the argument itself. It is a value, and
 -- the redex `m` in its body is not run.
 theorem body_redex_path :
-    Steps (.app idLam (.lam m)) (.lam m) ∧ Value (.lam m) ∧ ∃ u, Step m u :=
-  ⟨.head (.beta .lam) .refl, .lam, _, .iteFalse⟩
+    Steps (.app idLam (.lam m)) (.lam m) ∧ Value (.lam m) ∧ (∃ u, Step m u) ∧
+      ∀ u, ¬ Step (.lam m) u :=
+  ⟨.head (.beta .lam) .refl, .lam, ⟨_, .iteFalse⟩, fun _ h => nomatch h⟩
 
 /-! ## Homework 3.7 -/
 
@@ -140,8 +141,9 @@ theorem letSeq_preserves (hv : HasType Γ v A) (hb : HasType (A :: Γ) b B)
 
 /-! ## Homework 3.10 -/
 
--- A proof for the body `#0` would read the answer off the literal rule and never meet the
--- substitution; for an arbitrary body Theorem 2.3 is the whole proof.
+-- The body `b` is arbitrary and so is `v`, so no literal rule applies. After the two inversions
+-- `ha : Γ ⊢ v : A'` and `hb : A' :: Γ ⊢ b : A` are exactly the premises of Theorem 2.3. Only for
+-- the body `#0` does the result equal `v`, and `ha` alone would finish the proof.
 theorem beta_preserves (h : HasType Γ (.app (.lam b) v) B) :
     HasType Γ (inst b v) B := by
   cases h with
@@ -164,9 +166,10 @@ theorem omega_only_step (h : Step omegaTm u) : u = omegaTm := by
   | appArg _ h => cases h
   | beta _ => rfl
 
--- Every path from `omegaTm` stays at `omegaTm`, which is not a value. The term has no type, so
--- Theorem 3.9 does not apply, and App-induction with the property "halts" would have to prove
--- the impossible.
+-- Every path from `omegaTm` stays at `omegaTm`, which is not a value. The function and the
+-- argument are values, yet the application does not halt, so "if both reach a value, so does the
+-- application" is false without a typing hypothesis. The term has no typing derivation, which is
+-- why Theorem 3.9 does not apply to it. As in Section 3.6, the start of the path is a variable.
 theorem omega_diverges : ¬ Halts omegaTm := by
   intro hh
   obtain ⟨v, hs, hv⟩ := hh
@@ -176,10 +179,10 @@ theorem omega_diverges : ¬ Halts omegaTm := by
     | refl => intro h; exact h
     | head s _ ih =>
       intro h
-      subst h
+      subst_vars
       exact ih (omega_only_step s)
   have hw := stays hs rfl
-  subst hw
+  subst_vars
   cases hv
 
 /-! ## Homework 3.12 -/

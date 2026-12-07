@@ -58,7 +58,9 @@ The attempt to prove weak normalization by induction on the typing derivation wi
 "halts" fails at App. The failure is real: in the untyped syntax of Part 1 there is a term that
 has a value as its function and a value as its argument and still does not halt. Let `omegaTm`
 be `(λx. x x) (λx. x x)`. Show that it steps to itself and nowhere else, and that it does not
-halt. Why can Theorem 3.9 not be applied to this term? -/
+halt. Hint: as in Section 3.6, do not induct on `Steps omegaTm u` directly. Prove a statement about
+`Steps a w` for a variable start `a` with the hypothesis `a = omegaTm`. Why can Theorem 3.9 not be applied
+to this term? -/
 
 def omegaTm : Tm :=
   .app (.lam (.app (.var 0) (.var 0))) (.lam (.app (.var 0) (.var 0)))

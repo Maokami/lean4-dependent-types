@@ -100,8 +100,9 @@ def idLam : Tm := .lam (.var 0)
 
 -- β가 `#0` 자리에 인자를 넣으므로 결과는 인자 자신이다. 그 항은 값이고, 몸 안의 `m`은 실행되지 않는다.
 theorem body_redex_path :
-    Steps (.app idLam (.lam m)) (.lam m) ∧ Value (.lam m) ∧ ∃ u, Step m u :=
-  ⟨.head (.beta .lam) .refl, .lam, _, .iteFalse⟩
+    Steps (.app idLam (.lam m)) (.lam m) ∧ Value (.lam m) ∧ (∃ u, Step m u) ∧
+      ∀ u, ¬ Step (.lam m) u :=
+  ⟨.head (.beta .lam) .refl, .lam, ⟨_, .iteFalse⟩, fun _ h => nomatch h⟩
 
 /-! ## 과제 3.7 -/
 
@@ -134,7 +135,7 @@ theorem letSeq_preserves (hv : HasType Γ v A) (hb : HasType (A :: Γ) b B)
 
 /-! ## 과제 3.10 -/
 
--- 몸이 `#0`일 때의 증명은 리터럴 규칙에서 답을 읽어 내고 치환을 만나지 않는다. 임의의 몸에서는 정리 2.3이 증명 전체다.
+-- 몸 `b`도 `v`도 임의의 항이므로 리터럴 규칙은 쓸 수 없다. 역전을 두 번 하면 `ha : Γ ⊢ v : A'`와 `hb : A' :: Γ ⊢ b : A`가 남고, 이 둘이 정리 2.3의 전제 그대로다. 몸이 `#0`일 때에만 결과가 `v`와 같아져 `ha`만으로 증명이 끝난다.
 theorem beta_preserves (h : HasType Γ (.app (.lam b) v) B) :
     HasType Γ (inst b v) B := by
   cases h with
@@ -157,7 +158,7 @@ theorem omega_only_step (h : Step omegaTm u) : u = omegaTm := by
   | appArg _ h => cases h
   | beta _ => rfl
 
--- `omegaTm`에서 출발하는 모든 경로는 `omegaTm`에 머무르는데, 이 항은 값이 아니다. 이 항에는 타입이 없으므로 정리 3.9를 적용할 수 없다. 성질 “멈춘다”로 App에서 귀납하면 불가능한 것을 증명해야 한다.
+-- `omegaTm`에서 출발하는 모든 경로는 `omegaTm`에 머무르는데, 이 항은 값이 아니다. 함수도 인자도 값인데 적용은 멈추지 않으므로, 타입 가정 없이는 “둘이 각각 값에 도달하면 적용도 값에 도달한다”가 거짓이다. 이 항에는 타입 유도가 없어서 정리 3.9를 적용할 수 없다. 3.6절처럼 경로의 출발점은 변수로 둔다.
 theorem omega_diverges : ¬ Halts omegaTm := by
   intro hh
   obtain ⟨v, hs, hv⟩ := hh
@@ -167,10 +168,10 @@ theorem omega_diverges : ¬ Halts omegaTm := by
     | refl => intro h; exact h
     | head s _ ih =>
       intro h
-      subst h
+      subst_vars
       exact ih (omega_only_step s)
   have hw := stays hs rfl
-  subst hw
+  subst_vars
   cases hv
 
 /-! ## 과제 3.12 -/

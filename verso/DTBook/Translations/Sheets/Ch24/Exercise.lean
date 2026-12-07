@@ -60,11 +60,12 @@ theorem stuck_iff (t : Tm) : Stuck t ↔ ¬ (Value t ∨ ∃ u, Step t u) := sor
 
 /-! ## 연습 3.6 (계산이 남은 값)
 
-값 호출에서는 몸 `m`에 걸음이 있어도 추상화 `λy. m`은 값이다. `(λx. x) (λy. m)`을 실행하라. 경로는 값인 항에서 끝나는데, 그 항 안에는 아직 계산할 식이 남아 있다. 실행이 계속되어야 하는가? 세 사실을 함께 증명하라. -/
+값 호출에서는 몸 `m`에 걸음이 있어도 추상화 `λy. m`은 값이다. `(λx. x) (λy. m)`을 실행하라. 경로는 값인 항에서 끝나는데, 그 항 안에는 아직 계산할 식이 남아 있다. 실행이 계속되어야 하는가? 네 사실을 함께 증명하라. 경로, 결과가 값이라는 것, 그 몸에 걸음이 있다는 것, 그리고 결과 자신에는 걸음이 없다는 것이다. -/
 
 def idLam : Tm := .lam (.var 0)
 
 theorem body_redex_path :
-    Steps (.app idLam (.lam m)) (.lam m) ∧ Value (.lam m) ∧ ∃ u, Step m u := sorry
+    Steps (.app idLam (.lam m)) (.lam m) ∧ Value (.lam m) ∧ (∃ u, Step m u) ∧
+      ∀ u, ¬ Step (.lam m) u := sorry
 
 end Simple

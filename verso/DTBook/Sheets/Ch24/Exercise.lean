@@ -77,11 +77,13 @@ theorem stuck_iff (t : Tm) : Stuck t ↔ ¬ (Value t ∨ ∃ u, Step t u) := sor
 
 Under call by value the abstraction `λy. m` is a value although its body `m` takes a step. Run
 `(λx. x) (λy. m)`. The path ends at a term that is a value, and that term is not free of
-redexes. Does the execution have to continue? Prove the three facts together. -/
+redexes. Does the execution have to continue? Prove the four facts together: the path, that the result is
+a value, that its body takes a step, and that the result takes no step itself. -/
 
 def idLam : Tm := .lam (.var 0)
 
 theorem body_redex_path :
-    Steps (.app idLam (.lam m)) (.lam m) ∧ Value (.lam m) ∧ ∃ u, Step m u := sorry
+    Steps (.app idLam (.lam m)) (.lam m) ∧ Value (.lam m) ∧ (∃ u, Step m u) ∧
+      ∀ u, ¬ Step (.lam m) u := sorry
 
 end Simple
