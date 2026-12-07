@@ -8,9 +8,10 @@
 
 1. 원서 다섯 권과 국내 교재 한 권은 서지 인용, 절·쪽 번호, PDF 쪽 링크로만 쓰였다. 본문 번역이나 전재, 연습문제·코드 복제는 찾지 못했다(§2, §2.1의 대조). 저장소 공개를 막는 원서 저작권 문제는 없다.
 2. PL(`Maokami/programming-languages`)과 `Maokami/textbook-template`에서 가져온 코드·문서는 모두 같은 소유자(`Maokami`)의 저작물이다. 이 저장소에 새 라이선스를 붙이는 데 제3자 허락은 필요 없다.
-3. **공개 전에 해야 할 일 두 가지.** (a) 저장소에 라이선스 파일을 둔다. 없으면 공개 후에도 독자는 읽기만 할 수 있고 포크·수정·번역 기여의 법적 근거가 없다. (b) Pages 게시 전에 빌드 사이트가 싣는 MIT 라이브러리(KaTeX, Popper, Tippy, elasticlunr, fuzzysort)와 W3C 코드의 고지를 사이트에 표시한다. Verso의 `{licenseInfo}` 블록을 쓰면 된다. 현재 원고에는 이 블록이 없다.
-4. **공개를 막지는 않지만 고칠 것.** `Sources.lean`의 Thompson 항목은 "공개 페이지에 조건이 없다"고 적었다. 그런데 배포 PDF의 표제지에 "© Simon Thompson, 1999 / Not to be reproduced"가 있다. 쪽 링크만 쓰므로 판정은 바뀌지 않는다. 다만 문장은 이 고지에 맞게 고친다.
-5. 권장 라이선스: 책의 글(영어 정본·한국어판·용어집·docs)은 CC BY 4.0, 코드(Python·JS·CSS·워크플로·Lean 선언과 시작 파일)는 Apache-2.0. §4에 구성과 체크리스트를 둔다.
+3. **공개 전 조치(반영함).** Pages 게시 전에 빌드 사이트가 싣는 MIT 라이브러리(KaTeX, Popper, Tippy, elasticlunr, fuzzysort)와 W3C 코드의 고지를 사이트에 표시해야 한다. `Sources.lean`에 Verso의 `{licenseInfo}` 블록과 unicode-input 고지를 넣었다.
+4. **공개를 막지는 않지만 고칠 것(반영함).** `Sources.lean`의 Thompson 항목은 "공개 페이지에 조건이 없다"고 적었다. 그런데 배포 PDF의 표제지에 "© Simon Thompson, 1999 / Not to be reproduced"가 있다. 쪽 링크만 쓰므로 판정은 바뀌지 않는다. 다만 문장은 이 고지에 맞게 고친다.
+5. **저장소 라이선스: owner 결정 완료(2026-12-07).** PL 교재와 컴파일러 검증 교재처럼 LICENSE 파일 없이 공개한다. 이 PR은 LICENSE를 추가하지 않는다. 독자에게는 GitHub 이용약관이 허용하는 열람과 포크가 남는다. 아래 §4.2는 나중에 라이선스를 정할 때 참고할 기록이다.
+6. **커밋 이력의 이메일: owner 결정 완료(2026-12-07).** 이력을 다시 쓰거나 별도 공개 저장소를 만들지 않고, 현재 이력 그대로 이 저장소를 공개한다.
 
 ## 2. 출처별 표
 
@@ -59,13 +60,13 @@
 | gh-aw 생성 워크플로 | `.github/workflows/*.lock.yml`, `.github/aw/actions-lock.json` | gh-aw·gh-aw-firewall은 MIT(`gh api`). lock 파일은 컴파일러가 생성한 설정이며 액션은 SHA로 참조만 한다. 라이브러리 소스를 싣지 않는다. | — | 공개 가능 | 없음 |
 | GitHub Pages | 게시처 | [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) 열어 봄: 사이트 1 GB, 월 100 GB 소프트 한도, 온라인 사업·전자상거래용 무료 호스팅 금지, 비밀번호·카드 번호 같은 민감한 거래 금지 | 교재 사이트는 해당 금지 용도가 아니다. | 공개 가능 | 없음 |
 
-## 4. 권장 LICENSE 구성과 공개 전 체크리스트
+## 4. LICENSE 결정과 공개 전 체크리스트
 
 ### 4.1 PL의 현재 상태
 
-PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기본적으로 모든 권리가 소유자에게 있고, 독자에게는 GitHub 이용약관이 허용하는 열람과 포크만 남는다. 디렉터리 단위 라이선스는 IMP 개발의 LGPL-2.1과 vendored marked·슬라이드 자산의 라이선스뿐이다. 따라서 이 교재가 그대로 따를 "PL의 라이선스"는 없다.
+PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기본적으로 모든 권리가 소유자에게 있고, 독자에게는 GitHub 이용약관이 허용하는 열람과 포크만 남는다. 디렉터리 단위 라이선스는 IMP 개발의 LGPL-2.1과 vendored marked·슬라이드 자산의 라이선스뿐이다. owner는 이 교재도 PL·컴파일러 검증 교재와 같게 LICENSE 없이 공개하기로 정했다(2026-12-07).
 
-### 4.2 권장 구성
+### 4.2 참고: 라이선스를 붙일 때의 구성 (현재 채택하지 않음)
 
 | 파일 | 대상 | 라이선스 | 이유 |
 |---|---|---|---|
@@ -75,12 +76,12 @@ PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기�
 
 ### 4.3 공개 전 체크리스트
 
-1. [ ] **(필수)** §4.2의 `LICENSE`, `LICENSE-TEXT`, README 라이선스 절을 추가한다.
+1. [x] **결정 완료:** PL 교재와 같게 LICENSE 없이 공개한다. 추가하지 않는다.
 2. [x] **(필수, Pages 전, 2f2f82e 다음 커밋에서 반영)** `verso/DTBook/Sources.lean` 끝에 `# Open-Source Components` 절과 `{licenseInfo}`를 넣는다(Verso 사용자 안내 `doc/UsersGuide/Basic.lean`의 Dependencies 절과 같은 방식). 한국어판에도 같은 블록이 렌더되는지 `ko/sources/`에서 확인한다. unicode-input(Apache-2.0) 한 줄을 손으로 덧붙인다. `lake build && python3 build_site.py` 뒤 사이트에 KaTeX, Popper.js, Tippy.js, elasticlunr.js, fuzzysort, W3C 고지가 보이는지 본다.
 3. [x] (반영함) `Sources.lean`의 Thompson 문장을 표제지 고지("© Simon Thompson, 1999. Not to be reproduced")에 맞게 고친다. 영어 정본을 먼저 고치고 한국어판은 번역 절차를 따른다.
-4. [ ] 기여 라이선스: 독자 PR·제안이 같은 라이선스로 들어온다는 문장(inbound = outbound)을 PR 템플릿이나 `CONTRIBUTING`에 둔다. `.github/pull_request_template.md`는 템플릿 관리 파일이므로 `Maokami/textbook-template`에서 바꾼다.
-5. [ ] (권장) PL에도 같은 구성의 라이선스를 둔다. 이 저장소의 상당 부분이 PL 코드의 사본이므로, 두 저장소의 조건을 맞춰 두면 혼선이 없다.
-6. [ ] 공개하면 커밋 146개의 이력이 함께 공개된다. 확인한 범위: 300 KB를 넘는 blob은 없다. 이력에 추가된 적 있는 비텍스트 파일은 `.gitkeep`, `tools/browser/index.html` 등 직접 작성 파일뿐이고 원서 PDF나 vendored 라이브러리는 없다. 다만 커밋 작성자 메타데이터에 noreply가 아닌 개인 이메일이 있다. 공개해도 되는지 소유자가 판단한다.
+4. [ ] (LICENSE를 나중에 정할 때만) 기여 라이선스: 독자 PR·제안이 같은 라이선스로 들어온다는 문장(inbound = outbound)을 PR 템플릿이나 `CONTRIBUTING`에 둔다. `.github/pull_request_template.md`는 템플릿 관리 파일이므로 `Maokami/textbook-template`에서 바꾼다.
+5. [ ] (LICENSE를 나중에 정할 때만) PL에도 같은 구성의 라이선스를 둔다. 이 저장소의 상당 부분이 PL 코드의 사본이므로, 두 저장소의 조건을 맞춰 두면 혼선이 없다.
+6. [x] **결정 완료:** 커밋 이력(작성자 이메일 포함)을 그대로 두고 공개한다. 이력 재작성이나 별도 공개 저장소는 만들지 않는다. 확인한 범위: 300 KB를 넘는 blob은 없고, 이력의 비텍스트 파일은 `.gitkeep`, `tools/browser/index.html` 등 직접 작성 파일뿐이며 원서 PDF나 vendored 라이브러리는 없다.
 7. [ ] 공개 직후 GitHub secret scanning 결과를 확인한다. 워크플로는 이름으로만 secret을 참조한다(`ANTHROPIC_API_KEY`, `TEXTBOOK_APP_PRIVATE_KEY` 등).
 8. [ ] Pages: 변수 `PAGES_ENABLED=true`(`.github/workflows/pages.yml:46`). Discussions를 켜고 `DISCUSSIONS_*` 변수를 설정한다. 사이트 안 접수(Cloudflare)를 켤 때는 개인정보 안내를 둔다.
 

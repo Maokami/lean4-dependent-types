@@ -24,6 +24,9 @@ REFERENCE = 'Maokami/programming-languages'
 DASHBOARD_TITLE = '[Maintenance] Issue·PR 정리 현황'
 APP_INSTALL_URL = 'https://github.com/apps/maokami-pl-textbook/installations/new'
 GISCUS_INSTALL_URL = 'https://github.com/apps/giscus'
+# Shared with the PL book: one intake Worker and one Issues-only App serve every textbook.
+INTAKE_APP_SETTINGS = 'https://github.com/settings/installations (maokami-pl-reader-intake → Configure)'
+INTAKE_BOOK = 'lean4-dependent-types'
 LABELS = {
     'textbook feedback': ('d93f0b', 'Reader correction or question about the textbook'),
     'reader proposal': ('0e8a16', 'Manuscript change proposed from reader feedback'),
@@ -168,13 +171,14 @@ def plan_publication(repo, ask=None):
     actions.append(Action('variable', 'DISCUSSIONS_REPO_ID', 'GraphQL에서 읽은 저장소 ID', repository['id']))
     actions.append(Action('variable', 'DISCUSSIONS_CATEGORY_ID', 'GraphQL에서 읽은 Q&A 범주 ID', questions))
     actions.append(Action('variable', 'DISCUSSIONS_CHAPTER_CATEGORY_ID', 'GraphQL에서 읽은 General 범주 ID', chapters))
-    endpoint = ask_text('  사이트 안 의견 접수 Worker 주소 READER_INTAKE_ENDPOINT (없으면 -)', '', ask)
-    if endpoint:
-        sitekey = ask_text('  Turnstile site key READER_INTAKE_SITEKEY', '', ask)
+    ready = ask_text(f'  공유 접수 Worker의 BOOKS에 {INTAKE_BOOK}가 배포됐고 maokami-pl-reader-intake App에 '
+                     '이 저장소를 추가했나? (y/n)', 'n', ask)
+    if ready == 'y':
+        endpoint, sitekey = (reference_variable(name) for name in ('READER_INTAKE_ENDPOINT', 'READER_INTAKE_SITEKEY'))
         if not (endpoint.startswith('https://') and sitekey):
-            raise SetupError('접수 Worker는 https 주소와 site key가 함께 필요하다.')
-        actions.append(Action('variable', 'READER_INTAKE_ENDPOINT', '직접 입력', endpoint))
-        actions.append(Action('variable', 'READER_INTAKE_SITEKEY', '직접 입력', sitekey))
+            raise SetupError(f'{REFERENCE}의 READER_INTAKE_ENDPOINT·READER_INTAKE_SITEKEY를 읽지 못했다.')
+        actions.append(Action('variable', 'READER_INTAKE_ENDPOINT', 'PL 저장소와 같은 공유 Worker', endpoint))
+        actions.append(Action('variable', 'READER_INTAKE_SITEKEY', 'PL 저장소와 같은 Turnstile 위젯', sitekey))
     return actions
 
 
@@ -244,9 +248,12 @@ def main(argv=None):
         print('\n설정할 항목 (값은 표시하지 않는다)')
         for action in actions:
             print('  ' + action.describe())
-        print(f'\n수동 단계: GitHub App 설치 범위에 {args.repo}를 추가한다 → {APP_INSTALL_URL}')
+        print('\n브라우저에서 할 일 (owner 계정, 새 App·Worker는 만들지 않는다)')
+        print(f'  - 공유 자동화 App maokami-pl-textbook의 설치 범위에 {args.repo}를 추가한다 → {APP_INSTALL_URL}')
         if args.publication:
-            print(f'수동 단계: 장 토론 댓글용 giscus App을 {args.repo}에 설치한다 → {GISCUS_INSTALL_URL}')
+            print(f'  - 장 토론 댓글용 giscus App을 {args.repo}에 설치한다 → {GISCUS_INSTALL_URL}')
+            print(f'  - 사이트 안 접수를 켤 때: 공유 접수 App maokami-pl-reader-intake의 Repository access에 '
+                  f'{args.repo}를 추가한다 → {INTAKE_APP_SETTINGS}')
         if args.dry_run or not actions:
             print('\n변경하지 않았다.')
             return 0

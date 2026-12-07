@@ -678,6 +678,7 @@ PR 없이 버린 접근도 있다. ChatGPT Sites 미러(`8110d35`), Copilot 엔�
 | Lean 실습 | 별도 공개 실습 저장소 필요(결정 5) | 빌드 때 시작 파일을 **페이지에 직접 넣어** live.lean-lang.org를 연다. 같은 파일을 사이트에서 내려받을 수도 있다. | PL은 공개 저장소에서 파일을 fetch하지만, 이 저장소는 비공개라 fetch할 수 없다. 코드를 URL에 담으면 공개 저장소가 없어도 된다. |
 | 세미나 읽기 절, seminar-brief | 결정 6 | **두지 않는다.** 장 끝 절은 연습문제 / 해답과 더 읽을거리 / 출처와 형식화 세 개다. | 이 교재는 혼자 공부하는 실습집이고, 세미나 일정과 회차가 없다. |
 | 장 번호 | — | 1–20장은 기존 순서를 유지한다. 보충 실험은 21장(보충)으로 둔다. | 기존 장 번호와 원서 대조표를 보존한다. |
+| GitHub App·접수 Worker | 결정 3·9 | **PL 것을 공유한다**(owner 결정, item 131·132). 자동화 App `maokami-pl-textbook`, 접수 Worker `pl-reader-intake`·Turnstile 위젯·접수 App `maokami-pl-reader-intake`를 함께 쓰고, 이 저장소는 설치 범위 추가·변수 등록만 한다. Worker의 교재별 설정은 PL #116과 그 후속 변경에 의존한다. | 교재마다 App과 Worker를 새로 만들면 비밀값·배포·한도 관리가 교재 수만큼 늘어난다. |
 | 기존 mkdocs·도구 | 철거 여부는 결정 4 | 이 PR에서 `mkdocs.yml`, `requirements.txt`, `docs/` 원고·힌트·풀이·시작 파일, `tools/`, `pilot.yml`을 제거한다. #52–#54는 건드리지 않는다. 닫을지는 소유자가 정한다. | Verso 원고가 같은 내용을 보존하고 검사하므로 두 파이프라인을 병행할 이유가 없다. |
 
 모델 사용: 이 대조 문서는 Opus(subagent)가 작성했고 리드(Opus)가 검토했다.

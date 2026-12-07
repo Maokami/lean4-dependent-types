@@ -136,13 +136,13 @@ query($o:String!,$n:String!){repository(owner:$o,name:$n){
 
 ## GitHub App 설정
 
-PL 교재와 같은 전용 App을 이 저장소에도 설치한다. 저장소가 신뢰하는 App 로그인은 `maokami-pl-textbook[bot]`이다.
+owner 결정에 따라 교재마다 App을 새로 만들지 않는다. PL 교재와 공유하는 App을 이 저장소에도 설치한다. 저장소가 신뢰하는 App 로그인은 `maokami-pl-textbook[bot]`이다.
 
 1. App 설정의 **Install App**에서 **Only select repositories**에 `lean4-dependent-types`를 추가한다. Webhook은 끈 상태로 둔다.
 2. 저장소 **Settings → Secrets and variables → Actions**에 다음을 등록한다. PL과 같은 App이면 값도 같다.
    - repository variable `TEXTBOOK_APP_CLIENT_ID`: Client ID
    - repository secret `TEXTBOOK_APP_PRIVATE_KEY`: PEM 키 전체(줄바꿈 포함)
-3. 별도 App을 만들면 slug가 달라진다. 그때는 신뢰 목록과 병합·dispatch 검사를 고친 PR을 먼저 기본 브랜치에 병합한다. 고칠 위치는 [Continuous AI 문서](continuous-ai.ko.md#활성화-전-소유자-작업) 4항에 있다.
+3. 새 App은 만들지 않는다. 만약 정책이 바뀌어 별도 App을 쓰면 slug가 달라진다. 그때는 신뢰 목록과 병합·dispatch 검사를 고친 PR을 먼저 기본 브랜치에 병합한다. 고칠 위치는 [Continuous AI 문서](continuous-ai.ko.md#활성화-전-소유자-작업) 4항에 있다.
 
 | 저장소 권한 | 수준 | 사용처 |
 |---|---|---|

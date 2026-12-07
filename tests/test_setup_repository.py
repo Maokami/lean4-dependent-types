@@ -15,6 +15,8 @@ import setup_repository as setup
 KEY = 'sk-ant-api03-SECRETVALUE'
 PEM = '-----BEGIN RSA PRIVATE KEY-----\nPEMSECRET\n-----END RSA PRIVATE KEY-----\n'
 CLIENT = 'Iv23TESTCLIENT'
+ENDPOINT = 'https://shared-intake.example.workers.dev/submit'
+SITEKEY = '0x4SHAREDSITEKEY'
 
 
 class FakeGh:
@@ -35,7 +37,8 @@ class FakeGh:
             names = self.secrets if args[0] == 'secret' else self.variables
             out = json.dumps([{'name': n} for n in names])
         elif args[:2] == ['variable', 'get']:
-            out = {'TEXTBOOK_APP_CLIENT_ID': CLIENT, 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS': '500'}.get(args[2], '')
+            out = {'TEXTBOOK_APP_CLIENT_ID': CLIENT, 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS': '500',
+                   'READER_INTAKE_ENDPOINT': ENDPOINT, 'READER_INTAKE_SITEKEY': SITEKEY}.get(args[2], '')
         elif args[:2] == ['label', 'list']:
             out = json.dumps([{'name': n} for n in self.labels])
         elif args[:2] == ['issue', 'list']:
@@ -123,6 +126,20 @@ class SetupRepositoryTests(unittest.TestCase):
         self.assertEqual(stored['DISCUSSIONS_REPO_ID'], 'R_1')
         self.assertEqual(stored['DISCUSSIONS_CATEGORY_ID'], 'DIC_qa')
         self.assertEqual(stored['DISCUSSIONS_CHAPTER_CATEGORY_ID'], 'DIC_gen')
+        self.assertNotIn('READER_INTAKE_ENDPOINT', stored)
+
+    def test_shared_intake_values_are_copied_from_the_pl_repository(self):
+        fake = FakeGh(labels=list(setup.LABELS), variables=['MAINTENANCE_ISSUE'])
+        code, out = run(fake, ['-', '-', '-', '-', 'n', '', 'y', 'yes'], [''], ['--publication'])
+        self.assertEqual(code, 0)
+        stored = {argv[3]: value for argv, value in fake.writes() if argv[1] == 'variable'}
+        self.assertEqual((stored['READER_INTAKE_ENDPOINT'], stored['READER_INTAKE_SITEKEY']), (ENDPOINT, SITEKEY))
+        reads = [argv for argv, _ in fake.calls if argv[1:3] == ['variable', 'get']]
+        self.assertTrue(all(argv[-1] == setup.REFERENCE for argv in reads))
+        self.assertNotIn(SITEKEY, out)
+        self.assertIn('maokami-pl-reader-intake', out)
+
+    def test_publication_requires_discussions(self):
         code, _ = run(FakeGh(discussions=False), ['-', '-', '-', '-', 'n', ''], [''], ['--publication'])
         self.assertEqual(code, 2)
 

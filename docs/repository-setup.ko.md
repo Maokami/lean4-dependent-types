@@ -1,6 +1,17 @@
 # 저장소 설정 안내: secrets, variables, GitHub App
 
-이 문서는 소유자가 Continuous AI와 게시를 켜기 위해 저장소에 넣을 값을 한 번에 설정하는 방법이다. 대부분은 `scripts/setup_repository.py`가 묻고 넣는다. 사람이 브라우저에서 해야 하는 일은 GitHub App 설치 하나와, 공개 전환 뒤의 Pages·Discussions 활성화뿐이다. 각 workflow가 이 값을 어디에 쓰는지는 [Continuous AI 안내](continuous-ai.ko.md)에 있다.
+이 문서는 소유자가 Continuous AI와 게시를 켜기 위해 저장소에 넣을 값을 한 번에 설정하는 방법이다. 대부분은 `scripts/setup_repository.py`가 묻고 넣는다. 이 교재는 GitHub App과 독자 의견 접수 Worker를 새로 만들지 않고 PL 교재의 것을 공유한다(owner 결정). 공유 값은 스크립트가 PL 저장소 변수에서 읽어 온다. owner 계정이 꼭 해야 하는 일은 아래 「owner만 할 수 있는 일」의 최소 목록뿐이다. 각 workflow가 이 값을 어디에 쓰는지는 [Continuous AI 안내](continuous-ai.ko.md)에 있다.
+
+## owner만 할 수 있는 일
+
+| 언제 | 할 일 | 이유 |
+|---|---|---|
+| 병합 직후 | 공유 자동화 App `maokami-pl-textbook`의 설치 범위에 이 저장소를 추가한다([설치 화면](https://github.com/apps/maokami-pl-textbook/installations/new) → Configure → Only select repositories). | App 설치는 계정 소유자만 바꿀 수 있다. |
+| 병합 직후 | 스크립트가 묻는 두 secret을 입력한다: `ANTHROPIC_API_KEY`, 같은 App의 `.pem`(`TEXTBOOK_APP_PRIVATE_KEY`). | GitHub는 secret 값을 다른 저장소로 복사하거나 다시 보여 주지 않는다. |
+| 공개 전환 뒤 | Pages(Source: GitHub Actions)와 Discussions를 켜고, [giscus App](https://github.com/apps/giscus)에 이 저장소를 추가한다. | 저장소 설정과 App 설치다. 공개 전환 자체는 owner 승인 뒤 PM이 한다. |
+| 사이트 안 접수를 켤 때 | 공유 접수 App `maokami-pl-reader-intake`의 Repository access에 이 저장소를 추가한다(GitHub Settings → Applications → Configure). | 접수 Worker가 이 저장소에 Issue를 쓰는 권한이다. |
+
+새로 만들 App, Worker, Turnstile 위젯, Cloudflare 비밀값은 없다. Turnstile은 같은 호스트 `maokami.github.io`라 허용 도메인을 바꿀 필요가 없다. 접수 Worker가 이 교재를 받으려면 Worker의 `BOOKS` 표에 이 교재 한 줄이 들어가 배포돼야 한다. 이 변경은 PL 저장소 소관이다(아래 「공유 접수 Worker 의존」).
 
 ## 한 줄 요약
 
@@ -35,7 +46,24 @@ python3 scripts/setup_repository.py
 | `PAGES_ENABLED=true` | Settings → Pages → Build and deployment → Source를 **GitHub Actions**로 바꾼 뒤 | 변수를 `true`로 넣는다. 이 값이 없으면 `pages.yml`은 빌드와 artifact 업로드만 한다. |
 | `BOOK_SITE_URL` | 기본 주소 `https://maokami.github.io/lean4-dependent-types/`를 쓰면 필요 없다. 사용자 도메인을 쓸 때만 입력한다. | 입력한 경우만 넣는다. |
 | `DISCUSSIONS_REPO_ID`, `DISCUSSIONS_CATEGORY_ID`, `DISCUSSIONS_CHAPTER_CATEGORY_ID` | Settings → General → Features → **Discussions**를 켠다. 기본 범주 **Q&A**(독자 질문)와 **General**(장 토론 댓글)이 있는지 확인하고, 두 범주의 이름과 Q&A의 slug `q-a`를 바꾸지 않는다. 장 토론 댓글을 쓰려면 [giscus App](https://github.com/apps/giscus)도 이 저장소에 설치한다. | GitHub GraphQL에서 저장소 ID, Q&A 범주 ID, General 범주 ID를 읽어 넣는다. 세 값이 모두 있어야 사이트가 Discussions 방식으로 빌드되고, 하나라도 없으면 질문이 `[Chapter NN]` Issue로 열린다. |
-| `READER_INTAKE_ENDPOINT`, `READER_INTAKE_SITEKEY` | 선택. 사이트 안 의견 작성 창을 쓰려면 PL #111의 접수 Worker를 이 저장소용으로 배포하고 Cloudflare Turnstile site key를 만든다. 없으면 작성 창은 GitHub Issue·Discussion 작성 화면으로 연결된다. | 입력한 경우만 넣는다. |
+| `READER_INTAKE_ENDPOINT`, `READER_INTAKE_SITEKEY` | 선택. PL 교재와 같은 공유 Worker(`https://pl-reader-intake.almost97sloth.workers.dev/submit`)와 Turnstile 위젯을 쓴다. 공유 Worker가 이 교재를 받도록 배포되고 접수 App에 이 저장소를 추가한 뒤에만 켠다. 값이 없으면 작성 창은 GitHub Issue·Discussion 작성 화면으로 연결된다. | owner가 준비됐다고 답하면 PL 저장소 변수에서 두 값을 읽어 그대로 넣는다. |
+
+## 공유 접수 Worker 의존
+
+사이트 안 접수는 PL 저장소의 Worker가 여러 교재를 받도록 바뀐 뒤에 켤 수 있다. 그 변경은 [Maokami/programming-languages#116](https://github.com/Maokami/programming-languages/pull/116)(draft, 교재별 `BOOKS` 설정)이다. 이 PR은 PL 저장소를 고치지 않는다. #116이 병합된 뒤 PL 쪽 후속 변경으로 `BOOKS`에 다음 한 줄과 테스트를 넣고 Worker를 다시 배포해야 한다.
+
+```js
+'lean4-dependent-types': {
+  repository: 'Maokami/lean4-dependent-types', site: '/lean4-dependent-types',
+  unit: 'chapter', units: /^(0[1-9]|1[0-9]|2[01])$/, title: 'Chapter',
+  publicIssues: true, format: 'notes', object: 'lean4-dependent-types',
+},
+```
+
+- `format: 'notes'`: 이 교재의 정정 양식과 독자 의견 workflow가 PL과 같은 `Session: NN … Kind … <!-- reader-intake: … -->` 본문을 읽기 때문이다.
+- `title: 'Chapter'`: 사이트 검색이 `[Chapter NN]` 제목을 찾기 때문이다.
+- `publicIssues: true`: 공개 전환 뒤를 전제로 한다. 비공개인 동안 켜면 `false`로 둔다.
+- 사이트의 작성 창(`verso/static/composer.js`)은 요청에 `book: 'lean4-dependent-types'`와 `chapter`를 보낸다. 장마다 `reader-location.json`도 게시한다.
 
 ## 브라우저에서 할 일: GitHub App 설치
 

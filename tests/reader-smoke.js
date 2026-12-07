@@ -191,7 +191,7 @@ window.addEventListener('load', async () => {
         await enter();
         check(requests.length === count + 1 && submit.disabled && !status.querySelector('a'), 'Duplicate or optimistic submit');
         const sent = requests.at(-1);
-        check(sent.anchor === expected && sent.mode === mode && sent.session === chapter &&
+        check(sent.anchor === expected && sent.mode === mode && sent.book === 'lean4-dependent-types' && sent.chapter === chapter && !('session' in sent) &&
           sent.edition === (korean ? 'ko' : 'en') && sent.quote && sent.consent && sent.title === 'Clarify the terminology',
           'Passage, chapter, edition or consent lost');
         confirm(Response.json({status: 'received', number: 241, url: repo + '/issues/241'}));

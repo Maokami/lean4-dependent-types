@@ -74,7 +74,7 @@
 1. **기본 브랜치에 병합한다.** 일반 워크플로와 AI 워크플로는 `main`에 있어야 사건을 받는다.
 2. **Secrets** (Settings → Secrets and variables → Actions → Secrets)
    - `ANTHROPIC_API_KEY`: 필수. 없으면 AI 워크플로는 모델 호출 전에 멈춘다.
-   - `TEXTBOOK_APP_PRIVATE_KEY`: 전용 App의 PEM 키 전체(줄바꿈 포함). 권장.
+   - `TEXTBOOK_APP_PRIVATE_KEY`: PL과 공유하는 App `maokami-pl-textbook`의 PEM 키 전체(줄바꿈 포함). 권장.
    - `COPILOT_GITHUB_TOKEN`: 필요 없다. lock의 OAuth 토큰 점검 단계가 참조만 한다.
 3. **Variables** (같은 화면 → Variables)
    - `TEXTBOOK_APP_CLIENT_ID`: App의 Client ID. 권장.
@@ -114,7 +114,7 @@
 
 - `PAGES_ENABLED=true`: Settings → Pages에서 Source를 GitHub Actions로 켠 뒤 설정한다. 비어 있으면 `pages.yml`은 빌드와 artifact 업로드만 하고 배포하지 않는다. 비공개 저장소의 Pages는 유료 플랜이 필요하고 게시본이 공개될 수 있으니 먼저 공개 범위를 정한다.
 - `BOOK_SITE_URL`: 게시 주소가 `https://maokami.github.io/lean4-dependent-types/`가 아닐 때만 설정한다. 사이트 빌드와 독자 의견 상태 댓글의 문단 링크가 이 값을 쓴다.
-- `READER_INTAKE_ENDPOINT`, `READER_INTAKE_SITEKEY`: 사이트 안 의견 작성 창을 켤 때만 설정한다. PL #111의 접수 Worker를 이 저장소용으로 배포해야 한다. 비어 있으면 작성 창은 GitHub Issue 작성 화면으로 연결된다.
+- `READER_INTAKE_ENDPOINT`, `READER_INTAKE_SITEKEY`: 사이트 안 의견 작성 창을 켤 때만 설정한다. PL과 같은 공유 Worker·Turnstile 값을 쓰며, setup 스크립트가 PL 저장소 변수에서 복사한다. Worker의 `BOOKS`에 이 교재가 들어가야 한다(PL #116과 후속 변경, [저장소 설정 안내](repository-setup.ko.md#공유-접수-worker-의존)). 비어 있으면 작성 창은 GitHub Issue 작성 화면으로 연결된다.
 
 ## lock 파일 다시 만들기
 

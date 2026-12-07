@@ -3,7 +3,8 @@
   if (!panel) return;
   const edition = document.documentElement.lang === 'ko' ? 'ko/' : '';
   const t = (en, ko) => edition ? ko : en;
-  // The chapter number travels as `session`, the field name the reader intake Worker expects.
+  // The shared PL reader intake Worker selects this book by `book` and reads the
+  // chapter number from `chapter` (its BOOKS entry for lean4-dependent-types).
   const {chapter: session, tag, revision, repo: root, site, intakeEndpoint, intakeSitekey} = panel.dataset;
   const intake = Boolean(intakeEndpoint && intakeSitekey);
   // With Discussions configured, a question opens a Q&A discussion instead of an issue.
@@ -214,7 +215,7 @@
       return;
     }
     attempt ??= {
-      id: crypto.randomUUID(), mode, edition: edition ? 'ko' : 'en', session, revision,
+      id: crypto.randomUUID(), book: 'lean4-dependent-types', mode, edition: edition ? 'ko' : 'en', chapter: session, revision,
       anchor: passage || select.value, quote: quoted, title: subject.value.trim(), text: message.value.trim(), consent: true,
     };
     if (!storeDraft()) {
