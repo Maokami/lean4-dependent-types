@@ -13,16 +13,16 @@ namespace Dep
 
 /-- `⌜A⌝`: a simple type as an expression. The arrow is the non-dependent product `arr`. -/
 def embedTy : Simple.Ty → E
-  | .bool => .bool
-  | .arr A B => arr (embedTy A) (embedTy B)
+  | Simple.Ty.bool => E.bool
+  | Simple.Ty.arr A B => arr (embedTy A) (embedTy B)
 
 /-- `⌜t⌝`: a Part 1 term as an expression. The indices are kept as they are. -/
 def embed : Simple.Tm → E
-  | .lit b => .lit b
-  | .ite c t e => .ite (embed c) (embed t) (embed e)
-  | .var i => .var i
-  | .lam b => .lam (embed b)
-  | .app f a => .app (embed f) (embed a)
+  | Simple.Tm.lit b => E.lit b
+  | Simple.Tm.ite c t e => E.ite (embed c) (embed t) (embed e)
+  | Simple.Tm.var i => E.var i
+  | Simple.Tm.lam b => E.lam (embed b)
+  | Simple.Tm.app f a => E.app (embed f) (embed a)
 
 /-- `⌜Γ⌝`: every assumption translated, newest first as before. -/
 def embedCtx (Γ : List Simple.Ty) : List E := Γ.map embedTy
@@ -35,50 +35,49 @@ theorem embedTy_ren (ρ : Nat → Nat) (A : Simple.Ty) : ren ρ (embedTy A) = em
 
 /-- So the translated arrow is a product whose codomain needs no shift. -/
 theorem embedTy_arr (A B : Simple.Ty) :
-    embedTy (.arr A B) = .pi (embedTy A) (embedTy B) := by
+    embedTy (Simple.Ty.arr A B) = E.pi (embedTy A) (embedTy B) := by
   simp [embedTy, arr, embedTy_ren]
 
 /-- A translated type is a type of the lowest universe, in every context. -/
-theorem embedTy_typed (A : Simple.Ty) : Has Δ (embedTy A) (.univ 0) := by
+theorem embedTy_typed (A : Simple.Ty) : Has Δ (embedTy A) (E.univ 0) := by
   induction A generalizing Δ with
-  | bool => exact .bool
+  | bool => exact Has.bool
   | arr A B ihA ihB =>
     rw [embedTy_arr]
-    exact Has.pi (i := 0) (j := 0) ihA ihB
+    exact Has.pi ihA ihB
 
 /-- Every translated context is well formed. -/
 theorem embedCtx_wf (Γ : List Simple.Ty) : WF (embedCtx Γ) := by
   induction Γ with
-  | nil => exact .nil
-  | cons A Γ ih => exact .cons ih (embedTy_typed A)
+  | nil => exact WF.nil
+  | cons A Γ ih => exact WF.cons ih (embedTy_typed A)
 
 /-- CASE VAR: a lookup in `Γ` is a lookup at the same position in `⌜Γ⌝`. The variable rule of
-Part 2 raises the stored type by one per binder it passes, which leaves a closed type alone. -/
+Part 2 raises the stored type by one per binder it passes, which leaves a closed type alone, so
+the goal is first restated with the raised type that `Lookup.here` and `Lookup.there` produce. -/
 theorem embed_lookup (h : Simple.Lookup Γ i A) : Lookup (embedCtx Γ) i (embedTy A) := by
   induction h with
   | @here A Γ =>
-    have h : Lookup (embedTy A :: embedCtx Γ) 0 (ren Nat.succ (embedTy A)) := .here
-    rw [embedTy_ren] at h
-    exact h
+    rw [← embedTy_ren Nat.succ A]
+    exact Lookup.here
   | @there Γ i A B _ ih =>
-    have h : Lookup (embedTy B :: embedCtx Γ) (i+1) (ren Nat.succ (embedTy A)) := .there ih
-    rw [embedTy_ren] at h
-    exact h
+    rw [← embedTy_ren Nat.succ A]
+    exact Lookup.there ih
 
 /-- Theorem 4.4 (embedding): if `Γ ⊢ t : A` in Part 1, then `⌜Γ⌝ ⊢ ⌜t⌝ : ⌜A⌝` in Part 2. -/
 theorem embed_typed (h : Simple.HasType Γ t A) :
     Has (embedCtx Γ) (embed t) (embedTy A) := by
   induction h with
-  | lit => exact .lit
-  | ite _ _ _ ihc iht ihe => exact .ite ihc iht ihe
-  | var hl => exact .var (embed_lookup hl)
+  | lit => exact Has.lit
+  | ite _ _ _ ihc iht ihe => exact Has.ite ihc iht ihe
+  | var hl => exact Has.var (embed_lookup hl)
   | lam _ ih =>
     -- CASE LAM: the formation premise of the product comes from the closed type itself.
     rw [embedTy_arr]
-    exact .lam (Has.pi (i := 0) (j := 0) (embedTy_typed _) (embedTy_typed _)) ih
+    exact Has.lam (Has.pi (embedTy_typed _) (embedTy_typed _)) ih
   | app _ _ ihf iha =>
     -- CASE APP: the codomain is closed, so instantiating it with the argument changes nothing.
     rw [← inst_ren_succ (embedTy _) (embed _)]
-    exact .app ihf iha
+    exact Has.app ihf iha
 
 end Dep
