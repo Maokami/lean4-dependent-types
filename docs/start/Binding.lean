@@ -44,4 +44,8 @@ theorem free_stays_free :
     subst (plug (.var 0)) (.lam .bit (.var 1)) = .lam .bit (.var 1) := by
   skip
 
+-- 확인 문제 · rename Nat.succ가 람다 본문의 인덱스 0과 1을 각각 어디로 보내는가?
+theorem renameAcrossBinder : rename Nat.succ (.lam .bit (.app (.var 0) (.var 1))) = .lam .bit (.app (.var 0) (.var 2)) := by
+  skip
+
 end Workbook
