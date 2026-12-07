@@ -49,7 +49,7 @@ python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean
 
 19장 사본 없이 20장만 연습할 때는 `python3 tools/prepare.py Soundness`와 `python3 tools/grade.py Soundness TrialSoundness.lean`을 쓴다. 이 모드는 기준 Checker로 20장만 평가한다. 학습 이슈의 두 제출을 완료할 때는 [연속 채점 명령](#grade-pair)을 사용한다.
 
-마지막 계약은 모든 depth와 fuel에서 **성공하면** 선언적 유도가 있다는 한 방향이다. 위 네 거부 예 중 구문 불일치는 항 전체의 선언적 타입 불가능성을 뜻하지 않는다. 소진에는 성공·거부 어느 쪽의 보장도 없다. 전체 CoC나 일반 변환 결정 절차로 범위를 확장하지 않는다. [단서](hints/soundness.md) · [풀이](solutions/soundness.md)
+마지막 계약은 모든 depth와 fuel에서 **성공하면** 선언적 유도가 있다는 한 방향이다. 위 네 거부 예 중 구문 불일치는 항 전체의 선언적 타입 불가능성을 뜻하지 않는다. 예산을 다 썼다는 응답만으로 해당 타입 유도가 있는지 판단할 수 없다. 전체 CoC나 일반 변환 결정 절차로 범위를 확장하지 않는다. [단서](hints/soundness.md) · [풀이](solutions/soundness.md)
 
 ## 확인 문제 채점과 복기
 

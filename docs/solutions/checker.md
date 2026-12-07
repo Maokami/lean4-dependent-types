@@ -6,7 +6,7 @@ f U0에서 공역 #0은 f를 가리키지 않는다. Π가 바인딩한 매개�
 
 `head`의 연료가 0일 때 univ 1과 name 0이 같은 응답을 주는가?
 
-정규형은 추가 단계 없이 경로를 반환한다. 별칭에는 δ 단계가 필요해서 같은 연료로는 exhausted가 된다.
+`tick`이 줄일 머리 식을 찾지 못하면 `head`는 빈 경로를 반환한다. 별칭에는 δ 단계가 필요해서 같은 연료로는 exhausted가 된다.
 
 ```lean
 theorem fuelBoundary : head 0 (.univ 1) = .ok ⟨.univ 1, .refl⟩ ∧ head 0 (.name 0) = .error .exhausted :=
