@@ -1,0 +1,105 @@
+"""Exercise two normal HTTP submissions to the same private worksheet at shutdown."""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+import hashlib
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import browser_lab
+
+
+def post(url, source, revision):
+    request = Request(url + "grade", data=json.dumps({"source": source, "revision": revision}).encode(),
+                      headers={"Origin": url.rsplit("/", 2)[0], "Content-Type": "application/json"})
+    try:
+        response = urlopen(request, timeout=10)
+    except HTTPError as error:
+        response = error
+    with closing(response):
+        return response.status, json.load(response)
+
+
+def wait_for(path):
+    deadline = time.monotonic() + 5
+    while not path.exists():
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"{path.name} was not reached")
+        time.sleep(0.01)
+
+
+def serve_fixture(root):
+    from threading import Lock
+
+    class ObservedLock:
+        def __init__(self):
+            self.lock = Lock()
+
+        def __enter__(self):
+            if not self.lock.acquire(blocking=False):
+                (root / "queued").touch()
+                self.lock.acquire()
+
+        def __exit__(self, *_):
+            self.lock.release()
+
+    locks = iter([ObservedLock(), Lock()])
+    browser_lab.Lock = lambda: next(locks)
+    browser_lab.ROOT = root
+    browser_lab.serve("FirstProof", False)
+
+
+@unittest.skipUnless(os.name == "posix", "Requires POSIX signals")
+class ShutdownTest(unittest.TestCase):
+    def test_queued_grade_keeps_last_accepted_revision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            starter = root / "docs/start/FirstProof.lean"
+            starter.parent.mkdir(parents=True)
+            starter.write_bytes("-- 시작\n".encode())
+            (root / "lean-toolchain").write_bytes((browser_lab.ROOT / "lean-toolchain").read_bytes())
+            (root / "tools").mkdir()
+            (root / "tools/browser").symlink_to(browser_lab.ROOT / "tools/browser", target_is_directory=True)
+            (root / "tools/grade.py").write_text(
+                "from pathlib import Path\nimport time\nPath('grading').touch()\ntime.sleep(60)\n")
+            env = dict(os.environ, LC_ALL="C", PYTHONCOERCECLOCALE="0", PYTHONUTF8="0")
+            with subprocess.Popen([sys.executable, __file__, str(root)], stdout=subprocess.PIPE,
+                                  env=env, text=True) as server:
+                try:
+                    trial = Path(server.stdout.readline().strip())
+                    url = server.stdout.readline().strip()
+                    with urlopen(url, timeout=5) as page:
+                        self.assertIn("실습", page.read().decode())
+                    self.assertEqual(starter.read_bytes(), trial.read_bytes())
+                    with urlopen(url + "source", timeout=5) as source:
+                        initial = json.load(source)["revision"]
+                    accepted = "-- 먼저 저장한 증명\n"
+                    revision = hashlib.sha256(accepted.encode()).hexdigest()
+                    with ThreadPoolExecutor(2) as clients:
+                        first = clients.submit(post, url, accepted, initial)
+                        wait_for(root / "grading")
+                        with urlopen(url + "source", timeout=5) as source:
+                            self.assertEqual(json.load(source)["revision"], revision)
+                        second = clients.submit(post, url, "-- 대기 중인 증명\n", revision)
+                        wait_for(root / "queued")
+                        server.send_signal(signal.SIGINT)
+                        self.assertEqual(server.wait(timeout=5), 0)
+                        self.assertEqual(first.result()[1]["revision"], revision)
+                        self.assertEqual(second.result()[0], 503)
+                    self.assertEqual(trial.read_bytes(), accepted.encode())
+                    self.assertEqual(hashlib.sha256(trial.read_bytes()).hexdigest(), revision)
+                finally:
+                    if server.poll() is None:
+                        server.terminate()
+
+
+if __name__ == "__main__":
+    serve_fixture(Path(sys.argv[1]))

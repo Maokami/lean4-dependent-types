@@ -66,11 +66,11 @@ def serve(unit, open_browser):
     lock_path = work / f"{unit}.lock"
     with worksheet_lock(lock_path):
         try:
-            with trial.open("x") as f:
-                f.write(starter.read_text())
+            with trial.open("xb") as f:
+                f.write(starter.read_bytes())
         except FileExistsError:
             pass
-    expected = (ROOT / "lean-toolchain").read_text().strip().split(":v")[-1]
+    expected = (ROOT / "lean-toolchain").read_text(encoding="utf-8").strip().split(":v")[-1]
     version = subprocess.check_output(["lean", "--version"], cwd=ROOT, text=True)
     if f"version {expected}," not in version:
         raise SystemExit(f"lean-toolchain의 {expected} 버전이 필요합니다: {version}")
@@ -106,7 +106,7 @@ def serve(unit, open_browser):
             for suffix, asset, mime in [("/", "index.html", "text/html"), ("/lab.js", "lab.js", "text/javascript"),
                                         ("/lab.css", "lab.css", "text/css")]:
                 if self.allowed(suffix):
-                    return self.send(200, (ROOT / "tools/browser" / asset).read_text(), mime)
+                    return self.send(200, (ROOT / "tools/browser" / asset).read_text(encoding="utf-8"), mime)
             if self.allowed("/source"):
                 content = trial.read_bytes()
                 return self.send(200, json.dumps({"unit": unit, "version": expected, "source": content.decode(), "graded": unit in CONTRACTS,
@@ -135,16 +135,16 @@ def serve(unit, open_browser):
             with write_lock, worksheet_lock(lock_path):
                 if revision != hashlib.sha256(trial.read_bytes()).hexdigest():
                     return self.send(409, "{}")
-                with tempfile.NamedTemporaryFile(dir=work, delete=False) as f:
-                    f.write(content)
-                os.replace(f.name, trial)
-                command = ([sys.executable, str(ROOT / "tools/grade.py"), unit, str(trial)]
+                command = ([sys.executable, "-X", "utf8", str(ROOT / "tools/grade.py"), unit, str(trial)]
                            if grading else ["lean", str(trial)])
                 with lifecycle:
                     if stopping.is_set():
                         return self.send(503, "{}")
+                    with tempfile.NamedTemporaryFile(dir=work, delete=False) as f:
+                        f.write(content)
+                    os.replace(f.name, trial)
                     process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE,
-                                               stderr=subprocess.STDOUT, text=True,
+                                               stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
                                                start_new_session=os.name == "posix")
                     active.add(process)
                 try:
