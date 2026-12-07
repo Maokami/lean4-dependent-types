@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager
 import hashlib
+import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -19,6 +20,10 @@ import webbrowser
 from prepare import ROOT, PREREQUISITES
 
 
+class WorksheetBusy(Exception):
+    """Another process still owns this worksheet's write lock."""
+
+
 @contextmanager
 def worksheet_lock(path):
     # Keep the lock file separate because atomic worksheet saves replace its inode.
@@ -26,7 +31,12 @@ def worksheet_lock(path):
         if os.name == "nt":
             import msvcrt
             stream.seek(0)
-            msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+            except OSError as exc:
+                if exc.errno in {errno.EACCES, errno.EAGAIN, errno.EDEADLK}:
+                    raise WorksheetBusy from exc
+                raise
         else:
             import fcntl
             fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
@@ -86,6 +96,12 @@ def serve(unit, open_browser):
             self.send(404, "{}")
 
         def do_POST(self):
+            try:
+                self.check_worksheet()
+            except WorksheetBusy:
+                self.send(423, "{}")
+
+        def check_worksheet(self):
             grading = unit in CONTRACTS and self.allowed("/grade", post=True)
             if not (grading or self.allowed("/check", post=True)) or self.headers.get("Content-Type") != "application/json":
                 return self.send(403, "{}")

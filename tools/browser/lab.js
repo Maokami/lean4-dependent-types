@@ -26,6 +26,7 @@ async function check(endpoint) {
   try {
     const response = await fetch(endpoint, {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({revision, source: field.value})});
+    if (response.status === 423) throw Error("다른 편집기에서 검사 중입니다. 입력은 그대로 있습니다. 잠시 뒤 다시 눌러 주세요.");
     if (response.status === 409) throw Error("다른 편집기가 파일을 바꿨습니다. 입력을 복사한 뒤 새로 열어 주세요.");
     if (!response.ok) throw Error("검사 요청에 실패했습니다.");
     const data = await response.json();
