@@ -41,4 +41,17 @@ tag := "sources-thompson"
 number := false
 %%%
 
-*Simon Thompson, Type Theory and Functional Programming.* Addison-Wesley, 1991. Compare chapter 4, printed pages 72 (conjunction elimination) and 76 (the two branches of disjunction elimination), and the table of rules at the end of the book when writing context, introduction and elimination judgments on paper. The author offers the PDF and PostScript of the out-of-print original free of charge. The public pages do not state detailed conditions for translation, adaptation or redistribution. [Author's distribution page](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/) · [Chapter 4, disjunction elimination](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/ttfp.pdf#page=89) · [Author's preface](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/ttfp.html)
+*Simon Thompson, Type Theory and Functional Programming.* Addison-Wesley, 1991. Compare chapter 4, printed pages 72 (conjunction elimination) and 76 (the two branches of disjunction elimination), and the table of rules at the end of the book when writing context, introduction and elimination judgments on paper. The author offers the PDF and PostScript of the out-of-print original free of charge. The title page of that PDF reads “© Simon Thompson, 1999. Not to be reproduced”, so this book only cites chapters and page numbers and links to the author's copy. [Author's distribution page](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/) · [Chapter 4, disjunction elimination](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/ttfp.pdf#page=89) · [Author's preface](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/ttfp.html)
+
+# Open-Source Components
+%%%
+tag := "sources-software"
+number := false
+%%%
+
+The book is built with [Lean](https://lean-lang.org) and [Verso](https://github.com/leanprover/verso), both under the Apache License 2.0. The generated site contains the following open-source libraries, or code derived from them:
+
+{licenseInfo}
+
+The search box also uses `@leanprover/unicode-input` from [vscode-lean4](https://github.com/leanprover/vscode-lean4), licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
