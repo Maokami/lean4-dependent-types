@@ -39,9 +39,9 @@ def violations(source, terms):
     prose = visible(source)
     found = []
     for term in terms:
-        pattern = re.escape(term) + r"(?=$|[^가-힣]|(?:으로|에서|에게|부터|처럼|이다|이며|인|이|가|을|를|에|의|로|와|과|은|는|도|만)(?![가-힣]))"
-        for block in prose.splitlines():
-            if term == "판정식" and not re.search(r"판단|타입 판정식|평가 판정식|judgment", block):
+        pattern = re.escape(term) + r"(?=$|[^가-힣]|(?:들)?(?:으로|에서|에게|부터|처럼|이다|이며|인|이|가|을|를|에|의|로|와|과|은|는|도|만)(?:도|만|는|의)?(?![가-힣]))"
+        for block in re.split(r"[.!?。\n]+", prose):
+            if term == "판정식" and not re.search(r"(?:타입|평가)\s+판정식|판정식(?:을|이)\s*유도|judgment", block):
                 continue
             if re.search(pattern, block):
                 found.append(term)
