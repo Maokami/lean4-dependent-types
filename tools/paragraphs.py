@@ -1,0 +1,70 @@
+"""Give workbook paragraphs stable, revision-addressed feedback links."""
+from functools import lru_cache
+from hashlib import sha256
+from pathlib import Path
+import re
+import subprocess
+from urllib.parse import urlencode
+from xml.etree import ElementTree as ET
+
+from markdown.extensions import Extension
+from markdown.treeprocessors import Treeprocessor
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "https://github.com/Maokami/lean4-dependent-types"
+
+
+@lru_cache(maxsize=1)
+def revision():
+    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+
+
+class Feedback(Treeprocessor):
+    def run(self, root):
+        slug = self.md.feedback_page
+        if slug is None:
+            return
+        counts = {}
+        for paragraph in root.iter("p"):
+            quote = "".join(paragraph.itertext()).strip()
+            if not quote or "\x02" in quote or len(quote) < 12:
+                continue
+            key = "p-" + sha256(quote.encode()).hexdigest()[:12]
+            counts[key] = counts.get(key, 0) + 1
+            anchor = key if counts[key] == 1 else f"{key}-{counts[key]}"
+            paragraph.set("id", anchor)
+            details = ET.SubElement(paragraph, "span", {"class": "paragraph-feedback"})
+            for kind in ["질문", "정정"]:
+                title = f"[원고 {kind}] {slug}#{anchor}"
+                body = (f"원고 판본 {revision()}\n\n"
+                        f"[{slug}.md]({REPO}/blob/{revision()}/docs/{slug}.md) · 문단 `#{anchor}`\n\n"
+                        f"> {quote[:400]}\n\n{kind} 내용\n\n")
+                link = ET.SubElement(details, "a", {"href": REPO + "/issues/new?" +
+                                     urlencode({"title": title, "body": body})})
+                link.text = kind
+                link.tail = " "
+            history = ET.SubElement(details, "a", {"href": REPO + "/issues?" +
+                                   urlencode({"q": f'is:issue in:title "{anchor}"'})})
+            history.text = "처리 이력"
+
+
+class ParagraphLinks(Extension):
+    page = None
+
+    def extendMarkdown(self, md):
+        md.feedback_page = self.page
+        md.treeprocessors.register(Feedback(md), "feedback", 0)
+
+
+extension = ParagraphLinks()
+
+
+def on_config(config):
+    config.markdown_extensions.append(extension)
+    return config
+
+
+def on_page_markdown(markdown, page, **kwargs):
+    path = page.file.src_uri
+    extension.page = path[:-3] if re.match(r"# (?:\d+[.장]|.*힌트|.*풀이)", markdown) else None
+    return markdown
