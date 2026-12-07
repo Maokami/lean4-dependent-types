@@ -78,3 +78,6 @@ validation:
     unrecognized_links: warn
 hooks:
   - tools/review_index.py
+  - tools/paragraphs.py
+extra_css:
+  - feedback.css
