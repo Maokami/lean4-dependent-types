@@ -24,7 +24,7 @@ F와 T를 리터럴로, 괄호 (c ? y : n)를 gate로 읽자. 실습의 probe는
 
 ## 독립 실습
 
-[시작 파일](start/Signals.lean)을 TrialSignals.lean으로 복사한다. `skip`을 둔 다섯 자리를 채운다. 첫 정리 앞의 고정 정의 머리말은 원문 그대로 둔다.
+[시작 파일](start/Signals.lean)을 TrialSignals.lean으로 복사한다. 먼저 `firstTick`부터 `deterministic`까지 다섯 증명을 채운다. 첫 정리 앞의 고정 정의 머리말은 원문 그대로 둔다.
 
 1. firstTick과 lastTick에서 위 경로를 증거 두 개로 나누자. 안쪽 no의 결론과 바깥 test의 전제가 어떻게 맞물리는지 확인한다.
 2. literalStops에서 한 걸음이 있다고 가정하고 그 증거의 마지막 생성자를 검사한다. noShortcut에서도 출발점뿐 아니라 도착점의 모양까지 대조한다.
