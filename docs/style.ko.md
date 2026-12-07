@@ -16,7 +16,7 @@
 | `flip` | `λx. if x then false else true` | `Simple.flipBit`(1부), `Dep.flipBit`(2–3부) | 2 |
 | `T(b)` | `if b then Bool else (Bool → Bool)` | `Dep.T b` | 4 |
 | `read` | `λb. case b return z.T(z) of true ⇒ true \| false ⇒ flip` | `Dep.read`(5장 본문) | 5 |
-| `R(b)` | 역모드 가족 `if b then (Bool → Bool) else Bool` | 5장 과제 시트 | 5 |
+| `R(b)` | 역모드 가족 `if b then (Bool → Bool) else Bool`(4장의 `unless b then Bool else (Bool → Bool)`) | 시트에만 둔다: 4장 과제 `Dep.revFamily`, 5장 과제 `Dep.R` | 4 |
 | `post` | `Πb:Bool. T(b) → T(b)`의 원소 | 5장 과제 시트 | 5 |
 | `Packet` | `Σb:Bool.T(b)` | `Dep.Packet`(공유, `Packet_typed`) | 6 |
 | `consume` | `λp. (case fst p return z.(T(z)→Bool) of true ⇒ λx.x \| false ⇒ λg. g true) (snd p)` | `Dep.consume`(6장 본문) | 6 |
