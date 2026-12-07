@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import subprocess
 
+from editorial_target import target
+
 MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
 REVISION = "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +46,7 @@ def main():
         if not re.fullmatch(r"[1-9][0-9]*", number):
             raise ValueError("invalid PR number")
         pr = json.loads(gh("pr", "view", number, "--repo", repo, "--json",
-                           "headRefOid,isCrossRepository,state,files,comments"))
+                           "headRefOid,isCrossRepository,state,files,comments,commits"))
         if pr["isCrossRepository"] or pr["state"] != "OPEN":
             raise ValueError("열린 동일 저장소 PR을 선택하세요")
         sha = pr["headRefOid"]
@@ -84,7 +86,7 @@ def main():
                 "--jq", '.[] | select(.user.login == "github-actions[bot]") | .body')
     # The revision identifies the evidence and validation protocol. An updated protocol
     # can be evaluated manually on the same text while human decisions stay binding.
-    protocol = "v2"
+    protocol = "v3"
     today = datetime.now(timezone.utc).date().isoformat()
     daily = int(gh("api", f"repos/{repo}/actions/workflows/pilot.yml/runs?created={today}&per_page=1",
                    "--jq", ".total_count"))
@@ -99,7 +101,24 @@ def main():
             key = snapshot(files)
             if f"textbook-pilot-{protocol}-{key}" in previous or f"editorial-run {protocol} {key}" in ledger or key in decisions:
                 continue
-            report.update(status="ready", chapter=slug, fingerprint=key, sources=files)
+            selected = None
+            if number:
+                # Inspect newest manuscript edits first, pinned to PR commits already read.
+                # A merge or an unrelated tool change can be skipped without running its code.
+                for commit in reversed(pr["commits"]):
+                    detail = json.loads(gh("api", f"repos/{repo}/commits/{commit['oid']}"))
+                    changes = {f["filename"]: {line[1:] for line in f.get("patch", "").splitlines()
+                                              if line.startswith("+") and not line.startswith("+++")}
+                               for f in detail["files"] if f["filename"] in files}
+                    if changes:
+                        selected = target(files, changes)
+                        if selected:
+                            break
+            else:
+                selected = target(files)
+            if not selected:
+                continue
+            report.update(status="ready", chapter=slug, fingerprint=key, sources=files, selected=selected)
             break
     Path("report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
