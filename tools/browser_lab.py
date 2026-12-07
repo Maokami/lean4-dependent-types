@@ -1,5 +1,6 @@
 """Open one standalone worksheet in a private loopback editor."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -18,16 +19,32 @@ import webbrowser
 from prepare import ROOT, PREREQUISITES
 
 
+@contextmanager
+def worksheet_lock(path):
+    # Keep the lock file separate because atomic worksheet saves replace its inode.
+    with path.open("a+b") as stream:
+        if os.name == "nt":
+            import msvcrt
+            stream.seek(0)
+            msvcrt.locking(stream.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(stream.fileno(), fcntl.LOCK_EX)
+        yield  # Closing the file releases the OS lock, including after exceptions.
+
+
 def serve(unit, open_browser):
     starter = ROOT / f"docs/start/{unit}.lean"
     work = ROOT / ".workbook/browser"
     work.mkdir(parents=True, exist_ok=True)
     trial = work / f"Trial{unit}.lean"
-    try:
-        with trial.open("x") as f:
-            f.write(starter.read_text())
-    except FileExistsError:
-        pass
+    lock_path = work / f"{unit}.lock"
+    with worksheet_lock(lock_path):
+        try:
+            with trial.open("x") as f:
+                f.write(starter.read_text())
+        except FileExistsError:
+            pass
     expected = (ROOT / "lean-toolchain").read_text().strip().split(":v")[-1]
     version = subprocess.check_output(["lean", "--version"], cwd=ROOT, text=True)
     if f"version {expected}," not in version:
@@ -81,7 +98,7 @@ def serve(unit, open_browser):
                 revision = body["revision"]
             except (KeyError, ValueError, TypeError, AttributeError):
                 return self.send(400, "{}")
-            with write_lock:
+            with write_lock, worksheet_lock(lock_path):
                 if revision != hashlib.sha256(trial.read_bytes()).hexdigest():
                     return self.send(409, "{}")
                 with tempfile.NamedTemporaryFile(dir=work, delete=False) as f:
