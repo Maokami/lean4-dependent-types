@@ -74,9 +74,9 @@ abbrev Classifies (Γ : List E) (A : E) := {i // Has Path Γ A (.univ i)}
 
 The two cases that move information between the modes are the following.
 
-$$`\dfrac{\Gamma\vdash f\Rightarrow F\qquad F\to^*\Pi\,A.\,B\qquad\Gamma\vdash a\Leftarrow A}{\Gamma\vdash f\,a\Rightarrow B[a]}\qquad\dfrac{C\to^*\Pi\,D.\,B\qquad\Gamma\vdash D\Rightarrow\mathsf{U}_i\qquad D::\Gamma\vdash b\Leftarrow B}{\Gamma\vdash\lambda.\,b\Leftarrow C}`
+$$`\dfrac{\Gamma\vdash f\Rightarrow F\qquad F\to^*\Pi\,A.\,B\qquad\Gamma\vdash a\Leftarrow A}{\Gamma\vdash f\,a\Rightarrow B[a]}\qquad\dfrac{C\to^*\Pi\,D.\,B\qquad\Gamma\vdash D\Rightarrow E\qquad E\to^*\mathsf{U}_i\qquad D::\Gamma\vdash b\Leftarrow B}{\Gamma\vdash\lambda.\,b\Leftarrow C}`
 
-In the application rule the type of the function is synthesized, reduced to a product, and its domain becomes the expected type of the argument; the result is the codomain instantiated with the argument, as in the rule `app`. In the abstraction rule the expected type supplies the domain that the term lacks. Each premise of the form $`X\to^*Y` is computed by `head`, and the resulting path is used with `conv` to build the derivation. Writing these two cases is Exercises 19.3 and 19.4.
+In the application rule the type of the function is synthesized, reduced to a product, and its domain becomes the expected type of the argument; the result is the codomain instantiated with the argument, as in the rule `app`. In the abstraction rule the expected type supplies the domain that the term lacks. The domain $`D` must itself be a type: its synthesized type $`E` is reduced to a universe, as `classify` does. In the context $`[c_0]` the domain $`\#0` synthesizes $`c_0`, which reduces to $`\mathsf{U}_0` by one δ-step, so $`\lambda.\,\#0` checks against $`\Pi\,\#0.\,\#1`; requiring $`\Gamma\vdash D\Rightarrow\mathsf{U}_i` directly would reject it. Each premise of the form $`X\to^*Y` is computed by `head`, and the resulting path is used with `conv` to build the derivation. Writing these two cases is Exercises 19.3 and 19.4.
 
 *Definition 19.7 (Checking a context and the public interface).* `context d k Γ` classifies each assumption of $`\Gamma`, starting with the oldest one, and returns a proof that $`\Gamma` is well formed. `inferCore d k Γ t` checks the context and synthesizes a type of $`t`. `checkCore d k Γ t A` checks the context, classifies $`A`, and checks $`t` against $`A`. The two public functions return only `Result E` and `Result Unit`: they discard the derivations that the inner functions computed. [Chapter 20](chapter-20/index.html) proves that a success of the public functions still implies a derivation.
 
@@ -419,6 +419,8 @@ example : checkCore 12 1 [.name 0] (.var 0) (.univ 0) = .ok () := aliasAccepted
 example : checkCore 12 0 [.name 0] (.var 0) (.univ 0) = .error .exhausted := aliasExhausted
 example : inferCore 16 2 [.pi (.univ 1) (.var 0)] (.app (.var 0) (.univ 0)) = .ok (.univ 0) := piResult
 example : checkCore 16 2 [] (.lam (.var 0)) (.pi (.univ 0) (.univ 0)) = .ok () := rfl
+-- The domain #0 synthesizes c₀, which classify reduces to U₀ (the abstraction rule's premise).
+example : checkCore 16 2 [.name 0] (.lam (.var 0)) (.pi (.var 0) (.var 1)) = .ok () := rfl
 example : inferCore 16 2 [] (.lam (.var 0)) = .error .mismatch := rfl
 
 end Core

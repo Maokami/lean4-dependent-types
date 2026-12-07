@@ -136,7 +136,9 @@ class RevisionTests(unittest.TestCase):
         now = datetime.now(timezone.utc)
         with patch.object(capacity, 'api') as api:
             self.assertIsNone(capacity.hold_reason('pr-revision', {'HAS_KEY':'true'}, now))
-            self.assertIn('manual', capacity.hold_reason('pr-revision', {'HAS_KEY':'true', 'TEXTBOOK_AI_MODE':'manual'}, now))
+            # An owner's /revise is a person's request, so manual mode admits it; off stops it.
+            self.assertIsNone(capacity.hold_reason('pr-revision', {'HAS_KEY':'true', 'TEXTBOOK_AI_MODE':'manual'}, now))
+            self.assertIn('off', capacity.hold_reason('pr-revision', {'HAS_KEY':'true', 'TEXTBOOK_AI_MODE':'off'}, now))
             self.assertIn('credential', capacity.hold_reason('pr-revision', {}, now))
             api.assert_not_called()
 

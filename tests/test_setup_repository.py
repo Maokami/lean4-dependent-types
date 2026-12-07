@@ -16,21 +16,27 @@ KEY = 'sk-ant-api03-SECRETVALUE'
 PEM = '-----BEGIN RSA PRIVATE KEY-----\nPEMSECRET\n-----END RSA PRIVATE KEY-----\n'
 CLIENT = 'Iv23TESTCLIENT'
 ENDPOINT = 'https://shared-intake.example.workers.dev/submit'
-SITEKEY = '0x4SHAREDSITEKEY'
+SITEKEY = '0x4AAAASHAREDSITEKEY'
 
 
 class FakeGh:
     """Records every gh call; answers the read-only queries the script makes."""
 
-    def __init__(self, permission='ADMIN', secrets=(), variables=(), labels=(), discussions=True):
+    def __init__(self, permission='ADMIN', secrets=(), variables=(), labels=(), discussions=True, fail=()):
         self.calls = []
-        self.permission, self.secrets, self.variables = permission, secrets, variables
-        self.labels, self.discussions = labels, discussions
+        self.permission, self.secrets, self.variables = permission, set(secrets), set(variables)
+        self.labels, self.discussions, self.fail = labels, discussions, set(fail)
 
     def __call__(self, argv, input=None, capture_output=True, text=True):
         self.calls.append((argv, input))
         args = argv[1:]
         out = ''
+        if args[:2] in (['secret', 'set'], ['variable', 'set']):
+            if args[2] in self.fail:
+                return subprocess.CompletedProcess(argv, 1, '', 'HTTP 500')
+            (self.secrets if args[0] == 'secret' else self.variables).add(args[2])
+        elif args[:3] == ['api', '-X', 'PUT'] and args[3].endswith('/protection') and 'protection' in self.fail:
+            return subprocess.CompletedProcess(argv, 1, '', 'Upgrade to GitHub Pro')
         if args[:2] == ['repo', 'view']:
             out = json.dumps({'viewerPermission': self.permission})
         elif args[:2] in (['secret', 'list'], ['variable', 'list']):
@@ -104,7 +110,7 @@ class SetupRepositoryTests(unittest.TestCase):
         self.assertIn('변경하지 않았다', out)
 
     def test_dry_run_only_plans(self):
-        fake = FakeGh(labels=list(setup.LABELS), variables=['MAINTENANCE_ISSUE'])
+        fake = FakeGh(labels=list(setup.LABELS), variables=setup.REQUIRED_VARIABLES, secrets=setup.REQUIRED_SECRETS)
         code, out = run(fake, ['', '', '', '', 'n'], [''], ['--dry-run'])
         self.assertEqual(code, 0)
         self.assertEqual(fake.writes(), [])
@@ -118,7 +124,7 @@ class SetupRepositoryTests(unittest.TestCase):
         self.assertEqual(code, 2)
 
     def test_publication_reads_discussion_ids_and_requires_discussions(self):
-        fake = FakeGh(labels=list(setup.LABELS), variables=['MAINTENANCE_ISSUE'])
+        fake = FakeGh(labels=list(setup.LABELS), variables=setup.REQUIRED_VARIABLES, secrets=setup.REQUIRED_SECRETS)
         code, _ = run(fake, ['-', '-', '-', '-', 'n', '', '-', 'yes'], [''], ['--publication'])
         self.assertEqual(code, 0)
         stored = {argv[3]: value for argv, value in fake.writes() if argv[1] == 'variable'}
@@ -129,7 +135,7 @@ class SetupRepositoryTests(unittest.TestCase):
         self.assertNotIn('READER_INTAKE_ENDPOINT', stored)
 
     def test_shared_intake_values_are_copied_from_the_pl_repository(self):
-        fake = FakeGh(labels=list(setup.LABELS), variables=['MAINTENANCE_ISSUE'])
+        fake = FakeGh(labels=list(setup.LABELS), variables=setup.REQUIRED_VARIABLES, secrets=setup.REQUIRED_SECRETS)
         code, out = run(fake, ['-', '-', '-', '-', 'n', '', 'y', 'yes'], [''], ['--publication'])
         self.assertEqual(code, 0)
         stored = {argv[3]: value for argv, value in fake.writes() if argv[1] == 'variable'}
@@ -138,6 +144,40 @@ class SetupRepositoryTests(unittest.TestCase):
         self.assertTrue(all(argv[-1] == setup.REFERENCE for argv in reads))
         self.assertNotIn(SITEKEY, out)
         self.assertIn('maokami-pl-reader-intake', out)
+
+    def test_required_write_failure_and_missing_names_exit_nonzero(self):
+        fake = FakeGh(fail={'ANTHROPIC_API_KEY'})
+        code, out = run(fake, [self.pem.name, '', '', '', 'n', 'yes'], [KEY])
+        self.assertEqual(code, 1)
+        self.assertIn('✗ secret ANTHROPIC_API_KEY', out)
+        self.assertNotIn('다음: docs/repository-setup.ko.md', out)
+        # A skipped required secret is reported as missing after an otherwise clean run.
+        code, _ = run(FakeGh(), ['-', '', '', '', 'n', 'yes'], [KEY])
+        self.assertEqual(code, 1)
+
+    def test_optional_branch_protection_failure_keeps_success(self):
+        fake = FakeGh(fail={'protection'})
+        code, out = run(fake, [self.pem.name, '', '', '', 'y', 'yes'], [KEY])
+        self.assertEqual(code, 0)
+        self.assertIn('선택 항목', out)
+
+    def test_verify_exits_nonzero_when_required_names_are_missing(self):
+        code, _ = run(FakeGh(), [], [], ['--verify'])
+        self.assertEqual(code, 1)
+        complete = FakeGh(secrets=setup.REQUIRED_SECRETS, variables=setup.REQUIRED_VARIABLES)
+        self.assertEqual(run(complete, [], [], ['--verify'])[0], 0)
+        self.assertEqual(run(complete, [], [], ['--verify', '--publication'])[0], 1)
+
+    def test_intake_values_use_the_site_build_patterns(self):
+        sys.path.insert(0, str(ROOT / 'verso'))
+        import study
+        self.assertEqual((setup.INTAKE_ENDPOINT, setup.INTAKE_SITEKEY), (study.INTAKE_ENDPOINT, study.INTAKE_SITEKEY))
+        fake = FakeGh(labels=list(setup.LABELS), variables=setup.REQUIRED_VARIABLES, secrets=setup.REQUIRED_SECRETS)
+        with patch.object(setup, 'reference_variable',
+                          lambda name: {'READER_INTAKE_ENDPOINT': 'https://example.org/submit'}.get(name, SITEKEY)):
+            code, _ = run(fake, ['-', '-', '-', '-', 'n', '', 'y'], [''], ['--publication'])
+        self.assertEqual(code, 2)
+        self.assertEqual(fake.writes(), [])
 
     def test_publication_requires_discussions(self):
         code, _ = run(FakeGh(discussions=False), ['-', '-', '-', '-', 'n', ''], [''], ['--publication'])

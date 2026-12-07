@@ -17,11 +17,12 @@ Lean과 Verso 버전은 [lean-toolchain](lean-toolchain)과 [lake-manifest.json]
 ```sh
 lake build +DTBook.Ch03 +DTBook.Translations.Ch03
 python3 workbook.py --check
+python3 axiom_audit.py
 python3 build_site.py
 python3 check_study.py
 ```
 
-첫 명령은 3장의 두 판과 그 장이 가져오는 Lean 증명을 검사한다. `workbook.py --check`는 장마다 Lean 실습 시작 파일을 만들어 `lean`으로 검사하고(`sorry`는 허용), 연습문제의 ` ```lean -keep ` 선언 머리가 해답 절의 선언 머리와 같은지 확인한다. `build_site.py`는 두 판을 렌더링하고 `site/html-multi/index.html`(영어)과 `site/html-multi/ko/index.html`(한국어)을 만든다. 21장이 모두 갖춰지기 전에는 `python3 build_site.py --partial`로 있는 장만 미리 볼 수 있다. `check_study.py`는 독자 도구, 시작 파일, 두 판의 문단 주소 일치를 검사한다.
+첫 명령은 3장의 두 판과 그 장이 가져오는 Lean 증명을 검사한다. `workbook.py --check`는 장마다 Lean 실습 시작 파일을 만들어 `lean`으로 검사하고(`sorry`는 허용), 연습문제의 ` ```lean -keep ` 선언 머리가 해답 절의 선언 머리와 같은지 확인한다. `build_site.py`는 두 판을 렌더링하고 `site/html-multi/index.html`(영어)과 `site/html-multi/ko/index.html`(한국어)을 만든다. 21장이 모두 갖춰지기 전에는 `python3 build_site.py --partial`로 있는 장만 미리 볼 수 있다. `check_study.py`는 독자 도구, 시작 파일, 두 판의 문단 주소 일치를 검사한다. `python3 axiom_audit.py`는 영·한 장 모듈이 내보내는 모든 정의와 풀이가 표준 공리(propext, Classical.choice, Quot.sound)만 쓰는지 확인하고, `--mutation-test`는 풀이를 `sorry`로 바꾼 사본이 실제로 거절되는지 확인한다.
 
 시작 파일은 그 장이 `import DTBook.ChMM`으로 가져오는 장들의 유지된 Lean 블록(가져오는 순서대로), 이 장의 연습문제 앞 블록, 연습문제의 `-keep` 블록을 이어 붙인 것이다. `+error` 블록은 넣지 않는다. 사이트는 이 파일을 `lean/chapter-NN.lean`으로 내보내고, 연습문제의 **Lean workbook** 상자는 이 파일을 `https://live.lean-lang.org/#project=lean-v4.36.0`에서 연다. 프로젝트 이름은 `lean-toolchain`에서 계산한다.
 

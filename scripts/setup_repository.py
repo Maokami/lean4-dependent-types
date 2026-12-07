@@ -10,6 +10,10 @@ input, never as command-line arguments, and they are never printed. The script s
 plan and asks for confirmation before changing anything. `--dry-run` stops after the plan.
 `--publication` adds the Pages and Discussions variables; run it only after the repository
 is public and Pages (source: GitHub Actions) and Discussions are enabled.
+
+Exit status: 0 when every required setting exists afterwards, 1 when a required write failed
+or a required name is missing (also for `--verify`) or the owner cancelled, 2 when a
+precondition failed before any change, 130 on interruption. Branch protection is optional.
 """
 import argparse
 from dataclasses import dataclass, field
@@ -27,6 +31,9 @@ GISCUS_INSTALL_URL = 'https://github.com/apps/giscus'
 # Shared with the PL book: one intake Worker and one Issues-only App serve every textbook.
 INTAKE_APP_SETTINGS = 'https://github.com/settings/installations (maokami-pl-reader-intake → Configure)'
 INTAKE_BOOK = 'lean4-dependent-types'
+# Same patterns as verso/study.py, which refuses to build the site with other values.
+INTAKE_ENDPOINT = r'https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/submit'
+INTAKE_SITEKEY = r'[A-Za-z0-9_-]{10,100}'
 LABELS = {
     'textbook feedback': ('d93f0b', 'Reader correction or question about the textbook'),
     'reader proposal': ('0e8a16', 'Manuscript change proposed from reader feedback'),
@@ -127,9 +134,9 @@ def plan_automation(repo, secrets, variables, ask=None, ask_secret=None):
         if not credits.isdecimal():
             raise SetupError('하루 크레딧 상한은 숫자여야 한다.')
         actions.append(Action('variable', 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS', 'PL과 같은 상한', credits))
-    mode = ask_text('  AI 실행 방식 TEXTBOOK_AI_MODE (auto=자동, manual=수동 실행만)', 'auto', ask)
-    if mode not in ('', 'auto', 'manual'):
-        raise SetupError('TEXTBOOK_AI_MODE는 auto 또는 manual이다.')
+    mode = ask_text('  AI 실행 방식 TEXTBOOK_AI_MODE (auto=자동, manual=사람이 시작한 실행만, off=모두 정지)', 'auto', ask)
+    if mode not in ('', 'auto', 'manual', 'off'):
+        raise SetupError('TEXTBOOK_AI_MODE는 auto, manual, off 중 하나다.')
     if mode:
         actions.append(Action('variable', 'TEXTBOOK_AI_MODE', '선택한 방식', mode))
     if 'MAINTENANCE_ISSUE' not in variables:
@@ -175,8 +182,9 @@ def plan_publication(repo, ask=None):
                      '이 저장소를 추가했나? (y/n)', 'n', ask)
     if ready == 'y':
         endpoint, sitekey = (reference_variable(name) for name in ('READER_INTAKE_ENDPOINT', 'READER_INTAKE_SITEKEY'))
-        if not (endpoint.startswith('https://') and sitekey):
-            raise SetupError(f'{REFERENCE}의 READER_INTAKE_ENDPOINT·READER_INTAKE_SITEKEY를 읽지 못했다.')
+        if not (re.fullmatch(INTAKE_ENDPOINT, endpoint) and re.fullmatch(INTAKE_SITEKEY, sitekey)):
+            raise SetupError(f'{REFERENCE}의 READER_INTAKE_ENDPOINT·READER_INTAKE_SITEKEY가 없거나 '
+                             '사이트 빌드가 받는 형식(…workers.dev/submit, site key)이 아니다.')
         actions.append(Action('variable', 'READER_INTAKE_ENDPOINT', 'PL 저장소와 같은 공유 Worker', endpoint))
         actions.append(Action('variable', 'READER_INTAKE_SITEKEY', 'PL 저장소와 같은 Turnstile 위젯', sitekey))
     return actions
@@ -213,15 +221,27 @@ def apply(action, repo):
     return 'done'
 
 
-def verify(repo):
+REQUIRED_SECRETS = ('ANTHROPIC_API_KEY', 'TEXTBOOK_APP_PRIVATE_KEY')
+REQUIRED_VARIABLES = ('TEXTBOOK_APP_CLIENT_ID', 'MAINTENANCE_ISSUE', 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS')
+PUBLICATION_VARIABLES = ('PAGES_ENABLED', 'DISCUSSIONS_REPO_ID', 'DISCUSSIONS_CATEGORY_ID',
+                         'DISCUSSIONS_CHAPTER_CATEGORY_ID')
+OPTIONAL_KINDS = {'protection'}  # Branch protection needs GitHub Pro on a private repository.
+
+
+def verify(repo, publication=False):
+    """Print the names that exist and return the required names that are missing."""
     secrets, variables = existing_names('secret', repo), existing_names('variable', repo)
     print('\n확인 · 이름만 표시한다.')
     print('  secrets  :', ', '.join(sorted(secrets)) or '(없음)')
     print('  variables:', ', '.join(sorted(variables)) or '(없음)')
-    for name in ('ANTHROPIC_API_KEY', 'TEXTBOOK_APP_PRIVATE_KEY'):
-        print(f'  {"✓" if name in secrets else "✗"} secret {name}')
-    for name in ('TEXTBOOK_APP_CLIENT_ID', 'MAINTENANCE_ISSUE', 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS'):
-        print(f'  {"✓" if name in variables else "✗"} variable {name}')
+    missing = []
+    for kind, names, present in (('secret', REQUIRED_SECRETS, secrets), ('variable', REQUIRED_VARIABLES, variables),
+                                 ('variable', PUBLICATION_VARIABLES if publication else (), variables)):
+        for name in names:
+            print(f'  {"✓" if name in present else "✗"} {kind} {name}')
+            if name not in present:
+                missing.append(name)
+    return missing
 
 
 def main(argv=None):
@@ -239,7 +259,10 @@ def main(argv=None):
         if permission != 'ADMIN':
             raise SetupError(f'{args.repo}의 관리자 권한이 필요하다(현재 {permission}). gh auth login을 확인한다.')
         if args.verify:
-            verify(args.repo)
+            missing = verify(args.repo, args.publication)
+            if missing:
+                print('\n필수 설정이 빠졌다: ' + ', '.join(missing), file=sys.stderr)
+                return 1
             return 0
         print(f'저장소 {args.repo} 설정 계획을 만든다. 아무것도 바꾸기 전에 확인을 받는다.')
         actions = plan_automation(args.repo, existing_names('secret', args.repo), existing_names('variable', args.repo))
@@ -260,12 +283,21 @@ def main(argv=None):
         if input('\n위 항목을 적용할까? 정확히 yes를 입력한다: ').strip() != 'yes':
             print('취소했다. 변경하지 않았다.')
             return 1
+        failed = []
         for action in actions:
             try:
                 print(f'  ✓ {action.kind} {action.name}: {apply(action, args.repo)}')
             except SetupError as error:
-                print(f'  ✗ {action.kind} {action.name}: {error}')
-        verify(args.repo)
+                optional = action.kind in OPTIONAL_KINDS
+                print(f'  {"!" if optional else "✗"} {action.kind} {action.name}: {error}'
+                      + (' (선택 항목, 계속한다)' if optional else ''))
+                if not optional:
+                    failed.append(action.name)
+        missing = verify(args.repo, args.publication)
+        if failed or missing:
+            print('\n필수 설정이 끝나지 않았다. 실패: ' + (', '.join(failed) or '없음')
+                  + ' · 빠짐: ' + (', '.join(missing) or '없음'), file=sys.stderr)
+            return 1
     except SetupError as error:
         print(f'중단: {error}', file=sys.stderr)
         return 2

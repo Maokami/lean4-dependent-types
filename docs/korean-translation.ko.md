@@ -35,7 +35,7 @@ python3 check_translation.py --strict
 
 두 지문은 한국어 원고의 처음 두 줄에 둔다. 먼저 내용을 대조한 뒤 `translation.py --chapter N`이 출력한 두 줄로 갱신한다. 검사는 문단·목록·제목 구조, 같은 문단의 수식·코드·링크, 결과의 종류와 번호, 증명 검증 범위, 용어 변형을 비교한다. 영어 어순과 다른 한국어 어순을 허용한다.
 
-`TEXTBOOK_AI_MODE=manual`, API 키 부재, 동일 리비전의 최근 실패 시 유료 에이전트는 대기한다. Actions 자체를 실행할 수 없어도 위 명령으로 사람이 같은 PR을 준비할 수 있다. [서비스별 용량 복구와 미리보기](review-recovery.ko.md)
+`TEXTBOOK_AI_MODE=off`(또는 `manual`에서 사람이 시작하지 않은 실행), API 키 부재, 동일 리비전의 최근 실패 시 유료 에이전트는 대기한다. Actions 자체를 실행할 수 없어도 위 명령으로 사람이 같은 PR을 준비할 수 있다. [서비스별 용량 복구와 미리보기](review-recovery.ko.md)
 
 ## PR 연결 표식
 

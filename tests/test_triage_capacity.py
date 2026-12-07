@@ -135,10 +135,33 @@ class TriageCapacityTests(unittest.TestCase):
                 capacity, 'api', side_effect=error) as api:
             self.assertIn('unavailable', self.hold() or '')
             api.reset_mock()
-            self.assertIn('manual', self.hold(TEXTBOOK_AI_MODE='manual') or '')
+            self.assertIn('off', self.hold(TEXTBOOK_AI_MODE='off') or '')
             self.assertIn('credential', self.hold(HAS_KEY='false') or '')
             self.assertIsNone(capacity.hold_reason('reader-correction', ENV, NOW))
             api.assert_not_called()
+
+    def test_manual_mode_admits_people_and_holds_automatic_events(self):
+        with patch.object(capacity, 'api', side_effect=AssertionError('no history for a person')):
+            for workflow in ('reader-feedback', 'korean-translation', 'maintenance-triage', 'reader-correction'):
+                with self.subTest(workflow=workflow):
+                    person = ENV | {'TEXTBOOK_AI_MODE': 'manual', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                                    'GITHUB_ACTOR': 'Maokami'}
+                    self.assertIsNone(capacity.hold_reason(workflow, person, NOW))
+                    rerun = person | {'GITHUB_EVENT_NAME': 'schedule', 'GITHUB_RUN_ATTEMPT': '2',
+                                      'GITHUB_TRIGGERING_ACTOR': 'Maokami'}
+                    self.assertIsNone(capacity.hold_reason(workflow, rerun, NOW))
+                    for automatic in ({'GITHUB_EVENT_NAME': 'schedule'},
+                                      {'GITHUB_EVENT_NAME': 'issues'},
+                                      {'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                                       'GITHUB_ACTOR': 'maokami-pl-textbook[bot]'},
+                                      {'GITHUB_EVENT_NAME': 'schedule', 'GITHUB_RUN_ATTEMPT': '2',
+                                       'GITHUB_TRIGGERING_ACTOR': 'github-actions[bot]'}):
+                        self.assertIn('manual', capacity.hold_reason(workflow, person | automatic, NOW) or '')
+            self.assertIsNone(capacity.hold_reason('pr-revision', ENV | {'TEXTBOOK_AI_MODE': 'manual',
+                                                                       'GITHUB_EVENT_NAME': 'issue_comment'}, NOW))
+            for mode in ('off', 'paused'):
+                self.assertIn(mode, capacity.hold_reason('reader-feedback', ENV | {'TEXTBOOK_AI_MODE': mode,
+                                                                                  'GITHUB_ACTOR': 'Maokami'}, NOW))
 
     def test_failure_hold_precedes_daily_limit(self):
         run = historical_run(1, conclusion='failure') | {'head_sha': 'head', 'html_url': 'failed-run'}

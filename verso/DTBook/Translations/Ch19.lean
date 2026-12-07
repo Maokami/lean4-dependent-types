@@ -1,4 +1,4 @@
--- English SHA-256: 380c2fc8518731a34a47dbbb8727f9b0e542bfefe59be209688111972f430ca1
+-- English SHA-256: 045cbd34cb983d51718aeafdb602cf1418b3d145bbeda9d03581472cffc4fba4
 -- Terminology SHA-256: 898ae25781c1329350822b33637e3124bc4d8b50684b8298edbd53dca8080994
 import DTBook.Disclosure
 import DTBook.Translations.Ch18
@@ -76,9 +76,9 @@ abbrev Classifies (Γ : List E) (A : E) := {i // Has Path Γ A (.univ i)}
 
 두 모드 사이에서 정보를 옮기는 두 경우는 다음과 같다.
 
-$$`\dfrac{\Gamma\vdash f\Rightarrow F\qquad F\to^*\Pi\,A.\,B\qquad\Gamma\vdash a\Leftarrow A}{\Gamma\vdash f\,a\Rightarrow B[a]}\qquad\dfrac{C\to^*\Pi\,D.\,B\qquad\Gamma\vdash D\Rightarrow\mathsf{U}_i\qquad D::\Gamma\vdash b\Leftarrow B}{\Gamma\vdash\lambda.\,b\Leftarrow C}`
+$$`\dfrac{\Gamma\vdash f\Rightarrow F\qquad F\to^*\Pi\,A.\,B\qquad\Gamma\vdash a\Leftarrow A}{\Gamma\vdash f\,a\Rightarrow B[a]}\qquad\dfrac{C\to^*\Pi\,D.\,B\qquad\Gamma\vdash D\Rightarrow E\qquad E\to^*\mathsf{U}_i\qquad D::\Gamma\vdash b\Leftarrow B}{\Gamma\vdash\lambda.\,b\Leftarrow C}`
 
-적용 규칙에서는 함수의 타입을 합성해 곱으로 축약하고, 그 정의역을 인자의 기대 타입으로 삼는다. 결과는 규칙 `app`에서처럼 공역을 인자로 인스턴스화한 것이다. 추상화 규칙에서는 기대 타입이 항에 없는 정의역을 공급한다. $`X\to^*Y` 꼴의 전제는 모두 `head`로 계산하며, 그 결과 경로를 `conv`에 써서 유도를 만든다. 이 두 경우의 작성은 연습문제 19.3과 19.4이다.
+적용 규칙에서는 함수의 타입을 합성해 곱으로 축약하고, 그 정의역을 인자의 기대 타입으로 삼는다. 결과는 규칙 `app`에서처럼 공역을 인자로 인스턴스화한 것이다. 추상화 규칙에서는 기대 타입이 항에 없는 정의역을 공급한다. 정의역 $`D`도 타입이어야 하므로, `classify`처럼 그 합성 타입 $`E`를 우주로 축약한다. 문맥 $`[c_0]`에서 정의역 $`\#0`의 합성 타입은 $`c_0`이고 δ-걸음 하나로 $`\mathsf{U}_0`이 되므로, $`\lambda.\,\#0`은 $`\Pi\,\#0.\,\#1`에 대해 검사를 통과한다. 전제를 $`\Gamma\vdash D\Rightarrow\mathsf{U}_i`로 직접 요구하면 이 경우를 거부하게 된다. $`X\to^*Y` 꼴의 전제는 모두 `head`로 계산하며, 그 결과 경로를 `conv`에 써서 유도를 만든다. 이 두 경우의 작성은 연습문제 19.3과 19.4이다.
 
 *정의 19.7 (문맥 검사와 공개 인터페이스).* `context d k Γ`는 가장 오래된 가정부터 $`\Gamma`의 각 가정을 분류하고, $`\Gamma`가 적형이라는 증명을 돌려준다. `inferCore d k Γ t`는 문맥을 검사한 뒤 $`t`의 타입을 합성한다. `checkCore d k Γ t A`는 문맥을 검사하고 $`A`를 분류한 뒤 $`t`를 $`A`에 대해 검사한다. 두 공개 함수는 `Result E`와 `Result Unit`만 돌려준다. 안쪽 함수가 계산한 유도는 버린다. [20장](chapter-20/index.html)에서는 공개 함수가 성공해도 여전히 유도가 있음을 증명한다.
 
@@ -421,6 +421,8 @@ example : checkCore 12 1 [.name 0] (.var 0) (.univ 0) = .ok () := aliasAccepted
 example : checkCore 12 0 [.name 0] (.var 0) (.univ 0) = .error .exhausted := aliasExhausted
 example : inferCore 16 2 [.pi (.univ 1) (.var 0)] (.app (.var 0) (.univ 0)) = .ok (.univ 0) := piResult
 example : checkCore 16 2 [] (.lam (.var 0)) (.pi (.univ 0) (.univ 0)) = .ok () := rfl
+-- The domain #0 synthesizes c₀, which classify reduces to U₀ (the abstraction rule's premise).
+example : checkCore 16 2 [.name 0] (.lam (.var 0)) (.pi (.var 0) (.var 1)) = .ok () := rfl
 example : inferCore 16 2 [] (.lam (.var 0)) = .error .mismatch := rfl
 
 end Core

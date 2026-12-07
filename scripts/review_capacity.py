@@ -169,20 +169,27 @@ def daily_limit_reached(workflow, midnight, limit, read):
 
 
 def hold_reason(workflow, env, now):
+    # auto: events, schedules and people may start the model.
+    # manual: only a person (Run workflow, a human re-run, an owner /revise request) may.
+    # Any other value, such as off, stops every model call.
     mode = env.get('TEXTBOOK_AI_MODE', '') or 'auto'
-    if mode != 'auto':
+    if mode not in ('auto', 'manual'):
         return f'TEXTBOOK_AI_MODE={mode}. Use the manual review queue.'
     if env.get('HAS_KEY') != 'true':
         return 'No Claude API credential is configured.'
     if workflow == 'pr-revision':
         return None  # Each admitted request is an explicit owner retry, not a timer.
     limit = DAILY_AUTOMATIC_RUN_LIMITS.get(workflow)
-    automatic_retry = limit and int(env.get('GITHUB_RUN_ATTEMPT', '1')) > 1
+    retry = int(env.get('GITHUB_RUN_ATTEMPT', '1')) > 1
+    by_person = (human_actor(env.get('GITHUB_TRIGGERING_ACTOR', '')) if retry
+                 else human_dispatch(env.get('GITHUB_EVENT_NAME'), env.get('GITHUB_ACTOR', '')))
+    if mode == 'manual' and not by_person:
+        return 'TEXTBOOK_AI_MODE=manual. Automatic events wait; start the workflow with Run workflow.'
+    automatic_retry = limit and retry
     if automatic_retry:
-        actor = env.get('GITHUB_TRIGGERING_ACTOR', '')
-        if human_actor(actor):
+        if by_person:
             return None
-    elif human_dispatch(env.get('GITHUB_EVENT_NAME'), env.get('GITHUB_ACTOR', '')):
+    elif by_person:
         return None
     read = bounded_daily_history() if limit else api
     try:

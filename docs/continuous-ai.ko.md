@@ -8,7 +8,7 @@
 
 - **AI 워크플로 다섯 개**(gh-aw v1.2.2로 컴파일)는 모두 Claude 엔진을 쓰고 `strict` 모드로 컴파일한다. 모델 출력은 별도 `detection` job이 Claude Haiku로 위협 검사를 한다. 저장소에 쓰는 일은 `safe_outputs` job만 한다. 이 job은 종류·개수·경로·패치 크기 상한을 검사한 뒤에만 쓴다. AI의 GitHub 도구는 읽기 전용이다.
 - 모델을 부르기 전에 `scripts/review_capacity.py`가 다음 조건을 차례로 확인한다. 하나라도 걸리면 모델을 부르지 않고 작업 요약에 수동 경로를 남긴다.
-  1. `TEXTBOOK_AI_MODE`가 `auto`(기본값)가 아니다.
+  1. `TEXTBOOK_AI_MODE`가 이 실행을 허용하지 않는다. `auto`(기본)는 사건·예약·사람의 실행이 모두 모델을 부른다. `manual`은 사람이 시작한 실행(Run workflow, 사람의 재실행, 소유자의 `/revise` 요청)만 모델을 부르고 사건과 예약은 기다린다. `off`(그 밖의 값)는 모든 모델 호출을 멈춘다.
   2. `ANTHROPIC_API_KEY`가 없다.
   3. 같은 커밋에서 24시간 안에 실패한 실행이 있다.
   4. **UTC 하루 자동 실행 상한**에 닿았다(번역 6, 독자 의견 6, triage 12).
@@ -80,7 +80,7 @@
    - `TEXTBOOK_APP_CLIENT_ID`: App의 Client ID. 권장.
    - `MAINTENANCE_ISSUE`: 아래 5번에서 만든 대시보드 Issue 번호(숫자만). triage·사실 댓글·게시 확인에 필수.
    - `GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS`: 권장 `500`(PL과 같음). 없으면 gh-aw 기본 5000을 쓴다.
-   - `TEXTBOOK_AI_MODE`: 선택. 비우거나 `auto`면 자동이다. `manual`이면 모든 AI 호출을 멈춘다. 처음 켤 때는 `manual`로 두고 수동 실행으로 하나씩 확인하는 방법도 있다.
+   - `TEXTBOOK_AI_MODE`: 선택. `auto`(기본)는 사건·예약·사람의 실행이 모두 모델을 부른다. `manual`은 사람이 시작한 실행(Run workflow, 사람의 재실행, 소유자의 `/revise` 요청)만 모델을 부르고 사건과 예약은 기다린다. `off`(그 밖의 값)는 모든 모델 호출을 멈춘다. 처음 켤 때는 `manual`로 두고 아래 10번의 수동 스모크로 확인한 뒤 `auto`로 바꿀 수 있다.
    - `RECONCILE_DRY_RUN`: 선택. `true`면 보정기가 요청하지 않고 결정만 기록한다.
 4. **GitHub App 설치.** PL에서 쓰는 App `maokami-pl-textbook`(로그인 `maokami-pl-textbook[bot]`)의 설치 범위에 이 저장소를 추가한다(App 설정 → Install App → Only select repositories). 권한은 Contents·Pull requests·Actions 읽기·쓰기, Metadata 읽기다. 같은 App을 쓰므로 Client ID와 키는 PL과 같은 값이다. 새 App을 만들면 slug가 달라진다. 그때는 `scripts/reader_feedback.py`의 `AUTOMATION_LOGINS`, `korean-translation.md`의 `bots`, `pr-revision.md` 프롬프트, `translation-merge.yml`·`maintenance-dispatch.yml`의 slug 검사, `reader-feedback-followup.yml`·`translation-review.yml`·`translation-merge.yml`의 작성자 조건, `tests/test_workflow_recovery.py`의 `APP`, `docs/feedback-maintenance.ko.md`를 함께 고친다. 그다음 `gh aw compile`로 lock을 다시 만든다.
 5. **대시보드 Issue 만들기.** 제목이 정확히 `[Maintenance] Issue·PR 정리 현황`인 Issue를 하나 연다. 본문은 비워도 된다. 그 번호를 `MAINTENANCE_ISSUE`에 넣는다. 제목이 다르면 intake가 대시보드 식별 불일치로 실패한다.

@@ -62,7 +62,7 @@ PR의 **Conversation**에 새 댓글을 쓴다. 첫 줄을 `/revise`로 시작�
   | `agent` | 실제 AI 작업 |
   | `safe_outputs` | 커밋 게시 결과 |
 
-- `TEXTBOOK_AI_MODE=manual`이거나 `ANTHROPIC_API_KEY`가 없으면 AI 호출 전에 멈추고 이유를 작업 요약에 남긴다.
+- `TEXTBOOK_AI_MODE=off`이거나 `ANTHROPIC_API_KEY`가 없으면 AI 호출 전에 멈추고 이유를 작업 요약에 남긴다. `/revise`는 소유자의 명시적 요청이므로 `manual`에서도 실행된다.
 - PR head가 바뀌었거나 push가 실패했으면 성공으로 보지 않는다. 최신 커밋을 확인하고 새 댓글로 다시 요청한다.
 - 워크플로, 의존성, 장 밖의 Lean 모듈, 시험, 배포 설정은 이 AI가 바꿀 수 없다. 오래된 브랜치를 기본 브랜치와 맞추는 일도 사람이 한다.
 

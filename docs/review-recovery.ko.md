@@ -29,7 +29,7 @@ python3 scripts/reader_feedback.py --queue
 
 AI 워크플로 다섯 개(`korean-translation`, `maintenance-triage`, `pr-revision`, `reader-correction`, `reader-feedback`)는 모델을 부르기 전에 `scripts/review_capacity.py`를 실행한다.
 
-- API 키가 없거나 저장소 Actions 변수 `TEXTBOOK_AI_MODE`가 `manual`이면 모델 호출을 건너뛴다. 대신 작업 요약에 수동 경로를 남긴다.
+- API 키가 없거나 저장소 Actions 변수 `TEXTBOOK_AI_MODE`가 이 실행을 허용하지 않으면 모델 호출을 건너뛴다. `auto`(기본)는 사건·예약·사람의 실행이 모두 모델을 부른다. `manual`은 사람이 시작한 실행(Run workflow, 사람의 재실행, 소유자의 `/revise` 요청)만 모델을 부르고 사건과 예약은 기다린다. `off`(그 밖의 값)는 모든 모델 호출을 멈춘다. 대신 작업 요약에 수동 경로를 남긴다.
 - 독자 검토에서는 보류된 글의 링크와 리비전 키를 모델 없이 표시한다.
 - 기본값은 `auto`다. **Refresh repository status**의 보정기도 `TEXTBOOK_AI_MODE`와 API 키 유무(`HAS_KEY`)를 넘겨받는다.
 

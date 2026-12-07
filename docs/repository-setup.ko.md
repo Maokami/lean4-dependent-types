@@ -31,7 +31,7 @@ python3 scripts/setup_repository.py
 | `TEXTBOOK_APP_PRIVATE_KEY` | secret | 재사용. PL과 같은 GitHub App `maokami-pl-textbook`을 쓴다. | 처음 받은 `.pem` 파일이 있으면 그 파일을 쓴다. 없으면 GitHub → Settings → Developer settings → GitHub Apps → `maokami-pl-textbook` → General → Private keys → **Generate a private key**로 새 `.pem`을 받는다. 새 키를 만들어도 기존 키는 유지된다. PL 저장소의 secret은 바꿀 필요 없다. | `.pem` 파일 경로 |
 | `TEXTBOOK_APP_CLIENT_ID` | variable | 재사용 | 같은 App 설정의 General → Client ID. 스크립트가 PL 저장소 변수에서 자동으로 읽어 기본값으로 쓴다. | Enter면 PL 값 복사 |
 | `GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS` | variable | 재사용(PL 값 `500`) | gh-aw의 하루 AI 크레딧 상한이다. 1 AIC = USD 0.01이므로 500은 하루 약 USD 5다. | Enter면 PL 값 |
-| `TEXTBOOK_AI_MODE` | variable | 새로 정함 | `auto`면 사건과 예약으로 자동 실행된다. `manual`이면 사람이 Run workflow로 시작한 실행만 모델을 부른다. 처음 며칠은 `manual`로 시작해도 된다. | 기본 `auto` |
+| `TEXTBOOK_AI_MODE` | variable | 새로 정함 | `auto`면 사건과 예약으로 자동 실행된다. `manual`이면 사람이 시작한 실행(Run workflow, 사람의 재실행, `/revise`)만 모델을 부르고 사건·예약은 기다린다. `off`면 모두 멈춘다. 아래 「설정 후 확인」의 수동 스모크는 `manual`에서도 실행된다. 처음 며칠은 `manual`로 시작해도 된다. | 기본 `auto` |
 | `MAINTENANCE_ISSUE` | variable | 새로 만듦 | 스크립트가 제목이 정확히 `[Maintenance] Issue·PR 정리 현황`인 Issue를 찾고, 없으면 만든 뒤 그 번호를 넣는다. | 자동 |
 | 라벨 4개 | 저장소 라벨 | 새로 만듦 | `textbook feedback`, `reader proposal`, `close after publication`, `translation: retry` | 자동 |
 | Actions 권한 | 저장소 설정 | PL과 같게 | 기본 토큰은 read, "Allow GitHub Actions to create and approve pull requests"는 켠다. | 자동 |
@@ -65,6 +65,18 @@ python3 scripts/setup_repository.py
 - `publicIssues: true`: 공개 전환 뒤를 전제로 한다. 비공개인 동안 켜면 `false`로 둔다.
 - 사이트의 작성 창(`verso/static/composer.js`)은 요청에 `book: 'lean4-dependent-types'`와 `chapter`를 보낸다. 장마다 `reader-location.json`도 게시한다.
 
+**지원 범위.** 이 PR이 보장하는 것은 사이트 쪽 요청 형식과 설정 값이다. 실제 접수(Turnstile 확인, Worker의 원문 위치 확인, Issue 생성)는 위 `BOOKS` 줄이 배포되기 전에는 동작하지 않는다. 그래서 스크립트는 owner가 배포를 확인했다고 답할 때만 두 변수를 넣는다. 두 변수가 없으면 작성 창은 GitHub 작성 화면으로 연결되므로, 기본 게시와 정정 제안에는 이 옵션이 필요 없다. 스크립트와 사이트 빌드는 같은 형식 검사를 쓴다. 주소는 `https://<이름>.<계정>.workers.dev/submit`이어야 하고 site key는 영숫자·`_`·`-` 10–100자여야 한다. 다른 값이면 스크립트는 아무것도 쓰지 않고 멈추며, 빌드는 실패한다.
+
+**질문이 가는 곳.** PL과 같다.
+
+| 설정 | 작성 창의 질문 | 작성 창의 정정 | 장 끝 토론·질문 목록 |
+|---|---|---|---|
+| 접수 변수 없음, Discussions 변수 없음 | `[Chapter NN]` Issue 작성 화면 | 정정 Issue 작성 화면 | Issue 검색 링크 |
+| 접수 변수 없음, Discussions 변수 있음 | Q&A Discussion 작성 화면 | 정정 Issue 작성 화면 | giscus(General)와 Q&A 목록 |
+| 접수 변수 있음(Discussions와 무관) | Worker가 `[Chapter NN]` Issue로 접수 | Worker가 Issue로 접수 | Discussions 변수가 있으면 giscus와 Q&A 목록 |
+
+접수 변수가 있으면 작성 창의 질문도 Worker를 거쳐 Issue가 된다. Q&A Discussion은 장 끝 목록과 GitHub에서 직접 연 질문에 쓰인다.
+
 ## 브라우저에서 할 일: GitHub App 설치
 
 1. [App 설치 화면](https://github.com/apps/maokami-pl-textbook/installations/new)을 연다. 이미 설치되어 있으면 **Configure**를 누른다.
@@ -88,5 +100,5 @@ App을 설치하지 않아도 workflow는 기본 `GITHUB_TOKEN`으로 동작한�
 
 ## 되돌리기
 
-- secret·variable 삭제: `gh secret delete NAME`, `gh variable delete NAME`. 모든 AI 실행을 즉시 멈추려면 `TEXTBOOK_AI_MODE`를 `manual`로 바꾸거나 `ANTHROPIC_API_KEY`를 지운다.
+- secret·variable 삭제: `gh secret delete NAME`, `gh variable delete NAME`. 모든 AI 실행을 즉시 멈추려면 `TEXTBOOK_AI_MODE`를 `off`로 바꾸거나 `ANTHROPIC_API_KEY`를 지운다. `manual`은 자동 실행만 멈춘다.
 - 게시 중단: `PAGES_ENABLED`를 지운다. 이미 게시된 사이트는 Settings → Pages에서 내린다.

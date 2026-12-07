@@ -22,15 +22,20 @@ SECTIONS = (('Exercises', 'Solutions and Further Reading', 'Sources and Formaliz
             ('연습문제', '해답과 더 읽을거리', '출처와 형식화'))
 
 
+# scripts/setup_repository.py checks the copied values with the same two patterns.
+INTAKE_ENDPOINT = r'https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/submit'
+INTAKE_SITEKEY = r'[A-Za-z0-9_-]{10,100}'
+
+
 def reader_intake_config():
     """The in-site form is enabled only when both repository variables are set."""
     endpoint = os.environ.get('READER_INTAKE_ENDPOINT', '')
     sitekey = os.environ.get('READER_INTAKE_SITEKEY', '')
     if not endpoint or not sitekey:
         return None
-    if not re.fullmatch(r'https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/submit', endpoint):
+    if not re.fullmatch(INTAKE_ENDPOINT, endpoint):
         raise ValueError('Invalid reader intake Worker URL')
-    if not re.fullmatch(r'[A-Za-z0-9_-]{10,100}', sitekey):
+    if not re.fullmatch(INTAKE_SITEKEY, sitekey):
         raise ValueError('Invalid reader intake Turnstile site key')
     return endpoint, sitekey
 

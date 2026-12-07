@@ -19,4 +19,6 @@ if [[ "${1:-}" == "--automation-only" ]]; then
 fi
 python3 verso/workbook.py --check
 python3 verso/build_site.py
+# Exported definitions and solutions may use only the standard axioms (no sorry).
+(cd verso && python3 axiom_audit.py && python3 axiom_audit.py --mutation-test)
 python3 verso/check_study.py
