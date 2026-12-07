@@ -25,3 +25,5 @@ class TargetTest(unittest.TestCase):
         self.assertTrue(target(files, {path: {changed}})["declaration"].startswith("theorem acceptRecord "))
         files[path] = "바코드 또는 서명 접수라는 제목을 먼저 읽는다."
         self.assertIsNone(target(files, {path: {files[path]}}))
+        files[path] = "용어 표기에서 record와 stamp는 코드체로, 바코드와 서명은 본문체로 쓴다."
+        self.assertIsNone(target(files, {path: {files[path]}}))

@@ -1,10 +1,16 @@
 """Match changed Korean prose to an actual declaration in the same chapter."""
+from hashlib import sha256
 import re
 
 DECL = re.compile(r"(?m)^[ \t]*(?:private\s+)?(?:theorem|def|inductive)\s+([\w']+)\b")
 # Workbook terms whose corresponding identifier need not appear in Korean prose.
 CONCEPTS = {"deterministic": "결정성", "weaken": "약화", "normalize": "약정규화",
             "checkSound": "검사 건전성", "infer_complete": "완전성"}
+
+
+# Human-verified prose/Lean pairs for passages which omit the declaration name.
+# An edited passage must be reviewed again before inheriting this association.
+REVIEWED = {("docs/solutions/cases.md", "5c7b0b8af77c69258dc62e12b82ef06160f06261163f37e4139fad38e7bbc0f2"): "acceptRecord"}
 
 
 def declarations(source):
@@ -37,10 +43,7 @@ def target(files, changes=None):
                 score = 2 * bool(re.search(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", paragraph))
                 if name in CONCEPTS and CONCEPTS[name] in paragraph:
                     score += 5
-                # The Cases explanation describes both branches using the names
-                # of the two actual parameters, without naming the theorem.
-                if (name == "acceptRecord" and "record :" in signature and "stamp :" in signature
-                        and all(word in paragraph for word in ("record", "stamp", "바코드", "서명"))):
+                if REVIEWED.get((path, sha256(paragraph.encode()).hexdigest())) == name:
                     score += 5
                 if score:
                     candidates.append((score, path, paragraph, signature))
