@@ -6,6 +6,8 @@
 
 4장에서 목록의 생성자로 귀납했고 6장에서 검사 결과에 따라 분기했다. 이번에는 실행 규칙을 적용한 **유도**에 귀납한다. Mimram의 §1.4.3 그림 1.1(35쪽)은 정수 덧셈·비교와 조건식의 축약 규칙을 함께 제시한다. 이 장은 불 리터럴과 if만 골라, 조건이 참일 때와 거짓일 때의 선택 및 조건 자리의 한 걸음을 Lean으로 옮긴다. Pierce §3.5에서는 이런 규칙의 전제와 결론을 읽고, Mimram §3.2.5에서는 여러 걸음을 이은 경로의 길이를 확인한다. [조건식 규칙 · 그림 1.1](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=35) · [β 경로 · §3.2.5](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=123) · [TAPL 출판사 목차](https://mitpress.ublish.com/book/types-and-programming-languages)
 
+`deterministic`에는 같은 항에서 출발하는 한 걸음의 유도 두 개가 필요하다. 다음 걸음이 존재한다는 사실까지 이 정리에서 얻을 수는 없다.
+
 ## 화면과 깜빡임
 
 `Term.lit false`는 거짓 표시 하나를 그린 **객체언어 항**이다. Lean의 `false : Bool`은 그 표시 안에 저장한 자료다. `Term.gate c y n`은 조건 c와 두 후보 화면을 함께 저장한다. 이 생성자를 Lean에 입력하면 세 자식을 가진 나무가 생긴다. 어느 가지를 택하는지는 우리가 따로 정한다.

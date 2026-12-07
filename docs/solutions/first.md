@@ -6,7 +6,7 @@
 
 출고 규칙을 한 번 더 합성하면 가장 바깥 호출의 입력 타입은 무엇인가?
 
-dispatchTerm이 C를 반환하므로 영수증 규칙에 넘길 수 있다. f와 g를 바꾸면 첫 인자에서 요구하는 중간 타입이 달라진다.
+`dispatchTerm g f a`의 타입이 `C`이므로 영수증 규칙에 넘길 수 있다. f와 g를 바꾸면 첫 인자에서 요구하는 중간 타입이 달라진다.
 
 ```lean
 theorem dispatchReceipt {A B C D : Prop} (f : A → B) (g : B → C) (receipt : C → D) (a : A) : D :=

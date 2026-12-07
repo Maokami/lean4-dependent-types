@@ -4,7 +4,7 @@
 
 i < n이면 검사 결과는 some이고 n ≤ i는 거짓이다. 반대 가지에서는 검사가 none이고 n ≤ i를 얻는다. 따라서 ↔가 양쪽 가지에서 성립한다. 실패 조건을 엄격한 부등식으로 바꿨다면 n = i = 0에서 왼쪽만 참이다.
 
-세 조회 결과는 some 47, none, none이다. lookupStamp는 성공한 위치에서만 get을 실행한다. 합성 정리 lookup_some에서는 lookupStamp를 펼치고 h로 검사 결과를 some p로 바꾼다. Option.map이 some에 xs.get을 적용해 some (xs.get p)가 되므로 `simp [lookupStamp, h]`가 닫힌다. [프로그램과 네 보편 정리](Bound.lean) · [응용편과 전체 과정](../curriculum.md)
+세 조회 결과는 some 47, none, none이다. `lookupStamp`는 성공한 위치에서만 get을 실행한다. 합성 정리 `lookup_some`에서는 `lookupStamp`를 펼치고 h로 검사 결과를 some p로 바꾼다. Option.map이 some에 xs.get을 적용해 some (xs.get p)가 되므로 `simp [lookupStamp, h]`가 닫힌다. [프로그램과 네 보편 정리](Bound.lean) · [응용편과 전체 과정](../curriculum.md)
 
 ## 확인 문제 복기
 

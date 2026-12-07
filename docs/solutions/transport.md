@@ -6,7 +6,7 @@
 
 bit 하나인 문맥 앞에 함수 타입을 넣으면 원래 변수의 인덱스는 얼마인가?
 
-weaken은 원래 문맥의 유도에 rename Nat.succ를 적용한다. 확장 후 0번은 함수이고 원래 bit는 1번이다.
+`weaken`은 원래 문맥의 유도에 rename Nat.succ를 적용한다. 확장 뒤 0번 변수의 타입은 `bit → bit`이다. 원래 변수가 가리키던 `bit` 바인딩은 이제 1번에 있다.
 
 ```lean
 theorem weakenBit : HasType [.arr .bit .bit, .bit] (.var 1) .bit :=
