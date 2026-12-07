@@ -1,5 +1,7 @@
 # 9. 문맥에서 유도 읽기
 
+**시작 파일을 열기 전에** 함수 적용의 결과 타입을 유도로 확인한다. bitId에 true를 적용하면 마지막 규칙에 필요한 두 전제는 무엇인가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/15)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 8장의 Tm과 Ty를 그대로 가져온다. P §4.1.2–5와 N §2.4에서 판단 왼쪽의 문맥이 함수 몸으로 들어갈 때 어떻게 바뀌는지 읽는다. [판본과 절](curriculum.md#object)
 
 ## 손으로 따라가기
@@ -13,7 +15,7 @@
 ```sh
 python3 tools/prepare.py Typing
 export LEAN_PATH="$PWD/.workbook/Typing"
-cp docs/start/Typing.lean TrialTyping.lean
+cp -n docs/start/Typing.lean TrialTyping.lean
 lean TrialTyping.lean
 ```
 
@@ -26,3 +28,7 @@ lean TrialTyping.lean
 (λx:bit.x) true의 유도에서 app_inv가 복원하는 증인은 무엇인가?
 
 10장에서 유도를 다른 문맥으로 운반한다. [단서](hints/typing.md) · [변형 문제 풀이](solutions/typing.md)
+
+## 확인 문제 채점과 복기
+
+작업본 끝의 `applyBitId` 정리를 완성한다. `python3 tools/grade.py Typing TrialTyping.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/typing.md)와 예측을 대조해 결과를 설명한다.
