@@ -1,5 +1,5 @@
 -- English SHA-256: a3bf0ee2e13494e123f025d27a6302c2e1e1aecc21a6790b00f689174827266b
--- Terminology SHA-256: 21c9c6fbd9464eee87fd54f19d7c74cc331952c1835a84b0cc51bd4b2ff07441
+-- Terminology SHA-256: 6c01aa67d5ea4d89e22d0f02f75cf2601ebae0e62394d1bd2a1b5071ee1f694c
 import VersoManual
 import DTBook.Lang.DepMeta
 open Verso.Genre Manual

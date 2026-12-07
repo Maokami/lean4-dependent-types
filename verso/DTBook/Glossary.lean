@@ -14,7 +14,7 @@ Look up a term in the part where you first met it. Each row gives the English te
 * [Part 1 · Specifications and Proofs in Lean](glossary/index.html#glossary-part-1) covers the vocabulary of constructing evidence and recursion on lists.
 * [Part 2 · Evaluation, Binding and Types of an Object Language](glossary/index.html#glossary-part-2) covers judgments, rules and their derivations.
 * [Part 3 · Dependent Types and a Small Core Checker](glossary/index.html#glossary-part-3) covers the correctness of a checker.
-* [New edition pilot · Chapter 5](glossary/index.html#glossary-pilot-5) covers the vocabulary of dependent functions in the redesigned book.
+* [New edition](glossary/index.html#glossary-new-edition) covers the vocabulary of the redesigned book in nine chapters: execution and simple types, types that depend on values, and a checker.
 
 *Reading the chapter notes.* Each chapter ends with *Sources and Formalization*. Look up a statement by its number. The source says where the statement or exercise comes from. *Checked in Lean* (Lean으로 검사됨) means that the book build elaborates a proof of the stated result in the chapter's Lean blocks. *Paper proof only* (종이 증명만) means the chapter argues in prose and no Lean proof is checked.
 
@@ -112,9 +112,9 @@ number := false
   * Chapter 20 · [§20](chapter-20/index.html#ch20)
 :::
 
-# New edition pilot · Chapter 5
+# New edition
 %%%
-tag := "glossary-pilot-5"
+tag := "glossary-new-edition"
 number := false
 %%%
 
@@ -128,15 +128,95 @@ number := false
   * dependent product
   * 의존 곱
   * The type $`\Pi x{:}A.\,B` of functions whose result type $`B` may mention the argument $`x`; an application $`f\,a` has type $`B[a/x]`. When $`x` does not occur in $`B` it is the arrow $`A\to B`. Also called the dependent function type.
-  * Pilot of Chapter 5 · [§5.2](chapter-26/index.html#ch26-s2)
+  * New Chapter 5 · [§5.2](chapter-26/index.html#ch26-s2)
 *
   * eliminator
   * 제거자
   * A term former that uses a value of a type by cases on how the value was built. The dependent eliminator of $`\mathsf{Bool}` chooses a branch for $`\mathsf{true}` and for $`\mathsf{false}` and gives the whole expression the type of its motive at the scrutinee.
-  * Pilot of Chapter 5 · [§5.3](chapter-26/index.html#ch26-s3)
+  * New Chapter 5 · [§5.3](chapter-26/index.html#ch26-s3)
 *
   * motive
   * 모티브
   * The type family $`z\mapsto P(z)` written in an eliminator; it says what type each branch must have and what type the result has. Lean's `Bool.rec` takes it as the argument `motive`.
-  * Pilot of Chapter 5 · [§5.3](chapter-26/index.html#ch26-s3)
+  * New Chapter 5 · [§5.3](chapter-26/index.html#ch26-s3)
+*
+  * call by value
+  * 값 호출
+  * The evaluation order in which a function and its argument are computed to values before the β step; a λ-abstraction is a value even when its body still contains computation.
+  * New Chapter 2 · [§2](chapter-23/index.html#ch23)
+*
+  * stuck term
+  * 막힌 항
+  * A term that is neither a value nor able to take a step, such as $`\mathsf{true}\ \mathsf{false}`. Type safety says that a closed well-typed program never reaches one.
+  * New Chapter 3 · [§3](chapter-24/index.html#ch24)
+*
+  * canonical form
+  * 정준형
+  * The shape that a closed value of a given type must have: a closed value of type $`\mathsf{Bool}` is a literal, and a closed value of an arrow type is a λ-abstraction.
+  * New Chapter 3 · [§3](chapter-24/index.html#ch24)
+*
+  * progress
+  * 진행
+  * The property that a closed well-typed term is a value or can take a step.
+  * New Chapter 3 · [§3](chapter-24/index.html#ch24)
+*
+  * preservation
+  * 보존
+  * The property that a step keeps the type of a well-typed term. Its β case uses the substitution theorem.
+  * New Chapter 3 · [§3](chapter-24/index.html#ch24)
+*
+  * type safety
+  * 타입 안전성
+  * Progress and preservation together: no term reached from a closed well-typed term is stuck. It says nothing about reaching a value.
+  * New Chapter 3 · [§3](chapter-24/index.html#ch24)
+*
+  * universe
+  * 우주
+  * A type whose elements are types. $`\mathsf{Bool}:\mathsf{U}_0` and $`\mathsf{U}_i:\mathsf{U}_{i+1}`; no universe is an element of itself.
+  * New Chapter 4 · [§4](chapter-25/index.html#ch25)
+*
+  * well-formed context
+  * 적형 문맥
+  * A context in which every assumption is a type in the context of the older assumptions. The judgment `WF` says it; theorems are stated for well-formed contexts.
+  * New Chapter 4 · [§4](chapter-25/index.html#ch25)
+*
+  * conversion
+  * 변환
+  * The least congruence and equivalence on expressions that contains the computation rules. The conversion rule lets a term of type $`A` have any convertible type $`B` that is itself a type.
+  * New Chapter 4 · [§4](chapter-25/index.html#ch25)
+*
+  * dependent pair
+  * 의존 쌍
+  * An element $`\langle a,v\rangle` of $`\Sigma x{:}A.\,B`, whose first component $`a` determines the type $`B[a/x]` of the second.
+  * New Chapter 6 · [§6](chapter-27/index.html#ch27)
+*
+  * projection
+  * 사영
+  * One of the two eliminators of a pair: $`\mathsf{fst}\ p:A` and $`\mathsf{snd}\ p:B[\mathsf{fst}\ p/x]`.
+  * New Chapter 6 · [§6](chapter-27/index.html#ch27)
+*
+  * identity type
+  * 동일성 타입
+  * The type $`\mathrm{Id}_A(a,b)` of evidence that $`a` and $`b` are equal; $`\mathsf{refl}\ a` is its element when the two ends are the same.
+  * New Chapter 7 · [§7](chapter-28/index.html#ch28)
+*
+  * transport
+  * 수송
+  * Moving a value of $`P(a)` to $`P(b)` along evidence $`h:\mathrm{Id}_A(a,b)`; along $`\mathsf{refl}` it computes to the value itself.
+  * New Chapter 7 · [§7](chapter-28/index.html#ch28)
+*
+  * bidirectional type checking
+  * 양방향 타입 검사
+  * A checking algorithm that splits typing into synthesis, which returns a type, and checking against an expected type, so that no derivation has to be guessed.
+  * New Chapter 8 · [§8](chapter-29/index.html#ch29)
+*
+  * synthesis
+  * 합성
+  * The direction of bidirectional checking that computes a type for a term, written $`\Gamma\vdash t\Rightarrow A`.
+  * New Chapter 8 · [§8](chapter-29/index.html#ch29)
+*
+  * type annotation
+  * 타입 주석
+  * A type written on a term, $`(t:A)`, so that a checker can synthesize a type for it; computation erases it.
+  * New Chapter 8 · [§8](chapter-29/index.html#ch29)
 :::

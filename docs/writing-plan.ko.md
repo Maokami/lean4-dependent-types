@@ -2,7 +2,7 @@
 
 [커리큘럼 제안](curriculum-redesign.ko.md)의 3부 9장을 실제로 쓰는 순서와 작업 방식이다. 장별 담당 배정, 공유 자료의 경계, 리뷰 한도는 제안서의 「집필 단계 계획」을 그대로 따르고, 이 문서는 그 위에 순서·병렬 묶음·작업 위치·장별 brief·교체 시점을 정한다. 작성 총괄이 소유한다(2026-12-08 시작).
 
-**현재 상태(2026-12-08).** 통합 브랜치 `Maokami/book-create-design-stage`에 제안서, 공유 기반(`Lang/Dep`, `Lang/DepMeta`, 문체 규칙, 시트 도구), 5장 시범이 있다. main 대상 draft PR [#58](https://github.com/Maokami/lean4-dependent-types/pull/58)이 이 브랜치를 추적한다. 나머지 8장과 1부 관통 언어 `Lang/Simple`, Σ·Id·주석 생성자는 아직 없다.
+**현재 상태(2026-12-08).** 통합 브랜치 `Maokami/book-create-design-stage`에 제안서, 5장 시범, 그리고 아래 공유 기반 F1–F4가 모두 들어 있다: F1 `4dc8599`(`Lang/Simple`, `Lang/SimpleMeta`), F3 `5f685df`(22–30번 칸, 5장 이동, 자리표시 장, 도구), F2 `bc91a30`(Σ·Id·수송·주석과 5장 대응), F4(용어집 16개 항목, 표기 표, 장별 brief `docs/briefs/chNN.ko.md`). main 대상 draft PR [#58](https://github.com/Maokami/lean4-dependent-types/pull/58)이 이 브랜치를 추적한다. 나머지 8장은 brief에 따라 장별 브랜치에서 쓴다.
 
 ## 도구상 칸 배정
 
@@ -23,7 +23,7 @@
 | **F1 1부 관통 언어** | `verso/DTBook/Lang/Simple.lean`: `Simple.Tm`(리터럴·조건식·변수·람다·적용), `Simple.Ty`(`Bool`, 화살표), `ren`·`sub`·`up`·`lift`, `Value`, 값 호출 `Step`, `Steps`(3장이 정의를 펼쳐 반사 추이 폐포를 가르친다), `HasType`과 1–3장 예(`m`, `flip`). `Lang/SimpleMeta.lean`: 약화와 정리 2.3(타입을 보존하는 동시 치환)의 Lean 증명. 5장이 `DepMeta`의 보조정리 5.4를 인용하듯 2장은 진술과 경우별 산문을, 3장은 β 보존에서 그 결과를 쓴다. 이렇게 하면 3장이 2장 데모 파일을 기다리지 않는다. `let`은 3장의 약기 `(λx.t) a`라서 생성자를 두지 않는다. | 1, 2, 3, 4 |
 | **F2 2부 언어 완성** | `Lang/Dep.lean`의 `E`에 Σ(`sigma`, `pair`, `fst`, `snd`), `Id`, `refl`, `transport`, 주석 `ann`을 더하고 `ren`·`sub`, `Has`, `Conv`, `Value`, `Step`에 각 장 개요의 규칙(정의 6.1–6.2, 7.1–7.2, 8.1의 주석)을 넣는다. 4장이 최종 문법 전체를 한 번에 보이기 때문이다. `Lang/DepMeta.lean`의 이름 바꾸기·치환 보조정리에 새 경우를 더한다. 관통 예제 `Packet`을 `Lang/Dep`에 둔다. 5장 시범의 귀납 증명(`Has.lam_inv` 등)과 시트를 새 생성자에 맞춰 고치고, 수정 한정 확인이 남긴 5.9 마지막 단락(“`Has`는 문맥 전체의 적형성을 검사하지 않는다”)과 5.10의 App-Arg·β 전제 구별, Case-Cond의 인자 합동 표현을 함께 다듬는다. | 4, 6, 7, 8 |
 | **F3 칸과 도구** | 22–30번 칸을 위 표대로 등록한다(`translation.py:CHAPTERS`, `editions.py:PARTS`·`PILOTS`, `DTBook.lean`, `Korean.lean`). 5장을 26번 칸으로 옮긴다. 아직 원고가 없는 칸에는 영·한 자리표시 장(제목과 “집필 중” 한 문단, 시트 없음)을 두어 장 담당이 자기 파일만 바꾸게 한다. 제안서 후속 목록의 개별 starter 경로(`workbook.py --check --chapter N`이 시트 장을 시트 검사로 보내기)를 고친다. 집필할 여덟 장의 brief를 `docs/briefs/chNN.ko.md`로 쓴다(NN은 새 장 번호). 묶음 B·C·D 장의 brief는 장별 개요의 규칙을 그대로 적고, F2가 그 규칙을 구현한다. | 모든 장 |
-| **F4 용어와 표기** | 여덟 장에서 새로 나올 용어(값 호출, 정준형, 진행, 보존, 우주, 적형 문맥, 변환, 의존 쌍, 사영, 동일성 타입, 수송, 합성, 검사, 건전성 등)를 `Glossary.lean`과 `term-evidence.json`에 먼저 등재하고, `docs/style.ko.md`의 기호 표에 Σ·Id·수송·주석·양방향 판단, 관통 예제 표에 `Packet`·`consume`·`send`의 Lean 이름을 채운다. 병렬 번역이 서로 다른 한국어 용어를 고르지 않게 하기 위해서다. | 모든 장의 번역 |
+| **F4 용어와 표기** | 여덟 장에서 새로 나올 용어(값 호출, 막힌 항, 정준형, 진행, 보존, 타입 안전성, 우주, 적형 문맥, 변환, 의존 쌍, 사영, 동일성 타입, 수송, 양방향 타입 검사, 합성, 타입 주석. 건전성은 이미 있다)를 `Glossary.lean`과 `term-evidence.json`에 먼저 등재하고, `docs/style.ko.md`의 기호 표에 Σ·Id·수송·주석·양방향 판단, 관통 예제 표에 `Packet`·`consume`·`send`의 Lean 이름을 채운다. 병렬 번역이 서로 다른 한국어 용어를 고르지 않게 하기 위해서다. | 모든 장의 번역 |
 
 순서는 F1 → F3 → F2 → F4다. F1과 F3이 끝나면 1부 세 장(묶음 A)을 바로 시작할 수 있으므로 F2보다 앞에 둔다. F2는 묶음 A가 쓰는 동안 하고, 끝나면 묶음 B를 시작한다. F4는 장 집필과 겹쳐도 되지만 첫 번역이 시작되기 전에 끝낸다. 포함 정리(4.4)의 Lean 증명은 `Demo/Ch25`가 `Lang/Simple`과 `Lang/Dep`을 함께 가져와 하므로, 제안서의 ‘`Lang/Dep`이 `Lang/Simple`을 가져온다’는 간선은 두지 않는다. 두 언어 모듈을 서로 독립으로 두면 F1과 F2를 따로 고칠 수 있다.
 
@@ -43,7 +43,7 @@
 | 8 양방향 타입 검사 | 29 | GPT Sol | Sonnet 5.5 | F2, 5·6·7장 모듈의 예 | 1–7장의 예와 유도 | 6·7장의 Lean 선언이 통합 브랜치에 들어온 뒤 |
 | 9 검사기의 건전성 | 30 | Opus 5.5 | GPT Sol | 8장 검사기 코드 | 8.1–8.4, 4–7장 규칙 | 8장 Lean 동결 뒤 |
 
-검사기(`Result`, `infer`, `check`, 비교)는 8장 본문 8.7에서 가르치는 장 고유 코드이므로 8장 모듈에 둔다. 9장은 그것을 import해 건전성을 증명한다. 그래서 8장 담당은 검사기 Lean 코드를 먼저 완성해 통합 브랜치에 넣고(**8장 Lean 동결**), 본문 산문은 그 뒤에 계속 쓴다. 동결 뒤 검사기를 바꿔야 하면 총괄을 거쳐 9장 담당과 함께 정한다.
+검사기(`Dep.Check`의 `Result`, `whnf`, `compare`, `infer`, `check`)는 8장 본문 8.7에서 가르치는 장 고유 코드이므로 8장 데모 파일 `Demo/Ch29.lean`에 둔다. 데모 파일은 두 판이 함께 가져오므로, 9장은 영·한 장 사슬과 상관없이 `Demo/Ch29`를 import해 건전성을 증명한다(`Demo/Ch30.lean`). 그래서 8장 담당은 검사기 Lean 코드를 먼저 완성해 통합 브랜치에 넣고(**8장 Lean 동결**), 본문 산문은 그 뒤에 계속 쓴다. 동결 뒤 검사기를 바꿔야 하면 총괄을 거쳐 9장 담당과 함께 정한다.
 
 **병렬 묶음.**
 

@@ -8,18 +8,20 @@
 
 ## 관통 언어와 예제
 
-2–3부의 언어는 공유 모듈 `verso/DTBook/Lang/Dep.lean`(문법과 판단)과 `Lang/DepMeta.lean`(이름 바꾸기·치환 법칙, 약화, 치환 보조정리)에 한 번 정의한다. 장은 이 모듈을 가져오고 그 장에서 가르치는 규칙을 본문에 펼쳐 보인다. 1부의 단순 문법(`Lang/Simple.lean`)은 1–3장을 쓸 때 만든다.
+1부의 언어는 공유 모듈 `verso/DTBook/Lang/Simple.lean`(단순 문법, 값 호출 실행, 단순 타입 판단)과 `Lang/SimpleMeta.lean`(약화, 정리 2.3)에, 2–3부의 언어는 `Lang/Dep.lean`(최종 문법 전체와 판단, Σ·Id·수송·주석 포함)과 `Lang/DepMeta.lean`(이름 바꾸기·치환 법칙, 약화, 보조정리 5.4)에 한 번 정의한다. 두 언어 모듈은 서로 가져오지 않는다. 장은 이 모듈을 가져오고 그 장에서 가르치는 규칙을 본문에 펼쳐 보인다. 공유 모듈과 이 문서는 작성 총괄만 고친다([집필 진행](writing-plan.ko.md)).
 
 | 산문의 이름 | 정의 | Lean 이름 | 처음 나오는 장 |
 |---|---|---|---|
-| `m` | `if false then false else true` | `Dep.m` | 1 |
-| `flip` | `λx. if x then false else true` | `Dep.flipBit` | 2 |
+| `m` | `if false then false else true` | `Simple.m`(1부), `Dep.m`(2–3부) | 1 |
+| `flip` | `λx. if x then false else true` | `Simple.flipBit`(1부), `Dep.flipBit`(2–3부) | 2 |
 | `T(b)` | `if b then Bool else (Bool → Bool)` | `Dep.T b` | 4 |
-| `read` | `λb. case b return z.T(z) of true ⇒ true \| false ⇒ flip` | `Dep.read` | 5 |
+| `read` | `λb. case b return z.T(z) of true ⇒ true \| false ⇒ flip` | `Dep.read`(5장 본문) | 5 |
 | `R(b)` | 역모드 가족 `if b then (Bool → Bool) else Bool` | 5장 과제 시트 | 5 |
 | `post` | `Πb:Bool. T(b) → T(b)`의 원소 | 5장 과제 시트 | 5 |
-| `Packet`, `consume` | `Σb:Bool.T(b)`와 그 소비 함수 | (6장) | 6 |
-| `send` | `λb. ⟨b, read b⟩` | (8장) | 8 |
+| `Packet` | `Σb:Bool.T(b)` | `Dep.Packet`(공유, `Packet_typed`) | 6 |
+| `consume` | `λp. (case fst p return z.(T(z)→Bool) of true ⇒ λx.x \| false ⇒ λg. g true) (snd p)` | `Dep.consume`(6장 본문) | 6 |
+| 응답 옮기기 | `⟨c, transport[T] h r⟩` | `Dep.moveReply`(7장 본문) | 7 |
+| `send` | `λb. ⟨b, read b⟩` | 8장 과제 시트 | 8 |
 
 새 예제 이름을 장 밖으로 내보내지 않는다. 앞 장의 예를 다시 쓸 때는 위 이름과 정의를 그대로 쓴다.
 
@@ -27,7 +29,9 @@
 
 | 뜻 | 산문(TeX) | Lean |
 |---|---|---|
-| 타입 판단 | $`\Gamma\vdash t:A` | `Has Γ t A` |
+| 타입 판단(1부) | $`\Gamma\vdash t:A` | `Simple.HasType Γ t A` |
+| 단순 타입 | $`\mathsf{Bool}`, $`A\to B` | `.bool`, `.arr A B` |
+| 타입 판단(2–3부) | $`\Gamma\vdash t:A` | `Has Γ t A` |
 | 적형 문맥 | $`\vdash\Gamma` 또는 “Γ는 적형이다” | `WF Γ` |
 | 변환 | $`A\equiv B` | `Conv A B` |
 | 한 걸음 실행(값 호출) | $`t\to_v u`, 여러 걸음 $`t\to_v^{*} u` | `Step t u`, `Steps t u` |
@@ -38,8 +42,14 @@
 | 변수(de Bruijn) | $`\#0`, $`\#1` | `.var 0`, `.var 1` |
 | 대입 | $`B[a/x]` | `inst B a` |
 | 의존 제거자 | $`\mathsf{case}\ q\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t \mid \mathsf{false}\Rightarrow e` | `.elim P q t e` |
+| 의존 쌍 타입 | $`\Sigma x{:}A.\,B` | `.sigma A B` |
+| 쌍과 사영 | $`\langle a,b\rangle`, $`\mathsf{fst}\ p`, $`\mathsf{snd}\ p` | `.pair a b`, `.fst p`, `.snd p` |
+| 동일성 타입과 반사성 | $`\mathrm{Id}_A(a,b)`, $`\mathsf{refl}\ a` | `.id A a b`, `.refl a` |
+| 수송 | $`\mathsf{transport}[P]\ h\ r` | `.transport P h r` |
+| 타입 주석 | $`(t:A)` | `.ann t A` |
+| 합성과 검사(8장) | $`\Gamma\vdash t\Rightarrow A`, $`\Gamma\vdash t\Leftarrow A` | `Dep.Check.infer`, `Dep.Check.check`(8장 데모) |
 
-번호 붙은 결과는 `*Definition 5.1 (…).*`, `*Theorem 5.3 (…).*`처럼 문단 첫머리에 쓴다(한국어는 `*정의 5.1 (…).*`, `*정리 5.3 (…).*`). 장 번호는 새 판의 번호다. 아직 쓰지 않은 새 판의 장은 번호로만 부르고 링크하지 않는다. 사이트의 `chapter-NN/`은 옛 판이다.
+번호 붙은 결과는 `*Definition 5.1 (…).*`, `*Theorem 5.3 (…).*`처럼 문단 첫머리에 쓴다(한국어는 `*정의 5.1 (…).*`, `*정리 5.3 (…).*`). 장 번호는 새 판의 번호다. 아직 쓰지 않은 새 판의 장은 번호로만 부르고 링크하지 않는다. 사이트의 `chapter-01/`–`chapter-21/`은 옛 판이고, 새 판 장 n은 `chapter-(21+n)/`이다.
 
 ## 영어 원고의 문체
 

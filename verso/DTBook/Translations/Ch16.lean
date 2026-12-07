@@ -1,5 +1,5 @@
 -- English SHA-256: 57f58fc789a04d4dde19b05ec8167f17904aa472613de23fdbbfc515b3b88e68
--- Terminology SHA-256: dff69d23195c50b1855148507107bdd6356d04b8b4243b22edb0ddb8db65f3f5
+-- Terminology SHA-256: 4aa780731d20e70287611080e48142444ff38ede576b4aaed54d368395dae70a
 import DTBook.Disclosure
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean

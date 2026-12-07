@@ -91,5 +91,74 @@
   },
   "motive": {
     "check_mentions": true
+  },
+  "call by value": {
+    "check_mentions": true,
+    "source_aliases": [
+      "call-by-value"
+    ]
+  },
+  "stuck term": {
+    "check_mentions": true,
+    "source_aliases": [
+      "stuck terms"
+    ]
+  },
+  "canonical form": {
+    "forbidden": [
+      "표준형"
+    ],
+    "check_mentions": true,
+    "source_aliases": [
+      "canonical forms"
+    ]
+  },
+  "type safety": {
+    "check_mentions": true
+  },
+  "universe": {
+    "forbidden": [
+      "유니버스"
+    ],
+    "source_aliases": [
+      "universes"
+    ]
+  },
+  "well-formed context": {
+    "source_aliases": [
+      "well-formed contexts"
+    ]
+  },
+  "dependent pair": {
+    "forbidden": [
+      "의존 짝"
+    ],
+    "check_mentions": true,
+    "source_aliases": [
+      "dependent pairs"
+    ]
+  },
+  "projection": {
+    "forbidden": [
+      "투영"
+    ],
+    "source_aliases": [
+      "projections"
+    ]
+  },
+  "identity type": {
+    "source_aliases": [
+      "identity types"
+    ]
+  },
+  "transport": {
+    "forbidden": [
+      "운반"
+    ]
+  },
+  "type annotation": {
+    "source_aliases": [
+      "type annotations"
+    ]
   }
 }
