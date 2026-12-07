@@ -1,4 +1,4 @@
--- English SHA-256: 0b87448ea77a5163cc56ed6d703b310c542dcd8874e53974d75b553c1d3f2529
+-- English SHA-256: 43b9746ab7ea5dc4621208784e1ab493bf40e86bc9f34616858767bb8d867fd7
 -- Terminology SHA-256: 44ca145132736cf81c592bb08e0d0019fce0d4615513429d48e71b8616ba2701
 import VersoManual
 import DTBook.Lang.Simple
@@ -388,7 +388,7 @@ example (c t e : Tm) : IfStep (Tm.ite c t e) e := by
   simp
 ```
 
-‘`simp` made no progress’라는 오류는 옳은 답이다. `c`의 모양을 모르면 어느 선택 규칙을 쓸지 정할 수 없고, 이 정보만으로는 목표를 증명할 수도 없다. `c`가 $`\mathsf{true}`이고 `t`와 `e`가 같을 때도 목표가 성립하기 때문이다. 아래 `hc`처럼 조건이 $`\mathsf{false}`임을 알면 If-False를 쓸 수 있다. 전술 `cases hc`가 `c`를 `Tm.lit false`로 바꾸면 `simp`가 `false_iff`를 쓸 수 있다.
+‘`simp` made no progress’라는 오류는 옳은 답이다. `c`의 모양을 모르면 어느 선택 규칙을 쓸지 정할 수 없고, 이 정보만으로는 목표를 증명할 수도 없다. 조건이 $`\mathsf{true}`이면 If-True가 `t`를 고르고, 이때는 `t`와 `e`가 같을 때에만 목표가 성립한다. 아래 `hc`처럼 조건이 $`\mathsf{false}`임을 알면 If-False를 쓸 수 있다. 전술 `cases hc`가 `c`를 `Tm.lit false`로 바꾸면 `simp`가 `false_iff`를 쓸 수 있다.
 
 ```lean
 example (c t e : Tm) (hc : c = Tm.lit false) :

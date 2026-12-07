@@ -386,7 +386,7 @@ example (c t e : Tm) : IfStep (Tm.ite c t e) e := by
   simp
 ```
 
-The error is “`simp` made no progress”, and it is the right answer. Without the shape of `c` we cannot tell which selection rule would apply, and the goal is not provable from this information alone: it also holds when `c` is $`\mathsf{true}` and `t` equals `e`. If we know that the condition is $`\mathsf{false}`, as `hc` says below, If-False applies. The tactic `cases hc` replaces `c` by `Tm.lit false`, and then `simp` can use `false_iff`:
+The error is “`simp` made no progress”, and it is the right answer. Without the shape of `c` we cannot tell which selection rule would apply, and the goal is not provable from this information alone. If the condition is $`\mathsf{true}`, If-True selects `t`, and then the goal holds only when `t` and `e` are equal. If we know that the condition is $`\mathsf{false}`, as `hc` says below, If-False applies. The tactic `cases hc` replaces `c` by `Tm.lit false`, and then `simp` can use `false_iff`:
 
 ```lean
 example (c t e : Tm) (hc : c = Tm.lit false) :
