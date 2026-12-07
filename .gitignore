@@ -2,3 +2,7 @@ site/
 Trial*.lean
 __pycache__/
 .workbook/
+
+# Verso build outputs
+verso/.lake/
+verso/site/

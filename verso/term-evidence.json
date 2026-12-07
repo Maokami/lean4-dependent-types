@@ -1,0 +1,83 @@
+{
+  "constructor": {
+    "forbidden": [
+      "구성자"
+    ],
+    "evidence": [
+      {
+        "kind": "university-textbook",
+        "source": "오학주, 프로그래밍 언어의 원리 (고려대학교 프로그래밍언어 연구실)",
+        "locator": "§2.1 OCaml의 자료형 생성자, 56쪽",
+        "url": "https://prl.korea.ac.kr/courses/cose212/2025/pl-book.pdf"
+      }
+    ],
+    "check_mentions": true
+  },
+  "structural recursion": {
+    "forbidden": [
+      "구조 재귀"
+    ]
+  },
+  "structural induction": {
+    "forbidden": [
+      "구조 귀납법"
+    ],
+    "evidence": [
+      {
+        "kind": "university-textbook",
+        "source": "오학주, 프로그래밍 언어의 원리 (고려대학교 프로그래밍언어 연구실)",
+        "locator": "§1.3 구조적 귀납법, 25–26쪽",
+        "url": "https://prl.korea.ac.kr/courses/cose212/2025/pl-book.pdf"
+      }
+    ],
+    "check_mentions": true
+  },
+  "induction hypothesis": {
+    "forbidden": [
+      "귀납 가설",
+      "귀납가설",
+      "귀납 가정"
+    ],
+    "evidence": [
+      {
+        "kind": "university-textbook",
+        "source": "오학주, 프로그래밍 언어의 원리 (고려대학교 프로그래밍언어 연구실)",
+        "locator": "§1.3 귀납가정, 25–26쪽",
+        "url": "https://prl.korea.ac.kr/courses/cose212/2025/pl-book.pdf"
+      }
+    ],
+    "check_mentions": true,
+    "source_aliases": [
+      "induction hypotheses"
+    ]
+  },
+  "judgment": {
+    "forbidden": [
+      "판정식"
+    ]
+  },
+  "inference rule": {
+    "forbidden": [
+      "추리 규칙"
+    ],
+    "evidence": [
+      {
+        "kind": "university-textbook",
+        "source": "오학주, 프로그래밍 언어의 원리 (고려대학교 프로그래밍언어 연구실)",
+        "locator": "§3.2.2 추론 규칙, 95–96쪽",
+        "url": "https://prl.korea.ac.kr/courses/cose212/2025/pl-book.pdf"
+      }
+    ],
+    "check_mentions": true
+  },
+  "derivation": {
+    "forbidden": [
+      "도출 트리"
+    ]
+  },
+  "inversion": {
+    "forbidden": [
+      "반전 추론"
+    ]
+  }
+}

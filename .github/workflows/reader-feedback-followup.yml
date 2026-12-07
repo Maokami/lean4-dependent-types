@@ -1,0 +1,154 @@
+name: Reader feedback checks and decisions
+run-name: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && !github.event.inputs.published_sha && github.event.inputs.retry_failed == 'false' && 'Recover missing textbook verification' || github.event.pull_request.title || 'Reader feedback checks and decisions' }}
+on:
+  workflow_run:
+    workflows: [Continuous reader feedback, Continuous Korean translation, Continuous PR revision, Publish textbook]
+    types: [completed]
+  pull_request_target:
+    types: [opened, labeled, closed, reopened, synchronize]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      published_sha:
+        description: Successful Pages deployment revision
+        type: string
+      retry_failed:
+        description: Retry failed verification
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: reader-feedback-followup-${{ github.event.pull_request.number || github.event.workflow_run.id || github.run_id }}
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: >-
+      (github.event_name != 'pull_request_target' ||
+        contains(github.event.pull_request.labels.*.name, 'reader proposal') ||
+        ((github.event.pull_request.user.login == 'github-actions[bot]' || github.event.pull_request.user.login == 'maokami-pl-textbook[bot]') && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.name == 'Continuous reader feedback' || github.event.workflow_run.name == 'Continuous PR revision' || github.event.workflow_run.conclusion == 'success') &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.head_repository.full_name == github.repository &&
+          (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.name == 'Continuous PR revision')))
+    runs-on: ubuntu-latest
+    permissions:
+      deployments: read
+      actions: read
+      contents: read
+      pull-requests: write
+      issues: write
+      discussions: write
+      statuses: write
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      has_prs: ${{ steps.plan.outputs.has_prs }}
+      wake_queue: ${{ steps.plan.outputs.wake_queue }}
+    steps:
+      # Never check out a PR head in the privileged planning/notification job.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BOOK_SITE_URL: ${{ vars.BOOK_SITE_URL }}
+        run: python3 scripts/feedback_actions.py
+  resume_queue:
+    needs: plan
+    if: needs.plan.outputs.wake_queue == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # Only a verified closed bot proposal reaches this isolated dispatch job.
+      # workflow_dispatch can trigger a workflow using GITHUB_TOKEN; the
+      # receiving workflow's intake still checks current content and open PRs.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reader-feedback.lock.yml/dispatches" \
+            --method POST -f ref=main
+  book:
+    needs: plan
+    if: needs.plan.outputs.has_prs == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: verso
+          auto-config: 'false'
+          build: 'false'
+      - run: gh extension install github/gh-aw --pin v1.2.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python3 -c 'import yaml' || python3 -m pip install PyYAML==6.0.3
+      - run: bash scripts/verify.sh
+        env:
+          TRANSLATION_BASE: ${{ matrix.base }}
+      - run: python3 scripts/check_reader_browser.py
+      - name: Readable preview for the maintainer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          retention-days: 3
+          name: reader-preview-${{ matrix.number }}
+          path: verso/site/html-multi
+      # This file is consumed as data by an isolated write-only status job.
+      - name: Record result
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: printf '%s' "$RESULT" > /tmp/book-result.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          retention-days: 1
+          name: reader-result-${{ matrix.number }}
+          path: /tmp/book-result.txt
+  status:
+    needs: [plan, book]
+    if: always() && needs.plan.outputs.has_prs == 'true'
+    strategy:
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        continue-on-error: true
+        with:
+          name: reader-result-${{ matrix.number }}
+          path: result
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ matrix.sha }}
+        run: |
+          state=failure
+          if [ -f result/book-result.txt ] && [ "$(cat result/book-result.txt)" = success ]; then state=success; fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" --method POST \
+            -f state="$state" -f context='Textbook verification' \
+            -f description='Textbook build and study-link checks' \
+            -f target_url="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  wake_merge:
+    needs: status
+    if: always() && needs.status.result == 'success' && github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run translation-merge.yml --repo "$GITHUB_REPOSITORY" --ref main

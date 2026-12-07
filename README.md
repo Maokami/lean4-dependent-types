@@ -1,43 +1,45 @@
 # Lean 4 실습집 · 명세에서 증명까지
 
-**첫날 할 일**은 출고 규칙을 자연어에서 Lean의 명제로 옮기고 같은 결론을 증명 항과 전술로 각각 만드는 것이다. 6장에서는 범위 검사기를 구현하고 반환값과 실패 경계의 정확성을 증명한다.
+Lean 4에서 명세를 명제로 적고 증명하는 법에서 출발해, 작은 객체언어의 평가·바인딩·타입 규칙을 정의하고 그 메타이론을 증명한다. 마지막에는 의존 타입을 가진 작은 코어의 검사기를 만들고 그 성공 결과가 건전함을 증명한다.
 
-[1장 바로 읽기](docs/first.md) · [답 없는 첫 실습 파일](docs/start/FirstProof.lean) · [장별 선독·실습·채점·상태](docs/curriculum.md) · [네 원서의 역할과 이용 조건](docs/sources.md)
+교재는 영어 정본 21장과 같은 구조의 한국어판으로 이루어진다. 1부(1–6장)는 Lean의 명제와 증명, 2부(7–14장)는 불 조건식에서 System F까지 객체언어의 평가와 타입, 3부(15–20장)는 람다 큐브, 의존 곱, 변환, 우주와 양방향 검사기를 다룬다. 21장은 보충이다. [장별 내용과 원서 절](docs/curriculum.ko.md)
 
-[elan](https://lean-lang.org/install/)과 Python 3을 설치한 뒤 저장소 루트에서 실행한다.
+각 장은 앞 장에서 만든 언어나 개념이 무엇을 아직 표현하지 못하는지에서 시작한다. 본문의 Lean 정의와 정리는 모두 Verso 빌드에서 검사된다. 장 끝의 연습문제에는 펼쳐 보는 힌트와 Lean 편집기가 있고, 풀이는 ‘Solutions and Further Reading’, 정리별 출처는 ‘Sources and Formalization’에 있다. [교재 원고](verso/DTBook.lean) · [용어집](verso/DTBook/Glossary.lean) · [독자 이용 안내](docs/reader-guide.ko.md)
 
-```sh
-export PATH="$HOME/.elan/bin:$PATH"
-elan toolchain install leanprover/lean4:v4.36.0
-lean --version
-cp docs/start/FirstProof.lean Trial.lean
-lean Trial.lean
-```
+영어 21장을 기준으로 한국어판을 장마다 대조해 게시한다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) · [정정 제안](https://github.com/Maokami/lean4-dependent-types/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md)
 
-미작성 명제에서 발생하는 첫 오류를 확인하고 1장에 따라 Trial.lean을 채운다. `python3 tools/grade.py FirstProof Trial.lean`이 통과하면 다음 장으로 간다.
+## 빌드
 
-## 교재 검증
+[elan](https://lean-lang.org/install/)과 Python 3.12가 필요하다. Lean과 Verso 버전은 `verso/lean-toolchain`(v4.36.0)과 `verso/lake-manifest.json`에 고정했다.
 
 ```sh
-python3 tools/check.py
-python3 -m pip install -r requirements.txt
-python3 -m mkdocs build --strict
-python3 tools/check_links.py
-python3 .github/check_template_drift.py --root . --strict
+cd verso
+lake build
+python3 build_site.py
+python3 -m http.server 8042 --bind 127.0.0.1 --directory site/html-multi
 ```
 
-Python 3.12에서 검증한다. 로컬 렌더 진입점은 site/index.html이다. Maokami/textbook-template v0.3.0 (811685c426c3a4a67bc15d398c2fcdae9c91ffc4)의 release.py init과 static-pages 프로필에서 생성한 관리 파일을 사용한다. 비공개 저장소에서 실습을 검증하며 외부 게시 워크플로는 없다.
+로컬 브라우저에서 [교재 첫 화면](http://127.0.0.1:8042/)을 연다. 한국어판은 `ko/index.html`이다. 한 장만 검사하는 방법과 번역·학습 링크 검사는 [Verso 빌드 안내](verso/README.md)에 있다.
 
-Actions의 Workbook checks가 고정 Lean으로 결정적 검사를 실행한다. Textbook pilot은 수동 또는 월요일 01:37 UTC에 GitHub 호스트에서 실행되어 예약 실행에서는 6장을, 수동 실행에서는 선택한 장의 명세와 시작 파일을 검토한다. textbook-pilot/report.json에 모델·판본·SHA·입력 발췌·실제 응답을 저장한다. 제안의 채택 여부는 해당 SHA의 Lean 실행 결과와 대조한다.
+## 검증과 자동화
 
-## 객체언어와 의존 타입 이론 · 7–20장
+Pull request마다 Actions가 Lean 빌드, 사이트 생성, 번역 대응, 연습문제와 풀이의 대응, Python 테스트, 템플릿 드리프트를 검사한다. 독자 의견, 한국어 번역 갱신, PR 수정 요청, Issue·PR 정리는 gh-aw로 컴파일한 Continuous AI 워크플로가 맡는다. 트리거, 예약, 권한, 상한과 활성화에 필요한 설정은 [Continuous AI 안내](docs/continuous-ai.ko.md)에 있다. secret·variable·GitHub App 설정은 [저장소 설정 안내](docs/repository-setup.ko.md)를 따라 `python3 scripts/setup_repository.py`로 한 번에 한다. 사용량 한도에 도달했을 때는 [수동 검토·재개 안내](docs/review-recovery.ko.md)를 따른다.
 
-6장까지 사용한 Lean을 이제 작은 언어의 문법과 규칙을 기술하는 메타언어로 쓴다. 7–12장은 평가·치환·타입 안전성과 주석 있는 검사, 13–18장은 값 도달·다형성·의존 곱과 우주, 19–20장은 작은 코어의 검사와 건전성으로 이어진다. [장별 예와 증명 계약, 구현 상태](docs/curriculum.md#object)
+이 저장소는 비공개이고 GitHub Pages 게시는 저장소 변수로 꺼 두었다. PL 교재와 이 교재의 구조 대조와 이전 판단은 [대조 문서](docs/pl-alignment.ko.md)에 있다.
 
-주교재는 Mimram의 *Program = Proof* 2026-12-03 편집본이다. 객체언어의 평가와 논리관계는 Pierce의 *Types and Programming Languages* (MIT Press, 2002), 의존 규칙은 Nederpelt와 Geuvers의 *Type Theory and Formal Proof: An Introduction* (Cambridge, 2014)과 대조한다. 앞 과정에서 인용한 Thompson의 *Type Theory and Functional Programming*은 별도 저서다.
+## 라이선스
 
-7–20장에는 본문·시작 파일·힌트·기준 답안과 장별 채점 계약이 있다. [7장 조건 신호](docs/signals.md)에서 두 걸음의 유도를 만든 뒤 [12장 타입 추론](docs/inference.md), [18장 우주 분리](docs/universes.md), [20장 검사 건전성](docs/soundness.md)에서 각 묶음의 정리를 검산한다. 20장의 성공 결과는 적형 문맥과 선언적 타입 유도를 보장한다. 제한된 변환 검사의 불일치와 연료 소진에는 일반적인 유도 불가능성 보장을 붙이지 않는다.
+본문은 [CC BY 4.0](LICENSE-CONTENT), 코드는 [Apache-2.0](LICENSE)이다. 파일이나 절에 따로 적은 경우와 아래 제3자 자료는 예외다. 게시된 사이트에도 두 전문(`LICENSE.txt`, `LICENSE-CONTENT.txt`)과 장마다 하단 고지가 있고, 내려받는 Lean 시작 파일은 `SPDX-License-Identifier: Apache-2.0` 머리 주석을 단다.
 
-19장 풀이를 20장에서 이어 쓸 때는 두 사본을 같은 디렉터리에 두고 `python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean`을 실행한다. 이 명령은 제출한 Checker를 채점한 뒤 같은 모듈에서 Soundness를 검사한다.
+| 라이선스 | 경로 |
+|---|---|
+| CC BY 4.0 (본문) | `verso/DTBook/ChNN.lean`과 `verso/DTBook/Translations/ChNN.lean`의 산문·수식·연습문제 설명, 서문(`verso/DTBook.lean`, `Translations/home.html`의 문장), 부록(`verso/DTBook/Glossary.lean`, `verso/DTBook/Sources.lean`)의 문장, `docs/`, `feedback/`, `README.md`, `AGENTS.md`, `verso/README.md` 같은 문서, 원고와 함께 쓰는 데이터(`verso/term-evidence.json`) |
+| Apache-2.0 (코드) | 원고 안 ```` ```lean ```` 코드 블록, 사이트가 내보내는 Lean 시작 파일(`lean/chapter-NN.lean`), 블록 밖의 Lean 선언과 실행 파일(`verso/DTBook/Disclosure.lean`의 Verso 확장, `verso/Main.lean`, `verso/MainKo.lean`, `verso/DTBook/Korean.lean`과 각 `.lean` 파일의 `import`·`open`·메타데이터 줄), `verso/*.py`, 직접 작성한 `verso/static/`의 JS·CSS, `verso/lakefile.toml`, `scripts/`, `tests/`, `.github/`의 workflow·gh-aw 원본·스크립트·템플릿 |
 
-문단을 교정할 때 기존 이슈의 처리 이력을 유지하려면 새 문단 ID에서 기존 ID로의 대응을 `tools/paragraph_aliases.json`의 해당 페이지에 기록한다. 예를 들어 7장 풀이에서는 두 test 유도의 설명을 고친 뒤에도 이전 문단 주소와 질문 이력을 사용한다. 로컬 수정본이나 원격에서 확인할 수 없는 커밋에는 원고 접수 버튼이 표시되지 않는다.
+제3자 자료는 원래 라이선스를 유지한다. 저장소에는 제3자 코드를 두지 않는다. Verso가 빌드 때 사이트에 싣는 구성 요소는 다음 조건을 따른다. KaTeX JS·CSS, Popper, Tippy, elasticlunr, fuzzysort는 MIT, KaTeX 글꼴은 SIL OFL 1.1, W3C 파생 검색 코드는 W3C, unicode-input과 Verso 자체 자산은 Apache-2.0이다. 게시된 사이트에는 권리자 고지와 전문을 담은 `THIRD-PARTY-NOTICES.txt`, `OFL-1.1-KaTeX-fonts.txt`(글꼴 폴더에는 `OFL.txt`)와 「Sources and Licences」 부록의 고지가 함께 실린다. 원본은 `verso/third-party/`에 있다. 본문이 인용하는 원서(Mimram _Program = Proof_, Pierce _TAPL_, Nederpelt–Geuvers, _The Little Typer_, Thompson, 오학주)는 서지 인용과 링크로만 참조하며 이 저장소에 포함하지 않는다. 각 저작권은 원저자에게 있다. 점검 근거는 [docs/licensing.ko.md](docs/licensing.ko.md)에 있다.
+
+**기여 조건(inbound = outbound).** 기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다.
+
+재사용할 때의 표기 예: “Lean 4 Workbook: From Specifications to Proofs”, https://maokami.github.io/lean4-dependent-types/, CC BY 4.0. 바꾼 내용이 있으면 함께 밝힌다.
+
+Text is licensed under CC BY 4.0 and code under Apache-2.0; third-party material keeps its own license. By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.

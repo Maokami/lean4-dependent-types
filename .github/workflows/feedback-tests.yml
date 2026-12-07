@@ -1,0 +1,61 @@
+name: Feedback automation tests
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ['scripts/**', 'tests/**', '.github/**']
+concurrency:
+  group: textbook-verification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  test:
+    name: Textbook verification
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Determine book verification scope
+        id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git diff --quiet "$BASE_SHA"...HEAD -- verso feedback/reviews scripts/verify.sh scripts/check_reader_browser.py tests/reader-smoke.js reader-intake .github/workflows/pages.yml .github/workflows/feedback-tests.yml; then
+            echo 'book=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'book=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        if: steps.scope.outputs.book == 'true'
+        with:
+          lake-package-directory: verso
+          auto-config: 'false'
+          build: 'false'
+      - run: gh extension install github/gh-aw --pin v1.2.2
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python3 -c 'import yaml' || python3 -m pip install PyYAML==6.0.3
+      - run: bash scripts/verify.sh --automation-only
+        if: steps.scope.outputs.book == 'false'
+      - run: bash scripts/verify.sh
+        env:
+          TRANSLATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        if: steps.scope.outputs.book == 'true'
+      - run: python3 scripts/check_reader_browser.py
+        if: steps.scope.outputs.book == 'true'
+      - name: Downloadable chapter preview
+        if: github.event_name == 'pull_request' && steps.scope.outputs.book == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: reader-preview-${{ github.event.pull_request.number }}
+          path: verso/site/html-multi
+          retention-days: 3

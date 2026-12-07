@@ -1,0 +1,141 @@
+"""Build both editions of the textbook and their navigation in site/html-multi."""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from editions import render, titles, update_pages
+from korean_site import publish
+from study import finish_chapters
+from translation import CHAPTERS
+from workbook import write_starters
+
+ROOT = Path(__file__).resolve().parent
+LICENSE_URL = "https://github.com/Maokami/lean4-dependent-types#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4"
+LICENSE_SOURCE = Path(__file__).resolve().parents[1]  # repository root
+LICENSE_FILES = {"LICENSE": "LICENSE.txt", "LICENSE-CONTENT": "LICENSE-CONTENT.txt"}
+LICENSE_NOTICE = {
+    "en": ("Text: <a href=\"{root}LICENSE-CONTENT.txt\">CC BY 4.0</a> · Code, including every Lean block and "
+           "starter file: <a href=\"{root}LICENSE.txt\">Apache-2.0</a> · Third-party components keep their own "
+           "licences. By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code."),
+    "ko": ("본문: <a href=\"{root}LICENSE-CONTENT.txt\">CC BY 4.0</a> · 모든 Lean 블록과 시작 파일을 포함한 코드: "
+           "<a href=\"{root}LICENSE.txt\">Apache-2.0</a> · 제3자 구성 요소는 원래 라이선스를 따릅니다. "
+           "기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다."),
+}
+LICENSE_LINK = {"en": "Licence details", "ko": "라이선스 안내"}
+
+
+def license_footer(language, depth):
+    """A notice at the end of <main>; depth is the page's directory depth below the site root."""
+    notice = LICENSE_NOTICE[language].format(root="../" * depth)
+    return (f'<footer class="license-notice" lang="{language}"><p>{notice}'
+            f' <a href="{LICENSE_URL}">{LICENSE_LINK[language]}</a></p></footer>')
+
+
+THIRD_PARTY = ROOT / "third-party"
+
+
+def copy_licenses(stage):
+    for source, published in LICENSE_FILES.items():
+        text = (LICENSE_SOURCE / source).read_text(encoding="utf-8")
+        (stage / source).write_text(text, encoding="utf-8")
+        (stage / published).write_text(text, encoding="utf-8")
+    # Supplementary notices for components Verso copies into the site (KaTeX fonts are OFL-1.1;
+    # Verso's own licence list omits the font licence and part of elasticlunr's notice).
+    notices = Path(__file__).resolve().parent / "third-party"
+    for name in ("THIRD-PARTY-NOTICES.txt", "OFL-1.1-KaTeX-fonts.txt"):
+        (stage / name).write_text((notices / name).read_text(encoding="utf-8"), encoding="utf-8")
+    fonts = stage / "-verso-data" / "katex" / "fonts"
+    if fonts.is_dir():
+        (fonts / "OFL.txt").write_text((notices / "OFL-1.1-KaTeX-fonts.txt").read_text(encoding="utf-8"),
+                                       encoding="utf-8")
+
+
+def source_commit():
+    try:
+        commit = subprocess.check_output(
+            ["git", "rev-parse", "--verify", "HEAD^{commit}"],
+            cwd=ROOT, stderr=subprocess.DEVNULL, text=True,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = ""
+    if re.fullmatch(r"[0-9a-f]{40}", commit):
+        return commit
+    print("Warning: book source commit unavailable; recording unknown", file=sys.stderr)
+    return "unknown"
+
+
+def partial_root(work, present):
+    """A copy of the root manuscript without the chapters that are not written yet."""
+    missing = [n for n in CHAPTERS if n not in present]
+    print("Preview without chapters:", *missing, file=sys.stderr)
+    source = (ROOT / "DTBook.lean").read_text()
+    for n in missing:
+        source = source.replace(f"import DTBook.Ch{n:02}\n", "").replace(f"{{include 1 DTBook.Ch{n:02}}}\n", "")
+    (work / "PartialBook.lean").write_text(source)
+    modules = [f"+DTBook.Ch{n:02}" for n in sorted(present)]
+    subprocess.run(["lake", "build", *modules, "+DTBook.Glossary", "+DTBook.Sources"], cwd=ROOT, check=True)
+    subprocess.run(["lake", "env", "lean", "--root=" + str(work), "-o", str(work / "PartialBook.olean"),
+                    str(work / "PartialBook.lean")], cwd=ROOT, check=True)
+    main = (ROOT / "Main.lean").read_text().replace("import DTBook", "import PartialBook").replace(
+        "(%doc DTBook)", "(%doc PartialBook)")
+    (work / "RenderPartial.lean").write_text(main)
+    return work / "RenderPartial.lean"
+
+
+def build(partial=False):
+    commit = source_commit()
+    site = ROOT / "site"
+    site.mkdir(exist_ok=True)
+    present = set(titles()) if partial else set(CHAPTERS)
+    with TemporaryDirectory(dir=site) as work:
+        out = Path(work)
+        if present == set(CHAPTERS):
+            subprocess.run(["lake", "build", "+DTBook"], cwd=ROOT, check=True)
+            render(ROOT / "Main.lean", out)
+        else:
+            render(partial_root(out, present), out, modules=out)
+        stage = out / "html-multi"
+        for page in [stage / "index.html", *stage.glob("*/index.html")]:
+            # Let readers zoom.
+            page.write_text(page.read_text().replace(', minimum-scale=1, maximum-scale=1', ''))
+        update_pages(stage)
+        publish(stage, out)
+        finish_chapters(stage, titles(), commit)
+        write_starters(stage)
+        copy_licenses(stage)
+        (stage / "release.json").write_text(
+            json.dumps({"source_commit": commit}) + "\n", encoding="utf-8"
+        )
+        meta = f'<meta name="book-source-commit" content="{commit}">'
+        for page in stage.rglob("*.html"):
+            html = page.read_text(encoding="utf-8")
+            relative = page.relative_to(stage)
+            if "</main>" in html and relative.parts[0] != "lean":
+                language = "ko" if relative.parts[0] == "ko" else "en"
+                head, tail = html.rsplit("</main>", 1)
+                # Verso pages carry <base href> pointing at the site root.
+                depth = 0 if "<base href" in html else len(relative.parts) - 1
+                html = head + license_footer(language, depth) + "</main>" + tail
+            if "</head>" in html:
+                html = html.replace("</head>", f"{meta}</head>", 1)
+            else:
+                # Korean translation waiting pages omit the head tags.
+                html = html.replace("<title>", f"{meta}<title>", 1)
+            page.write_text(html, encoding="utf-8")
+        destination = site / "html-multi"
+        if destination.exists():
+            destination.rename(out / "previous")
+        stage.rename(destination)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--edition", choices=["en"], default="en")
+    parser.add_argument("--partial", action="store_true",
+                        help="preview only the chapters present in this checkout (not for publishing)")
+    args = parser.parse_args()
+    build(args.partial)

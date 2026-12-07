@@ -1,9 +1,0 @@
-.paragraph-feedback {
-  display: inline-flex;
-  gap: .45em;
-  margin-inline-start: .65em;
-  font-size: .8em;
-}
-@media print {
-  .paragraph-feedback { display: none; }
-}

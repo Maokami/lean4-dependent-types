@@ -1,0 +1,136 @@
+"""Serve the built chapter and run its DOM regression checks in the runner's Chrome."""
+import argparse
+import os
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from queue import Empty, Queue
+import re
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory, TemporaryFile
+from threading import Thread
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / 'verso/site/html-multi'
+CHAPTER = '/chapter-01/index.html'
+
+
+def first_passage(page):
+    """The first addressable paragraph that is not inside a folded section."""
+    depth = 0
+    for match in re.finditer(r'<details\b|</details>|<(?:p|pre) id="([^"]+)" data-passage', page):
+        if match[0].startswith('<details'):
+            depth += 1
+        elif match[0] == '</details>':
+            depth -= 1
+        elif depth == 0:
+            return match[1]
+    raise SystemExit('Chapter 1 has no visible passage')
+
+
+class ChapterHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, results, **kwargs):
+        self.results = results
+        super().__init__(*args, **kwargs)
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        if url.path in (CHAPTER, '/ko' + CHAPTER) and url.query in ('', 'inline'):
+            script = (ROOT / 'tests/reader-smoke.js').read_text()
+            page = (SITE / url.path.lstrip('/')).read_text()
+            page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
+            if url.query == 'inline':
+                page = re.sub(r' data-intake-(?:endpoint|sitekey)="[^"]*"', '', page)
+                page = page.replace('class="study"', 'class="study" data-intake-endpoint="/mock-intake" data-intake-sitekey="mock-sitekey"')
+                page = re.sub(r'<a (data-compose="[^"]+") href="[^"]+">([^<]+)</a>',
+                              r'<button type="button" \1>\2</button>', page)
+                mock = """<script>window.turnstile = {
+                  render(container, options) {
+                    if (options.action !== 'reader-feedback') throw new Error('Missing verification action');
+                    window.readerChallenge = options;
+                    options.callback('challenge-token');
+                    return 'widget';
+                  },
+                  reset() { window.readerChallenge.callback('fresh-token'); }
+                };</script>"""
+                page = page.replace('</head>', f'{mock}</head>')
+            page = page.replace('</body>', f'<script>{script}</script></body>')
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Security-Policy', "default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'")
+            self.end_headers()
+            self.wfile.write(page.encode())
+        else:
+            super().do_GET()
+
+    def do_POST(self):
+        if self.path != '/__reader-smoke-result':
+            self.send_error(404)
+            return
+        length = int(self.headers.get('Content-Length', '0'))
+        if not 0 < length <= 4096:
+            self.send_error(400)
+            return
+        result = self.rfile.read(length).decode()
+        self.send_response(204)
+        self.end_headers()
+        self.results.put(result)
+
+    def log_message(self, *args):
+        pass
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--serve', action='store_true', help='Open the printed URL in the local cmux browser')
+    args = parser.parse_args()
+    results = Queue()
+    handler = partial(ChapterHandler, directory=SITE, results=results)
+    with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
+        anchor = first_passage((SITE / CHAPTER.lstrip('/')).read_text())
+        url = f'http://127.0.0.1:{server.server_port}{CHAPTER}#{anchor}'
+        if args.serve:
+            print(url, flush=True)
+            server.serve_forever()
+            return
+        Thread(target=server.serve_forever, daemon=True).start()
+        with TemporaryDirectory() as profile:
+            chrome = os.environ.get('CHROME') or shutil.which('google-chrome') or shutil.which('chromium')
+            if not chrome:
+                raise SystemExit('Chrome is required. On macOS use --serve and cmux browser.')
+            pages = [url]
+            alternate = SITE / 'ko' / CHAPTER.lstrip('/')
+            if alternate.is_file() and 'class="study"' in alternate.read_text():
+                pages.append(url.replace(CHAPTER, '/ko' + CHAPTER))
+            checks = [(page, '1280,900') for page in pages]
+            checks += [(page.replace('#', '?inline#'), width) for page in pages for width in ('390,844', '1280,900')]
+            for i, (page, width) in enumerate(checks):
+                with TemporaryFile() as errors, subprocess.Popen(
+                    [chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage',
+                     '--window-size=' + width, f'--user-data-dir={profile}/{i}', page],
+                    stdout=subprocess.DEVNULL, stderr=errors,
+                    # Chrome needs a writable home for its crash handler, which sandboxes may not give.
+                    env={**os.environ, 'HOME': profile},
+                ) as browser:
+                    try:
+                        result = results.get(timeout=45)
+                    except Empty:
+                        errors.seek(0, 2)
+                        errors.seek(max(0, errors.tell() - 3000))
+                        raise SystemExit(f'Reader smoke timed out: {width} {page}\n{errors.read().decode(errors="replace")}')
+                    finally:
+                        browser.terminate()
+                        try:
+                            browser.wait(timeout=5)
+                        except subprocess.TimeoutExpired:
+                            browser.kill()
+                    if result != 'passed':
+                        raise SystemExit(f'Reader smoke failed: {width} {page}: {result}')
+                print('Reader smoke passed:', width, page)
+        server.shutdown()
+
+
+if __name__ == '__main__':
+    main()

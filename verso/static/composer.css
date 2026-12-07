@@ -1,0 +1,64 @@
+.study,.reader-composer { --ink:#203f47; --tint:#edf5f2; --line:#becdc8; }
+.study-actions,.reader-composer footer {display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.study-actions :is(a,[data-compose]),.reader-composer button {font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:.45rem;color:var(--ink);background:#fff;padding:.48rem .8rem;text-decoration:none}
+.study-actions :is(a,[data-compose]):hover,.reader-composer button:hover {background:var(--tint)}
+.study-actions {margin-bottom:1.3rem}.study details {border-top:1px solid var(--line);padding:.7rem 0;margin:0}
+.study summary {font-weight:600}
+.reader-composer {color:#172f35;background:#fff;border:1px solid var(--line);border-radius:.9rem;width:min(32rem,calc(100vw - 2rem));max-height:90dvh;overflow:auto;padding:clamp(1rem,4vw,1.6rem);box-sizing:border-box;box-shadow:0 18px 65px #071f2a38;font-family:system-ui,sans-serif}
+.reader-composer::backdrop {background:#10292f66}
+.reader-composer .composer-heading {display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.reader-composer h2 {margin:.25rem 0 .55rem;font-size:1.45rem}
+.reader-composer small,.reader-composer .handoff {color:#48626a}.reader-composer .dismiss {border:0;font-size:1.5rem;line-height:1}
+.reader-composer label {display:block;font-weight:600;margin-top:.85rem}
+.reader-composer input,.reader-composer select,.reader-composer textarea {display:block;margin-top:.35rem;width:100%;box-sizing:border-box;font:400 1rem/1.55 system-ui,sans-serif;border:1px solid #849b95;border-radius:.4rem;padding:.55rem;color:#152e35;background:#fff}
+.reader-composer textarea {resize:vertical}.reader-composer blockquote {margin:.8rem 0;padding:.5rem .8rem;border-left:3px solid #528278;background:var(--tint);max-height:5rem;overflow:auto;white-space:pre-wrap}
+.reader-composer .handoff,.reader-composer .long-draft {font-size:.88rem;line-height:1.5}
+.reader-composer [hidden] {display:none}
+.reader-composer .public-consent {font-size:.9rem;font-weight:400}
+.reader-composer input[type=checkbox] {display:inline;width:auto;margin:0 .25rem 0 0}
+.reader-composer .intake-challenge:not([hidden]) {margin-block:.75rem}
+.reader-composer .intake-status:empty {margin:0}
+.reader-composer footer {justify-content:flex-end}.reader-composer .primary,.study-actions [data-compose=question] {background:#23584c;color:#fff}
+.reader-composer .primary:disabled {opacity:.5;cursor:default}
+@media print {.reader-composer {display:none!important}}
+
+.study {font:400 1rem/1.5 system-ui,sans-serif;border:0;border-top:2px solid var(--ink);border-radius:0;background:transparent;padding:1.25rem 0}
+.chapter-questions {padding:.85rem 0 1.25rem;border-bottom:1px solid var(--line);color:var(--ink)}
+:is(.question-feed,.correction-feed) {font-size:.95em;margin:.4rem 0}:is(.question-feed,.correction-feed) ul {padding:0;list-style:none}
+:is(.question-feed,.correction-feed) li {display:flex;align-items:baseline;gap:.5rem;justify-content:space-between;margin:.4rem 0}
+:is(.question-feed,.correction-feed) li a {color:inherit;overflow-wrap:anywhere}:is(.question-feed,.correction-feed) small {white-space:nowrap}
+.study .comments {border:0;padding:1.25rem 0 .5rem}
+.study #chapter-discussion {scroll-margin-top:4rem}
+.study .discussion-help {font-size:.92em;margin:.35rem 0 .85rem}
+.study .question-body {white-space:pre-wrap;overflow-wrap:anywhere;margin:.75rem 0;padding:.6rem 1rem;border-inline-start:3px solid #8495a3}
+.study .giscus-frame {display:block;width:100%;border:0}
+.questions-heading {display:flex;justify-content:space-between;align-items:baseline;gap:.65rem;flex-wrap:wrap}
+.study .questions-heading h3,.study .comments h3 {font-size:1.08rem;margin:0}
+.questions-heading button {font:inherit;font-size:.85rem;min-height:2rem;text-decoration:underline;color:inherit;background:none;border:0;cursor:pointer}
+.questions-heading button:disabled {opacity:.6;cursor:wait}
+.study .source-revision {font-family:monospace}
+
+.reader-composer .math-help {margin:.45rem 0;font-size:.9rem}
+.math-help summary {width:fit-content;cursor:pointer;text-decoration:underline;text-underline-offset:.2em}
+.math-help[open] {padding-bottom:.4rem}
+.math-help .quote-choices,.math-help .math-examples {margin-block:.4rem}
+.math-help .quote-choices>div,.math-help .math-examples {display:flex;flex-wrap:wrap;gap:.3rem}
+.math-help button {max-width:100%;overflow-x:auto}
+.math-help p {margin:.35rem 0}
+.reader-composer .math-preview {background:#f3f6f5;padding:.5rem .7rem;border-radius:.3rem;margin:.5rem 0}
+.math-preview>div,.reader-composer blockquote {white-space:pre-wrap;overflow-wrap:anywhere;overflow-x:auto}
+.math-preview>div {max-height:10rem;overflow:auto}
+
+.study .discussion-help a, .study .passage-picker, .lean-lab a {color:#26594f;text-underline-offset:.18em}
+@media (max-width:42rem) {
+  .reader-composer .math-help button {min-height:2.4rem}
+}
+
+.study #study-together {font-size:1.25rem;margin:0 0 .65rem;scroll-margin-top:5rem}
+.study .study-actions {gap:.5rem 1rem;margin-bottom:.8rem}
+.study-actions [data-compose=correction],.study .passage-picker,.study .reader-guide {
+  border:0;padding:.35rem 0;background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:.2em
+}
+.study .reader-guide {display:inline-block;font-size:.88rem;margin-top:.45rem}
+.study .feedback-progress p {margin:.5rem 0}
+.contribution-terms {font-size:.8rem; color:#4a5866; margin:.5rem 0 0}

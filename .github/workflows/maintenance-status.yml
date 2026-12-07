@@ -1,0 +1,76 @@
+name: Refresh repository status
+on:
+  discussion:
+    types: [created, edited, answered, unanswered, category_changed, deleted]
+  discussion_comment:
+    types: [created, edited, deleted]
+  issues:
+    types: [opened, edited, reopened, closed, labeled, unlabeled]
+  issue_comment:
+    types: [created, edited, deleted]
+  pull_request_target:
+    branches: [main]
+    types: [opened, edited, reopened, closed, synchronize, ready_for_review, converted_to_draft]
+  workflow_run:
+    workflows: [Publish textbook, Reader feedback checks and decisions, Feedback automation tests, Continuous reader feedback, Continuous Korean translation, Continuous issue and PR triage]
+    types: [completed]
+  schedule:
+    - cron: '43 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview reconciliation decisions
+        type: boolean
+        default: true
+permissions: {}
+concurrency:
+  group: maintenance-live-status
+  cancel-in-progress: false
+jobs:
+  refresh:
+    # Private repository minutes: stay idle until the owner creates the dashboard issue.
+    if: vars.MAINTENANCE_ISSUE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      discussions: read
+      issues: write
+      pull-requests: read
+      checks: read
+      statuses: read
+      actions: read
+    steps:
+      # Always execute trusted base code; no PR checkout or AI credentials.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MAINTENANCE_ISSUE: ${{ vars.MAINTENANCE_ISSUE }}
+        run: python3 scripts/maintenance_status.py
+
+  reconcile:
+    if: vars.MAINTENANCE_ISSUE != '' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      contents: read
+      issues: read
+      deployments: read
+      pull-requests: read
+      statuses: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+          TEXTBOOK_AI_MODE: ${{ vars.TEXTBOOK_AI_MODE }}
+          RECONCILE_DRY_RUN: ${{ vars.RECONCILE_DRY_RUN == 'true' || inputs.dry_run == true }}
+        run: python3 scripts/automation_reconcile.py

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "entries": {
+    ".github/ISSUE_TEMPLATE/correction.md": {
+      "base_sha256": "55f8a1e4e38aacbdc0df4559533e3ca6fd5fe20e2d7214d2339555f37ec08dab",
+      "local_sha256": "b3ead11324cd821f5e1ef5dafc84d30bd6e3dacf29064ea5abab5fedc9a0ef01",
+      "reason": "Owner decision (PM item 135, 2026-12): show the canonical contribution terms and the third-party material notice shared with Maokami/programming-languages (inbound = outbound)."
+    },
+    ".github/pull_request_template.md": {
+      "base_sha256": "a8d3ae2ac9754ebf2c46baa45f7751ca8eaa3a3bf96c8e948070e40048b3350e",
+      "local_sha256": "4c855fa9eb6f38d09309ee3e5d188bf4cc572152e1d2dcd4494d4db3574e0cc8",
+      "reason": "Owner decision (PM item 135, 2026-12): show the canonical contribution terms and the third-party material notice shared with Maokami/programming-languages (inbound = outbound)."
+    }
+  }
+}
