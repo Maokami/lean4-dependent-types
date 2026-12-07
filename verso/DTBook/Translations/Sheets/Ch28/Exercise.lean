@@ -23,8 +23,7 @@ theorem moveReply_twice_typed (hd : Has Γ d .bool) (hh : Has Γ h (.id .bool b 
 
 두 증거를 모두 `refl b`로 둔다. `b`와 `r`는 열린 채로 두고 패킷의 변환을 유도한다.
 이제 모드는 `false`로, 응답은 `flip`으로 놓고 값 호출 실행의 두 걸음을 적는다.
-실행에서 먼저 사라지는 수송은 어느 쪽인가? 변환에서 먼저 지울 수 있는 수송은
-어느 쪽인가? -/
+실행에서는 어느 순서로 수송이 사라지는가? 변환에서는 순서를 바꿀 수 있는가? -/
 
 theorem moveReply_twice_refl :
     Conv (moveReply b (.refl b) (.transport (T (.var 0)) (.refl b) r)) (.pair b r) := sorry

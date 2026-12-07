@@ -13,6 +13,7 @@ namespace Dep
 
 From `h : Id(b,c)` derive a term of `Id(c,b)` by transporting `refl b` along `h`.
 Use `P(x) := Id(x,b)`. The family binds `x`; the free `b` must be raised under that binder.
+Use `Has.weaken` to lift the typing derivation for `b` under the binder.
 Compute both family instances using `inst_ren_succ` from the shared substitution lemmas. -/
 
 def replyIdSymm (b h : E) : E := sorry
@@ -24,7 +25,8 @@ theorem replyIdSymm_typed (hb : Has Γ b .bool) (hh : Has Γ h (.id .bool b c)) 
 
 Given `h : Id(b,c)` and `k : Id(c,d)`, derive an object term of `Id(b,d)` with one
 transport. Choose an identity family whose instance at `c` is the type of `h` and
-whose instance at `d` is the result type. State which end of the identity stays fixed
+whose instance at `d` is the result type. Use `Has.weaken` to lift the fixed endpoint's
+typing derivation under the family binder. State which end of the identity stays fixed
 and show what happens if `k` is reflexive. -/
 
 def replyIdTrans (b h k : E) : E := sorry

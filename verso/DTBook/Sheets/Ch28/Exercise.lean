@@ -23,8 +23,8 @@ theorem moveReply_twice_typed (hd : Has Γ d .bool) (hh : Has Γ h (.id .bool b 
 
 Let both pieces of evidence be `refl b`. Derive the conversion of the packet, leaving
 both `b` and `r` open. Now instantiate the mode at `false` and the reply at `flip`.
-Show the two call-by-value steps of the packet. Which transport disappears first in
-execution, and which transport can be erased first by conversion? -/
+Show the two call-by-value steps of the packet. In which order does execution remove
+the transports? Can conversion erase them in either order? -/
 
 theorem moveReply_twice_refl :
     Conv (moveReply b (.refl b) (.transport (T (.var 0)) (.refl b) r)) (.pair b r) := sorry

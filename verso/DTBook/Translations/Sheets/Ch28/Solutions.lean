@@ -19,7 +19,8 @@ theorem moveReply_twice_typed (hd : Has Γ d .bool) (hh : Has Γ h (.id .bool b 
 
 /-! ## 연습 7.2 -/
 
--- 차례로 두 수송을 지운 뒤 쌍의 합동을 적용한다. 모드에는 반사적 변환을 쓴다.
+-- 이 풀이는 바깥 수송부터 지운다. 변환에서는 합동으로 안쪽을 먼저 지워도 된다.
+-- 응답의 변환을 쌍의 합동으로 패킷에 올린다.
 theorem moveReply_twice_refl :
     Conv (moveReply b (.refl b) (.transport (T (.var 0)) (.refl b) r)) (.pair b r) :=
   .pair .refl (.trans .transportRefl .transportRefl)

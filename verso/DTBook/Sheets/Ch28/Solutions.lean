@@ -19,7 +19,8 @@ theorem moveReply_twice_typed (hd : Has Γ d .bool) (hh : Has Γ h (.id .bool b 
 
 /-! ## Exercise 7.2 -/
 
--- Pair congruence carries the two successive erasures. The mode needs only reflexive conversion.
+-- Erase the outer transport first here. Conversion can also erase the inner transport
+-- first by congruence. Pair congruence lifts the reply's conversion into the packet.
 theorem moveReply_twice_refl :
     Conv (moveReply b (.refl b) (.transport (T (.var 0)) (.refl b) r)) (.pair b r) :=
   .pair .refl (.trans .transportRefl .transportRefl)
