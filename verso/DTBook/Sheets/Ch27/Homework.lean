@@ -55,21 +55,33 @@ namespace LeanPairs
 
 /-! ## Homework 6.7 (Checked lookup with a stored length)
 
-The function `checkIndex n i` returns the position `i` of `Fin n` when `i < n`, and `none`
-otherwise. (In `if h : c then t else e`, the hypothesis `h` is the proof of `c` in the branch
-`t` and of `¬c` in the branch `e`; here the first is exactly the second field `Fin n` needs.)
-The lookup `getChecked` takes a vector with its length as a dependent pair, so the length that
-the check compares with is the first component of the argument, as in `lastOf` of Section 6.7.
+The check works from comparison evidence. `Nat.decLt i n` is Lean's comparison of `i` and `n`
+with its evidence: a value of the two-constructor type `Decidable (i < n)`, which is either
+`isTrue h` with `h : i < n` or `isFalse h` with `h : ¬ i < n`. The function `checkWith` matches
+on such a value, like `lastOf` in Section 6.7 matches on a length, and `checkIndex n i` returns
+the position `i` of `Fin n` when `i < n` and `none` otherwise. The lookup `getChecked` takes a
+vector with its length as a dependent pair, so the length that the check compares with is the
+first component of the argument.
 
-Prove value preservation (a successful check returns the number it was given), exact failure
-(the check fails exactly when `n ≤ i`), and that a successful lookup returns the element at the
-position that the check produced. -/
+Prove value preservation (a successful check returns the number it was given) and exact failure
+(the check fails exactly when `n ≤ i`) for `checkWith` and an arbitrary piece of evidence, by
+`cases` on it; the statements for `checkIndex` follow. Then prove that a successful lookup
+returns the element at the position that the check produced. -/
 
-def checkIndex (n i : Nat) : Option (Fin n) :=
-  if h : i < n then some ⟨i, h⟩ else none
+def checkWith (n i : Nat) : Decidable (i < n) → Option (Fin n)
+  | .isTrue h => some ⟨i, h⟩
+  | .isFalse _ => none
+
+def checkIndex (n i : Nat) : Option (Fin n) := checkWith n i (Nat.decLt i n)
 
 def getChecked (xs : (n : Nat) × Vector α n) (i : Nat) : Option α :=
   (checkIndex xs.1 i).map xs.2.get
+
+theorem checkWith_val {n i : Nat} {p : Fin n} (d : Decidable (i < n))
+    (h : checkWith n i d = some p) : p.val = i := sorry
+
+theorem checkWith_none {n i : Nat} (d : Decidable (i < n)) :
+    checkWith n i d = none ↔ n ≤ i := sorry
 
 theorem checkIndex_val {n i : Nat} {p : Fin n} (h : checkIndex n i = some p) : p.val = i :=
   sorry
@@ -81,16 +93,20 @@ theorem getChecked_some (xs : (n : Nat) × Vector α n) {i : Nat} {p : Fin xs.1}
 
 /-! ## Homework 6.8 (Range and value are different properties)
 
-A wrong check returns the position `0` whenever `i < n`. Prove that it is in range: it
-succeeds exactly when the correct check does. But it does not preserve values: for `n = 3` and
-`i = 2` the number of the returned position is `0`, which contradicts the statement of
-`checkIndex_val` for `checkZero`. Finally show that the correct check fails at the boundary
-`i = n`, and that `getChecked` of the empty vector fails at every index. -/
+A wrong check returns the position `0` whenever `i < n`. Prove that it succeeds whenever
+`i < n`, so the range property holds. (A `Fin n` is always below `n`, so the result is in range
+whenever it exists.) But it does not preserve values: for `n = 3` and `i = 2` the number of the
+returned position is `0`, which contradicts the statement of `checkIndex_val` for `checkZero`.
+Finally show that the correct check fails at the boundary `i = n`, and that `getChecked` of
+the empty vector fails at every index. -/
 
-def checkZero (n i : Nat) : Option (Fin n) :=
-  if h : i < n then some ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩ else none
+def checkZeroWith (n i : Nat) : Decidable (i < n) → Option (Fin n)
+  | .isTrue h => some ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩
+  | .isFalse _ => none
 
-theorem checkZero_in_range {n i : Nat} (h : i < n) : ∃ p, checkZero n i = some p := sorry
+def checkZero (n i : Nat) : Option (Fin n) := checkZeroWith n i (Nat.decLt i n)
+
+theorem checkZero_succeeds {n i : Nat} (h : i < n) : ∃ p, checkZero n i = some p := sorry
 
 theorem checkZero_not_value : ¬ ∀ (n i : Nat) (p : Fin n), checkZero n i = some p → p.val = i :=
   sorry

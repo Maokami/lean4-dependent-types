@@ -164,26 +164,35 @@ namespace LeanPairs
 
 /-! ## Homework 6.7 -/
 
-def checkIndex (n i : Nat) : Option (Fin n) :=
-  if h : i < n then some ⟨i, h⟩ else none
+def checkWith (n i : Nat) : Decidable (i < n) → Option (Fin n)
+  | .isTrue h => some ⟨i, h⟩
+  | .isFalse _ => none
+
+def checkIndex (n i : Nat) : Option (Fin n) := checkWith n i (Nat.decLt i n)
 
 def getChecked (xs : (n : Nat) × Vector α n) (i : Nat) : Option α :=
   (checkIndex xs.1 i).map xs.2.get
 
--- In the true branch the result is `some ⟨i, h⟩`, which has the number `i`; in the false branch
--- the hypothesis equates `none` and `some p`.
-theorem checkIndex_val {n i : Nat} {p : Fin n} (h : checkIndex n i = some p) : p.val = i := by
-  unfold checkIndex at h
-  split at h
-  · cases h
-    rfl
-  · contradiction
+-- Cases on the evidence: with `isTrue` the result is `some ⟨i, _⟩`, whose number is `i`; with
+-- `isFalse` the hypothesis equates `none` and `some p`.
+theorem checkWith_val {n i : Nat} {p : Fin n} (d : Decidable (i < n))
+    (h : checkWith n i d = some p) : p.val = i := by
+  cases d with
+  | isTrue hlt => cases h; rfl
+  | isFalse hge => contradiction
 
--- If `i < n` the check succeeds and `n ≤ i` is false; otherwise both sides are true.
-theorem checkIndex_none (n i : Nat) : checkIndex n i = none ↔ n ≤ i := by
-  by_cases h : i < n
-  · simp [checkIndex, h, Nat.not_le_of_lt h]
-  · simp [checkIndex, h, Nat.le_of_not_lt h]
+-- With `isTrue` the check succeeds and `n ≤ i` is false; with `isFalse` both sides are true.
+theorem checkWith_none {n i : Nat} (d : Decidable (i < n)) :
+    checkWith n i d = none ↔ n ≤ i := by
+  cases d with
+  | isTrue hlt => simp [checkWith, Nat.not_le_of_lt hlt]
+  | isFalse hge => simp [checkWith, Nat.le_of_not_lt hge]
+
+-- The statements for `checkIndex` are the lemmas at the evidence `Nat.decLt i n`.
+theorem checkIndex_val {n i : Nat} {p : Fin n} (h : checkIndex n i = some p) : p.val = i :=
+  checkWith_val _ h
+
+theorem checkIndex_none (n i : Nat) : checkIndex n i = none ↔ n ≤ i := checkWith_none _
 
 -- Unfold the lookup and replace the result of the check by `some p`.
 theorem getChecked_some (xs : (n : Nat) × Vector α n) {i : Nat} {p : Fin xs.1}
@@ -192,12 +201,18 @@ theorem getChecked_some (xs : (n : Nat) × Vector α n) {i : Nat} {p : Fin xs.1}
 
 /-! ## Homework 6.8 -/
 
-def checkZero (n i : Nat) : Option (Fin n) :=
-  if h : i < n then some ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩ else none
+def checkZeroWith (n i : Nat) : Decidable (i < n) → Option (Fin n)
+  | .isTrue h => some ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩
+  | .isFalse _ => none
 
--- The witness is the position `0`, which is below `n` because `0 ≤ i < n`.
-theorem checkZero_in_range {n i : Nat} (h : i < n) : ∃ p, checkZero n i = some p :=
-  ⟨⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩, by simp [checkZero, h]⟩
+def checkZero (n i : Nat) : Option (Fin n) := checkZeroWith n i (Nat.decLt i n)
+
+-- Cases on the evidence: `isTrue` returns the position `0`; `isFalse` contradicts `i < n`.
+theorem checkZero_succeeds {n i : Nat} (h : i < n) : ∃ p, checkZero n i = some p := by
+  unfold checkZero
+  cases Nat.decLt i n with
+  | isTrue hlt => exact ⟨⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) hlt⟩, rfl⟩
+  | isFalse hge => exact absurd h hge
 
 -- The instance `n = 3`, `i = 2`: the number of the result is `0`, not `2`.
 theorem checkZero_not_value : ¬ ∀ (n i : Nat) (p : Fin n), checkZero n i = some p → p.val = i := by
@@ -205,13 +220,14 @@ theorem checkZero_not_value : ¬ ∀ (n i : Nat) (p : Fin n), checkZero n i = so
   have := h 3 2 ⟨0, by decide⟩ rfl
   contradiction
 
--- `n < n` is false.
-theorem checkIndex_at_length (n : Nat) : checkIndex n n = none := by
-  simp [checkIndex]
+-- `n ≤ n`, so the exact-failure lemma applies.
+theorem checkIndex_at_length (n : Nat) : checkIndex n n = none :=
+  (checkIndex_none n n).2 (Nat.le_refl n)
 
--- The length is `0`, so no index is below it.
+-- The length is `0`, so `0 ≤ i` and the check fails.
 theorem getChecked_empty (i : Nat) :
     getChecked (⟨0, (#v[] : Vector Nat 0)⟩ : (n : Nat) × Vector Nat n) i = none := by
-  simp [getChecked, checkIndex]
+  have h : checkIndex 0 i = none := (checkIndex_none 0 i).2 (Nat.zero_le i)
+  simp [getChecked, h]
 
 end LeanPairs

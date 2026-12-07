@@ -161,26 +161,35 @@ namespace LeanPairs
 
 /-! ## 과제 6.7 -/
 
-def checkIndex (n i : Nat) : Option (Fin n) :=
-  if h : i < n then some ⟨i, h⟩ else none
+def checkWith (n i : Nat) : Decidable (i < n) → Option (Fin n)
+  | .isTrue h => some ⟨i, h⟩
+  | .isFalse _ => none
+
+def checkIndex (n i : Nat) : Option (Fin n) := checkWith n i (Nat.decLt i n)
 
 def getChecked (xs : (n : Nat) × Vector α n) (i : Nat) : Option α :=
   (checkIndex xs.1 i).map xs.2.get
 
--- 참 가지의 결과는 수가 `i`인 `some ⟨i, h⟩`이다. 거짓 가지에서는 가정이 `none`과 `some p`를
--- 같다고 한다.
-theorem checkIndex_val {n i : Nat} {p : Fin n} (h : checkIndex n i = some p) : p.val = i := by
-  unfold checkIndex at h
-  split at h
-  · cases h
-    rfl
-  · contradiction
+-- 증거에 대한 경우 나누기다. `isTrue`이면 결과는 수가 `i`인 `some ⟨i, _⟩`이고, `isFalse`이면
+-- 가정이 `none`과 `some p`를 같다고 한다.
+theorem checkWith_val {n i : Nat} {p : Fin n} (d : Decidable (i < n))
+    (h : checkWith n i d = some p) : p.val = i := by
+  cases d with
+  | isTrue hlt => cases h; rfl
+  | isFalse hge => contradiction
 
--- `i < n`이면 검사가 성공하고 `n ≤ i`가 거짓이다. 아니면 양변이 모두 참이다.
-theorem checkIndex_none (n i : Nat) : checkIndex n i = none ↔ n ≤ i := by
-  by_cases h : i < n
-  · simp [checkIndex, h, Nat.not_le_of_lt h]
-  · simp [checkIndex, h, Nat.le_of_not_lt h]
+-- `isTrue`이면 검사가 성공하고 `n ≤ i`가 거짓이다. `isFalse`이면 양변이 모두 참이다.
+theorem checkWith_none {n i : Nat} (d : Decidable (i < n)) :
+    checkWith n i d = none ↔ n ≤ i := by
+  cases d with
+  | isTrue hlt => simp [checkWith, Nat.not_le_of_lt hlt]
+  | isFalse hge => simp [checkWith, Nat.le_of_not_lt hge]
+
+-- `checkIndex`의 진술은 증거 `Nat.decLt i n`에서의 보조정리다.
+theorem checkIndex_val {n i : Nat} {p : Fin n} (h : checkIndex n i = some p) : p.val = i :=
+  checkWith_val _ h
+
+theorem checkIndex_none (n i : Nat) : checkIndex n i = none ↔ n ≤ i := checkWith_none _
 
 -- 조회를 펼치고 검사의 결과를 `some p`로 바꾼다.
 theorem getChecked_some (xs : (n : Nat) × Vector α n) {i : Nat} {p : Fin xs.1}
@@ -189,12 +198,18 @@ theorem getChecked_some (xs : (n : Nat) × Vector α n) {i : Nat} {p : Fin xs.1}
 
 /-! ## 과제 6.8 -/
 
-def checkZero (n i : Nat) : Option (Fin n) :=
-  if h : i < n then some ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩ else none
+def checkZeroWith (n i : Nat) : Decidable (i < n) → Option (Fin n)
+  | .isTrue h => some ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩
+  | .isFalse _ => none
 
--- 증인은 위치 `0`이다. `0 ≤ i < n`이므로 `n`보다 작다.
-theorem checkZero_in_range {n i : Nat} (h : i < n) : ∃ p, checkZero n i = some p :=
-  ⟨⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩, by simp [checkZero, h]⟩
+def checkZero (n i : Nat) : Option (Fin n) := checkZeroWith n i (Nat.decLt i n)
+
+-- 증거에 대한 경우 나누기다. `isTrue`는 위치 `0`을 돌려주고, `isFalse`는 `i < n`과 모순이다.
+theorem checkZero_succeeds {n i : Nat} (h : i < n) : ∃ p, checkZero n i = some p := by
+  unfold checkZero
+  cases Nat.decLt i n with
+  | isTrue hlt => exact ⟨⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) hlt⟩, rfl⟩
+  | isFalse hge => exact absurd h hge
 
 -- `n = 3`, `i = 2`의 경우다. 결과의 수는 `2`가 아니라 `0`이다.
 theorem checkZero_not_value : ¬ ∀ (n i : Nat) (p : Fin n), checkZero n i = some p → p.val = i := by
@@ -202,13 +217,14 @@ theorem checkZero_not_value : ¬ ∀ (n i : Nat) (p : Fin n), checkZero n i = so
   have := h 3 2 ⟨0, by decide⟩ rfl
   contradiction
 
--- `n < n`은 거짓이다.
-theorem checkIndex_at_length (n : Nat) : checkIndex n n = none := by
-  simp [checkIndex]
+-- `n ≤ n`이므로 정확한 실패 보조정리가 적용된다.
+theorem checkIndex_at_length (n : Nat) : checkIndex n n = none :=
+  (checkIndex_none n n).2 (Nat.le_refl n)
 
--- 길이가 `0`이므로 그보다 작은 인덱스가 없다.
+-- 길이가 `0`이므로 `0 ≤ i`이고 검사가 실패한다.
 theorem getChecked_empty (i : Nat) :
     getChecked (⟨0, (#v[] : Vector Nat 0)⟩ : (n : Nat) × Vector Nat n) i = none := by
-  simp [getChecked, checkIndex]
+  have h : checkIndex 0 i = none := (checkIndex_none 0 i).2 (Nat.zero_le i)
+  simp [getChecked, h]
 
 end LeanPairs

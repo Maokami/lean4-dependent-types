@@ -33,6 +33,9 @@ theorem consume_m_typed : Has [] (.app consume (.pair m (.lit true))) .bool := s
 들어 올린 치환 `lift (single (.fst p))`이다.
 
 먼저 `a : A`일 때 `single a`가 `A :: Γ`를 `Γ`로 보냄을 증명한다. 보조정리 5.4의 핵심이다.
+`SubOK`은 조회에 대해 전칭이므로 `intro i C hl`과 `cases hl`로 시작한다. `#0`의 경우 항목은 올린
+타입 `ren Nat.succ A`이고, `inst_ren_succ`가 그 구체화를 `A`로 되돌린다. `#(i+1)`의 경우
+변수는 `Has.var`에 따라 앞 문맥의 변수로 남는다.
 그다음 본체가 타입을 지킴을 증명한다. `e`의 타입 `C`도 두 단계로 치환된다. 첫 치환 뒤 `r`의
 타입은 `T(fst p)`이고, `snd p`는 Σ-Snd에 따라 정확히 이 타입이다. -/
 

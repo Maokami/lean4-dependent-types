@@ -36,6 +36,9 @@ component for `r`. Under the binder `r` the first substitution is the lifted sub
 `lift (single (.fst p))`.
 
 First prove that `single a` sends `A :: Γ` to `Γ` when `a : A`; this is the heart of Lemma 5.4.
+`SubOK` quantifies over a lookup, so use `intro i C hl` and `cases hl`. In the case for `#0` the
+entry is the raised type `ren Nat.succ A`, and `inst_ren_succ` turns its instance back into `A`;
+in the case for `#(i+1)` the variable stays a variable of the earlier context, by `Has.var`.
 Then prove that the body keeps its type: the type `C` of `e` is also substituted in two steps.
 The type of `r` after the first substitution is `T(fst p)`, and `snd p` has exactly that type
 by Σ-Snd. -/

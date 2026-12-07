@@ -52,20 +52,32 @@ namespace LeanPairs
 
 /-! ## 과제 6.7 (길이를 함께 저장한 검사된 조회)
 
-함수 `checkIndex n i`는 `i < n`이면 `Fin n`의 위치 `i`를 돌려주고, 아니면 `none`을 돌려준다.
-(`if h : c then t else e`에서 `h`는 가지 `t`에서는 `c`의 증명이고 가지 `e`에서는 `¬c`의
-증명이다. 여기서 앞의 것이 바로 `Fin n`의 둘째 필드로 필요한 증명이다.) 조회 `getChecked`는 벡터를
-길이와 함께 의존 쌍으로 받으므로, 검사가 비교하는 길이는 인자의 첫째 성분이다. 6.7절의 `lastOf`와
-같다.
+검사는 비교 증거에서 출발한다. `Nat.decLt i n`은 `i`와 `n`의 비교를 증거와 함께 주는 Lean의
+함수로, 생성자가 둘인 타입 `Decidable (i < n)`의 값을 돌려준다. 이 값은 `h : i < n`인 `isTrue h`
+이거나 `h : ¬ i < n`인 `isFalse h`이다. 함수 `checkWith`는 6.7절의 `lastOf`가 길이로 갈라지듯
+이런 값으로 갈라지고, `checkIndex n i`는 `i < n`이면 `Fin n`의 위치 `i`를, 아니면 `none`을
+돌려준다. 조회 `getChecked`는 벡터를 길이와 함께 의존 쌍으로 받으므로, 검사가 비교하는 길이는
+인자의 첫째 성분이다.
 
-값 보존(성공한 검사는 받은 수를 그대로 돌려준다), 정확한 실패(검사는 정확히 `n ≤ i`일 때
-실패한다), 그리고 성공한 조회가 검사가 만든 위치의 원소를 돌려준다는 것을 증명한다. -/
+값 보존(성공한 검사는 받은 수를 그대로 돌려준다)과 정확한 실패(검사는 정확히 `n ≤ i`일 때
+실패한다)를 `checkWith`와 임의의 증거에 대해 증명한다. 증거에 `cases`를 쓰고, `checkIndex`의
+진술은 그 결과에서 나온다. 그런 다음 성공한 조회가 검사가 만든 위치의 원소를 돌려준다는 것을
+증명한다. -/
 
-def checkIndex (n i : Nat) : Option (Fin n) :=
-  if h : i < n then some ⟨i, h⟩ else none
+def checkWith (n i : Nat) : Decidable (i < n) → Option (Fin n)
+  | .isTrue h => some ⟨i, h⟩
+  | .isFalse _ => none
+
+def checkIndex (n i : Nat) : Option (Fin n) := checkWith n i (Nat.decLt i n)
 
 def getChecked (xs : (n : Nat) × Vector α n) (i : Nat) : Option α :=
   (checkIndex xs.1 i).map xs.2.get
+
+theorem checkWith_val {n i : Nat} {p : Fin n} (d : Decidable (i < n))
+    (h : checkWith n i d = some p) : p.val = i := sorry
+
+theorem checkWith_none {n i : Nat} (d : Decidable (i < n)) :
+    checkWith n i d = none ↔ n ≤ i := sorry
 
 theorem checkIndex_val {n i : Nat} {p : Fin n} (h : checkIndex n i = some p) : p.val = i :=
   sorry
@@ -77,16 +89,19 @@ theorem getChecked_some (xs : (n : Nat) × Vector α n) {i : Nat} {p : Fin xs.1}
 
 /-! ## 과제 6.8 (범위와 값은 다른 성질이다)
 
-잘못된 검사는 `i < n`일 때마다 위치 `0`을 돌려준다. 이것이 범위 안임을 증명한다. 올바른 검사와
-정확히 같은 입력에서 성공한다. 하지만 값은 보존하지 않는다. `n = 3`, `i = 2`이면 돌려받은
-위치의 수가 `0`이므로, `checkZero`에 대해서는 `checkIndex_val`의 진술이 깨진다. 마지막으로
-올바른 검사가 경계 `i = n`에서 실패하고, 빈 벡터의 `getChecked`가 모든 인덱스에서 실패함을
-보인다. -/
+잘못된 검사는 `i < n`일 때마다 위치 `0`을 돌려준다. 이 검사가 `i < n`이면 성공함을 증명한다.
+범위 성질은 이로써 성립한다(`Fin n`의 값은 언제나 `n`보다 작다). 하지만 값은 보존하지 않는다.
+`n = 3`, `i = 2`이면 돌려받은 위치의 수가 `0`이므로, `checkZero`에 대해서는 `checkIndex_val`의
+진술이 깨진다. 마지막으로 올바른 검사가 경계 `i = n`에서 실패하고, 빈 벡터의 `getChecked`가
+모든 인덱스에서 실패함을 보인다. -/
 
-def checkZero (n i : Nat) : Option (Fin n) :=
-  if h : i < n then some ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩ else none
+def checkZeroWith (n i : Nat) : Decidable (i < n) → Option (Fin n)
+  | .isTrue h => some ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩
+  | .isFalse _ => none
 
-theorem checkZero_in_range {n i : Nat} (h : i < n) : ∃ p, checkZero n i = some p := sorry
+def checkZero (n i : Nat) : Option (Fin n) := checkZeroWith n i (Nat.decLt i n)
+
+theorem checkZero_succeeds {n i : Nat} (h : i < n) : ∃ p, checkZero n i = some p := sorry
 
 theorem checkZero_not_value : ¬ ∀ (n i : Nat) (p : Fin n), checkZero n i = some p → p.val = i :=
   sorry
