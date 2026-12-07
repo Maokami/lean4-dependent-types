@@ -21,7 +21,7 @@ One grammar `E` contains terms and types: de Bruijn indices counted outward from
 
 The running examples are the input line $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}` (`m`, typed by `m_typed`), the function $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}` (`flipBit`, with $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}` by `flipBit_typed`), and the type $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})` (`T`), a conditional of the object language whose condition may be any term.
 
-The judgment $`\Gamma\vdash t:A` is `Has Γ t A`. A context is a list with the newest assumption first, and the variable rule looks up a position (`Lookup`). Well-formed contexts are a separate judgment, `WF`. Conversion $`A\equiv B` (`Conv A B`) is the least congruence and equivalence that contains β and the computation rules of the conditionals. Execution $`t\to_v u` (`Step t u`) is call by value; values (`Value`) are literals, λ-abstractions and type formers such as universes, $`\mathsf{Bool}` and products (Chapters 6–7 add pairs of values and reflexivity proofs of values), and $`t\to_v^{*}u` (`Steps t u`) is a finite execution. The conversion rule (`Has.conv`) is
+The judgment $`\Gamma\vdash t:A` is `Has Γ t A`. A context is a list with the newest assumption first, and the variable rule looks up a position (`Lookup`). Well-formed contexts are a separate judgment, `WF`, given by the rules WF-Empty and WF-Ext; Bool-Form gives $`\mathsf{Bool}:\mathsf{U}_0`, Univ gives $`\mathsf{U}_i:\mathsf{U}_{i+1}`, and Π-Form, which Section 5.2 restates, gives products and arrows their universe. Conversion $`A\equiv B` (`Conv A B`) is the least congruence and equivalence that contains β and the computation rules of the conditionals. Execution $`t\to_v u` (`Step t u`) is call by value; values (`Value`) are literals, λ-abstractions and type formers such as universes, $`\mathsf{Bool}` and products (Chapters 6–7 add pairs of values and reflexivity proofs of values), and $`t\to_v^{*}u` (`Steps t u`) is a finite execution. The conversion rule (`Has.conv`) is
 
 $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Gamma\vdash t:B}\;\textsf{Conv}`
 
@@ -61,6 +61,8 @@ The outer application cannot take a β step while its function position is not a
 tag := "ch26-s2"
 number := false
 %%%
+
+The formation rule below, Π-Form, already appeared in Section 4.3, where it gave the arrow $`\mathsf{Bool}\to\mathsf{Bool}` its universe. Definition 5.1 restates it together with the two rules that build and apply functions; what is new is that its second premise lets $`B` mention $`x`.
 
 *Definition 5.1 (Dependent product).* In the product $`\Pi x{:}A.\,B` the variable $`x` is bound in $`B`, and in the abstraction $`\lambda x.\,b` it is bound in $`b`; the abstraction carries no type annotation. The typing rules are formation, introduction and elimination:
 
