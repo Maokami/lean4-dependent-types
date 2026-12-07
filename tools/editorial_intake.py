@@ -58,6 +58,10 @@ def main():
                 state = json.loads(match[1])["code_review"]
                 if state["commit_sha"] == sha:
                     summary = state
+    if not requested and chapters:
+        week = datetime.now(timezone.utc).date().toordinal() // 7
+        start = week % len(chapters)
+        chapters = chapters[start:] + chapters[:start]
     if requested:
         if requested not in chapters:
             raise ValueError("선택한 장의 원고 변경이 없습니다")
@@ -72,25 +76,35 @@ def main():
     previous = set(gh("api", "--paginate", f"repos/{repo}/actions/artifacts?per_page=100",
                       "--jq", ".artifacts[].name").splitlines())
     decisions = json.loads((ROOT / "tools/editorial_decisions.json").read_text())
+    if number:
+        names = json.loads(gh("api", f"repos/{repo}/contents/tools?ref={sha}"))
+        if any(f["name"] == "editorial_decisions.json" for f in names):
+            decisions.update(json.loads(contents("tools/editorial_decisions.json")))
+    ledger = gh("api", "--paginate", f"repos/{repo}/issues/45/comments?per_page=100",
+                "--jq", '.[] | select(.user.login == "github-actions[bot]") | .body')
+    # The revision identifies the evidence and validation protocol. An updated protocol
+    # can be evaluated manually on the same text while human decisions stay binding.
+    protocol = "v2"
     today = datetime.now(timezone.utc).date().isoformat()
     daily = int(gh("api", f"repos/{repo}/actions/workflows/pilot.yml/runs?created={today}&per_page=1",
                    "--jq", ".total_count"))
     report = {"sha": sha, "event": os.environ["GITHUB_EVENT_NAME"], "pr": number,
               "code_review": summary, "status": "대상 없음", "model": MODEL, "revision": REVISION}
+    report.update(protocol=protocol, workflow_sha=os.environ["GITHUB_SHA"])
     if daily > 2 or os.environ["GITHUB_RUN_ATTEMPT"] != "1":
         report["status"] = "UTC 일일 실행 상한 또는 동일 실행 재시도"
     else:
         for slug in chapters:
             files = {p: contents(p) for p in paths(slug)}
             key = snapshot(files)
-            if "textbook-pilot-" + key in previous or key in decisions:
+            if f"textbook-pilot-{protocol}-{key}" in previous or f"editorial-run {protocol} {key}" in ledger or key in decisions:
                 continue
             report.update(status="ready", chapter=slug, fingerprint=key, sources=files)
             break
     Path("report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
     with open(os.environ["GITHUB_OUTPUT"], "a") as out:
         print("ready=" + str(report["status"] == "ready").lower(), file=out)
-        print("key=" + report.get("fingerprint", os.environ["GITHUB_RUN_ID"]), file=out)
+        print("key=" + protocol + "-" + report.get("fingerprint", os.environ["GITHUB_RUN_ID"]), file=out)
 
 
 if __name__ == "__main__":
