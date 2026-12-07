@@ -291,7 +291,7 @@ example (s : Step a b) (rest : Steps b c) :
 
 Every term reaches itself in zero steps, and if $`a` steps to $`b` and $`b` reaches $`c`, then $`a` reaches $`c`. We define the closure directly for two reasons. A proof about paths is then an induction with one case per constructor, and with the step first in `head`, induction peels off the first step, in the order in which preservation uses its hypotheses. And Lean's core library has no reflexive–transitive closure: Mathlib's `Relation.ReflTransGen` is the same idea, but this book imports no Mathlib. Appending two paths is `Steps.trans` in the companion file.
 
-Evidence for a disjunction is `Or.inl h`, with `h` proving the left side, or `Or.inr h` for the right. It is *eliminated* by cases: `rcases h with p | q` splits `h : P ∨ Q` into two goals, one with `p : P` and one with `q : Q`. The pattern `⟨u, s⟩` splits `h : ∃ u, Step t u` into a witness `u` and the evidence `s : Step t u`. Patterns nest, so `rcases ih with v | ⟨u, s⟩` splits “value or step” into the case with a value `v` and the case with a witness and a step. The tactic `obtain pattern := proof` is `rcases` for a proof term. In `obtain ⟨b, rfl⟩ := canonical_bool v hc`, the proof is `∃ b, v = .lit b`, the pattern names `b`, and `rfl` *substitutes* the equation `v = .lit b` everywhere, so that `v` disappears in favour of `.lit b`.
+Evidence for a disjunction is `Or.inl h`, with `h` proving the left side, or `Or.inr h` for the right. It is *eliminated* by cases: `rcases h with p | q` splits `h : P ∨ Q` into two goals, one with `p : P` and one with `q : Q`. The pattern `⟨u, s⟩` splits `h : ∃ u, Step t u` into a witness `u` and the evidence `s : Step t u`. Patterns nest, so `rcases ih with v | ⟨u, s⟩` splits “value or step” into the case with a value `v` and the case with a witness and a step. The tactic `obtain pattern := proof` is `rcases` for a proof term. In `obtain ⟨b, rfl⟩ := canonical_bool v hc`, the proof is `∃ b, v = .lit b`, the pattern names `b`, and `rfl` *substitutes* the equation `v = .lit b` everywhere, so that `v` disappears in favour of `.lit b`. The pattern `rfl` needs a variable on one side of the equation, and `rcases` reports an error if neither side is one.
 
 Canonical forms need no induction. A value is a literal or an abstraction, and in the impossible combination the typing derivation has no constructor that fits, which `cases h` finds:
 
@@ -309,7 +309,7 @@ theorem canonical_arr (hv : Value v)
   | lam => exact ⟨_, rfl⟩
 ```
 
-Progress needs a trick from Section 6.7 of the Hitchhiker's Guide. `induction h` for `h : HasType [] t A` fails, since `[]` is an argument of `HasType` and not a variable. We prove the statement for an arbitrary context `Γ` with a hypothesis `hΓ : Γ = []`, and the theorem for `[]` follows by `rfl`. Because `hΓ` mentions `Γ`, induction carries it into every case, and each induction hypothesis reads `Γ = [] → …`. With the arguments of the constructors named by `@`, the proof is
+Progress needs a trick from Section 6.7 of the Hitchhiker's Guide. `induction h` for `h : HasType [] t A` fails, since `[]` is an argument of `HasType` and not a variable. We prove the statement for an arbitrary context `Γ` with a hypothesis `hΓ : Γ = []`, and the theorem for `[]` follows by `rfl`. Because `hΓ` mentions `Γ`, induction carries it into every case, and each induction hypothesis reads `Γ = [] → …`. The pattern `@ite Γ c t A e hc _ _ ihc _ _` names every argument of the constructor, the implicit ones first, as `@` asks for them. The proof is
 
 ```lean
 theorem progress_aux (h : HasType Γ t A) (hΓ : Γ = []) :
@@ -348,7 +348,7 @@ hΓ : Γ✝ = []
 ⊢ Value (Tm.var i✝) ∨ ∃ u, Step (Tm.var i✝) u
 ```
 
-where ✝ marks a name that Lean generated and the proof cannot mention. `subst_vars` finds every hypothesis `x = e` or `e = x` with a variable on one side and replaces the variable everywhere; here it removes `hΓ`:
+where ✝ marks a name that Lean generated and the proof cannot mention. `subst_vars` finds every hypothesis `x = e` or `e = x` with a variable on one side and replaces the variable everywhere, here `Γ✝` by `[]`, and removes the hypothesis. It cannot substitute an equation between two non-variables, such as `[] = A :: Γ`, which `cases` or `simp at` closes instead. The state afterwards is
 
 ```
 hl : Lookup [] i✝ A✝
@@ -446,7 +446,7 @@ example : HasType []
 
 Each `.head` is one line of the hand computation, and Lean computes `inst (.app flipBit (.var 0)) (.lit true)` to `.app flipBit (.lit true)` by itself. The first `example` gives the type of the end of the path from the type of the start, without examining `false`. The second does the same for one step.
 
-Safety needs two more tools. `simp [Stuck] at hstuck` rewrites the hypothesis `hstuck` instead of the goal, and unfolds `Stuck` while doing so:
+Safety needs two more tools. `simp [Stuck] at hstuck` rewrites the hypothesis `hstuck` instead of the goal, and unfolds `Stuck` while doing so. If the rewritten hypothesis is `False`, `simp at` closes the goal; if it changes nothing, it reports an error:
 
 ```lean
 theorem safety (hs : Steps t u)
@@ -659,10 +659,6 @@ Later chapters use these constructs without further explanation.
 *
   * `simp_all [d]`
   * Simplifies all hypotheses and the goal together, each with the others, and unfolds `d`; closes goals that follow from the context.
-  * 3.6
-*
-  * `hΓ : Γ = []` with `induction h`
-  * An equation that stands for a non-variable argument of the predicate, so that induction on a derivation is possible; the equation reaches every induction hypothesis.
   * 3.6
 :::
 

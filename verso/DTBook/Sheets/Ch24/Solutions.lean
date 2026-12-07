@@ -192,7 +192,7 @@ theorem good_flip : Good (.arr .bool .bool) flipBit := by
   intro a _ ga
   obtain ⟨b, hb⟩ := ga
   have lifted : Steps (.app flipBit a) (.app flipBit (.lit b)) :=
-    Steps.map (F := fun x => .app flipBit x) (.appArg .lam) hb
+    Steps.map (fun x => .app flipBit x) (.appArg .lam) hb
   cases b
   · exact ⟨true, lifted.trans (.head (.beta .lit) (.head .iteFalse .refl))⟩
   · exact ⟨false, lifted.trans (.head (.beta .lit) (.head .iteTrue .refl))⟩

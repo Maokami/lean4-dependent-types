@@ -100,7 +100,7 @@ theorem Steps.trans (h : Steps a b) (k : Steps b c) : Steps a c := by
   | refl => exact k
   | head s _ ih => exact .head s (ih k)
 
-theorem Steps.map {F : Tm → Tm} (rule : ∀ {x y}, Step x y → Step (F x) (F y))
+theorem Steps.map (F : Tm → Tm) (rule : ∀ {x y}, Step x y → Step (F x) (F y))
     (h : Steps t u) : Steps (F t) (F u) := by
   induction h with
   | refl => exact .refl
@@ -163,7 +163,7 @@ theorem good_backward (h : Steps t u) (g : Good A u) : Good A t := by
   | arr A B _ ih =>
     obtain ⟨⟨v, k, hv⟩, app⟩ := g
     exact ⟨⟨v, h.trans k, hv⟩, fun a va ga =>
-      ih (Steps.map (F := fun x => .app x a) .appFun h) (app a va ga)⟩
+      ih (Steps.map (fun x => .app x a) .appFun h) (app a va ga)⟩
 
 private theorem steps_after (s : Step t u) (k : Steps t v) (hv : Value v) : Steps u v := by
   cases k with
@@ -194,7 +194,7 @@ theorem fundamental (h : HasType Γ t A) (σ : Nat → Tm)
   | @ite _ c t _ e _ _ _ ihc iht ihe =>
     obtain ⟨b, k⟩ := ihc σ hσ
     have toLit : Steps (.ite (sub σ c) (sub σ t) (sub σ e)) (.ite (.lit b) (sub σ t) (sub σ e)) :=
-      Steps.map (F := fun x => .ite x (sub σ t) (sub σ e)) .iteCond k
+      Steps.map (fun x => .ite x (sub σ t) (sub σ e)) .iteCond k
     cases b with
     | true => exact good_backward (toLit.trans (.head .iteTrue .refl)) (iht σ hσ)
     | false => exact good_backward (toLit.trans (.head .iteFalse .refl)) (ihe σ hσ)
@@ -211,8 +211,8 @@ theorem fundamental (h : HasType Γ t A) (σ : Nat → Tm)
     obtain ⟨⟨g, kf, vf⟩, app⟩ := ihf σ hσ
     obtain ⟨v, ka, va⟩ := good_halts (iha σ hσ)
     have path : Steps (.app (sub σ f) (sub σ a)) (.app g v) :=
-      (Steps.map (F := fun x => .app x (sub σ a)) .appFun kf).trans
-        (Steps.map (F := fun x => .app g x) (.appArg vf) ka)
+      (Steps.map (fun x => .app x (sub σ a)) .appFun kf).trans
+        (Steps.map (fun x => .app g x) (.appArg vf) ka)
     exact good_backward path ((good_forward (ihf σ hσ) kf).2 v va (good_forward (iha σ hσ) ka))
 
 theorem normalize (h : HasType [] t A) : Halts t := by
