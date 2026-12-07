@@ -1,0 +1,186 @@
+Third-party components in the published site of “Lean 4 Workbook: From Specifications to Proofs”
+
+These components keep their own licences. The book text is CC BY 4.0 (LICENSE-CONTENT.txt) and the
+book's own code is Apache-2.0 (LICENSE.txt). The Verso build copies the components below into the site.
+
+========================================================================
+KaTeX 0.16.22 (JavaScript and CSS)
+Files: -verso-data/katex/katex.js, -verso-data/katex/katex.css
+SPDX-License-Identifier: MIT
+Source: https://katex.org/
+------------------------------------------------------------------------
+Copyright (c) 2013-2020 Khan Academy and other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+KaTeX fonts 0.16.22
+Files: -verso-data/katex/fonts/
+SPDX-License-Identifier: OFL-1.1
+Source: https://github.com/KaTeX/KaTeX
+------------------------------------------------------------------------
+See OFL-1.1-KaTeX-fonts.txt next to this file and -verso-data/katex/fonts/OFL.txt for the copyright notices,
+Reserved Font Names and the full text of the SIL Open Font License 1.1.
+
+========================================================================
+Popper 2.11.8
+Files: -verso-data/popper.min.js
+SPDX-License-Identifier: MIT
+Source: https://popper.js.org/
+------------------------------------------------------------------------
+The MIT License (MIT)
+
+Copyright (c) 2019 Federico Zivolo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+========================================================================
+Tippy.js
+Files: -verso-data/tippy-bundle.umd.min.js, -verso-data/tippy-border.css
+SPDX-License-Identifier: MIT
+Source: https://atomiks.github.io/tippyjs/
+------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2017-present atomiks
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+elasticlunr.js 0.9.5
+Files: -verso-search/elasticlunr.min.js
+SPDX-License-Identifier: MIT
+Source: http://elasticlunr.com/
+------------------------------------------------------------------------
+The distributed file states: Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song, MIT Licensed.
+The elasticlunr 0.9.5 package licence reads:
+
+Copyright (C) 2013 by Oliver Nightingale
+Copyright (C) 2015 by Wei Song
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+========================================================================
+fuzzysort 3.1.0
+Files: -verso-search/fuzzysort.min.js
+SPDX-License-Identifier: MIT
+Source: https://github.com/farzher/fuzzysort
+------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2018 Stephen Kamenar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+Editable Combobox With Both List and Inline Autocomplete Example (W3C ARIA APG), derived code
+Files: -verso-search/search-box.js
+SPDX-License-Identifier: W3C-20150513
+Source: https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-both/
+------------------------------------------------------------------------
+By obtaining and/or copying this work, you (the licensee) agree that you have
+read, understood, and will comply with the following terms and conditions.
+
+Permission to copy, modify, and distribute this work, with or without
+modification, for any purpose and without fee or royalty is hereby granted,
+provided that you include the following on ALL copies of the work or portions
+thereof, including modifications:
+
+    The full text of this NOTICE in a location viewable to users of the redistributed or derivative work.
+    Any pre-existing intellectual property disclaimers, notices, or terms and conditions. If none exist, the W3C software and document short notice should be included.
+    Notice of any changes or modifications, through a copyright statement on the new code or document such as "This software or document includes material copied from or derived from [title and URI of the W3C document]. Copyright © [$year-of-document] World Wide Web Consortium. https://www.w3.org/copyright/software-license-2023/"
+
+========================================================================
+@leanprover/unicode-input 0.1.9 and lean4-unicode-input-component (from vscode-lean4)
+Files: -verso-search/unicode-input.min.js, -verso-search/unicode-input-component.min.js
+SPDX-License-Identifier: Apache-2.0
+Source: https://github.com/leanprover/vscode-lean4
+------------------------------------------------------------------------
+Licensed under the Apache License, Version 2.0; the full text is LICENSE.txt at the root of this site.
+
+========================================================================
+Verso web assets (search, page scripts and styles)
+Files: -verso-search/*.js, -verso-search/*.css (other than the files above), -verso-data/katex/math.js, book.css, verso-vars.css, toc-resize.js
+SPDX-License-Identifier: Apache-2.0
+Source: https://github.com/leanprover/verso
+------------------------------------------------------------------------
+Copyright (c) Lean FRO LLC. Licensed under the Apache License, Version 2.0; the full text is LICENSE.txt at the root of this site.

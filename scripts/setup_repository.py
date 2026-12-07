@@ -137,7 +137,13 @@ def plan_automation(repo, secrets, variables, ask=None, ask_secret=None):
         actions.append(Action('variable', 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS', 'PL과 같은 상한', credits))
     # Keep an existing mode unless the owner types a different one: a later --publication run
     # must not turn manual or off back into auto by an Enter.
-    current = reference_variable('TEXTBOOK_AI_MODE', repo) if 'TEXTBOOK_AI_MODE' in variables else ''
+    current = ''
+    if 'TEXTBOOK_AI_MODE' in variables:
+        current = reference_variable('TEXTBOOK_AI_MODE', repo)
+        if not current:
+            # Never treat an unreadable existing setting as unset: Enter would then write auto.
+            raise SetupError('기존 TEXTBOOK_AI_MODE 값을 읽지 못했다. 아무것도 바꾸지 않았다. '
+                             f'gh variable get TEXTBOOK_AI_MODE --repo {repo}로 권한과 네트워크를 확인한 뒤 다시 실행한다.')
     mode = ask_text('  AI 실행 방식 TEXTBOOK_AI_MODE (auto=자동, manual=사람이 시작한 실행만, off=모두 정지)'
                     + (f', 현재 {current}' if current else ''), current or 'auto', ask)
     if mode not in ('', 'auto', 'manual', 'off'):
@@ -176,7 +182,8 @@ def plan_publication(repo, variables=(), ask=None):
     custom_domain = bool(site) and site.rstrip('/') + '/' != DEFAULT_SITE
     if custom_domain and {'READER_INTAKE_ENDPOINT', 'READER_INTAKE_SITEKEY'} & set(variables):
         raise SetupError(f'게시 주소 {site}는 공유 접수 Worker가 받지 않는 Origin이다. 먼저 '
-                         'gh variable delete READER_INTAKE_ENDPOINT, READER_INTAKE_SITEKEY로 접수 변수를 지운다.')
+                         f'gh variable delete READER_INTAKE_ENDPOINT --repo {repo}와 '
+                         f'gh variable delete READER_INTAKE_SITEKEY --repo {repo}로 접수 변수를 하나씩 지운다.')
     owner, name = repo.split('/')
     query = ('query($o:String!,$n:String!){repository(owner:$o,name:$n){id hasDiscussionsEnabled '
              'discussionCategories(first:25){nodes{id name slug}}}}')

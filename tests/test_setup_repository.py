@@ -44,6 +44,8 @@ class FakeGh:
             names = self.secrets if args[0] == 'secret' else self.variables
             out = json.dumps([{'name': n} for n in names])
         elif args[:2] == ['variable', 'get'] and args[-1] == 'o/r':
+            if args[2] in self.fail:
+                return subprocess.CompletedProcess(argv, 1, '', 'HTTP 502')
             out = self.values.get(args[2], '')
         elif args[:2] == ['variable', 'get']:
             out = {'TEXTBOOK_APP_CLIENT_ID': CLIENT, 'GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS': '500',
@@ -197,6 +199,16 @@ class SetupRepositoryTests(unittest.TestCase):
         self.assertIn(('TEXTBOOK_AI_MODE', 'auto'),
                       [(argv[3], value) for argv, value in fake.writes() if argv[1] == 'variable'])
         self.assertIn('manual → auto', out)
+
+    def test_unreadable_existing_ai_mode_stops_before_writing(self):
+        fake = FakeGh(labels=list(setup.LABELS), secrets=setup.REQUIRED_SECRETS,
+                      variables=(*setup.REQUIRED_VARIABLES, 'TEXTBOOK_AI_MODE'), values={'TEXTBOOK_AI_MODE': 'off'},
+                      fail={'TEXTBOOK_AI_MODE'})
+        # The review's input: Enter for the mode and yes at the end.
+        code, out = run(fake, ['-', '-', '-', '', 'n', '', 'n', 'yes'], [''], ['--publication'])
+        self.assertEqual(code, 2)
+        self.assertEqual(fake.writes(), [])
+        self.assertNotIn('→ auto', out)
 
     def test_custom_domain_does_not_register_the_shared_intake(self):
         fake = FakeGh(labels=list(setup.LABELS), secrets=setup.REQUIRED_SECRETS, variables=setup.REQUIRED_VARIABLES)

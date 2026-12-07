@@ -20,10 +20,10 @@ LICENSE_FILES = {"LICENSE": "LICENSE.txt", "LICENSE-CONTENT": "LICENSE-CONTENT.t
 LICENSE_NOTICE = {
     "en": ("Text: <a href=\"{root}LICENSE-CONTENT.txt\">CC BY 4.0</a> · Code, including every Lean block and "
            "starter file: <a href=\"{root}LICENSE.txt\">Apache-2.0</a> · Third-party components keep their own "
-           "licences. Contributions incorporated into the book are accepted under the same terms."),
+           "licences. By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code."),
     "ko": ("본문: <a href=\"{root}LICENSE-CONTENT.txt\">CC BY 4.0</a> · 모든 Lean 블록과 시작 파일을 포함한 코드: "
            "<a href=\"{root}LICENSE.txt\">Apache-2.0</a> · 제3자 구성 요소는 원래 라이선스를 따릅니다. "
-           "교재에 반영되는 기여도 같은 조건으로 받습니다."),
+           "기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다."),
 }
 LICENSE_LINK = {"en": "Licence details", "ko": "라이선스 안내"}
 
@@ -35,11 +35,23 @@ def license_footer(language, depth):
             f' <a href="{LICENSE_URL}">{LICENSE_LINK[language]}</a></p></footer>')
 
 
+THIRD_PARTY = ROOT / "third-party"
+
+
 def copy_licenses(stage):
     for source, published in LICENSE_FILES.items():
         text = (LICENSE_SOURCE / source).read_text(encoding="utf-8")
         (stage / source).write_text(text, encoding="utf-8")
         (stage / published).write_text(text, encoding="utf-8")
+    # Supplementary notices for components Verso copies into the site (KaTeX fonts are OFL-1.1;
+    # Verso's own licence list omits the font licence and part of elasticlunr's notice).
+    notices = Path(__file__).resolve().parent / "third-party"
+    for name in ("THIRD-PARTY-NOTICES.txt", "OFL-1.1-KaTeX-fonts.txt"):
+        (stage / name).write_text((notices / name).read_text(encoding="utf-8"), encoding="utf-8")
+    fonts = stage / "-verso-data" / "katex" / "fonts"
+    if fonts.is_dir():
+        (fonts / "OFL.txt").write_text((notices / "OFL-1.1-KaTeX-fonts.txt").read_text(encoding="utf-8"),
+                                       encoding="utf-8")
 
 
 def source_commit():

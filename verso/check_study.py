@@ -1,5 +1,7 @@
 """Check the rendered site: reader tools, Lean workbooks, and parity between the two editions."""
 import json
+import re
+import struct
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -145,6 +147,7 @@ def main():
         html = page.read_text(encoding="utf-8")
         if "<main" in html and page.parent.name != "lean":
             assert html.count('class="license-notice"') == 1 and 'href="LICENSE.txt"' in html, page
+    check_third_party(ROOT)
     mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
     print(f"{len(names)} chapters checked, with reader tools ({mode}) and Lean workbook starters.")
 
@@ -214,6 +217,60 @@ def main():
     for name in ("index.html", "ko/index.html", *(f"chapter-{n:02}/index.html" for n in names)):
         assert "maximum-scale=1" not in (ROOT / name).read_text(), name
     print("Korean search, terminology data and page metadata checked.")
+
+
+# Files that Verso copies into the site. Each must be covered by THIRD-PARTY-NOTICES.txt;
+# a new file (for example after a Verso upgrade) fails until its licence is recorded.
+THIRD_PARTY_FILES = {
+    "-verso-data/katex/katex.js", "-verso-data/katex/katex.css", "-verso-data/popper.min.js",
+    "-verso-data/tippy-bundle.umd.min.js", "-verso-data/tippy-border.css", "-verso-search/elasticlunr.min.js",
+    "-verso-search/fuzzysort.min.js", "-verso-search/search-box.js", "-verso-search/unicode-input.min.js",
+    "-verso-search/unicode-input-component.min.js",
+}
+VERSO_FILES = {
+    "-verso-data/katex/math.js", "-verso-search/domain-mappers.js", "-verso-search/search-config.js",
+    "-verso-search/search-highlight.js", "-verso-search/search-init.js", "-verso-search/search-page.js",
+    "-verso-search/domain-display.css", "-verso-search/search-box.css", "-verso-search/search-highlight.css",
+    "-verso-search/search-page.css",
+}
+GENERATED = re.compile(r"-verso-search/searchIndex(?:_\d+\.[0-9a-f]+)?\.js|.*\.(?:map|d\.ts)|-verso-search/(?:jsconfig\.json|README\.txt|licenses\.md)")
+
+
+def font_notice(path):
+    """The copyright (name ID 0) and family (name ID 1) recorded in a TrueType font."""
+    data = path.read_bytes()
+    tables = struct.unpack(">H", data[4:6])[0]
+    for i in range(tables):
+        tag, _, offset, _ = struct.unpack(">4sIII", data[12 + 16 * i:28 + 16 * i])
+        if tag == b"name":
+            break
+    _, count, strings = struct.unpack(">HHH", data[offset:offset + 6])
+    found = {}
+    for i in range(count):
+        platform, _, _, name_id, length, start = struct.unpack(">6H", data[offset + 6 + 12 * i:offset + 18 + 12 * i])
+        raw = data[offset + strings + start:offset + strings + start + length]
+        found.setdefault(name_id, raw.decode("utf-16-be") if platform in (0, 3) else raw.decode("latin-1"))
+    return found.get(0, ""), found.get(1, "")
+
+
+def check_third_party(site):
+    notices = (site / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8")
+    ofl = (site / "OFL-1.1-KaTeX-fonts.txt").read_text(encoding="utf-8")
+    assert (site / "-verso-data/katex/fonts/OFL.txt").read_text(encoding="utf-8") == ofl
+    assert "SIL OPEN FONT LICENSE Version 1.1" in ofl and "5) The Font Software, modified or unmodified" in ofl
+    for holder in ("Copyright (C) 2013 by Oliver Nightingale", "Copyright (C) 2015 by Wei Song",
+                   "Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song"):
+        assert holder in notices, holder
+    for path in sorted((site / "-verso-data/katex/fonts").glob("*.ttf")):
+        copyright, family = font_notice(path)
+        assert "Design Science" in copyright and "Khan Academy" in copyright, path.name
+        assert "Design Science" in ofl and "Khan Academy" in ofl and family + "," in ofl.replace(".", ","), path.name
+    shipped = {p.relative_to(site).as_posix() for d in ("-verso-data", "-verso-search") for p in (site / d).rglob("*")
+               if p.is_file() and "/fonts/" not in p.as_posix()}
+    unknown = {p for p in shipped if not GENERATED.fullmatch(p)} - THIRD_PARTY_FILES - VERSO_FILES
+    assert not unknown, f"Record the licence of these site files in verso/third-party: {sorted(unknown)}"
+    for path in THIRD_PARTY_FILES & shipped:
+        assert path in notices or path.rsplit("/", 1)[0] + "/" in notices, path
 
 
 if __name__ == "__main__":

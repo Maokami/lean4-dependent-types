@@ -20,4 +20,4 @@ include the review record from the [maintainer guide](https://github.com/Maokami
 
 ## License
 
-By opening this PR you license your contribution under the repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code (see README, “라이선스”).
+By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.

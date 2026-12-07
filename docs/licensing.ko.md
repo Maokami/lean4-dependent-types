@@ -8,7 +8,7 @@
 
 1. 원서 다섯 권과 국내 교재 한 권은 서지 인용, 절·쪽 번호, PDF 쪽 링크로만 쓰였다. 본문 번역이나 전재, 연습문제·코드 복제는 찾지 못했다(§2, §2.1의 대조). 저장소 공개를 막는 원서 저작권 문제는 없다.
 2. PL(`Maokami/programming-languages`)과 `Maokami/textbook-template`에서 가져온 코드·문서는 모두 같은 소유자(`Maokami`)의 저작물이다. 이 저장소에 새 라이선스를 붙이는 데 제3자 허락은 필요 없다.
-3. **공개 전 조치(반영함).** Pages 게시 전에 빌드 사이트가 싣는 MIT 라이브러리(KaTeX, Popper, Tippy, elasticlunr, fuzzysort)와 W3C 코드의 고지를 사이트에 표시해야 한다. `Sources.lean`에 Verso의 `{licenseInfo}` 블록과 unicode-input 고지를 넣었다.
+3. **공개 전 조치(반영함).** Pages 게시 전에 빌드 사이트가 싣는 MIT 라이브러리(KaTeX JS·CSS, Popper, Tippy, elasticlunr, fuzzysort), OFL-1.1 글꼴(KaTeX 글꼴), W3C 코드의 고지를 사이트에 표시해야 한다. `Sources.lean`에 Verso의 `{licenseInfo}` 블록과 unicode-input 고지를 넣었다.
 4. **공개를 막지는 않지만 고칠 것(반영함).** `Sources.lean`의 Thompson 항목은 "공개 페이지에 조건이 없다"고 적었다. 그런데 배포 PDF의 표제지에 "© Simon Thompson, 1999 / Not to be reproduced"가 있다. 쪽 링크만 쓰므로 판정은 바뀌지 않는다. 다만 문장은 이 고지에 맞게 고친다.
 5. **저장소 라이선스: owner 결정 완료(PM item 135, 2026-12-07).** 공개 교재 3종과 같게 글(원고·번역·용어집·문서)은 CC BY 4.0(`LICENSE-CONTENT`), 코드(Lean 블록·시작 파일·Python·JS·workflow)는 Apache-2.0(`LICENSE`)이다. 외부 기여는 같은 조건으로 받는다(inbound = outbound). 처음에는 LICENSE 없이 공개하기로 했으나, 이 결정으로 대체됐다. 원서·자산 이용 조건 점검 결과와 충돌하는 부분은 없다(§4.2).
 6. **커밋 이력의 이메일: owner 결정 완료(2026-12-07).** 이력을 다시 쓰거나 별도 공개 저장소를 만들지 않고, 현재 이력 그대로 이 저장소를 공개한다.
@@ -49,9 +49,11 @@
 |---|---|---|---|---|---|
 | Lean 4 | 툴체인(`lean-toolchain` v4.36.0) | Apache-2.0(`gh api repos/leanprover/lean4`) | 배포하지 않음. Lean으로 쓴 자기 코드에는 의무가 없다. | 공개 가능 | 없음 |
 | Verso와 Lake 의존성 | `verso/.lake/packages/`(gitignore, 저장소에 없음) | verso·subverso·illuminate·plausible는 Apache-2.0, Cli·MD4Lean은 MIT(각 패키지 `LICENSE` 확인) | 소스를 재배포하지 않는다. 생성 HTML의 Verso 출력 코드는 아래 자산 항목이 맡는다. | 공개 가능 | 없음 |
-| KaTeX(JS·CSS·폰트) | 사이트 `-verso-data/katex/` | MIT. [KaTeX LICENSE](https://github.com/KaTeX/KaTeX/blob/main/LICENSE) 열어 봄("Copyright (c) 2013-2020 Khan Academy and other contributors"). 폰트 저장소 `KaTeX/katex-fonts`도 MIT(`gh api`). | MIT: 사본에 저작권·허가 고지를 포함해야 한다. | 조건부 가능 | `{licenseInfo}` 추가(§4) |
+| KaTeX 0.16.22 JS·CSS | 사이트 `-verso-data/katex/katex.js`, `katex.css` | MIT("Copyright (c) 2013-2020 Khan Academy and other contributors") | MIT: 사본에 저작권·허가 고지를 포함한다. | 조건부 가능 | `{licenseInfo}`와 `THIRD-PARTY-NOTICES.txt` |
+| KaTeX 글꼴 0.16.22(TTF·WOFF·WOFF2 각 20개) | 사이트 `-verso-data/katex/fonts/` | **SIL OFL 1.1.** TTF 20개의 `name` 테이블이 모두 OFL 1.1을 적는다. 권리자는 "Copyright (c) 2009-2010, Design Science, Inc."와 "Copyright (c) 2014-2018 Khan Academy"이고, Reserved Font Name은 `KaTeX_AMS`·`KaTeX_Main` 등 12개 계열이다. Verso의 라이선스 목록(`{licenseInfo}`)에는 글꼴 항목이 없다. | OFL 조건 2: 복제본에 저작권 고지와 라이선스를 포함한다. 조건 5: OFL로 배포한다. | 조건부 가능 | 빌드가 `OFL-1.1-KaTeX-fonts.txt`(권리자·RFN·OFL 전문)를 사이트 루트와 `-verso-data/katex/fonts/OFL.txt`에 싣는다. `check_study.py`가 TTF마다 저작권과 계열 이름을 읽어 이 파일과 대조한다. |
 | Popper.js 2.11.8, Tippy.js | 사이트 `-verso-data/` | MIT(Verso `VersoManual/LicenseInfo/Licenses.lean`, `vendored-js/*/LICENSE`). 배포 min 파일의 헤더는 Popper가 "MIT License" 한 줄이고 Tippy는 고지가 없다. | 같음 | 조건부 가능 | 같음 |
-| elasticlunr 0.9.5, fuzzysort 3.1.0 | 사이트 `-verso-search/` | MIT. 사이트에 `-verso-search/licenses.md`(fuzzysort와 W3C 전문)가 함께 실린다. elasticlunr은 min 파일 헤더에 고지가 있다. | 같음 | 조건부 가능 | 같음 |
+| elasticlunr 0.9.5 | 사이트 `-verso-search/elasticlunr.min.js` | MIT. 배포 파일 머리말은 "Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song"이다. 0.9.5 패키지 LICENSE는 "Copyright (C) 2013 by Oliver Nightingale"와 "Copyright (C) 2015 by Wei Song"이다. Verso의 `{licenseInfo}`는 "2017 Wei Song"만 싣는다. | MIT: 모든 권리자 고지를 보존한다. | 조건부 가능 | `THIRD-PARTY-NOTICES.txt`에 두 계보의 권리자와 패키지 LICENSE 원문을 싣고 검사한다. |
+| fuzzysort 3.1.0 | 사이트 `-verso-search/fuzzysort.min.js` | MIT("Copyright (c) 2018 Stephen Kamenar"). `-verso-search/licenses.md`에도 전문이 있다. | 같음 | 조건부 가능 | `{licenseInfo}`와 `THIRD-PARTY-NOTICES.txt` |
 | W3C ARIA APG combobox 파생 코드 | 사이트 `-verso-search/search-box.js` | W3C Software and Document License 2023(`licenses.md`, Verso `Licenses.lean`의 `w3Combobox`) | 고지 전문을 "사용자가 볼 수 있는 위치"에 둔다. `licenses.md`는 링크되지 않은 파일이다. | 조건부 가능 | `{licenseInfo}`가 이 고지를 페이지로 표시한다. |
 | `@leanprover/unicode-input` 0.1.9와 그 컴포넌트 | 사이트 `-verso-search/unicode-input*.min.js` | 출처 `leanprover/vscode-lean4`, Apache-2.0(`gh api`). Verso의 `LicenseInfo` 목록에는 없다. | Apache-2.0: 재배포 시 라이선스 사본 제공 | 조건부 가능 | Sources 페이지에 한 줄 고지와 Apache-2.0 링크를 둔다. Verso 상류에 누락을 알릴 수 있다(선택). |
 | 이 교재의 정적 파일 | `verso/static/*.js|css`(941줄) | PL에서 가져온 소유자 코드. 제3자 저작권 헤더가 없다(`git ls-files`의 copyright·SPDX·"licensed under" 검색 결과는 `Sources.lean`뿐). | — | 공개 가능 | 저장소 코드 라이선스로 덮는다. |
@@ -79,7 +81,7 @@ PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기�
 1. [x] **반영함:** `LICENSE`(Apache-2.0 전문)와 `LICENSE-CONTENT`(CC BY 4.0 전문, GitHub 라이선스 API 원문)를 추가했다. README 「라이선스」 절, 사이트 Sources 부록의 「Licence of this book」 절, 영·한 서문에 구분을 적었다.
 2. [x] **(필수, Pages 전, 2f2f82e 다음 커밋에서 반영)** `verso/DTBook/Sources.lean` 끝에 `# Open-Source Components` 절과 `{licenseInfo}`를 넣는다(Verso 사용자 안내 `doc/UsersGuide/Basic.lean`의 Dependencies 절과 같은 방식). 부록(용어집, Sources and Licences)은 두 판이 함께 쓰는 영어 페이지 `sources/index.html` 하나이며, 한국어 서문도 이 페이지로 연결한다. unicode-input(Apache-2.0) 한 줄을 손으로 덧붙인다. `lake build && python3 build_site.py` 뒤 사이트에 KaTeX, Popper.js, Tippy.js, elasticlunr.js, fuzzysort, W3C 고지가 보이는지 본다.
 3. [x] (반영함) `Sources.lean`의 Thompson 문장을 표제지 고지("© Simon Thompson, 1999. Not to be reproduced")에 맞게 고친다. 영어 정본을 먼저 고치고 한국어판은 번역 절차를 따른다.
-4. [x] **반영함:** 기여 라이선스. 범위는 PL #117과 같게 **저장소에 반영되는 기여**다(정정 Issue·PR, Discussions 댓글, 사이트의 독자 제출, AI PR). README, 사이트 부록, 장 하단 고지, `docs/reader-guide.ko.md`, `docs/feedback-maintenance.ko.md`에 적었다. PR 양식과 정정 Issue 양식에는 PL #117과 같은 한 줄을 넣고, 템플릿 관리 파일 예외를 `template-overrides.json`에 기록했다(`check_template_drift.py --strict`에서 `override`로 통과).
+4. [x] **반영함:** 기여 조건은 두 교재 공통 정본 문구로 적었다. 적용 시점은 **제출할 때**다. 영어는 “By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.”이다. 한국어는 “기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다.”이다. 이 문구를 README, 사이트 하단 고지, Sources 부록, 작성 창의 제출 버튼 위, PR 양식, 정정 Issue 양식(렌더되는 본문)에 넣었다. 두 양식의 승인 예외는 `template-overrides.json`에 있다.
 5. [ ] PL·컴파일러 검증 교재에도 같은 구성을 둔다(PM item 135, 다른 저장소 소관). 이 저장소의 상당 부분이 PL 코드의 사본이므로, 두 저장소의 조건을 맞춰 두면 혼선이 없다.
 6. [x] **결정 완료:** 커밋 이력(작성자 이메일 포함)을 그대로 두고 공개한다. 이력 재작성이나 별도 공개 저장소는 만들지 않는다. 확인한 범위: 300 KB를 넘는 blob은 없고, 이력의 비텍스트 파일은 `.gitkeep`, `tools/browser/index.html` 등 직접 작성 파일뿐이며 원서 PDF나 vendored 라이브러리는 없다.
 7. [ ] 공개 직후 GitHub secret scanning 결과를 확인한다. 워크플로는 이름으로만 secret을 참조한다(`ANTHROPIC_API_KEY`, `TEXTBOOK_APP_PRIVATE_KEY` 등).
@@ -97,6 +99,15 @@ PL은 공개 저장소이지만 저장소 라이선스가 없다. 그래서 기�
 ### 4.4 라이선스와 점검 결과의 관계
 
 - 원서(Mimram, TAPL, TTFP, The Little Typer, Thompson, 오학주)는 이 저장소에 들어 있지 않다. 이 교재는 서지, 절·쪽 번호, 링크만 쓴다. 그래서 CC BY 4.0이 원서의 표현에 미치지 않는다. Thompson PDF의 "Not to be reproduced" 고지와도 충돌하지 않는다.
-- Verso가 사이트에 싣는 제3자 코드(KaTeX, Popper, Tippy, elasticlunr, fuzzysort, W3C 파생 코드, unicode-input)는 각자의 MIT·W3C·Apache-2.0 조건을 따른다. 저장소 `LICENSE`의 대상이 아니다. 고지는 사이트 부록의 `{licenseInfo}`에 있다.
+- Verso가 사이트에 싣는 제3자 코드와 글꼴(KaTeX JS·CSS, Popper, Tippy, elasticlunr, fuzzysort는 MIT, KaTeX 글꼴은 OFL-1.1, W3C 파생 코드는 W3C, unicode-input은 Apache-2.0)은 각자의 조건을 따른다. 저장소 `LICENSE`의 대상이 아니다. 고지는 사이트 부록의 `{licenseInfo}`에 있다.
 - PL과 textbook-template에서 가져온 코드와 문서는 같은 소유자의 저작물이라, 이 저장소의 조건으로 다시 내놓는 데 제약이 없다.
 - `term-evidence.json`의 근거 항목은 외부 문헌의 서지와 URL이다. 인용 문장은 담고 있지 않다.
+
+### 4.5 Verso 상류의 고지 누락과 교재 쪽 보충
+
+사이트에 실리는 제3자 자산은 Verso 빌드가 복사한다. 고지는 Verso의 `{licenseInfo}`(`VersoManual/LicenseInfo/Licenses.lean`, v4.36.0)가 만든다. 그런데 이 목록에는 다음 두 누락이 있다.
+
+1. KaTeX 글꼴(OFL 1.1)이 목록에 없다. KaTeX 항목은 JS·CSS의 MIT 고지뿐이다.
+2. elasticlunr 항목에 "Copyright (C) 2017 by Wei Song"만 있다. 0.9.5 패키지 LICENSE의 2013 Oliver Nightingale, 2015 Wei Song 고지와, 배포 파일 머리말의 2017 Oliver Nightingale 고지가 빠졌다.
+
+그래서 이 교재는 `verso/third-party/`의 `THIRD-PARTY-NOTICES.txt`와 `OFL-1.1-KaTeX-fonts.txt`를 빌드 때 사이트에 함께 싣는다. Sources 부록에서도 이 두 파일을 연결한다. 이 두 누락은 Verso 상류(leanprover/verso)에 알릴 대상이며, 상류가 고치더라도 교재 쪽 보충은 유지해도 무방하다. `check_study.py`는 Verso가 새 자산을 싣기 시작하면, 그 라이선스가 이 파일에 기록될 때까지 빌드 검사를 실패시킨다.

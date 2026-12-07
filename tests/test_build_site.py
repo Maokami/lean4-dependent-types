@@ -168,3 +168,34 @@ class ChapterDiscussionTests(unittest.TestCase):
                     {**self.IDS, "DISCUSSIONS_REPO_ID": 'R_x" onload="x'}):
             with self.subTest(env=env), patch.dict("os.environ", env, clear=True), self.assertRaises(ValueError):
                 study.discussions_config()
+
+
+class ThirdPartyNoticeTests(unittest.TestCase):
+    """The site must carry full notices for the components Verso copies into it."""
+
+    def site(self, root):
+        import shutil
+        from build_site import copy_licenses
+        (root / "-verso-data/katex/fonts").mkdir(parents=True)
+        (root / "-verso-search").mkdir()
+        for path in ("-verso-data/katex/katex.js", "-verso-search/elasticlunr.min.js", "-verso-search/searchIndex.js"):
+            (root / path).write_text("x")
+        copy_licenses(root)
+        return root
+
+    def test_notices_ship_and_cover_the_vendored_files(self):
+        import check_study
+        with TemporaryDirectory() as directory:
+            site = self.site(Path(directory))
+            check_study.check_third_party(site)
+            self.assertEqual((site / "-verso-data/katex/fonts/OFL.txt").read_text(),
+                             (site / "OFL-1.1-KaTeX-fonts.txt").read_text())
+            notices = site / "THIRD-PARTY-NOTICES.txt"
+            text = notices.read_text()
+            notices.write_text(text.replace("Copyright (C) 2015 by Wei Song\n", ""))
+            with self.assertRaises(AssertionError):
+                check_study.check_third_party(site)
+            notices.write_text(text)
+            (site / "-verso-data/newlib.min.js").write_text("x")
+            with self.assertRaisesRegex(AssertionError, "newlib"):
+                check_study.check_third_party(site)

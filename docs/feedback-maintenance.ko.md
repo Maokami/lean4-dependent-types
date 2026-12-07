@@ -29,7 +29,7 @@
 
 ## 기여 라이선스
 
-독자 Issue·Discussions·정정 PR, 사이트의 독자 제출, 자동화가 만든 PR(reader-feedback, korean-translation, pr-revision) 가운데 저장소에 반영되는 기여는 저장소와 같은 조건으로 받는다(inbound = outbound). 글은 CC BY 4.0(`LICENSE-CONTENT`), 코드와 Lean 블록은 Apache-2.0(`LICENSE`)이다. PR 양식과 정정 Issue 양식에는 PL #117과 같은 한 줄을 넣고, 템플릿 관리 파일의 승인 예외를 `template-overrides.json`에 기록했다. README, 사이트의 「Licence of this book」 절, 장 하단 고지, [독자 이용 안내](reader-guide.ko.md)에도 같은 조건이 있다.
+기여 조건의 정본 문구는 두 교재(이 교재와 PL)가 같다. 영어: “By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.” 한국어: “기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다.” 이 문구는 README, 사이트 하단 고지와 Sources 부록, 사이트 작성 창의 제출 버튼 위, PR 양식, 정정 Issue 양식(렌더되는 본문)에 있다. 두 양식은 템플릿 관리 파일이라 승인 예외를 `template-overrides.json`에 기록했다.
 
 ## 사람이 직접 고치는 경우
 

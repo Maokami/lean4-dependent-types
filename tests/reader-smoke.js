@@ -23,6 +23,11 @@ window.addEventListener('load', async () => {
   const korean = document.documentElement.lang === 'ko';
   const chapter = panel.dataset.chapter;
   try {
+    // The canonical contribution terms sit next to the submit button in both editions.
+    const terms = dialog.querySelector('.contribution-terms');
+    check(terms && terms.nextElementSibling?.matches('footer') && terms.nextElementSibling.querySelector('.primary') &&
+          (korean ? terms.textContent.includes('저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)')
+                  : terms.textContent.startsWith('By submitting a contribution')), 'Contribution terms missing near submit');
     const expected = location.hash.slice(1);
     const target = document.getElementById(expected);
     check(target?.matches('[data-passage]') && !target.closest('details'), 'Passage link did not resolve');
