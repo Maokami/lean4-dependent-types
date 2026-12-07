@@ -29,4 +29,8 @@ theorem betaType (body : HasType (A :: Γ) b B) (arg : HasType Γ a A) :
     HasType Γ (subst (plug a) b) B := by
   skip
 
+-- 확인 문제 · bit 하나인 문맥 앞에 함수 타입을 넣으면 원래 변수의 인덱스는 얼마인가?
+theorem weakenBit : HasType [.arr .bit .bit, .bit] (.var 1) .bit := by
+  skip
+
 end Workbook

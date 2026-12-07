@@ -1,3 +1,14 @@
 # 10장 풀이
 
 0번 조회는 치환할 인자의 타입을 지정한다. 필요한 유도는 빈 문맥에서 lit true : bit다. 후속자 조회는 꼬리 문맥으로 돌아간다. [전체 Lean 답안](./Transport.lean) · [실습](../transport.md)
+
+## 확인 문제 복기
+
+bit 하나인 문맥 앞에 함수 타입을 넣으면 원래 변수의 인덱스는 얼마인가?
+
+weaken은 원래 문맥의 유도에 rename Nat.succ를 적용한다. 확장 후 0번은 함수이고 원래 bit는 1번이다.
+
+```lean
+theorem weakenBit : HasType [.arr .bit .bit, .bit] (.var 1) .bit :=
+  weaken (HasType.var (i := 0) (by rfl))
+```
