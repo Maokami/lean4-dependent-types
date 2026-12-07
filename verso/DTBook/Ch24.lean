@@ -46,6 +46,8 @@ The first half separates a stuck term from a finished one, the second from one t
 
 *Example 3.1.* The term $`\mathsf{true}\,\mathsf{true}` is stuck: App-Fun and App-Arg need a step of the literal $`\mathsf{true}`, which has none, and β needs an abstraction. The variable $`\#0` is stuck as well, since no rule mentions a variable.
 
+The code writes constructors with a leading dot: where a `Tm` is expected, `.app f a` and `.lit true` mean `Tm.app f a` and `Tm.lit true`, and where a proof of `Step` is expected, `.appArg` means `Step.appArg`. Lean looks the name up in the namespace of the type the position expects, so the notation works only when that type is known; otherwise the full name, as in Chapters 1 and 2, must be written.
+
 ```lean
 theorem true_true_stuck :
     Stuck (.app (.lit true) (.lit true)) := by
@@ -650,6 +652,10 @@ Later chapters use these constructs without further explanation.
   * Construct
   * What it does
   * Section
+*
+  * `.c a₁ … aₙ`
+  * Dot-constructor notation: the constructor or function `c` in the namespace of the expected type.
+  * 3.1
 *
   * `rcases h with p | q`
   * Splits `h : P ∨ Q` into two goals, one with `p : P` and one with `q : Q`; the pattern `⟨u, s⟩` splits an existential or a conjunction, and patterns nest.

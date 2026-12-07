@@ -1,4 +1,4 @@
--- English SHA-256: 19dea877f183f3ee988add66bc277a0ff3dbeb27da2564ca7decabf987a62681
+-- English SHA-256: a3a34a68100b5f453c468dfe7b2083b1b529e279ad9195a62f6f9da0a849ad5b
 -- Terminology SHA-256: 489d24494ff2494de9ea949144db4e1cd148af0cd735f0a6e9ffaef9965dbfc2
 import VersoManual
 import DTBook.Lang.SimpleMeta
@@ -47,6 +47,8 @@ def Stuck (t : Tm) : Prop :=
 앞 절반은 막힌 항을 끝난 항과 구별하고, 뒤 절반은 더 갈 수 있는 항과 구별한다.
 
 *예 3.1.* 항 $`\mathsf{true}\,\mathsf{true}`는 막혔다. App-Fun과 App-Arg는 리터럴 $`\mathsf{true}`의 걸음을 요구하지만 리터럴에는 걸음이 없고, β는 추상화를 요구한다. 변수 $`\#0`도 막혔다. 변수를 다루는 규칙이 없기 때문이다.
+
+코드는 생성자를 앞에 점을 붙여 쓴다. `Tm`이 올 자리에서 `.app f a`와 `.lit true`는 `Tm.app f a`와 `Tm.lit true`이고, `Step`의 증명이 올 자리에서 `.appArg`는 `Step.appArg`다. Lean은 그 자리가 기대하는 타입의 네임스페이스에서 이름을 찾으므로, 그 타입을 알 때만 이 표기를 쓸 수 있다. 모를 때는 1·2장처럼 전체 이름을 써야 한다.
 
 ```lean
 theorem true_true_stuck :
@@ -652,6 +654,10 @@ number := false
   * 구성 요소
   * 하는 일
   * 절
+*
+  * `.c a₁ … aₙ`
+  * 점 생성자 표기. 기대 타입의 네임스페이스에 있는 생성자나 함수 `c`를 뜻한다.
+  * 3.1
 *
   * `rcases h with p | q`
   * 논리합 `h : P ∨ Q`를 두 목표로 나누고, 하나에는 `p : P`가, 다른 하나에는 `q : Q`가 있다. 패턴 `⟨u, s⟩`는 존재나 논리곱을 나누며 패턴은 중첩할 수 있다.
