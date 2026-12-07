@@ -11,8 +11,7 @@ namespace Dep
 /-! ## 과제 5.4 (모드를 뒤집은 판독기)
 
 두 번째 장치는 반대 규약을 쓴다. `true`는 함수를, `false`는 즉시 응답을 요청한다. 이
-장치의 가족은 `R(b) = if b then (Bool → Bool) else Bool`, 곧
-`unless b then Bool else (Bool → Bool)`이다.
+장치의 가족은 `R(b) = if b then (Bool → Bool) else Bool`이다.
 
 `R`의 계산 규칙 두 개와 형성 규칙을 증명한다. 이어서 모드를 뒤집은 판독기
 `readRev = λb. case b return z.R(z) of true ⇒ flip | false ⇒ true`를 정의하고, 5.6절처럼

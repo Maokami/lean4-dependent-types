@@ -17,11 +17,11 @@ The reader of Chapter 4 answers in one of two modes, and a caller who receives a
 :::disclosure
 Notation from Chapters 1–4
 
-One grammar `E` contains terms and types: de Bruijn indices counted outward from the innermost binder, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its two literals, products, abstractions, applications, conditionals and the eliminator of this chapter. The substitution $`B[a/x]` is `inst B a`, the arrow $`A\to B` is `arr A B`, and all Lean names are in the namespace `Dep`.
+One grammar `E` contains terms and types: de Bruijn indices counted outward from the innermost binder, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its two literals, products, abstractions, applications, conditionals, the eliminator of this chapter, and the pairs, identity types, transport and annotations that Chapters 6–8 explain. The substitution $`B[a/x]` is `inst B a`, the arrow $`A\to B` is `arr A B`, and all Lean names are in the namespace `Dep`.
 
 The running examples are the input line $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}` (`m`, typed by `m_typed`), the function $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}` (`flipBit`, with $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}` by `flipBit_typed`), and the type $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})` (`T`), a conditional of the object language whose condition may be any term.
 
-The judgment $`\Gamma\vdash t:A` is `Has Γ t A`. A context is a list with the newest assumption first, and the variable rule looks up a position (`Lookup`). Well-formed contexts are a separate judgment, `WF`. Conversion $`A\equiv B` (`Conv A B`) is the least congruence and equivalence that contains β and the computation rules of the conditionals. Execution $`t\to_v u` (`Step t u`) is call by value; values (`Value`) are literals, λ-abstractions, universes, $`\mathsf{Bool}` and products, and $`t\to_v^{*}u` (`Steps t u`) is a finite execution. The conversion rule (`Has.conv`) is
+The judgment $`\Gamma\vdash t:A` is `Has Γ t A`. A context is a list with the newest assumption first, and the variable rule looks up a position (`Lookup`). Well-formed contexts are a separate judgment, `WF`. Conversion $`A\equiv B` (`Conv A B`) is the least congruence and equivalence that contains β and the computation rules of the conditionals. Execution $`t\to_v u` (`Step t u`) is call by value; values (`Value`) are literals, λ-abstractions and type formers such as universes, $`\mathsf{Bool}` and products (Chapters 6–7 add pairs of values and reflexivity proofs of values), and $`t\to_v^{*}u` (`Steps t u`) is a finite execution. The conversion rule (`Has.conv`) is
 
 $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Gamma\vdash t:B}\;\textsf{Conv}`
 
@@ -549,7 +549,7 @@ example : Has [.bool, T (.var 0)] (.var 1) (T (.var 2)) :=
 end Dep
 ```
 
-The last example is the warning: `Has` does not inspect the context, so in the reversed context `#1` still receives the type `T (.var 2)`, which refers to a position the context does not have. The derivation is valid and meaningless, which is why theorems are stated for every context but read for well-formed ones.
+The last example is the warning: `Has` does not check that the whole context is well formed, so in the reversed context `#1` still receives the type `T (.var 2)`, which refers to a position the context does not have. The derivation is valid and meaningless, which is why theorems are stated for every context but read for well-formed ones.
 
 # 5.10 Beyond This Chapter
 %%%
@@ -557,7 +557,7 @@ tag := "ch26-s10"
 number := false
 %%%
 
-Section 5.7 showed that the shortcut lets a typed program get stuck. That no closed program typed by the correct rules gets stuck is the safety theorem of the whole dependent language, which this chapter does not prove. Even progress depends on details of execution: $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}:\mathsf{Bool}` is closed and well typed, since $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}:\mathsf{U}_1`, and if only literals and λ-abstractions were values, App-Arg and β would both wait for $`\mathsf{Bool}` to become a value. The shared language therefore counts universes, $`\mathsf{Bool}` and products as values, and a type argument is passed as it is:
+Section 5.7 showed that the shortcut lets a typed program get stuck. That no closed program typed by the correct rules gets stuck is the safety theorem of the whole dependent language, which this chapter does not prove. Even progress depends on details of execution: $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}:\mathsf{Bool}` is closed and well typed, since $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}:\mathsf{U}_1`, and if only literals and λ-abstractions were values, no rule would apply: App-Arg needs a step of the argument $`\mathsf{Bool}`, which has none, and β needs evidence that the argument is a value, which there would not be. The shared language therefore counts universes, $`\mathsf{Bool}` and products as values, and a type argument is passed as it is:
 
 ```lean
 namespace Dep
@@ -572,7 +572,7 @@ example : Step (.app (.lam (.lit true)) .bool) (.lit true) :=
 end Dep
 ```
 
-Progress still needs canonical forms, such as “a closed value whose type converts to a product is a λ-abstraction”, and these need separations such as $`\mathsf{Bool}\to\mathsf{Bool}\not\equiv\mathsf{Bool}`. Preservation would follow Chapter 3, with Lemma 5.4 for the β case, plus three obligations. `Has.lam_inv` returns only $`\Pi x{:}A'.\,B'\equiv\Pi x{:}A.\,B` with $`x{:}A'\vdash b:B'`, so the β case needs $`A\equiv A'` and $`B'\equiv B`, the injectivity of Π under conversion, and a lemma that lets $`x` keep a convertible type. Case-Cond changes the condition inside the result type $`P[q/z]`, so it needs that each execution step is a conversion and that conversion is a congruence in the family. Injectivity and the separations follow from confluence (the Church–Rosser property): convertible expressions compute to a common expression, and a product computes only to products. Confluence for β, conditionals and eliminators is usually proved with parallel reduction, as in Masako Takahashi's “Parallel Reductions in λ-Calculus” (_Information and Computation_, 1995); the proof is long and beyond the scope of this book.
+Progress still needs canonical forms, such as “a closed value whose type converts to a product is a λ-abstraction”, and these need separations such as $`\mathsf{Bool}\to\mathsf{Bool}\not\equiv\mathsf{Bool}`. Preservation would follow Chapter 3, with Lemma 5.4 for the β case, plus three obligations. `Has.lam_inv` returns only $`\Pi x{:}A'.\,B'\equiv\Pi x{:}A.\,B` with $`x{:}A'\vdash b:B'`, so the β case needs $`A\equiv A'` and $`B'\equiv B`, the injectivity of Π under conversion, and a lemma that lets $`x` keep a convertible type. Case-Cond changes the condition inside the result type $`P[q/z]`, so it needs that an execution step $`q\to_v q'` is a conversion $`q\equiv q'`, and that convertible arguments put into the same family give convertible types, $`P[q/z]\equiv P[q'/z]` (β backwards, congruence of application, then β). Injectivity and the separations follow from confluence (the Church–Rosser property): convertible expressions compute to a common expression, and a product computes only to products. Confluence for β, conditionals and eliminators is usually proved with parallel reduction, as in Masako Takahashi's “Parallel Reductions in λ-Calculus” (_Information and Computation_, 1995); the proof is long and beyond the scope of this book.
 
 Chapter 3's safety theorem holds for the simple fragment of Part 1 only; the embedding of Chapter 4 carries Part 1's derivations into this language, not the theorem to programs such as $`\mathsf{read}` that only this language can type.
 

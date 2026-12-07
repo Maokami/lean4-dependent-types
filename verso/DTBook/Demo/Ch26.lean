@@ -35,6 +35,26 @@ inductive HasBadApp : List E → E → E → Prop where
       HasBadApp Γ t (inst P (.lit true)) →
       HasBadApp Γ e (inst P (.lit false)) →
       HasBadApp Γ (.elim P c t e) (inst P c)
+  | sigma : HasBadApp Γ A (.univ i) →
+      HasBadApp (A :: Γ) B (.univ j) →
+      HasBadApp Γ (.sigma A B) (.univ (max i j))
+  | pair : HasBadApp Γ (.sigma A B) (.univ i) →
+      HasBadApp Γ a A → HasBadApp Γ b (inst B a) →
+      HasBadApp Γ (.pair a b) (.sigma A B)
+  | fst : HasBadApp Γ p (.sigma A B) →
+      HasBadApp Γ (.fst p) A
+  | snd : HasBadApp Γ p (.sigma A B) →
+      HasBadApp Γ (.snd p) (inst B (.fst p))
+  | id : HasBadApp Γ A (.univ i) → HasBadApp Γ a A →
+      HasBadApp Γ b A → HasBadApp Γ (.id A a b) (.univ i)
+  | refl : HasBadApp Γ a A →
+      HasBadApp Γ (.refl a) (.id A a a)
+  | transport : HasBadApp (A :: Γ) P (.univ j) →
+      HasBadApp Γ h (.id A a b) →
+      HasBadApp Γ r (inst P a) →
+      HasBadApp Γ (.transport P h r) (inst P b)
+  | ann : HasBadApp Γ A (.univ i) → HasBadApp Γ t A →
+      HasBadApp Γ (.ann t A) A
   | conv : HasBadApp Γ t A → Conv A B →
       HasBadApp Γ B (.univ i) → HasBadApp Γ t B
 
@@ -50,6 +70,14 @@ theorem ofHas (h : Has Γ t A) : HasBadApp Γ t A := by
   | ite _ _ _ ihc iht ihe => exact .ite ihc iht ihe
   | elim _ _ _ _ ihP ihc iht ihe =>
     exact .elim ihP ihc iht ihe
+  | sigma _ _ ihA ihB => exact .sigma ihA ihB
+  | pair _ _ _ ihS iha ihb => exact .pair ihS iha ihb
+  | fst _ ih => exact .fst ih
+  | snd _ ih => exact .snd ih
+  | id _ _ _ ihA iha ihb => exact .id ihA iha ihb
+  | refl _ ih => exact .refl ih
+  | transport _ _ _ ihP ihh ihr => exact .transport ihP ihh ihr
+  | ann _ _ ihA iht => exact .ann ihA iht
   | conv _ hc _ iht ihB => exact .conv iht hc ihB
 
 end BadApp

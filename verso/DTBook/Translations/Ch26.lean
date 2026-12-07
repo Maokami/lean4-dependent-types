@@ -1,4 +1,4 @@
--- English SHA-256: f691cc3724561c4c9dbedf2ec7b274529a51bae2184fde0eb8484cc7853a40d0
+-- English SHA-256: 1a2d311183f132fa096fe3103b773b703a30ce2faf0f36a5d62b224891594d04
 -- Terminology SHA-256: 42b89dad4ebb3b7d22b6dd0b5d8706ba57ab470864d1cc3eee72995c5f513826
 import VersoManual
 import DTBook.Disclosure
@@ -19,11 +19,11 @@ number := false
 :::disclosure
 1–4장의 표기
 
-항과 타입은 하나의 문법 `E`로 쓴다. 이 문법에는 가장 안쪽 바인더부터 바깥으로 세는 de Bruijn 인덱스, 우주 $`\mathsf{U}_i`, $`\mathsf{Bool}`과 두 리터럴, 곱, 추상화, 적용, 조건식, 그리고 이 장의 제거자가 들어 있다. 치환 $`B[a/x]`는 `inst B a`, 화살표 $`A\to B`는 `arr A B`이고, Lean 이름은 모두 네임스페이스 `Dep`에 있다.
+항과 타입은 하나의 문법 `E`로 쓴다. 이 문법에는 가장 안쪽 바인더부터 바깥으로 세는 de Bruijn 인덱스, 우주 $`\mathsf{U}_i`, $`\mathsf{Bool}`과 두 리터럴, 곱, 추상화, 적용, 조건식, 이 장의 제거자, 그리고 6–8장이 설명하는 쌍, 동일성 타입, 수송, 주석이 들어 있다. 치환 $`B[a/x]`는 `inst B a`, 화살표 $`A\to B`는 `arr A B`이고, Lean 이름은 모두 네임스페이스 `Dep`에 있다.
 
 이 책 전체에서 쓰는 예는 다음과 같다. 입력선 $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`(`m`, 타입은 `m_typed`)이 있다. 함수 $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`(`flipBit`, $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}`는 `flipBit_typed`)도 있다. 타입 $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})`(`T`)는 대상 언어의 조건식으로, 조건에는 어떤 항이든 올 수 있다.
 
-판단 $`\Gamma\vdash t:A`는 `Has Γ t A`이다. 문맥은 가장 새로운 가정이 맨 앞에 오는 리스트이고, 변수 규칙은 그 위치를 찾아본다(`Lookup`). 적형 문맥은 별도의 판단 `WF`로 나타낸다. 변환 $`A\equiv B`(`Conv A B`)는 β와 조건식의 계산 규칙을 포함하는 가장 작은 합동 관계이자 동치 관계다. 실행 $`t\to_v u`(`Step t u`)는 값 호출이다. 값(`Value`)은 리터럴, λ 추상화, 우주, $`\mathsf{Bool}`, 곱이고, $`t\to_v^{*}u`(`Steps t u`)는 유한 번의 실행이다. 변환 규칙(`Has.conv`)은 다음과 같다.
+판단 $`\Gamma\vdash t:A`는 `Has Γ t A`이다. 문맥은 가장 새로운 가정이 맨 앞에 오는 리스트이고, 변수 규칙은 그 위치를 찾아본다(`Lookup`). 적형 문맥은 별도의 판단 `WF`로 나타낸다. 변환 $`A\equiv B`(`Conv A B`)는 β와 조건식의 계산 규칙을 포함하는 가장 작은 합동 관계이자 동치 관계다. 실행 $`t\to_v u`(`Step t u`)는 값 호출이다. 값(`Value`)은 리터럴, λ 추상화, 그리고 우주, $`\mathsf{Bool}`, 곱 같은 타입 형성자이고(6–7장이 값의 쌍과 값의 반사성 증명을 더한다), $`t\to_v^{*}u`(`Steps t u`)는 유한 번의 실행이다. 변환 규칙(`Has.conv`)은 다음과 같다.
 
 $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Gamma\vdash t:B}\;\textsf{Conv}`
 
@@ -551,7 +551,7 @@ example : Has [.bool, T (.var 0)] (.var 1) (T (.var 2)) :=
 end Dep
 ```
 
-마지막 예는 경고다. `Has`는 문맥을 검사하지 않으므로 뒤집힌 문맥에서도 `#1`은 타입 `T (.var 2)`를 받는다. 이 타입은 문맥에 없는 위치를 가리킨다. 유도는 유효하지만 의미가 없다. 그래서 정리는 모든 문맥에 대해 진술하고 적형 문맥에서만 해석한다.
+마지막 예는 경고다. `Has`는 문맥 전체가 적형인지 검사하지 않으므로 뒤집힌 문맥에서도 `#1`은 타입 `T (.var 2)`를 받는다. 이 타입은 문맥에 없는 위치를 가리킨다. 유도는 유효하지만 의미가 없다. 그래서 정리는 모든 문맥에 대해 진술하고 적형 문맥에서만 해석한다.
 
 # 5.10 이 장 너머
 %%%
@@ -559,7 +559,7 @@ tag := "ch26-s10"
 number := false
 %%%
 
-5.7절에서는 지름길 때문에 타입이 붙은 프로그램이 막힐 수 있음을 보였다. 올바른 규칙으로 타입이 붙은 닫힌 프로그램은 막히지 않는다는 것이 의존 언어 전체의 안전성 정리이고, 이 장은 이를 증명하지 않는다. 진행 성질부터 실행의 세부에 달려 있다. $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}:\mathsf{U}_1`이므로 $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}:\mathsf{Bool}`은 닫혀 있고 타입이 붙는다. 리터럴과 λ 추상화만 값이라면 App-Arg와 β는 둘 다 $`\mathsf{Bool}`이 값이 되기를 기다린다. 그래서 공유 언어는 우주, $`\mathsf{Bool}`, 곱도 값으로 치고, 타입 인자는 그대로 넘어간다.
+5.7절에서는 지름길 때문에 타입이 붙은 프로그램이 막힐 수 있음을 보였다. 올바른 규칙으로 타입이 붙은 닫힌 프로그램은 막히지 않는다는 것이 의존 언어 전체의 안전성 정리이고, 이 장은 이를 증명하지 않는다. 진행 성질부터 실행의 세부에 달려 있다. $`\Pi X{:}\mathsf{U}_0.\,\mathsf{Bool}:\mathsf{U}_1`이므로 $`(\lambda X.\,\mathsf{true})\ \mathsf{Bool}:\mathsf{Bool}`은 닫혀 있고 타입이 붙는다. 리터럴과 λ 추상화만 값이라면 어떤 규칙도 적용되지 않는다. App-Arg에는 인자 $`\mathsf{Bool}`의 걸음이 필요한데 그런 걸음이 없고, β에는 인자가 값이라는 증거가 필요한데 그 증거도 없다. 그래서 공유 언어는 우주, $`\mathsf{Bool}`, 곱도 값으로 치고, 타입 인자는 그대로 넘어간다.
 
 ```lean
 namespace Dep
@@ -574,7 +574,7 @@ example : Step (.app (.lam (.lit true)) .bool) (.lit true) :=
 end Dep
 ```
 
-그래도 진행 성질에는 “타입이 곱으로 변환되는 닫힌 값은 λ 추상화다” 같은 정준형 성질이 필요하고, 이것은 $`\mathsf{Bool}\to\mathsf{Bool}\not\equiv\mathsf{Bool}` 같은 분리를 요구한다. 보존 성질은 3장을 따르고 β 경우에 보조정리 5.4를 쓰겠지만, 의무가 세 가지 더 있다. `Has.lam_inv`가 돌려주는 것은 $`x{:}A'\vdash b:B'`와 $`\Pi x{:}A'.\,B'\equiv\Pi x{:}A.\,B`뿐이다. 그래서 β 경우에는 $`A\equiv A'`와 $`B'\equiv B`, 곧 변환 아래에서 Π가 단사라는 성질과, $`x`의 타입을 변환 가능한 타입으로 바꿔도 된다는 보조정리가 필요하다. Case-Cond는 결과 타입 $`P[q/z]` 안의 조건을 바꾸므로, 실행의 한 걸음이 변환이라는 것과 변환이 가족 안에서도 합동이라는 것이 필요하다. 단사성과 분리는 합류성(Church–Rosser 성질)에서 나온다. 변환 가능한 식은 계산하면 공통 식에 이르고, 곱은 곱으로만 계산된다. β, 조건식, 제거자에 대한 합류성은 보통 병렬 환원으로 증명한다. Masako Takahashi의 “Parallel Reductions in λ-Calculus”(_Information and Computation_, 1995)가 그 방법이다. 증명이 길어 이 책의 범위를 넘는다.
+그래도 진행 성질에는 “타입이 곱으로 변환되는 닫힌 값은 λ 추상화다” 같은 정준형 성질이 필요하고, 이것은 $`\mathsf{Bool}\to\mathsf{Bool}\not\equiv\mathsf{Bool}` 같은 분리를 요구한다. 보존 성질은 3장을 따르고 β 경우에 보조정리 5.4를 쓰겠지만, 의무가 세 가지 더 있다. `Has.lam_inv`가 돌려주는 것은 $`x{:}A'\vdash b:B'`와 $`\Pi x{:}A'.\,B'\equiv\Pi x{:}A.\,B`뿐이다. 그래서 β 경우에는 $`A\equiv A'`와 $`B'\equiv B`, 곧 변환 아래에서 Π가 단사라는 성질과, $`x`의 타입을 변환 가능한 타입으로 바꿔도 된다는 보조정리가 필요하다. Case-Cond는 결과 타입 $`P[q/z]` 안의 조건을 바꾸므로, 실행의 한 걸음 $`q\to_v q'`가 변환 $`q\equiv q'`이라는 것과, 변환 가능한 인자를 같은 가족에 넣으면 변환 가능한 타입 $`P[q/z]\equiv P[q'/z]`가 나온다는 것이 필요하다(β를 거꾸로 쓰고, 적용의 합동을 쓰고, 다시 β를 쓴다). 단사성과 분리는 합류성(Church–Rosser 성질)에서 나온다. 변환 가능한 식은 계산하면 공통 식에 이르고, 곱은 곱으로만 계산된다. β, 조건식, 제거자에 대한 합류성은 보통 병렬 환원으로 증명한다. Masako Takahashi의 “Parallel Reductions in λ-Calculus”(_Information and Computation_, 1995)가 그 방법이다. 증명이 길어 이 책의 범위를 넘는다.
 
 3장의 안전성 정리는 1부의 단순한 조각에서만 성립한다. 4장의 매장(embedding)은 1부의 유도를 이 언어로 옮길 뿐, 이 언어에서만 타입이 붙는 $`\mathsf{read}` 같은 프로그램에 그 정리를 옮겨 주지 않는다.
 

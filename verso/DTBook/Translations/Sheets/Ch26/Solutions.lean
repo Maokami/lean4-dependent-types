@@ -133,7 +133,7 @@ def post : E :=
     (.lam (.lam (.app flipBit (.app (.var 1) (.var 0))))))
 
 -- 참 가지에서는 `flip : Bool → Bool`을 Π의 합동으로 `T(true) → T(true)`로 변환한다.
--- 거짓 가지에서는 `x : Bool, g : T(false)`에서 `g`를 `Bool → Bool`로 변환해 적용한다.
+-- 거짓 가지에서는 `g : T(false), x : Bool`에서 `g`를 `Bool → Bool`로 변환해 적용한다.
 -- 안쪽 λ는 `Bool → Bool`로 타입을 붙인 뒤 `T(false)`로 변환한다. 바깥 λ가 기대하는
 -- 공역이 `T(false)`이기 때문이다.
 theorem post_typed : Has Γ post (.pi .bool postFamily) := by

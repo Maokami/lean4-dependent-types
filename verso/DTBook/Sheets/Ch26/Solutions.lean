@@ -135,7 +135,7 @@ def post : E :=
     (.lam (.lam (.app flipBit (.app (.var 1) (.var 0))))))
 
 -- True branch: `flip : Bool → Bool` converted to `T(true) → T(true)` by congruence of Π.
--- False branch: in `x : Bool, g : T(false)`, `g` is converted to `Bool → Bool` and applied;
+-- False branch: in `g : T(false), x : Bool`, `g` is converted to `Bool → Bool` and applied;
 -- the inner λ is typed at `Bool → Bool` and converted to `T(false)`, the codomain that the
 -- outer λ expects.
 theorem post_typed : Has Γ post (.pi .bool postFamily) := by

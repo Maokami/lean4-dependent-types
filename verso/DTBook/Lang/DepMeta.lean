@@ -4,7 +4,8 @@ Metatheory of the shared running language (new edition). Owned by the lead autho
 Renaming and substitution laws, conversion under substitution, and the two structural
 lemmas of the typing judgment: renaming (weakening) and substitution. Chapter 5 cites the
 substitution lemma as Lemma 5.4 and gives its proof by cases in prose; this file is the
-companion proof. When Chapters 6–8 add constructors, they add the matching cases here.
+companion proof, with the cases of every constructor, including the pairs, identity types and
+annotations of Chapters 6–8.
 -/
 import DTBook.Lang.Dep
 
@@ -23,6 +24,14 @@ theorem ren_ext {ρ τ : Nat → Nat} (h : ∀ i, ρ i = τ i) (t : E) : ren ρ 
   | app f a ihf iha => simp [ren, ihf h, iha h]
   | ite c t e ihc iht ihe => simp [ren, ihc h, iht h, ihe h]
   | elim P c t e ihP ihc iht ihe => simp [ren, ihP (hup h), ihc h, iht h, ihe h]
+  | sigma A B ihA ihB => simp [ren, ihA h, ihB (hup h)]
+  | pair a b iha ihb => simp [ren, iha h, ihb h]
+  | fst p ih => simp [ren, ih h]
+  | snd p ih => simp [ren, ih h]
+  | id A a b ihA iha ihb => simp [ren, ihA h, iha h, ihb h]
+  | refl a ih => simp [ren, ih h]
+  | transport P q r ihP ihq ihr => simp [ren, ihP (hup h), ihq h, ihr h]
+  | ann t A iht ihA => simp [ren, iht h, ihA h]
 
 theorem sub_ext {σ τ : Nat → E} (h : ∀ i, σ i = τ i) (t : E) : sub σ t = sub τ t := by
   have hlift : ∀ {σ τ : Nat → E}, (∀ i, σ i = τ i) → ∀ i, lift σ i = lift τ i := by
@@ -35,6 +44,14 @@ theorem sub_ext {σ τ : Nat → E} (h : ∀ i, σ i = τ i) (t : E) : sub σ t 
   | app f a ihf iha => simp [sub, ihf h, iha h]
   | ite c t e ihc iht ihe => simp [sub, ihc h, iht h, ihe h]
   | elim P c t e ihP ihc iht ihe => simp [sub, ihP (hlift h), ihc h, iht h, ihe h]
+  | sigma A B ihA ihB => simp [sub, ihA h, ihB (hlift h)]
+  | pair a b iha ihb => simp [sub, iha h, ihb h]
+  | fst p ih => simp [sub, ih h]
+  | snd p ih => simp [sub, ih h]
+  | id A a b ihA iha ihb => simp [sub, ihA h, iha h, ihb h]
+  | refl a ih => simp [sub, ih h]
+  | transport P q r ihP ihq ihr => simp [sub, ihP (hlift h), ihq h, ihr h]
+  | ann t A iht ihA => simp [sub, iht h, ihA h]
 
 theorem ren_ren (ρ τ : Nat → Nat) (t : E) : ren ρ (ren τ t) = ren (fun i => ρ (τ i)) t := by
   have hup : ∀ (ρ τ : Nat → Nat) i, up ρ (up τ i) = up (fun j => ρ (τ j)) i := by
@@ -47,6 +64,14 @@ theorem ren_ren (ρ τ : Nat → Nat) (t : E) : ren ρ (ren τ t) = ren (fun i =
   | app f a ihf iha => simp [ren, ihf, iha]
   | ite c t e ihc iht ihe => simp [ren, ihc, iht, ihe]
   | elim P c t e ihP ihc iht ihe => simp [ren, ihP, ihc, iht, ihe, ren_ext (hup ρ τ)]
+  | sigma A B ihA ihB => simp [ren, ihA, ihB, ren_ext (hup ρ τ)]
+  | pair a b iha ihb => simp [ren, iha, ihb]
+  | fst p ih => simp [ren, ih]
+  | snd p ih => simp [ren, ih]
+  | id A a b ihA iha ihb => simp [ren, ihA, iha, ihb]
+  | refl a ih => simp [ren, ih]
+  | transport P q r ihP ihq ihr => simp [ren, ihP, ihq, ihr, ren_ext (hup ρ τ)]
+  | ann t A iht ihA => simp [ren, iht, ihA]
 
 theorem sub_ren (σ : Nat → E) (ρ : Nat → Nat) (t : E) :
     sub σ (ren ρ t) = sub (fun i => σ (ρ i)) t := by
@@ -60,6 +85,14 @@ theorem sub_ren (σ : Nat → E) (ρ : Nat → Nat) (t : E) :
   | app f a ihf iha => simp [ren, sub, ihf, iha]
   | ite c t e ihc iht ihe => simp [ren, sub, ihc, iht, ihe]
   | elim P c t e ihP ihc iht ihe => simp [ren, sub, ihP, ihc, iht, ihe, sub_ext (hl σ ρ)]
+  | sigma A B ihA ihB => simp [ren, sub, ihA, ihB, sub_ext (hl σ ρ)]
+  | pair a b iha ihb => simp [ren, sub, iha, ihb]
+  | fst p ih => simp [ren, sub, ih]
+  | snd p ih => simp [ren, sub, ih]
+  | id A a b ihA iha ihb => simp [ren, sub, ihA, iha, ihb]
+  | refl a ih => simp [ren, sub, ih]
+  | transport P q r ihP ihq ihr => simp [ren, sub, ihP, ihq, ihr, sub_ext (hl σ ρ)]
+  | ann t A iht ihA => simp [ren, sub, iht, ihA]
 
 /-- Passing a renaming under a binder commutes with the shift `ren Nat.succ`. -/
 theorem ren_up_succ (ρ : Nat → Nat) (t : E) :
@@ -81,6 +114,14 @@ theorem ren_sub (ρ : Nat → Nat) (σ : Nat → E) (t : E) :
   | app f a ihf iha => simp [ren, sub, ihf, iha]
   | ite c t e ihc iht ihe => simp [ren, sub, ihc, iht, ihe]
   | elim P c t e ihP ihc iht ihe => simp [ren, sub, ihP, ihc, iht, ihe, sub_ext (hl ρ σ)]
+  | sigma A B ihA ihB => simp [ren, sub, ihA, ihB, sub_ext (hl ρ σ)]
+  | pair a b iha ihb => simp [ren, sub, iha, ihb]
+  | fst p ih => simp [ren, sub, ih]
+  | snd p ih => simp [ren, sub, ih]
+  | id A a b ihA iha ihb => simp [ren, sub, ihA, iha, ihb]
+  | refl a ih => simp [ren, sub, ih]
+  | transport P q r ihP ihq ihr => simp [ren, sub, ihP, ihq, ihr, sub_ext (hl ρ σ)]
+  | ann t A iht ihA => simp [ren, sub, iht, ihA]
 
 /-- Passing a substitution under a binder commutes with the shift `ren Nat.succ`. -/
 theorem sub_lift_succ (σ : Nat → E) (t : E) :
@@ -101,6 +142,14 @@ theorem sub_sub (σ τ : Nat → E) (t : E) :
   | app f a ihf iha => simp [sub, ihf, iha]
   | ite c t e ihc iht ihe => simp [sub, ihc, iht, ihe]
   | elim P c t e ihP ihc iht ihe => simp [sub, ihP, ihc, iht, ihe, sub_ext (hl σ τ)]
+  | sigma A B ihA ihB => simp [sub, ihA, ihB, sub_ext (hl σ τ)]
+  | pair a b iha ihb => simp [sub, iha, ihb]
+  | fst p ih => simp [sub, ih]
+  | snd p ih => simp [sub, ih]
+  | id A a b ihA iha ihb => simp [sub, ihA, iha, ihb]
+  | refl a ih => simp [sub, ih]
+  | transport P q r ihP ihq ihr => simp [sub, ihP, ihq, ihr, sub_ext (hl σ τ)]
+  | ann t A iht ihA => simp [sub, iht, ihA]
 
 theorem sub_var (t : E) : sub .var t = t := by
   have hl : ∀ i, lift .var i = E.var i := by intro i; cases i <;> rfl
@@ -112,6 +161,14 @@ theorem sub_var (t : E) : sub .var t = t := by
   | app f a ihf iha => simp [sub, ihf, iha]
   | ite c t e ihc iht ihe => simp [sub, ihc, iht, ihe]
   | elim P c t e ihP ihc iht ihe => simp [sub, sub_ext hl, ihP, ihc, iht, ihe]
+  | sigma A B ihA ihB => simp [sub, ihA, ihB, sub_ext hl]
+  | pair a b iha ihb => simp [sub, iha, ihb]
+  | fst p ih => simp [sub, ih]
+  | snd p ih => simp [sub, ih]
+  | id A a b ihA iha ihb => simp [sub, ihA, iha, ihb]
+  | refl a ih => simp [sub, ih]
+  | transport P q r ihP ihq ihr => simp [sub, ihP, ihq, ihr, sub_ext hl]
+  | ann t A iht ihA => simp [sub, iht, ihA]
 
 /-- Instantiating a shifted expression gives the expression back. -/
 theorem inst_ren_succ (A a : E) : inst (ren Nat.succ A) a = A := by
@@ -154,6 +211,18 @@ theorem Conv.sub {σ : Nat → E} (h : Conv a b) : Conv (Dep.sub σ a) (Dep.sub 
   | app _ _ ih₁ ih₂ => exact .app ih₁ ih₂
   | ite _ _ _ ih₁ ih₂ ih₃ => exact .ite ih₁ ih₂ ih₃
   | elim _ _ _ _ ih₁ ih₂ ih₃ ih₄ => exact .elim ih₁ ih₂ ih₃ ih₄
+  | fstPair => exact .fstPair
+  | sndPair => exact .sndPair
+  | transportRefl => exact .transportRefl
+  | annErase => exact .annErase
+  | sigma _ _ ih₁ ih₂ => exact .sigma ih₁ ih₂
+  | pair _ _ ih₁ ih₂ => exact .pair ih₁ ih₂
+  | fst _ ih => exact .fst ih
+  | snd _ ih => exact .snd ih
+  | id _ _ _ ih₁ ih₂ ih₃ => exact .id ih₁ ih₂ ih₃
+  | reflCong _ ih => exact .reflCong ih
+  | transport _ _ _ ih₁ ih₂ ih₃ => exact .transport ih₁ ih₂ ih₃
+  | ann _ _ ih₁ ih₂ => exact .ann ih₁ ih₂
 
 theorem Conv.ren {ρ : Nat → Nat} (h : Conv a b) : Conv (Dep.ren ρ a) (Dep.ren ρ b) := by
   rw [ren_eq_sub, ren_eq_sub]; exact h.sub
@@ -186,6 +255,21 @@ theorem Has.rename (h : Has Γ t A) (hρ : RenOK Δ ρ Γ) : Has Δ (ren ρ t) (
     have he := ihe hρ
     rw [ren_inst] at ht he
     exact .elim (ihP (hρ.up (A := .bool))) (ihc hρ) ht he
+  | sigma _ _ ihA ihB => exact .sigma (ihA hρ) (ihB hρ.up)
+  | pair _ _ _ ihS iha ihb =>
+    have hb := ihb hρ
+    rw [ren_inst] at hb
+    exact .pair (ihS hρ) (iha hρ) hb
+  | fst _ ih => exact .fst (ih hρ)
+  | snd _ ih => rw [ren_inst]; exact .snd (ih hρ)
+  | id _ _ _ ihA iha ihb => exact .id (ihA hρ) (iha hρ) (ihb hρ)
+  | refl _ ih => exact .refl (ih hρ)
+  | transport _ _ _ ihP ihh ihr =>
+    rw [ren_inst]
+    have hr := ihr hρ
+    rw [ren_inst] at hr
+    exact .transport (ihP hρ.up) (ihh hρ) hr
+  | ann _ _ ihA iht => exact .ann (ihA hρ) (iht hρ)
   | conv _ hc _ iht ihB => exact .conv (iht hρ) hc.ren (ihB hρ)
 
 /-- Weakening: a judgment stays valid under one more assumption, with its free indices shifted. -/
@@ -222,6 +306,21 @@ theorem Has.subst (h : Has Γ t A) (hσ : SubOK Δ σ Γ) : Has Δ (sub σ t) (s
     have he := ihe hσ
     rw [sub_inst] at ht he
     exact .elim (ihP (hσ.lift (A := .bool))) (ihc hσ) ht he
+  | sigma _ _ ihA ihB => exact .sigma (ihA hσ) (ihB hσ.lift)
+  | pair _ _ _ ihS iha ihb =>
+    have hb := ihb hσ
+    rw [sub_inst] at hb
+    exact .pair (ihS hσ) (iha hσ) hb
+  | fst _ ih => exact .fst (ih hσ)
+  | snd _ ih => rw [sub_inst]; exact .snd (ih hσ)
+  | id _ _ _ ihA iha ihb => exact .id (ihA hσ) (iha hσ) (ihb hσ)
+  | refl _ ih => exact .refl (ih hσ)
+  | transport _ _ _ ihP ihh ihr =>
+    rw [sub_inst]
+    have hr := ihr hσ
+    rw [sub_inst] at hr
+    exact .transport (ihP hσ.lift) (ihh hσ) hr
+  | ann _ _ ihA iht => exact .ann (ihA hσ) (iht hσ)
   | conv _ hc _ iht ihB => exact .conv (iht hσ) hc.sub (ihB hσ)
 
 /-- Lemma 5.4 (dependent substitution): if `a : A` and `x : A ⊢ t : B`, then `t[a/x] : B[a/x]`.

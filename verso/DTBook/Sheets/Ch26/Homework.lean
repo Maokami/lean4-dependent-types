@@ -11,8 +11,7 @@ namespace Dep
 /-! ## Homework 5.4 (A reader with the modes reversed)
 
 A second device uses the opposite convention: `true` asks for a function and `false` for an
-immediate answer. Its family is `R(b) = if b then (Bool → Bool) else Bool`, that is,
-`unless b then Bool else (Bool → Bool)`.
+immediate answer. Its family is `R(b) = if b then (Bool → Bool) else Bool`.
 
 Prove the two computation rules and the formation rule of `R`. Then define the
 reversed-mode reader `readRev = λb. case b return z.R(z) of true ⇒ flip | false ⇒ true`,
