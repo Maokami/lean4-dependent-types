@@ -153,9 +153,11 @@ def elaborate(path, allow_sorry):
 
 def check(chapters=None):
     from workbook import headers
+    from translation import state
     failures = []
     chapters = chapters or sheet_chapters()
     jobs = []
+    waiting = set()
     with TemporaryDirectory() as tmp:
         for n in chapters:
             solved = set(headers(sheet_path(n, 'Solutions').read_text()))
@@ -171,12 +173,17 @@ def check(chapters=None):
                 failures.append(f'Chapter {n}: the solutions contain sorry')
             for kind in KINDS:
                 ko = sheet_path(n, kind, True)
-                if not ko.exists():
+                editions = [False]
+                if ko.exists():
+                    if code_only(ko.read_text()) != code_only(sheet_path(n, kind).read_text()):
+                        failures.append(f'Chapter {n}: Korean {kind} sheet differs from the English Lean code')
+                    editions.append(True)
+                elif state(n) == 'current':
                     failures.append(f'Chapter {n}: Korean {kind} sheet is missing')
-                    continue
-                if code_only(ko.read_text()) != code_only(sheet_path(n, kind).read_text()):
-                    failures.append(f'Chapter {n}: Korean {kind} sheet differs from the English Lean code')
-                for edition in (False, True):
+                else:
+                    # The English chapter is ahead of its translation; the Korean sheets follow it.
+                    waiting.add(n)
+                for edition in editions:
                     path = Path(tmp) / published_name(n, kind, edition).replace('/', '-')
                     path.write_text(standalone(n, kind, edition), encoding='utf-8')
                     jobs.append((n, kind, edition, path))
@@ -187,6 +194,9 @@ def check(chapters=None):
                 if output:
                     lines = '\n'.join(l for l in output.splitlines() if 'error' in l or 'sorry' in l)[:3000]
                     failures.append(f'Chapter {n}: standalone {kind} ({"ko" if edition else "en"}) fails\n{lines or output[:3000]}')
+    for n in sorted(waiting):
+        print(f'Chapter {n}: the Korean chapter is not current yet; only the English sheets were checked',
+              file=sys.stderr)
     if failures:
         raise SystemExit('\n'.join(failures))
     print(f'{len(chapters)} sheet chapter(s): problems have solutions with the same headers, '
