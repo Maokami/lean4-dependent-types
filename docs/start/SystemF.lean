@@ -55,4 +55,8 @@ theorem specialized : Has 0 [] (.tapp polyId .bit) (.arr .bit .bit) := by
 theorem unbound {T} : ¬ Has 0 [] (.tapp polyId (.var 0)) T := by
   skip
 
+-- 확인 문제 · bit 대신 bit → bit를 대입하면 결과 함수의 정의역과 공역은 무엇인가?
+theorem arrowSpecialization : Has 0 [] (.tapp polyId (.arr .bit .bit)) (.arr (.arr .bit .bit) (.arr .bit .bit)) := by
+  skip
+
 end Poly
