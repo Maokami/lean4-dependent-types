@@ -42,3 +42,5 @@ F와 T를 리터럴로, 괄호 (c ? y : n)를 gate로 읽자. 실습의 probe는
 저장소 루트에서 `python3 tools/browser_lab.py Signals`을 실행한다. 열린 브라우저에서 시작 파일을 편집하고 **저장하고 Lean 검사**를 누르면 이 컴퓨터의 Lean 진단이 표시된다. 다시 실행하면 `.workbook/browser/TrialSignals.lean`에 저장한 사본에서 이어간다.
 
 **저장하고 공식 채점**을 누르면 바로 이 사본을 검사한다. 터미널에서는 `python3 tools/grade.py Signals .workbook/browser/TrialSignals.lean`으로 같은 결과를 확인한다. **편집본 .lean 내려받기**는 저장 전 수정도 포함한다.
+
+`deterministic`의 목표에는 같은 신호에서 출발하는 두 걸음이 있다. 브라우저의 Lean 검사는 작성한 증명이 선언한 목표를 푸는지 보여 준다. 공식 채점은 정리의 전제와 결론이 원래 실습 명세와 일치하는지도 확인한다.

@@ -1,11 +1,13 @@
 """Open one standalone worksheet in a private loopback editor."""
 import argparse
 import hashlib
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import secrets
+import signal
+from threading import Lock
 import subprocess
 import tempfile
 import sys
@@ -32,7 +34,11 @@ def serve(unit, open_browser):
         raise SystemExit(f"lean-toolchain의 {expected} 버전이 필요합니다: {version}")
     secret = "/" + secrets.token_urlsafe(32)
 
+    write_lock = Lock()
+
     class Editor(BaseHTTPRequestHandler):
+        timeout = 60
+
         def log_message(self, *args):
             pass
 
@@ -72,24 +78,33 @@ def serve(unit, open_browser):
                     return self.send(413, "{}")
                 body = json.loads(self.rfile.read(length))
                 content = body["source"].encode()
-                if body["revision"] != hashlib.sha256(trial.read_bytes()).hexdigest():
-                    return self.send(409, "{}")
+                revision = body["revision"]
             except (KeyError, ValueError, TypeError, AttributeError):
                 return self.send(400, "{}")
-            with tempfile.NamedTemporaryFile(dir=work, delete=False) as f:
-                f.write(content)
-            os.replace(f.name, trial)
-            try:
+            with write_lock:
+                if revision != hashlib.sha256(trial.read_bytes()).hexdigest():
+                    return self.send(409, "{}")
+                with tempfile.NamedTemporaryFile(dir=work, delete=False) as f:
+                    f.write(content)
+                os.replace(f.name, trial)
                 command = ([sys.executable, str(ROOT / "tools/grade.py"), unit, str(trial)]
                            if grading else ["lean", str(trial)])
-                result = subprocess.run(command, cwd=ROOT, capture_output=True,
-                                        text=True, timeout=45)
-                output = result.stdout + result.stderr or "Lean 검사 통과"
-            except subprocess.TimeoutExpired:
-                output = "45초 제한에 도달했습니다. 수정본을 저장했습니다."
+                with subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                      text=True, start_new_session=os.name == "posix") as process:
+                    try:
+                        output, _ = process.communicate(timeout=45)
+                        if not output:
+                            output = "Lean 검사 통과" if process.returncode == 0 else f"Lean 종료 코드 {process.returncode}"
+                    except subprocess.TimeoutExpired:
+                        if os.name == "posix":
+                            os.killpg(process.pid, signal.SIGKILL)
+                        else:
+                            subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
+                        process.communicate()
+                        output = "45초 제한에 도달했습니다. 수정본을 저장했습니다."
             self.send(200, json.dumps({"diagnostic": output, "revision": hashlib.sha256(content).hexdigest()}))
 
-    with HTTPServer(("127.0.0.1", 0), Editor) as server:
+    with ThreadingHTTPServer(("127.0.0.1", 0), Editor) as server:
         address = f"127.0.0.1:{server.server_port}"
         url = "http://" + address + secret + "/"
         print(f"{trial}\n{url}", flush=True)
