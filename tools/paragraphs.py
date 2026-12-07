@@ -36,6 +36,17 @@ def aliases():
     return json.loads((ROOT / "tools/paragraph_aliases.json").read_text())
 
 
+def stable_anchor(slug, anchor):
+    history = aliases().get(slug, {})
+    seen = set()
+    while anchor in history:
+        if anchor in seen:
+            raise ValueError(f"{slug}: cyclic anchor aliases")
+        seen.add(anchor)
+        anchor = history[anchor]
+    return anchor
+
+
 class Feedback(Treeprocessor):
     def run(self, root):
         slug = self.md.feedback_page
@@ -49,9 +60,9 @@ class Feedback(Treeprocessor):
             key = "p-" + sha256(f"{slug}\n{quote}".encode()).hexdigest()[:12]
             counts[key] = counts.get(key, 0) + 1
             anchor = key if counts[key] == 1 else f"{key}-{counts[key]}"
-            anchor = aliases().get(slug, {}).get(anchor, anchor)
+            anchor = stable_anchor(slug, anchor)
             paragraph.set("id", anchor)
-            if not published(slug):
+            if serving or not published(slug):
                 continue
             details = ET.SubElement(paragraph, "span", {"class": "paragraph-feedback"})
             for kind in ["질문", "정정"]:
@@ -77,6 +88,12 @@ class ParagraphLinks(Extension):
 
 
 extension = ParagraphLinks()
+serving = False
+
+
+def on_startup(*, command, dirty):
+    global serving
+    serving = command == "serve"
 
 
 def on_config(config):

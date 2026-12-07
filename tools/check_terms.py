@@ -2,6 +2,7 @@
 from html.parser import HTMLParser
 from pathlib import Path
 import sys
+import re
 
 import markdown
 
@@ -25,7 +26,7 @@ class Prose(HTMLParser):
 
     def handle_data(self, data):
         if not self.literal_depth:
-            self.text.append(data)
+            self.text.append(re.sub(r"\s+", " ", data))
 
 
 def visible(source):
@@ -36,7 +37,16 @@ def visible(source):
 
 def violations(source, terms):
     prose = visible(source)
-    return [term for term in terms if term in prose]
+    found = []
+    for term in terms:
+        pattern = re.escape(term) + r"(?=$|[^가-힣]|들(?![가-힣])|(?:들)?(?:으로|에서|에게|부터|처럼|이다|이며|인|이|가|을|를|에|의|로|와|과|은|는|도|만)(?:도|만|는|의)?(?![가-힣]))"
+        for block in re.split(r"[.!?。\n]+", prose):
+            if term == "판정식" and not re.search(r"(?:타입|평가)\s+판정식|판정식(?:을|이)\s*유도|judgment\s*[(（]판정식[)）]", block):
+                continue
+            if re.search(pattern, block):
+                found.append(term)
+                break
+    return found
 
 
 def main():
