@@ -18,7 +18,7 @@ tag := "ch28-s1"
 number := false
 %%%
 
-Chapter 6 stores the mode beside a reader's reply so that the component that retrieves the packet knows how to consume it. What if that component has a second name for the mode and receives evidence that the two names stand for the same one? If conversion is how the rules recognise sameness by computation, identity evidence is a value a program can use when computation leaves two names apart. We will move the reply to the mode under its new name and build a packet with that name. For identity and transport, see the _Homotopy Type Theory_ book, [§1.12 “Identity types” and §2.3 “Type families are fibrations”](https://hott.github.io/book/hott-online-15-ge428abf.pdf).
+Chapter 6 stores the mode beside a reader's reply so that the component that retrieves the packet knows how to consume it. What if that component has a second name for the mode and receives evidence that the two names stand for the same one? If conversion is how the rules recognise sameness by computation, identity evidence is a value a program can use when computation leaves two names apart. We will move the reply to the mode under its new name and build a packet with that name. For identity and transport, see the _Homotopy Type Theory_ book, [§1.12 “Identity types” and §2.3 “Type families are fibrations”](https://homotopytypetheory.org/book/).
 
 The reader uses $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})` as its reply type. The tag of a packet tells its consumer which operation the reply permits. If we have a reply $`r:T(b)` and replace the tag by $`c`, the new second component is checked at $`T(c)`. A packet headed by $`c` but carrying a reply that is usable only in mode $`b` would undo the guarantee of the dependent pair. With tag $`\mathsf{false}` the consumer is entitled to apply the reply to $`\mathsf{true}`, and that application needs a function in the reply position.
 
@@ -75,9 +75,9 @@ $$`\mathsf{transport}[P]\ (\mathsf{refl}\ a)\ r\equiv r
 
 Read the typing rule from left to right. (1) The body of a family is a type when we allow a new variable $`x:A`. (2) We have evidence that two particular elements $`a` and $`b` of $`A` are equal. (3) We have a term at the instance obtained by putting $`a` in the hole for $`x`. The result fits the instance with $`b` in the same hole. One way to use the rule backwards is to start from the destination $`P[b/x]` and mark the occurrences of $`b` that should change. The family abstracts those occurrences. A separate occurrence of $`b` left free in the family will stay at $`b` in both instances. The rule therefore tells us where to use the evidence as well as what the evidence must say.
 
-Both substitutions are capture-avoiding. For instance, a family that places $`x` in the result type of a product needs the same lifting under the product binder that Chapter 5 used for application. We can apply Lemma 5.4 to the family derivation, with the other variables kept and $`x` replaced by a well-typed argument. With $`a` this explains why $`P[a/x]` is a type, and with $`b` it explains why $`P[b/x]` is a type. The universe in each case is $`\mathsf{U}_j`. The universe in which $`A` lives does not restrict $`j`. As with the large Boolean elimination in Chapter 5, the family tells the rule which universe is involved.
+Both substitutions are capture-avoiding. For instance, a family that places $`x` in the result type of a product needs the same lifting under the product binder that Chapter 5 used for application. We can apply Lemma 5.4 to the family derivation, with the other variables kept and $`x` replaced by a well-typed argument. With $`a` this explains why $`P[a/x]` is a type, and with $`b` it explains why $`P[b/x]` is a type. The universe in each case is $`\mathsf{U}_j`. The universe in which $`A` lives does not restrict $`j`. As with the motive of the eliminator in Chapter 5, the family tells the rule which universe is involved.
 
-There is one computation equation, even when a family ignores its argument. In conversion it can be used under other constructors and before the reply is a value. Call-by-value execution, written $`\to_v`, has separate rules. Write $`\operatorname{Val}(t)` for “$`t` is a value.” The evidence term $`\mathsf{refl}\ a` is a value if $`a` is a value, and it steps inside its argument when that argument can step. Transport evaluates the evidence first and then the reply.
+Transport has one computation equation, Transport-Refl, even for a constant family. In conversion it can be used under other constructors and before the reply is a value. Call-by-value execution, written $`\to_v`, has separate rules. Write $`\operatorname{Val}(t)` for “$`t` is a value.” The evidence term $`\mathsf{refl}\ a` is a value if $`a` is a value, and it steps inside its argument when that argument can step. Transport evaluates the evidence first and then the reply.
 
 $$`\dfrac{a\to_v a'}{\mathsf{refl}\ a\to_v\mathsf{refl}\ a'}\ \textsf{Refl-Arg}
 \qquad
@@ -99,9 +99,9 @@ number := false
 
 *Theorem 7.3 (Moving a reply).* In the context $`b,c:\mathsf{Bool},\ h:\mathrm{Id}_{\mathsf{Bool}}(b,c),\ r:T(b)`, we have $`\langle c,\mathsf{transport}[T]\ h\ r\rangle:\mathsf{Packet}`.
 
-Let $`\Gamma` abbreviate that context, in old-to-new order. Start at the root, where the requested type is $`\mathsf{Packet}=\Sigma x{:}\mathsf{Bool}.\,T(x)` by Definition 6.1. Its formation in $`\mathsf{U}_0` uses $`\mathsf{Bool}:\mathsf{U}_0` and $`\Gamma,x:\mathsf{Bool}\vdash T(x):\mathsf{U}_0`. For the second premise, the conditional for $`T(x)` has a Boolean test and both branches lie in $`\mathsf{U}_0`. The universe level of the pair type is therefore $`\max(0,0)=0`. This formation subtree depends on neither the reply nor the evidence.
+Let $`\Gamma` abbreviate that context, in old-to-new order. Start at the root, where the requested type is $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`, the running example of Chapter 6. Formation by Definition 6.1 in $`\mathsf{U}_0` uses $`\mathsf{Bool}:\mathsf{U}_0` and $`\Gamma,b:\mathsf{Bool}\vdash T(b):\mathsf{U}_0`. For the second premise, the conditional for $`T(b)` has a Boolean test and both branches lie in $`\mathsf{U}_0`. The universe level of the pair type is therefore $`\max(0,0)=0`. Here the bound $`b` in the family shadows the source mode. The formation uses neither the reply nor the evidence.
 
-At the introduction rule of Definition 6.2, the new tag has the required type $`\mathsf{Bool}` by the variable rule. The second premise for the components asks for $`T(c)`, since the first component is $`c`. To obtain that premise, the three branches of Transport end in the family derivation we just used, the assumption for $`h` and the assumption for $`r`. In particular the substitution in the third branch uses $`b`, even though the pair constructor needs the result of substituting $`c`. Putting only the variable $`r` in that second slot would require a separate conversion of its type.
+At the introduction rule of Definition 6.1, the new tag has the required type $`\mathsf{Bool}` by the variable rule. The second premise for the components asks for $`T(c)`, since the first component is $`c`. To obtain that premise, the three branches of Transport end in the family derivation we just used, the assumption for $`h` and the assumption for $`r`. In particular the substitution in the third branch uses $`b`, even though the pair constructor needs the result of substituting $`c`. Putting $`r` directly in that slot would require $`T(b)\equiv T(c)`, which conversion does not give for distinct open modes (Section 7.1).
 
 $$`\dfrac{\Gamma\vdash\mathsf{Packet}:\mathsf{U}_0\qquad\Gamma\vdash c:\mathsf{Bool}\qquad
    \dfrac{\Gamma,x{:}\mathsf{Bool}\vdash T(x):\mathsf{U}_0\quad
@@ -344,12 +344,12 @@ Section 4.8 distinguished Lean's computation, Lean's equality of syntax trees, a
   * Who checks it
 *
   * Lean definitional equality
-  * `Dep.inst (Dep.T (.var 0)) q` and `Dep.T q` compute to the same Lean expression.
-  * Lean compares the expressions as it checks types. Reflexivity can then prove their Lean equation.
+  * `LeanSide.read true` computes to `true`, so `rfl` proves `LeanSide.read true = true`.
+  * Lean compares the endpoints by computation while checking the reflexivity proof.
 *
   * Lean equality of object trees
-  * `Dep.inst (Dep.T (.var 0)) q = Dep.T q`
-  * Lean checks a proof of `Eq` at type `Dep.E`. This example has proof `rfl`.
+  * `Dep.inst (Dep.T (.var 0)) q = Dep.T q` holds, while `Dep.m = .lit true` is false.
+  * Lean checks each proposition or proof about trees of type `Dep.E`. Both equations express `Eq`, although only the first has a proof by `rfl`.
 *
   * Object conversion
   * $`m\equiv\mathsf{true}`
@@ -360,7 +360,7 @@ Section 4.8 distinguished Lean's computation, Lean's equality of syntax trees, a
   * The object typing rules check the evidence as a term. In the encoding Lean checks a `Dep.Has` derivation for it.
 :::
 
-Use the input line to see why the middle two entries differ. Lean can unfold `Dep.m` to an `E.ite` tree with three children. It cannot compute that tree into an `E.lit` tree by unfolding the definition of an inductive constructor. The equation of the two trees would identify different constructors, so it is false as Lean equality. In contrast, the object conversion constructor `.iteFalse` relates exactly these two trees. It encodes a rule of the language, whose existence imposes no equality between the trees that the rule relates.
+Use the input line to compare equality of trees with object conversion. Lean can unfold `Dep.m` to an `E.ite` tree with three children. There is no computation rule for a Lean inductive constructor, so unfolding leaves the conditional and the `E.lit` tree distinct. The equation of the two trees would identify different constructors, so it is false as Lean equality. In contrast, the object conversion constructor `.iteFalse` relates exactly these two trees. It encodes a rule of the language, whose existence imposes no equality between the trees that the rule relates.
 
 ```lean
 example (q : Dep.E) :
@@ -403,11 +403,11 @@ tag := "ch28-s8"
 number := false
 %%%
 
-The full identity eliminator, often called $`J`, permits a result type that also depends on the evidence of identity. Fix a source $`a:A` and consider a family $`C(x,p)` with $`x:A` and $`p:\mathrm{Id}_A(a,x)`. The based form of path induction says that to construct a term of $`C(b,h)` for each $`b:A` and $`h:\mathrm{Id}_A(a,b)`, it suffices to give a term $`s:C(a,\mathsf{refl}\ a)`. The resulting elimination term computes to $`s` in the reflexive case. The name *path induction* comes from the reading of $`h` as a path with a specified start and end. The rule varies the endpoint together with the path to it. Holding both endpoints freely fixed while replacing the evidence by reflexivity would not have this typing.
+The full identity eliminator, often called $`J`, permits a result type that also depends on the evidence of identity. Fix a source $`a:A` and consider a family $`C(x,p)` with $`x:A` and $`p:\mathrm{Id}_A(a,x)`. The based form of path induction says that to construct a term of $`C(b,h)` for each $`b:A` and $`h:\mathrm{Id}_A(a,b)`, it suffices to give a term $`s:C(a,\mathsf{refl}\ a)`. The resulting elimination term computes to $`s` in the reflexive case. The name *path induction* comes from the reading of $`h` as a path with a specified start and end. Based path induction fixes the source and varies the endpoint together with the path. With both endpoints fixed, the reflexive case would be well typed only if the endpoints coincide.
 
 To recover transport from that eliminator take $`C(x,p)=P(x)`, independent of $`p`. Then the base case is exactly $`r:P(a)`, and the general conclusion gives $`P(b)`. The motive in the object rule deliberately has only the argument $`x`. A motive such as $`C(x,p)=\mathrm{Id}_{\mathrm{Id}_A(a,x)}(p,p)` illustrates the additional places that a general motive can refer to. The endpoints of the outer identity type are evidence terms. This particular conclusion also has a direct proof by reflexivity, so the example illustrates the shape of a motive without asserting any separation theorem between formulations.
 
-Lean's `Eq` is in `Prop`, where Lean treats any two proofs of the same proposition as definitionally equal. Our object calculus instead represents identity evidence as an object term and does not import Lean's proof irrelevance as an object conversion rule. Whether every two inhabitants of one identity type are themselves propositionally equal is the assertion known as uniqueness of identity proofs, or UIP. The reply theorem uses neither proof irrelevance nor UIP. In particular the computation for reflexivity at a fixed endpoint is a statement about a particular term, not a rule that compares arbitrary inhabitants of its type. For the two forms of path induction and the derivation of transport, read [§1.12 and Lemma 2.3.1 of the _Homotopy Type Theory_ book](https://hott.github.io/book/hott-online-15-ge428abf.pdf). For UIP and its relationship to the structure of identity types, see [§9.1.6 “Uniqueness of identity proofs” in Mimram’s _Program = Proof_](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438).
+Lean's `Eq` is in `Prop`, where Lean treats any two proofs of the same proposition as definitionally equal. Our object calculus instead represents identity evidence as an object term and does not import Lean's proof irrelevance as an object conversion rule. Whether every two inhabitants of one identity type are themselves propositionally equal is the assertion known as uniqueness of identity proofs, or UIP. The reply theorem uses neither proof irrelevance nor UIP. In particular the computation for reflexivity at a fixed endpoint is a statement about a particular term, not a rule that compares arbitrary inhabitants of its type. For the two forms of path induction and the derivation of transport, read [§1.12 and Lemma 2.3.1 of the _Homotopy Type Theory_ book](https://homotopytypetheory.org/book/). For UIP and its relationship to the structure of identity types, see [§9.1.6 “Uniqueness of identity proofs” in Mimram’s _Program = Proof_](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438).
 
 # 7.9 New Lean Constructs in This Chapter
 %%%
