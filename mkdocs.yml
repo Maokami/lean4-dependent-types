@@ -5,6 +5,7 @@ theme:
 nav:
   - 시작: index.md
   - 과정표: curriculum.md
+  - 영한 용어집: glossary.md
   - 원서 읽기: sources.md
   - 첫 증명: first.md
   - 도입과 제거: cases.md

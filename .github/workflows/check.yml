@@ -28,6 +28,8 @@ jobs:
       - run: lean --version && python tools/check.py
       - run: |
           pip install -r requirements.txt
+          python -m unittest discover -s tools -p test_check_terms.py
+          python tools/check_terms.py
           python -m mkdocs build --strict
           python tools/check_links.py
           python .github/check_template_drift.py --root . --strict
