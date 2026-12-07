@@ -1,5 +1,7 @@
 # 12. 타입 주석으로 단순 타입 추론하기
 
+**시작 파일을 열기 전에** 조건문의 가지 타입이 달라질 때 추론 결과를 구별한다. 거짓 조건의 선택되지 않는 가지에 함수를 넣으면 추론은 성공하는가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/21)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 9장에서 유도를 손으로 쌓았다. P §4.1.6, N §2.7–8을 읽고 주석 있는 람다의 타입을 계산하는 함수를 만든다. [판본과 절](curriculum.md#object)
 
 ## 손으로 따라가기
@@ -13,7 +15,7 @@
 ```sh
 python3 tools/prepare.py Inference
 export LEAN_PATH="$PWD/.workbook/Inference"
-cp docs/start/Inference.lean TrialInference.lean
+cp -n docs/start/Inference.lean TrialInference.lean
 lean TrialInference.lean
 ```
 
@@ -26,3 +28,7 @@ lean TrialInference.lean
 gate true false (λx:bit.x)를 실행하면 false에 도달한다. 타입 추론 결과도 성공하는가?
 
 13장에서는 닫힌 유도로부터 실행의 값 도달을 얻는다. [단서](hints/inference.md) · [변형 문제 풀이](solutions/inference.md)
+
+## 확인 문제 채점과 복기
+
+작업본 끝의 `mixedBranches` 정리를 완성한다. `python3 tools/grade.py Inference TrialInference.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/inference.md)와 예측을 대조해 결과를 설명한다.
