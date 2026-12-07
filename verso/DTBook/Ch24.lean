@@ -21,7 +21,9 @@ number := false
 
 The terms of Part 1 are Boolean literals, conditionals, variables, abstractions and applications. A variable is a de Bruijn index $`\#i`, and an abstraction $`\lambda x.\,b` carries no type annotation. The types are $`\mathsf{Bool}` and the arrows $`A\to B`. The values are the literals and the abstractions, whatever an abstraction's body contains. Execution is call by value: the rules of Chapters 1 and 2 run a condition before a branch is chosen, a function before its argument, and apply β only to a value.
 
-$$`\dfrac{c\to_v c'}{\mathsf{if}\,c\,\mathsf{then}\,t\,\mathsf{else}\,e\ \to_v\ \mathsf{if}\,c'\,\mathsf{then}\,t\,\mathsf{else}\,e}\;\textsf{If-Cond}\qquad\dfrac{}{\mathsf{if}\,\mathsf{true}\,\mathsf{then}\,t\,\mathsf{else}\,e\ \to_v\ t}\;\textsf{If-True}\qquad\dfrac{}{\mathsf{if}\,\mathsf{false}\,\mathsf{then}\,t\,\mathsf{else}\,e\ \to_v\ e}\;\textsf{If-False}`
+$$`\dfrac{c\to_v c'}{\mathsf{if}\,c\,\mathsf{then}\,t\,\mathsf{else}\,e\ \to_v\ \mathsf{if}\,c'\,\mathsf{then}\,t\,\mathsf{else}\,e}\;\textsf{If-Cond}`
+
+$$`\dfrac{}{\mathsf{if}\,\mathsf{true}\,\mathsf{then}\,t\,\mathsf{else}\,e\ \to_v\ t}\;\textsf{If-True}\qquad\dfrac{}{\mathsf{if}\,\mathsf{false}\,\mathsf{then}\,t\,\mathsf{else}\,e\ \to_v\ e}\;\textsf{If-False}`
 
 $$`\dfrac{f\to_v f'}{f\,a\to_v f'\,a}\;\textsf{App-Fun}\qquad\dfrac{v\ \text{value}\qquad a\to_v a'}{v\,a\to_v v\,a'}\;\textsf{App-Arg}\qquad\dfrac{v\ \text{value}}{(\lambda x.\,b)\,v\to_v b[v/x]}\;\beta`
 
