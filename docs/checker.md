@@ -1,5 +1,7 @@
 # 19. 타입을 추론하는 방향과 확인하는 방향
 
+**시작 파일을 열기 전에** 축약 예산 0에서 이미 정규형인 항과 별칭을 구별한다. head의 연료가 0일 때 univ 1과 name 0이 같은 응답을 주는가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/37)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 P §4.4.5에서 적용의 함수 자리가 타입을 내놓는 방향과 람다가 기대 타입을 받는 방향을 읽는다. 12장의 람다에는 매개변수 주석이 있었다. 16장의 E.lam에는 몸만 있어서 검사기가 기대하는 Π에서 정의역을 받아야 한다. 여기서 쓰는 문법은 변수, 우주, 등록된 이름 하나, Π, 람다, 적용이다. [판본과 절](curriculum.md#object)
 
 ## 인자가 들어가면 결과 타입도 바뀐다
@@ -15,7 +17,7 @@ P §4.4.5에서 적용의 함수 자리가 타입을 내놓는 방향과 람다�
 ```sh
 python3 tools/prepare.py Checker
 export LEAN_PATH="$PWD/.workbook/Checker"
-cp docs/start/Checker.lean TrialChecker.lean
+cp -n docs/start/Checker.lean TrialChecker.lean
 lean TrialChecker.lean
 ```
 
@@ -29,3 +31,7 @@ lean TrialChecker.lean
 4. aliasAccepted와 aliasExhausted를 비교한다. 문맥 [name0]의 #0은 name0 타입을 갖는다. 기대 타입 U0과 비교하려면 δ 한 걸음이 필요하다. 변환 연료 1이면 성공하고 0이면 소진이다. piResult를 검산하고 `python3 tools/grade.py Checker TrialChecker.lean`을 실행한다.
 
 첫 수 depth는 추론·검사·우주 확인이 서로 호출할 수 있는 깊이, 둘째 fuel은 각 머리 축약의 한도다. exhausted는 둘 중 필요한 예산을 넘겼다는 결과다. 충분한 연료를 자동으로 찾는 정리는 제공하지 않는다. [단서](hints/checker.md) · [풀이](solutions/checker.md) · [20장](soundness.md)
+
+## 확인 문제 채점과 복기
+
+작업본 끝의 `fuelBoundary` 정리를 완성한다. `python3 tools/grade.py Checker TrialChecker.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/checker.md)와 예측을 대조해 결과를 설명한다.
