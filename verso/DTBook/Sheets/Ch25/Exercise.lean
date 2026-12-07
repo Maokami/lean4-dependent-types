@@ -46,7 +46,7 @@ theorem T_flip_false : Conv (T (E.app flipBit (E.lit false))) E.bool := sorry
 theorem true_at_flip_false :
     Has [] (E.lit true) (T (E.app flipBit (E.lit false))) := sorry
 
-/-! ## Exercise 4.3 (Congruence, three ways)
+/-! ## Exercise 4.3 (Three uses of congruence)
 
 Conversion is a congruence: equal conditions give equal types. (a) Prove `T_cond_congr` with one
 congruence rule. (b) The hypothesis now points the other way; before writing the proof, say

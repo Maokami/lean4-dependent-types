@@ -11,12 +11,12 @@ namespace Dep
 /-! ## 과제 4.5 (모드를 뒤집은 가족)
 
 두 번째 장치는 반대 규약을 쓴다. 그 가족은 `R(b) = unless b then Bool else (Bool → Bool)`,
-곧 `if b then (Bool → Bool) else Bool`이다(연습 4.1). Lean 이름은 `revFamily`다. `R`의 두 리터럴 계산과 형성 규칙을
-증명한다. 이어서 `Bool → R(false) ≡ Bool → Bool`을 유도한다. 이때 계산이 일어나는 위치를
-표시한다. `arr`는 `R(false)`를 인덱스를 하나 올려 곱의 공역에 두므로, 이 유도는 곱의
-합동이다. 첫 인자는 정의역을 그대로 두고 둘째 인자가 계산을 맡는다. (`R(false)`에는 자유
-인덱스가 없어서 올려도 바뀌지 않는다.) 끝으로 예 4.1에서 `T(m)`을 계산했듯이 `R(m)`을
-두 단계로 계산한다. -/
+곧 `if b then (Bool → Bool) else Bool`이다(연습 4.1). Lean 이름은 `revFamily`다. `R`의 두
+리터럴 계산과 형성 규칙을 증명한다. 이어서 `Bool → R(false) ≡ Bool → Bool`을 유도하고,
+계산이 일어나는 위치를 표시한다. `arr`는 `R(false)`를 인덱스를 하나 올려 곱의 공역에
+두므로 이 유도는 Cong-Π다. 첫째 전제는 정의역의 반사성이고, 둘째 전제에서 공역의
+`R(false)`를 `Bool`로 계산한다. (`R(false)`에는 자유 인덱스가 없어서 올려도 바뀌지 않는다.)
+끝으로 예 4.1에서 `T(m)`을 계산했듯이 `R(m)`을 두 단계로 계산한다. -/
 
 def revFamily (b : E) : E := E.ite b (arr E.bool E.bool) E.bool
 

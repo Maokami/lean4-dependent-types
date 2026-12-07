@@ -16,8 +16,8 @@ A second device uses the opposite convention. Its family is
 (Exercise 4.1); in Lean it is `revFamily`. Prove the two literal computations and the formation
 rule of `R`. Then derive
 `Bool → R(false) ≡ Bool → Bool`. Mark the position of the computation: `arr` puts `R(false)`
-in the codomain of a product, raised by one index, so the derivation is a congruence for
-products whose first argument keeps the domain and whose second carries the computation.
+in the codomain of a product, raised by one index, so the derivation is Cong-Π: its first premise
+is reflexivity of the domain, and its second computes `R(false)` to `Bool` in the codomain.
 (Raising changes nothing here, because `R(false)` has no free index.) Finally compute `R(m)`
 in two steps, as `T(m)` was computed in Example 4.1. -/
 

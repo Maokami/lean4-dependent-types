@@ -44,7 +44,7 @@ theorem T_flip_false : Conv (T (E.app flipBit (E.lit false))) E.bool := sorry
 theorem true_at_flip_false :
     Has [] (E.lit true) (T (E.app flipBit (E.lit false))) := sorry
 
-/-! ## 연습 4.3 (합동을 세 가지로)
+/-! ## 연습 4.3 (합동을 쓰는 세 가지 상황)
 
 변환은 합동이다. 조건이 같으면 타입도 같다. (a) 합동 규칙 하나로 `T_cond_congr`를 증명한다.
 (b) 이번에는 가정의 방향이 반대다. 증명을 쓰기 전에 `Conv.symm`이 어디에 들어가는지

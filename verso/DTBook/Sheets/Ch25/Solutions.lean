@@ -68,9 +68,10 @@ theorem T_flipCond_congr (h : Conv b c) :
       (T (E.ite c (E.lit false) (E.lit true))) :=
   T_cond_congr (Conv.ite h Conv.refl Conv.refl)
 
--- None of these lemmas turns `T(#0)` into `Bool`: each needs a conversion of the condition,
--- and to reach `T(true)` from `T(#0)` that would be `#0 ≡ true`. No computation equation has a
--- variable on either side, so the rules give no such conversion for a variable mode.
+-- None of these lemmas turns `T(#0)` into `Bool`. Each keeps the outer conditional `T` and asks
+-- for a conversion of the condition as a hypothesis; to reach `T(true)` from `T(#0)` that would be
+-- `#0 ≡ true`, and the lemmas do not produce it. (That `#0 ≡ true` is not derivable at all is the
+-- kind of negative statement that needs confluence, left out of scope in Section 4.9.)
 
 /-! ## Exercise 4.4 -/
 
