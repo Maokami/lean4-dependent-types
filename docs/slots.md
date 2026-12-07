@@ -1,5 +1,7 @@
 # 5. 표본의 마지막 칸
 
+**시작 파일을 열기 전에** 확장한 벡터에서 이전 마지막 칸과 새 마지막 칸을 구별한다. 길이가 4가 된 뒤 위치 2를 다시 읽으면 어떤 값인가? [학습 이슈](https://github.com/Maokami/lean4-dependent-types/issues/9)에 예측과 근거를 한 줄 적은 뒤 아래 실습을 시작한다.
+
 표본마다 도장을 찍어 번호를 한 줄로 보관한다. 수집기가 표본 하나를 더 붙이면, 새 표본의 위치를 예전 줄에 잘못 적용한 코드를 어디에서 잡아낼 수 있을까?
 
 ## 주교재에서 여기까지
@@ -26,7 +28,7 @@ Mimram §6.4.7–8은 Agda의 Vec와 Fin을 생성자로 정의한다. 길이 n�
 
 ## 실습
 
-1. `cp docs/start/Slots.lean TrialSlots.lean`으로 [시작 파일](start/Slots.lean)을 복사한다. 채점에 쓰는 이름은 stamps, readStamp, lastSlot, longer, newLast다. 길이 3인 stamps에서 마지막 위치 번호와 도장 값을 종이에 쓴다. lastSlot 정의의 주석을 풀고 밑줄을 위치 번호로 바꾼다. 사본 끝에 `#check stamps`와 `#check lastSlot`을 적어 두 타입 중 어느 쪽에 길이와 위치의 상한이 나타나는지 확인한다. 평가 줄도 활성화하고 `lean TrialSlots.lean`을 실행한다.
+1. `cp -n docs/start/Slots.lean TrialSlots.lean`으로 [시작 파일](start/Slots.lean)을 복사한다. 채점에 쓰는 이름은 stamps, readStamp, lastSlot, longer, newLast다. 길이 3인 stamps에서 마지막 위치 번호와 도장 값을 종이에 쓴다. lastSlot 정의의 주석을 풀고 밑줄을 위치 번호로 바꾼다. 사본 끝에 `#check stamps`와 `#check lastSlot`을 적어 두 타입 중 어느 쪽에 길이와 위치의 상한이 나타나는지 확인한다. 평가 줄도 활성화하고 `lean TrialSlots.lean`을 실행한다.
 2. lastSlot은 두고, 새 이름으로 위치 번호만 1 큰 Fin 3을 만들어 본다. 같은 명령을 실행해 Lean이 증명하지 못한 부등식을 기록한다. 실패한 정의만 주석 처리한다.
 3. `def longer := stamps.push 59`와 `#check longer`를 추가한다. 방금 거절된 위치 번호로 새 줄의 마지막 도장을 읽어 보자. 새 위치 이름은 newLast로 하고 타입의 경계를 직접 써서 정의한 뒤 readStamp로 값을 평가한다.
 4. `def stale : Vector Nat 3 := longer`를 추가해 실행한다. 추론된 길이 식과 선언이 요구한 길이를 기록한 뒤 고친다. 변형 문제. 두 줄의 원소 타입은 같은데도 두 줄을 같은 타입의 인자에 건네지 못하는 이유를 한 문장으로 써 보자.
@@ -34,3 +36,7 @@ Mimram §6.4.7–8은 Agda의 Vec와 Fin을 생성자로 정의한다. 길이 n�
 ## 스스로 채점하기
 
 마지막 칸 두 개에서 읽은 값이 각 줄에 마지막으로 넣은 도장과 같은가? 두 실패를 따로 설명할 수 있어야 한다. 하나는 위치를 만들 때 필요한 부등식, 다른 하나는 줄 자체의 타입을 맞출 때 생긴다. 빈 줄도 직접 검사한다. 작업 파일에 `def blank : Vector Nat 0 := #v[]`와 `def first : Fin 0 := ⟨0, by decide⟩`를 차례로 넣는다. 빈 벡터 정의와 위치 정의 중 거절된 줄을 찾아 부등식을 기록하고 그 줄만 되돌린다. 마지막으로 `python3 tools/grade.py Slots TrialSlots.lean`을 실행한다. 다음 장에서는 실패를 값으로 돌려준다. [6장](bound.md). [힌트](hints/slots.md) · [실행 후 풀이](solutions/slots.md)
+
+## 확인 문제 채점과 복기
+
+작업본 끝의 `previousLast` 정리를 완성한다. 이 선언은 longer를 정의한 뒤 주석을 푼다. `python3 tools/grade.py Slots TrialSlots.lean`로 채점하고 첫 진단이나 통과 근거를 기록한다. [분리 풀이](solutions/slots.md)와 예측을 대조해 결과를 설명한다.
