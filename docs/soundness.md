@@ -4,6 +4,8 @@
 
 P §8.1.5–11의 문맥·판단·Π 규칙과 N §9.7–9의 변환 규칙을 앞 장의 프로그램과 대조한다. `inferCore`가 돌려주는 공개 결과에는 타입 구문만 있고 `checkCore`는 성공 표시만 돌려준다. 입력 문맥을 믿지 않고 확인하므로 두 정리 모두 WF를 **결론**으로 돌려줘야 한다. [판본과 절](curriculum.md#object)
 
+`checkSound`의 유일한 전제는 지정한 깊이와 연료에서 `checkCore d k Γ t A = .ok ()`라는 등식이다. 여기서 문맥의 적합성, 기대 타입 A가 속하는 우주의 존재, 그리고 t가 A를 갖는다는 유도를 함께 얻는다.
+
 ## 증거는 어느 가지에서 생겼는가
 
 context는 오래된 가정부터 검사한다. 빈 문맥에서 #0은 조회할 수 없으므로 [#0]은 첫 가정에서 실패한다. 반면 [name0]에서는 name0 : U1이므로 WF 증거가 있다. 이 문맥에서 #0의 타입 name0은 δ로 U0에 도달한다. 기대 타입을 U1로 바꾸면 name0에서 나가는 첫 걸음은 δ뿐이고 U0에서는 멈춘다. U1도 멈추므로 공통 도착점이 없다.
@@ -47,7 +49,7 @@ python3 tools/grade.py Soundness TrialSoundness.lean --checker TrialChecker.lean
 
 19장 사본 없이 20장만 연습할 때는 `python3 tools/prepare.py Soundness`와 `python3 tools/grade.py Soundness TrialSoundness.lean`을 쓴다. 이 모드는 기준 Checker로 20장만 평가한다. 학습 이슈의 두 제출을 완료할 때는 [연속 채점 명령](#grade-pair)을 사용한다.
 
-마지막 계약은 모든 depth와 fuel에서 **성공하면** 선언적 유도가 있다는 한 방향이다. 위 네 거부 예 중 구문 불일치는 항 전체의 선언적 타입 불가능성을 뜻하지 않는다. 소진에는 성공·거부 어느 쪽의 보장도 없다. 전체 CoC나 일반 변환 결정 절차로 범위를 확장하지 않는다. [단서](hints/soundness.md) · [풀이](solutions/soundness.md)
+마지막 계약은 모든 depth와 fuel에서 **성공하면** 선언적 유도가 있다는 한 방향이다. 위 네 거부 예 중 구문 불일치는 항 전체의 선언적 타입 불가능성을 뜻하지 않는다. 예산을 다 썼다는 응답만으로 해당 타입 유도가 있는지 판단할 수 없다. 전체 CoC나 일반 변환 결정 절차로 범위를 확장하지 않는다. [단서](hints/soundness.md) · [풀이](solutions/soundness.md)
 
 ## 확인 문제 채점과 복기
 

@@ -8,6 +8,6 @@ theorem dispatchTerm : ?_ := ?_
 theorem dispatchSteps : ?_ := by
   skip
 
--- 확인 문제 · 출고 규칙을 한 번 더 합성하면 가장 바깥 호출의 입력 타입은 무엇인가?
+-- 확인 문제 · 출고 증명을 영수증 발급 규칙에 건넨다. 이 규칙은 어느 명제의 증명을 받는가?
 theorem dispatchReceipt {A B C D : Prop} (f : A → B) (g : B → C) (receipt : C → D) (a : A) : D := by
   skip

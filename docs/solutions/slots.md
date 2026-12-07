@@ -10,7 +10,7 @@ push 뒤 타입은 Vector Nat (3 + 1)이고 계산하면 Vector Nat 4다. 이제
 
 길이가 4가 된 뒤 위치 2를 다시 읽으면 어떤 값인가?
 
-push는 기존 위치 2를 보존하고 59를 위치 3에 쓴다. 위치 숫자가 같아도 longer를 읽을 때 필요한 증명은 2 < 4다.
+push는 기존 위치 2를 보존하고 59를 위치 3에 쓴다. 위치 숫자가 같아도 `longer`를 읽을 때 필요한 증명은 2 < 4다.
 
 ```lean
 theorem previousLast : readStamp longer ⟨2, by decide⟩ = 47 :=

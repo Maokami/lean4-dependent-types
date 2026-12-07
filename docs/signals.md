@@ -6,6 +6,8 @@
 
 4장에서 목록의 생성자로 귀납했고 6장에서 검사 결과에 따라 분기했다. 이번에는 실행 규칙을 적용한 **유도**에 귀납한다. Mimram의 §1.4.3 그림 1.1(35쪽)은 정수 덧셈·비교와 조건식의 축약 규칙을 함께 제시한다. 이 장은 불 리터럴과 if만 골라, 조건이 참일 때와 거짓일 때의 선택 및 조건 자리의 한 걸음을 Lean으로 옮긴다. Pierce §3.5에서는 이런 규칙의 전제와 결론을 읽고, Mimram §3.2.5에서는 여러 걸음을 이은 경로의 길이를 확인한다. [조건식 규칙 · 그림 1.1](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=35) · [β 경로 · §3.2.5](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=123) · [TAPL 출판사 목차](https://mitpress.ublish.com/book/types-and-programming-languages)
 
+`deterministic`에는 같은 항에서 출발하는 한 걸음의 유도 두 개가 필요하다. 다음 걸음이 존재한다는 사실까지 이 정리에서 얻을 수는 없다.
+
 ## 화면과 깜빡임
 
 `Term.lit false`는 거짓 표시 하나를 그린 **객체언어 항**이다. Lean의 `false : Bool`은 그 표시 안에 저장한 자료다. `Term.gate c y n`은 조건 c와 두 후보 화면을 함께 저장한다. 이 생성자를 Lean에 입력하면 세 자식을 가진 나무가 생긴다. 어느 가지를 택하는지는 우리가 따로 정한다.
@@ -22,7 +24,7 @@ F와 T를 리터럴로, 괄호 (c ? y : n)를 gate로 읽자. 실습의 probe는
 
 ## 독립 실습
 
-[시작 파일](start/Signals.lean)을 TrialSignals.lean으로 복사한다. `skip`을 둔 다섯 자리를 채운다. 첫 정리 앞의 고정 정의 머리말은 원문 그대로 둔다.
+[시작 파일](start/Signals.lean)을 TrialSignals.lean으로 복사한다. 먼저 `firstTick`부터 `deterministic`까지 다섯 증명을 채운다. 첫 정리 앞의 고정 정의 머리말은 원문 그대로 둔다.
 
 1. firstTick과 lastTick에서 위 경로를 증거 두 개로 나누자. 안쪽 no의 결론과 바깥 test의 전제가 어떻게 맞물리는지 확인한다.
 2. literalStops에서 한 걸음이 있다고 가정하고 그 증거의 마지막 생성자를 검사한다. noShortcut에서도 출발점뿐 아니라 도착점의 모양까지 대조한다.

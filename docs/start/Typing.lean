@@ -20,7 +20,7 @@ theorem app_inv (h : HasType Γ (.app f a) B) :
     ∃ A, HasType Γ f (.arr A B) ∧ HasType Γ a A := by
   skip
 
--- 확인 문제 · bitId에 true를 적용하면 마지막 규칙에 필요한 두 전제는 무엇인가?
+-- 확인 문제 · 객체언어 항 (λx:bit.x) true의 타입을 유도할 때 HasType.app의 두 전제는 무엇인가?
 theorem applyBitId : HasType [] (.app (.lam .bit (.var 0)) (.lit true)) .bit := by
   skip
 
