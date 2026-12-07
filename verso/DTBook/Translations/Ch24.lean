@@ -1,4 +1,4 @@
--- English SHA-256: f912a6e9261c0489e3b5c45476b7a1c7900e029561cba81db5f6f2bfaa0a0f6a
+-- English SHA-256: 19dea877f183f3ee988add66bc277a0ff3dbeb27da2564ca7decabf987a62681
 -- Terminology SHA-256: 489d24494ff2494de9ea949144db4e1cd148af0cd735f0a6e9ffaef9965dbfc2
 import VersoManual
 import DTBook.Lang.SimpleMeta
@@ -118,7 +118,7 @@ $$`\begin{aligned}\mathsf{let}\ s=m\ \mathsf{in}\ \mathsf{flip}\,s\ &\to_v\ \mat
 
 처음 두 항의 몸은 가정 아래에서 타입이 매겨지므로 닫힌 항 안에 열린 항이 들어 있는 셈이고, $`\mathsf{flip}`은 β 뒤에 사라진다. 전체의 타입은 그대로인데 유도의 모양은 걸음마다 바뀐다. 새 유도를 옛 유도에서 어떻게 만드는지는 3.5절에서 보인다.
 
-이 계산에는 App-Arg와 β만 쓰였고, 다섯 항의 타입 유도에는 Lam과 App만 쓰였다. 이 패턴에 이름을 붙이면 약기의 유도 규칙이 나온다. 타입 규칙부터 보자. Lam은 $`\Gamma,x{:}A\vdash t:B`의 유도를 $`\Gamma\vdash\lambda x.\,t:A\to B`의 유도로 바꾸고, App은 그것을 $`\Gamma\vdash a:A`의 유도에 적용한다.
+약기의 실행 규칙은 App-Arg와 β에서, 타입 규칙은 Lam과 App에서 유도된다. 위의 계산은 앞의 것을 이미 썼다. 타입 규칙부터 보자. Lam은 $`\Gamma,x{:}A\vdash t:B`의 유도를 $`\Gamma\vdash\lambda x.\,t:A\to B`의 유도로 바꾸고, App은 그것을 $`\Gamma\vdash a:A`의 유도에 적용한다.
 
 $$`\dfrac{\Gamma\vdash a:A\qquad\Gamma,x{:}A\vdash t:B}{\Gamma\vdash\mathsf{let}\ x=a\ \mathsf{in}\ t:B}\;\textsf{Let}`
 

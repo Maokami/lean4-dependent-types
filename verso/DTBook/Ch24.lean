@@ -116,7 +116,7 @@ All five terms have type $`\mathsf{Bool}` in the empty context. What changes fro
 
 The body of the first two terms is typed under an assumption, so an open term sits inside a closed one, and $`\mathsf{flip}` is gone after β. The type of the whole stays the same while the shape of its derivation changes at every step. Section 3.5 shows how each new derivation is built from the old one.
 
-The computation used only App-Arg and β, and the typing of the five terms only Lam and App. Naming this pattern gives the derived rules of the abbreviation. For typing, Lam turns a derivation of $`\Gamma,x{:}A\vdash t:B` into one of $`\Gamma\vdash\lambda x.\,t:A\to B`, and App applies that to a derivation of $`\Gamma\vdash a:A`:
+The execution rules of the abbreviation are derived from App-Arg and β, and its typing rule from Lam and App; the computation above already used the former. For typing, Lam turns a derivation of $`\Gamma,x{:}A\vdash t:B` into one of $`\Gamma\vdash\lambda x.\,t:A\to B`, and App applies that to a derivation of $`\Gamma\vdash a:A`:
 
 $$`\dfrac{\Gamma\vdash a:A\qquad\Gamma,x{:}A\vdash t:B}{\Gamma\vdash\mathsf{let}\ x=a\ \mathsf{in}\ t:B}\;\textsf{Let}`
 
