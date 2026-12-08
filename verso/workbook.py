@@ -109,8 +109,9 @@ def dependencies(number, folder=BOOK):
 
 # Starters are code from the book: they carry the Apache-2.0 notice when downloaded alone.
 STARTER_LICENSE = ('-- SPDX-License-Identifier: Apache-2.0\n'
-                   '-- Part of “Lean 4 Workbook: From Specifications to Proofs”. Code is licensed under the\n'
-                   '-- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0 (copy: ../LICENSE.txt).\n'
+                   '-- Part of “Dependent Types by Construction: Building a Verified Type Checker in Lean 4”.\n'
+                   '-- Code is licensed under the Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0\n'
+                   '-- (copy: ../LICENSE.txt).\n'
                    '-- The book text is CC BY 4.0. Details: https://github.com/Maokami/lean4-dependent-types#기여와-라이선스')
 
 

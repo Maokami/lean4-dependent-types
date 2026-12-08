@@ -1,6 +1,6 @@
-# Lean 4 실습집 · 명세에서 증명까지
+# 만들며 배우는 의존 타입: Lean 4로 짓고 증명하는 타입 검사기
 
-Lean 4에서 명세를 명제로 적고 증명하는 법에서 출발해, 작은 객체언어의 평가·바인딩·타입 규칙을 정의하고 그 메타이론을 증명한다. 마지막에는 의존 타입을 가진 작은 코어의 검사기를 만들고 그 성공 결과가 건전함을 증명한다.
+영어 정본 제목은 _Dependent Types by Construction: Building a Verified Type Checker in Lean 4_이다. 신호 판독기라는 작은 언어를 Lean 4로 직접 만들며 배운다. 실행 의미론과 타입 안전성에서 출발해 값에 의존하는 타입(의존 함수, 의존 쌍, 동일성과 수송)을 더하고, 마지막에 양방향 타입 검사기를 짓고 그 성공 응답이 타입 규칙의 유도임을 증명한다.
 
 교재는 영어 정본 3부 9장과 같은 구조의 한국어판으로 이루어진다. 1부(1–3장)는 단순한 언어의 실행과 타입, 2부(4–7장)는 값에 의존하는 타입(타입 안의 계산, 의존 함수, 의존 쌍, 동일성과 수송), 3부(8–9장)는 양방향 타입 검사기와 그 건전성을 다룬다. 2026-12에 이 2판이 1판 21장을 한 번에 대체했다. [구성과 이관표](docs/curriculum-redesign.ko.md)
 
@@ -44,6 +44,6 @@ Pull request마다 Actions가 Lean 빌드, 사이트 생성, 번역 대응, 연�
 
 **기여 조건(inbound = outbound).** 기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다.
 
-재사용할 때의 표기 예: “Lean 4 Workbook: From Specifications to Proofs”, https://maokami.github.io/lean4-dependent-types/, CC BY 4.0. 바꾼 내용이 있으면 함께 밝힌다.
+재사용할 때의 표기 예: “Dependent Types by Construction: Building a Verified Type Checker in Lean 4”, https://maokami.github.io/lean4-dependent-types/, CC BY 4.0. 바꾼 내용이 있으면 함께 밝힌다.
 
 Text is licensed under CC BY 4.0 and code under Apache-2.0; third-party material keeps its own license. By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.

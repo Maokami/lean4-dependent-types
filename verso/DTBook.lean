@@ -12,9 +12,9 @@ import DTBook.Ch09
 
 open Verso.Genre Manual
 
-#doc (Manual) "Lean 4 Workbook: From Specifications to Proofs" =>
+#doc (Manual) "Dependent Types by Construction: Building a Verified Type Checker in Lean 4" =>
 %%%
-shortTitle := "From Specifications to Proofs"
+shortTitle := "Dependent Types by Construction"
 tag := "dt-book"
 %%%
 

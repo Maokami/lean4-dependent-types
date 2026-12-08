@@ -13,9 +13,9 @@ import DTBook.Translations.Ch09
 -- The complete Korean edition, rendered by MainKo.lean. Its preface mirrors Translations/home.html.
 open Verso.Genre Manual
 
-#doc (Manual) "Lean 4 실습집 · 명세에서 증명까지" =>
+#doc (Manual) "만들며 배우는 의존 타입: Lean 4로 짓고 증명하는 타입 검사기" =>
 %%%
-shortTitle := "명세에서 증명까지"
+shortTitle := "만들며 배우는 의존 타입"
 tag := "dt-book-ko"
 %%%
 

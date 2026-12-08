@@ -1,4 +1,4 @@
-# Lean 4 실습집 · Verso 원고
+# 만들며 배우는 의존 타입 · Verso 원고
 
 [교재 첫 화면](site/html-multi/index.html) · [한국어판 번역 절차](../docs/korean-translation.ko.md) · [독자 안내](../docs/reader-guide.ko.md)
 

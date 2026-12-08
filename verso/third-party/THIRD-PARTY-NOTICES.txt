@@ -1,4 +1,4 @@
-Third-party components in the published site of “Lean 4 Workbook: From Specifications to Proofs”
+Third-party components in the published site of “Dependent Types by Construction: Building a Verified Type Checker in Lean 4”
 
 These components keep their own licences. The book text is CC BY 4.0 (LICENSE-CONTENT.txt) and the
 book's own code is Apache-2.0 (LICENSE.txt). The Verso build copies the components below into the site.
