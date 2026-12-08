@@ -50,12 +50,13 @@
 | 워크플로(파일) | 트리거 | 권한 | 하는 일 | secret·var | PL 대비 차이와 이유 |
 |---|---|---|---|---|---|
 | Feedback automation tests (`feedback-tests.yml`, job 이름 **Textbook verification**) | `main` 대상 PR, `main` push 중 `scripts/**`·`tests/**`·`.github/**` | contents 읽기 | 변경 범위를 보고 `scripts/verify.sh --automation-only`(단위 테스트·번역 검사·JS 문법·lock 비교) 또는 전체 검사(Lean 빌드·`build_site.py`·`check_study.py`·브라우저 검사)를 한다. PR이면 미리보기 artifact도 올린다. | 없음 | 브랜치 이름만 바꿨다. `reader-intake` 경로는 사이트 접수 Worker를 들일 때를 위해 범위에 남겼다. |
-| Reader feedback checks and decisions (`reader-feedback-followup.yml`) | AI 3종·Publish textbook 완료, `reader proposal` 또는 번역 봇 PR의 `pull_request_target`, 수동(`published_sha`, `retry_failed`) | plan: deployments·actions·contents 읽기, pull-requests·issues·discussions·statuses 쓰기 | 봇 PR head를 권한 없는 job에서 빌드하고 `Textbook verification` 상태를 기록한다. 원래 Issue에 결정·게시 상태를 알린다. `change` 기록의 Issue를 `Closes` 관리 블록으로 연결한다. 게시 뒤 `close after publication` Issue를 닫는다. 결정 뒤 독자 의견 대기열을 다시 깨운다. | 없음 | 브랜치·경로·장 번호 범위(01–21)만 바꿨다. |
-| Merge reviewed Korean translation (`translation-merge.yml`) | 번역 리뷰·후속 검사·테스트 완료, 번역 PR ready_for_review, 수동 | contents 쓰기, pull-requests·statuses 읽기 | 소유자가 현재 head를 승인했고, Actions 봇이 기록한 검사가 성공했고, 지문이 현재와 같은 한 장짜리 번역 PR만 squash 병합한다. App 토큰이 아니면 Pages·번역·triage를 이어서 요청한다. | `TEXTBOOK_APP_CLIENT_ID`, `TEXTBOOK_APP_PRIVATE_KEY`(선택) | 브랜치만 바꿨다. App slug 검사는 `maokami-pl-textbook`을 유지한다(같은 App을 이 저장소에도 설치). |
+| PR activity (`pr-activity.yml`) | `main` 대상 PR opened·edited·reopened·closed·synchronize·labeled·ready_for_review·converted_to_draft | 없음(`permissions: {}`) | 한 줄 `echo`만 실행하는 깨우기 신호다. checkout·비밀값·artifact가 없다. 아래 세 워크플로가 이 실행의 완료를 `workflow_run`으로 받는다. | 없음 | `pull_request_target`을 대신한다(템플릿 v0.4.0). 아래 「PR 사건의 후속」 참조. |
+| Reader feedback checks and decisions (`reader-feedback-followup.yml`) | AI 3종·Publish textbook·PR activity 완료, 수동(`published_sha`, `retry_failed`, `pull_request`) | plan: deployments·actions·contents 읽기, pull-requests·issues·discussions·statuses 쓰기 | 봇 PR head를 권한 없는 job에서 빌드하고 `Textbook verification` 상태를 기록한다. 원래 Issue에 결정·게시 상태를 알린다. `change` 기록의 Issue를 `Closes` 관리 블록으로 연결한다. 게시 뒤 `close after publication` Issue를 닫는다. 결정 뒤 독자 의견 대기열을 다시 깨운다. | 없음 | 브랜치·경로·장 번호 범위(01–21)만 바꿨다. |
+| Merge reviewed Korean translation (`translation-merge.yml`) | 번역 리뷰·후속 검사·테스트·PR activity 완료, 수동 | contents 쓰기, pull-requests·statuses 읽기 | 소유자가 현재 head를 승인했고, Actions 봇이 기록한 검사가 성공했고, 지문이 현재와 같은 한 장짜리 번역 PR만 squash 병합한다. App 토큰이 아니면 Pages·번역·triage를 이어서 요청한다. | `TEXTBOOK_APP_CLIENT_ID`, `TEXTBOOK_APP_PRIVATE_KEY`(선택) | 브랜치만 바꿨다. App slug 검사는 `maokami-pl-textbook`을 유지한다(같은 App을 이 저장소에도 설치). |
 | Korean translation review submitted (`translation-review.yml`) | `pull_request_review` submitted | 없음 | 소유자의 번역 PR 승인을 `workflow_run` 사건으로 바꾼다. | 없음 | 브랜치만 바꿨다. |
-| Queue maintenance after PR changes (`maintenance-dispatch.yml`) | `main` 대상 PR opened·reopened·closed·ready_for_review·converted_to_draft (사람 사건만) | actions 쓰기 | checkout·AI 키 없이 triage를 dispatch한다. | App 설정(선택) | 브랜치만 바꿨다. |
+| Queue maintenance after PR changes (`maintenance-dispatch.yml`) | PR activity 완료 중 PR이 열리거나 닫히거나 다시 열리거나 draft 상태가 바뀐 경우(사람 사건만) | actions 쓰기 | checkout·AI 키 없이 triage를 dispatch한다. | App 설정(선택) | 브랜치만 바꿨다. |
 | Verify maintenance dashboard publication (`maintenance-publication.yml`) | AI 워크플로 완료 | actions·issues 읽기 | triage의 agent가 실행됐으면 대시보드 본문에 해당 실행의 감사 링크가 있는지 확인한다. 실패하면 복구 안내를 요약에 남긴다. | `MAINTENANCE_ISSUE` | PL의 고정 #27 대신 변수를 쓴다. 감시 목록에서 Seminar reading brief를 뺐다. |
-| Refresh repository status (`maintenance-status.yml`) | Issue·댓글·Discussion·PR 사건, 지정 워크플로 완료, 매시 43분, 수동(`dry_run` 기본 true) | refresh: issues 쓰기 외 읽기 / reconcile: actions 쓰기 외 읽기 | refresh: 대시보드의 `자동 현황 · AI 없이 갱신` 댓글 하나를 갱신한다. reconcile: Pages 게시, 번역 요청, 누락된 검증, 승인된 번역 병합, 인프라 실패 재실행을 상한 안에서 다시 요청한다. | `MAINTENANCE_ISSUE`, `TEXTBOOK_AI_MODE`, `RECONCILE_DRY_RUN`, `ANTHROPIC_API_KEY` 유무 | 대시보드 번호를 변수로 받는다. 비공개 저장소의 Actions 사용 시간을 아끼려고 `MAINTENANCE_ISSUE`가 비어 있으면 두 job을 모두 건너뛴다(수동 실행의 reconcile만 동작). 매시 cron은 월 약 720회 실행되므로 대시보드를 만든 뒤에만 켠다. 감시 목록에서 seminar를 뺐다. |
+| Refresh repository status (`maintenance-status.yml`) | Issue·댓글·Discussion 사건, PR activity와 지정 워크플로 완료, 매시 43분, 수동(`dry_run` 기본 true) | refresh: issues 쓰기 외 읽기 / reconcile: actions 쓰기 외 읽기 | refresh: 대시보드의 `자동 현황 · AI 없이 갱신` 댓글 하나를 갱신한다. reconcile: Pages 게시, 번역 요청, 누락된 검증, 승인된 번역 병합, 닫힌 독자 제안의 후속, 인프라 실패 재실행을 상한 안에서 다시 요청한다. | `MAINTENANCE_ISSUE`, `TEXTBOOK_AI_MODE`, `RECONCILE_DRY_RUN`, `ANTHROPIC_API_KEY` 유무 | 대시보드 번호를 변수로 받는다. 비공개 저장소의 Actions 사용 시간을 아끼려고 `MAINTENANCE_ISSUE`가 비어 있으면 두 job을 모두 건너뛴다(수동 실행의 reconcile만 동작). 매시 cron은 월 약 720회 실행되므로 대시보드를 만든 뒤에만 켠다. 감시 목록에서 seminar를 뺐다. |
 | Template drift (`template-drift.yml`) | `main` 대상 PR·push | contents 읽기 | `.github/check_template_drift.py --strict`를 실행한다. | 없음 | PL #110을 그대로 가져왔다. |
 
 `pages.yml`(Publish textbook)은 이 문서의 범위 밖이다. 책 검증은 PL처럼 `feedback-tests.yml`의 **Textbook verification** 한 job이 `scripts/verify.sh`와 브라우저 스모크로 맡는다(PR마다 Verso 전체 빌드를 한 번만 한다). 다만 위 워크플로는 다음을 전제로 한다.
@@ -66,6 +67,17 @@
 - `chain` job이 `reader-feedback-followup.yml`을 `published_sha`와 함께 dispatch한다.
 
 `tests/test_workflow_recovery.py`의 `test_publication_chains_reader_followup`이 이 계약을 검사한다.
+
+### PR 사건의 후속
+
+이 저장소의 워크플로는 `pull_request_target`을 쓰지 않는다. 공개 저장소에서 이 트리거가 기본 정책으로 막혀 네 워크플로가 `startup_failure`로 끝났고, 소유자는 정책을 허용하지 않고 트리거를 바꾸기로 했다. 설계와 손실 목록은 템플릿 v0.4.0의 `docs/pull-request-target.ko.md`에 있다. `template-drift.yml`의 `--strict` 검사가 `.github/workflows/`의 최상위 `on`에 이 트리거가 다시 들어오면 실패한다.
+
+- **깨우기**: `pull_request` 워크플로 PR activity는 신호만 남긴다. 포크도 자기 PR에서 이 파일을 바꿀 수 있으므로, 권한이 있는 워크플로는 이 실행이 만든 데이터를 읽지 않는다.
+- **출처 확인**: followup·translation-merge·maintenance-dispatch의 첫 job `pr_event`가 기준 브랜치의 `scripts/pr_event.py`를 읽기 권한으로 실행한다. 실행을 API로 다시 읽고, 실행·head 커밋·head 브랜치로 찾은 PR 후보 중 base·head 저장소·SHA가 모두 맞는 PR이 정확히 하나일 때만 `valid=true`와 번호를 낸다. `same_repo`와 `state_change`(실행 직전 3분 안에 열기·닫기·재개·draft 변경이 있었는지)도 API 기록으로 정한다.
+- **판단**: `feedback_actions.py`는 `PR_NUMBER`로 받은 PR 하나를 현재 상태로 판단한다. 닫힌 같은 저장소 봇 제안은 닫힌 뒤 시작한 `reader-feedback.lock.yml` 실행이 없을 때만 대기열을 깨운다. 실패한 검증은 가장 최근 재개가 실패 상태보다 나중일 때만 다시 시도한다.
+- **번역 병합**: PR activity에서 온 신호는 `valid`·`same_repo`·`state_change`가 모두 참이어야 `merge`에 들어간다. 포크에서 시작한 followup과 닫힌 PR 복구 followup은 병합을 깨우지 않는다.
+- **복구**: 매시 reconcile이 7일 안에 닫힌 신뢰 제안(같은 저장소와 포크)마다, 닫힌 지 10분이 지났고 그 뒤 성공한 `Recover PR #N follow-up` 실행이 없으면 followup을 `pull_request=N`으로 한 번 dispatch한다. 실패가 3번 쌓이면 멈춘다.
+- **손실**: 처음 기여하는 포크 PR은 관리자가 실행을 승인하기 전에는 신호가 없고, 충돌이 있는 PR에서는 `pull_request`가 돌지 않는다. 대시보드는 매시 schedule이, 닫기는 위 복구가, 열린 봇 PR 검증은 기존 reconcile이 맡는다. `PR activity`는 필수 검사로 지정하지 않는다.
 
 ## 활성화 전 소유자 작업
 
@@ -82,7 +94,7 @@
    - `GH_AW_DEFAULT_MAX_DAILY_AI_CREDITS`: 권장 `500`(PL과 같음). 없으면 gh-aw 기본 5000을 쓴다.
    - `TEXTBOOK_AI_MODE`: 선택. `auto`(기본)는 사건·예약·사람의 실행이 모두 모델을 부른다. `manual`은 사람이 시작한 실행(Run workflow, 사람의 재실행, 소유자의 `/revise` 요청)만 모델을 부르고 사건과 예약은 기다린다. `off`(그 밖의 값)는 모든 모델 호출을 멈춘다. 처음 켤 때는 `manual`로 두고 아래 10번의 수동 스모크로 확인한 뒤 `auto`로 바꿀 수 있다.
    - `RECONCILE_DRY_RUN`: 선택. `true`면 보정기가 요청하지 않고 결정만 기록한다.
-4. **GitHub App 설치.** PL에서 쓰는 App `maokami-pl-textbook`(로그인 `maokami-pl-textbook[bot]`)의 설치 범위에 이 저장소를 추가한다(App 설정 → Install App → Only select repositories). 권한은 Contents·Pull requests·Actions 읽기·쓰기, Metadata 읽기다. 같은 App을 쓰므로 Client ID와 키는 PL과 같은 값이다. 새 App을 만들면 slug가 달라진다. 그때는 `scripts/reader_feedback.py`의 `AUTOMATION_LOGINS`, `korean-translation.md`의 `bots`, `pr-revision.md` 프롬프트, `translation-merge.yml`·`maintenance-dispatch.yml`의 slug 검사, `reader-feedback-followup.yml`·`translation-review.yml`·`translation-merge.yml`의 작성자 조건, `tests/test_workflow_recovery.py`의 `APP`, `docs/feedback-maintenance.ko.md`를 함께 고친다. 그다음 `gh aw compile`로 lock을 다시 만든다.
+4. **GitHub App 설치.** PL에서 쓰는 App `maokami-pl-textbook`(로그인 `maokami-pl-textbook[bot]`)의 설치 범위에 이 저장소를 추가한다(App 설정 → Install App → Only select repositories). 권한은 Contents·Pull requests·Actions 읽기·쓰기, Metadata 읽기다. 같은 App을 쓰므로 Client ID와 키는 PL과 같은 값이다. 새 App을 만들면 slug가 달라진다. 그때는 `scripts/reader_feedback.py`의 `AUTOMATION_LOGINS`, `korean-translation.md`의 `bots`, `pr-revision.md` 프롬프트, `translation-merge.yml`·`maintenance-dispatch.yml`의 slug 검사, `translation-review.yml`의 작성자 조건, `tests/test_workflow_recovery.py`의 `APP`, `docs/feedback-maintenance.ko.md`를 함께 고친다. 그다음 `gh aw compile`로 lock을 다시 만든다.
 5. **대시보드 Issue 만들기.** 제목이 정확히 `[Maintenance] Issue·PR 정리 현황`인 Issue를 하나 연다. 본문은 비워도 된다. 그 번호를 `MAINTENANCE_ISSUE`에 넣는다. 제목이 다르면 intake가 대시보드 식별 불일치로 실패한다.
 6. **라벨 만들기.**
 
@@ -96,7 +108,8 @@
    `agentic-workflows`는 gh-aw가 진단 Issue를 만들 때 스스로 붙인다.
 7. **Actions 설정** (Settings → Actions → General)
    - **Workflow permissions → Allow GitHub Actions to create and approve pull requests**를 켠다. 현재 이 저장소는 꺼져 있고 PL은 켜져 있다. App 설정이 빠졌을 때 `github-actions[bot]`이 PR을 만드는 경로에 필요하다.
-   - `pull_request_target`을 쓰는 워크플로가 정책에 막히지 않는지 확인한다(PL의 “Allow pull_request_target for trusted-base PR automation” 정책).
+   - `pull_request_target` 허용 정책은 기본(차단)으로 둔다. 이 저장소의 워크플로는 이 트리거를 쓰지 않는다(위 「PR 사건의 후속」).
+   - 포크 PR의 실행 승인 설정은 기본값을 유지한다. 바꾸면 PR activity 신호가 오는 시점이 달라지므로 소유자가 따로 정한다.
 8. **브랜치 보호** (Settings → Branches, `main`). PL과 같게 맞춘다.
    - 필수 검사 **Textbook verification**(non-strict)
    - Require review from Code Owners
