@@ -2,11 +2,11 @@
 
 Lean 4에서 명세를 명제로 적고 증명하는 법에서 출발해, 작은 객체언어의 평가·바인딩·타입 규칙을 정의하고 그 메타이론을 증명한다. 마지막에는 의존 타입을 가진 작은 코어의 검사기를 만들고 그 성공 결과가 건전함을 증명한다.
 
-교재는 영어 정본 21장과 같은 구조의 한국어판으로 이루어진다. 1부(1–6장)는 Lean의 명제와 증명, 2부(7–14장)는 불 조건식에서 System F까지 객체언어의 평가와 타입, 3부(15–20장)는 람다 큐브, 의존 곱, 변환, 우주와 양방향 검사기를 다룬다. 21장은 보충이다. [장별 내용과 원서 절](docs/curriculum.ko.md)
+교재는 영어 정본 3부 9장과 같은 구조의 한국어판으로 이루어진다. 1부(1–3장)는 단순한 언어의 실행과 타입, 2부(4–7장)는 값에 의존하는 타입(타입 안의 계산, 의존 함수, 의존 쌍, 동일성과 수송), 3부(8–9장)는 양방향 타입 검사기와 그 건전성을 다룬다. 2026-12에 이 2판이 1판 21장을 한 번에 대체했다. [구성과 이관표](docs/curriculum-redesign.ko.md)
 
-각 장은 앞 장에서 만든 언어나 개념이 무엇을 아직 표현하지 못하는지에서 시작한다. 본문의 Lean 정의와 정리는 모두 Verso 빌드에서 검사된다. 장 끝의 연습문제에는 펼쳐 보는 힌트와 Lean 편집기가 있고, 풀이는 ‘Solutions and Further Reading’, 정리별 출처는 ‘Sources and Formalization’에 있다. [교재 원고](verso/DTBook.lean) · [용어집](verso/DTBook/Glossary.lean) · [독자 이용 안내](docs/reader-guide.ko.md)
+신호 판독기라는 예 하나가 1장부터 9장까지 자란다. 본문의 Lean 정의와 정리는 모두 Verso 빌드에서 검사된다. 장마다 연습 시트, 과제 시트, 해답이 별도의 Lean 파일로 장 아래 패널에 있고, 출처는 본문이 쓰는 자리에서 밝히며 [원서와 이용 조건](verso/DTBook/Sources.lean)에 모은다. [교재 원고](verso/DTBook.lean) · [용어집](verso/DTBook/Glossary.lean) · [독자 이용 안내](docs/reader-guide.ko.md)
 
-영어 21장을 기준으로 한국어판을 장마다 대조해 게시한다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) · [정정 제안](https://github.com/Maokami/lean4-dependent-types/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md)
+영어 9장을 기준으로 한국어판을 장마다 대조해 게시한다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) · [정정 제안](https://github.com/Maokami/lean4-dependent-types/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md)
 
 ## 빌드
 
@@ -29,12 +29,12 @@ Pull request마다 Actions가 Lean 빌드, 사이트 생성, 번역 대응, 연�
 
 ## 라이선스
 
-본문은 [CC BY 4.0](LICENSE-CONTENT), 코드는 [Apache-2.0](LICENSE)이다. 파일이나 절에 따로 적은 경우와 아래 제3자 자료는 예외다. 게시된 사이트에도 두 전문(`LICENSE.txt`, `LICENSE-CONTENT.txt`)과 장마다 하단 고지가 있고, 내려받는 Lean 시작 파일은 `SPDX-License-Identifier: Apache-2.0` 머리 주석을 단다.
+본문은 [CC BY 4.0](LICENSE-CONTENT), 코드는 [Apache-2.0](LICENSE)이다. 파일이나 절에 따로 적은 경우와 아래 제3자 자료는 예외다. 게시된 사이트에도 두 전문(`LICENSE.txt`, `LICENSE-CONTENT.txt`)과 장마다 하단 고지가 있고, 내려받는 Lean 시트 파일은 `SPDX-License-Identifier: Apache-2.0` 머리 주석을 단다.
 
 | 라이선스 | 경로 |
 |---|---|
 | CC BY 4.0 (본문) | `verso/DTBook/ChNN.lean`과 `verso/DTBook/Translations/ChNN.lean`의 산문·수식·연습문제 설명, 서문(`verso/DTBook.lean`, `Translations/home.html`의 문장), 부록(`verso/DTBook/Glossary.lean`, `verso/DTBook/Sources.lean`)의 문장, `docs/`, `feedback/`, `README.md`, `AGENTS.md`, `verso/README.md` 같은 문서, 원고와 함께 쓰는 데이터(`verso/term-evidence.json`) |
-| Apache-2.0 (코드) | 원고 안 ```` ```lean ```` 코드 블록, 사이트가 내보내는 Lean 시작 파일(`lean/chapter-NN.lean`), 블록 밖의 Lean 선언과 실행 파일(`verso/DTBook/Disclosure.lean`의 Verso 확장, `verso/Main.lean`, `verso/MainKo.lean`, `verso/DTBook/Korean.lean`과 각 `.lean` 파일의 `import`·`open`·메타데이터 줄), `verso/*.py`, 직접 작성한 `verso/static/`의 JS·CSS, `verso/lakefile.toml`, `scripts/`, `tests/`, `.github/`의 workflow·gh-aw 원본·스크립트·템플릿 |
+| Apache-2.0 (코드) | 원고 안 ```` ```lean ```` 코드 블록, 사이트가 내보내는 Lean 시트 파일(`lean/chapter-NN-{exercise,homework,solutions}.lean`), 블록 밖의 Lean 선언과 실행 파일(`verso/DTBook/Disclosure.lean`의 Verso 확장, `verso/Main.lean`, `verso/MainKo.lean`, `verso/DTBook/Korean.lean`과 각 `.lean` 파일의 `import`·`open`·메타데이터 줄), `verso/*.py`, 직접 작성한 `verso/static/`의 JS·CSS, `verso/lakefile.toml`, `scripts/`, `tests/`, `.github/`의 workflow·gh-aw 원본·스크립트·템플릿 |
 
 제3자 자료는 원래 라이선스를 유지한다. 저장소에는 제3자 코드를 두지 않는다. Verso가 빌드 때 사이트에 싣는 구성 요소는 다음 조건을 따른다. KaTeX JS·CSS, Popper, Tippy, elasticlunr, fuzzysort는 MIT, KaTeX 글꼴은 SIL OFL 1.1, W3C 파생 검색 코드는 W3C, unicode-input과 Verso 자체 자산은 Apache-2.0이다. 게시된 사이트에는 권리자 고지와 전문을 담은 `THIRD-PARTY-NOTICES.txt`, `OFL-1.1-KaTeX-fonts.txt`(글꼴 폴더에는 `OFL.txt`)와 「Sources and Licences」 부록의 고지가 함께 실린다. 원본은 `verso/third-party/`에 있다. 본문이 인용하는 원서(Mimram _Program = Proof_, Pierce _TAPL_, Nederpelt–Geuvers, _The Little Typer_, Thompson, 오학주)는 서지 인용과 링크로만 참조하며 이 저장소에 포함하지 않는다. 각 저작권은 원저자에게 있다. 점검 근거는 [docs/licensing.ko.md](docs/licensing.ko.md)에 있다.
 

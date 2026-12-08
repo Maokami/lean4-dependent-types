@@ -1,215 +1,443 @@
--- English SHA-256: 84f898960759bc82a13bbf2cef6f4ac489126c823942bfeb739ae633774d18a1
--- Terminology SHA-256: 3392c6de6b506cad75ddef1021c45abc17c9d6e881ea403702e73e346e8b9fb9
-import DTBook.Disclosure
+-- English SHA-256: e435ce21cde2f8cd2393280755bb4d30656e1a03a8c3485004f8af29b87b3cb4
+-- Terminology SHA-256: 33196f1538b446f00968b5836db422407d0cad6555f62bac4b6aeec11ba867af
+import VersoManual
+import DTBook.Demo.Ch09
 import DTBook.Translations.Ch08
+import DTBook.Translations.Ch06
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "문맥과 타입 유도" =>
+#doc (Manual) "검사기의 건전성" =>
 %%%
 tag := "ch09"
 file := "chapter-09"
+number := false
 %%%
 
-8장은 작은 함수형 언어의 항을 정했다. 변수는 de Bruijn 인덱스이고, 불 리터럴, 조건식, 주석 있는 람다 추상, 적용이 있다. 이 문법은 생성자로 만든 모든 트리를 받아들이며, 그중에는 프로그램으로서 말이 안 되는 트리도 있다. 항 $`\mathsf{true}\ \mathsf{false}`는 불 값을 함수처럼 적용한다. 항 $`\mathsf{if}\ (\lambda{:}\mathsf{bool}.\,\#0)\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`는 함수를 조건으로 쓴다. 항 $`\#0`만 단독으로 있으면 아무것도 묶지 않은 변수를 가리킨다.
-
-이런 항을 실행하면, 답이 나오지 않았는데도 적용할 규칙이 없는 지점에 이른다. 우리는 이런 항을 실행 전에 정적 검사로 걸러 내고 싶다. 그 검사가 *타입 판단* $`\Gamma\vdash t:A`이며, "문맥 $`\Gamma`에서 항 $`t`의 타입은 $`A`이다"라고 읽는다. 문맥은 자유 변수의 타입을 기록한다. 변수가 인덱스이므로 문맥은 목록이고, $`i`번 항목이 $`\#i`의 타입이다.
-
-타입 판단은 7장의 한 걸음 축약처럼 추론 규칙으로 정의하고, 타입 유도는 규칙 적용의 트리다. 추론의 두 방향이 중요하다. 유도를 쌓으면 항에 타입이 있음을 보일 수 있다. 유도를 역전하면, 즉 마지막 규칙의 전제를 읽어 내면 타입이 있는 항의 부분에 대한 정보를 되찾을 수 있다.
-
-이 장을 마치면 불 값이 있는 단순 타입 람다 계산의 문맥과 타입 규칙을 Lean으로 정의하고, 빈 문맥에서 항등 함수의 타입 $`\mathsf{bool}\to\mathsf{bool}`을 유도하며, 열린 항 $`\#0`이 빈 문맥에서 타입을 갖지 않음을 증명하고, 적용에 대한 역전 보조정리를 증명하게 된다. $`t_1\,t_2`의 유도에서 타입 $`A`와 함께 $`t_1:A\to B`와 $`t_2:A`의 유도를 얻는다는 보조정리다.
-
-# 문맥과 타입 규칙
+# 9.1 ‘예’를 믿는다는 것
 %%%
 tag := "ch09-s1"
+number := false
 %%%
 
-*정의 9.1 (문맥).* *타입 문맥* $`\Gamma`는 타입의 유한 목록이다. $`0`번 위치, 즉 목록의 머리에 있는 항목이 가장 최근에 묶인 변수의 타입이다. $`A`를 맨 앞에 추가한 문맥을 $`A::\Gamma`로 쓰고, $`\Gamma`의 $`i`번 항목이 있으며 그것이 $`A`일 때 $`\Gamma(i)=A`로 쓴다. 빈 문맥은 $`[]`로 쓴다.
+8장이 검사기를 만들었다면, 이 장은 검사기가 받아들인 항에 4–7장의 규칙으로 같은 타입을 부여할 수 있다는 것을 증명한다. 타입 규칙이 이상화된 검사 보고서이고 검사기가 그 보고서를 쓰는 프로그램이라면, 건전성은 프로그램이 서명한 보고서를 사람도 규칙 하나하나로 손수 쓸 수 있었다는 뜻이다. 정리 9.1과 9.2는 3부의 질문, 곧 검사기가 받아들인 프로그램을 믿어도 되느냐는 질문에 답한다. 이 방법에는 _The Hitchhiker's Guide to Logical Verification_이라는 선례가 있다. 그 책은 §10.3(144쪽)에서 Hoare 논리가 큰걸음 의미론에 대해 건전하다는 말의 뜻을 설명한다. 유도할 수 있는 삼중쌍은 모든 실행이 만족한다는 것이다. §11.7(158쪽)에서는 표시 의미론을 큰걸음 의미론과 대조해 검증한다. 언어를 새로 기술했다면 먼저 있던 기술과 일치한다는 것을 증명한 뒤에 믿는다. 8장이 따른 검사기의 저자 Löh, McBride, Swierstra는 자기 구현을 “설명의 수단”으로 내놓고, 구현이 올바르다는 증명은 다른 연구에 맡긴다([§6, p. 1030](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=30)). 이 장이 우리 검사기에 대해 그 증명을 한다.
 
-문맥 맨 앞에 항목을 추가하는 것은 8장에서 바인더 아래로 들어가는 것에 대응한다. 람다 추상 하나 더 아래에서 인덱스 $`0`은 새 매개변수를, 인덱스 $`i+1`은 바깥에서 인덱스 $`i`가 가리키던 것을 가리킨다. Lean에서 문맥은 `List Ty`이고, `Γ[i]?`가 조회이며 `some A`나 `none`을 돌려준다.
+건전성은 ‘검사기가 예라고 하면 보고서가 있다’로 읽는다. 그 역인 *완전성*은 ‘보고서가 있으면 검사기가 예라고 한다’로 읽는다. 둘은 함수와 관계 사이를 서로 반대 방향으로 잇는다. 건전성은 함수 `Dep.Check.infer`의 답에서 출발해 관계 `Has`의 유도를 만든다. 완전성은 거꾸로 유도에서 출발해 답을 예측해야 한다. 이 책은 앞의 방향만 증명한다. 9.7절은 거부를 읽고, 9.8절은 완전성에 이 책에 없는 무엇이 더 필요한지 설명한다.
 
-*정의 9.2 (타입 판단).* 판단 $`\Gamma\vdash t:A`는 다음 규칙에 대해 닫힌 가장 작은 관계다.
+약속된 유도의 타입은 검사기가 돌려준 바로 그 타입이거나 호출한 쪽이 적은 바로 그 기대 타입이다. 그것과 변환 관계에 있는 다른 타입이 아니다. 유도는 호출한 쪽이 준 문맥에서 성립하고, 정리는 그 문맥이 적형이라는 것도 함께 보증한다.
 
-$$`\frac{\Gamma(i)=A}{\Gamma\vdash\#i:A}\ \textsf{T-Var}\qquad\frac{}{\Gamma\vdash b:\mathsf{bool}}\ \textsf{T-Lit}`
+작은 예로 생각을 잡아 보자. $`T(b)`는 4장의 조건식 타입으로, $`b`가 참이면 $`\mathsf{Bool}`, 아니면 $`\mathsf{Bool}\to\mathsf{Bool}`이다. 식을 분류한다는 것은 그 식에 우주 $`\mathsf{U}_i`를 합성한다는 뜻이다(8.2절). 빈 문맥에서 $`\mathsf{true}`가 $`T(\mathsf{true})`에 맞는지 검사기에 묻는다. 검사기는 먼저 합성의 If로 기대 타입을 분류한다. 조건을 $`\mathsf{Bool}`로 검사하고, 첫째 가지에서 $`\mathsf{U}_0`를 합성하며, 둘째 가지도 $`\mathsf{U}_0`에 속하는지 확인한다. 다음으로 리터럴은 Lit로 $`\mathsf{Bool}`을 합성한다. 마지막으로 비교가 변환의 If-True로 $`T(\mathsf{true})`를 $`\mathsf{Bool}`로 줄이고, 두 트리가 같음을 확인한 뒤 $`\mathsf{Bool}\equiv T(\mathsf{true})`의 증거를 돌려준다. 이 세 결과가 바로 Conv의 세 전제다.
 
-$$`\frac{\Gamma\vdash t_1:\mathsf{bool}\quad\Gamma\vdash t_2:A\quad\Gamma\vdash t_3:A}{\Gamma\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:A}\ \textsf{T-If}`
+$$`\dfrac{\vdash\mathsf{true}:\mathsf{Bool}\qquad\mathsf{Bool}\equiv T(\mathsf{true})\qquad\vdash T(\mathsf{true}):\mathsf{U}_0}{\vdash\mathsf{true}:T(\mathsf{true})}\ \textsf{Conv}`
 
-$$`\frac{A::\Gamma\vdash t:B}{\Gamma\vdash\lambda{:}A.\,t:A\to B}\ \textsf{T-Abs}\qquad\frac{\Gamma\vdash t_1:A\to B\quad\Gamma\vdash t_2:A}{\Gamma\vdash t_1\,t_2:B}\ \textsf{T-App}`
+전제마다 실행의 한 걸음에서 나왔다. 이 장 전체가 이 읽기를 일반화한다. 검사기가 확인한 전제는 모두 선언적 규칙의 전제가 되고, 어느 규칙인지는 실행의 모양이 정한다.
 
-규칙 T-Var에는 전제 판단 대신 측면 조건이 있다. 조회가 타입 $`A`로 성공해야 한다. T-Lit은 두 리터럴 $`b\in\{\mathsf{true},\mathsf{false}\}` 모두에 적용된다. T-If는 조건이 불 타입이고 두 가지가 같은 타입 $`A`를 갖기를 요구하며, 실제로 어느 가지가 선택될지는 상관하지 않는다. 전제의 문맥이 결론의 문맥과 다른 규칙은 T-Abs뿐이다. 본체는 주석 $`A`로 확장한 문맥에서 검사한다. T-App에서 인자의 타입 $`A`는 두 전제에 모두 나오지만 결론에는 나오지 않는다.
-
-Lean에서 이 판단은 규칙마다 생성자 하나를 둔 귀납족 `HasType : Ctx → Tm → Ty → Prop`이다. 규칙 T-Lit은 두 리터럴을 모두 다루는 생성자 `lit`이다.
-
-```lean
-namespace STLC
-
-abbrev Ctx := List Ty
-
-inductive HasType : Ctx → Tm → Ty → Prop where
-  | var : Γ[i]? = some A → HasType Γ (.var i) A
-  | lit : HasType Γ (.lit b) .bool
-  | ite : HasType Γ c .bool → HasType Γ t A →
-      HasType Γ e A → HasType Γ (.ite c t e) A
-  | lam : HasType (A :: Γ) b B →
-      HasType Γ (.lam A b) (.arr A B)
-  | app : HasType Γ f (.arr A B) → HasType Γ a A →
-      HasType Γ (.app f a) B
-```
-
-판단 $`\Gamma\vdash t:A` 전체는 대상 언어의 타입 체계에 속한다. Lean 명제 `HasType Γ t A`가 그 판단을 진술하고, 그 명제의 증명이 유도다.
-
-# 유도
+# 9.2 건전성 진술
 %%%
 tag := "ch09-s2"
+number := false
 %%%
 
-*예 9.1 (항등 함수).* 빈 문맥에서 항등 함수 $`\lambda{:}\mathsf{bool}.\,\#0`의 타입은 $`\mathsf{bool}\to\mathsf{bool}`이다. 유도를 뿌리부터 읽어 보자. 항이 람다 추상이므로 마지막 규칙은 T-Abs이고, 그 전제는 문맥 $`[\mathsf{bool}]`에서 본체 $`\#0`을 검사한다. $`[\mathsf{bool}]`에서 인덱스 $`0`을 조회하면 $`\mathsf{bool}`이므로 T-Var가 적용된다.
+8장의 공개 함수는 먼저 `context`로 문맥을 가장 오래된 가정부터 검증하고, 그다음에 핵심 함수 `inferCore`, `checkCore`, `classify`를 실행한다. 그래서 `infer`가 성공하면 문맥에 대해서도 알 수 있는 것이 있다. 두 정리는 문맥의 적형성을 전제가 아니라 결론에 둔다.
 
-$$`\frac{\dfrac{[\mathsf{bool}](0)=\mathsf{bool}}{[\mathsf{bool}]\vdash\#0:\mathsf{bool}}\ \textsf{T-Var}}{[]\vdash\lambda{:}\mathsf{bool}.\,\#0:\mathsf{bool}\to\mathsf{bool}}\ \textsf{T-Abs}`
+*정리 9.1 (합성의 건전성).* 모든 예산 $`n`, 문맥 $`\Gamma`, 항 $`t`, 식 $`A`에 대해 `infer n Γ t = ok A`이면 $`\vdash\Gamma`이고 $`\Gamma\vdash t:A`이다.
 
-*예 9.2 (적용).* 항 $`(\lambda{:}\mathsf{bool}.\,\#0)\,\mathsf{true}`는 빈 문맥에서 타입 $`\mathsf{bool}`을 갖는다. 마지막 규칙은 $`A=\mathsf{bool}`, $`B=\mathsf{bool}`인 T-App이다. 첫 전제는 예 9.1의 유도이고, 둘째 전제는 $`\mathsf{true}`에 대한 T-Lit이다. 전제의 순서가 중요하다. 첫째는 함수에 대한 것이고 둘째는 인자에 대한 것이다.
+*정리 9.2 (검사의 건전성).* 모든 예산 $`n`, 문맥 $`\Gamma`, 식 $`t`와 $`A`에 대해 `check n Γ t A = ok ()`이면 $`\vdash\Gamma`이고, 어떤 층 $`i`에 대해 $`\Gamma\vdash A:\mathsf{U}_i`이며, $`\Gamma\vdash t:A`이다.
 
-*보조정리 9.1 (열린 변수).* 모든 타입 $`A`에 대해 $`[]\vdash\#0:A`의 유도는 없다.
+두 정리는 모든 예산에서 성립한다. 성공한 실행은 한도 안에서 일을 다 마쳤으므로, 증명은 한도가 얼마였는지 알 필요가 없다. 전제는 성공만 말하고, 정리는 `mismatch`와 `exhausted`에 대해 아무 말도 하지 않는다. 정리 9.2에는 기대 타입이 타입이라는 결론이 하나 더 있다. 검사에서 $`A`는 입력이고, 검사기는 이 입력을 믿지 않는다. 8장의 검사는 언제나 기대 타입의 분류로 시작하며, 이 분류가 덧붙은 결론의 출처다.
 
-*증명.* 유도가 있다고 하고 마지막 규칙을 역전하자. 항이 변수이므로 규칙은 T-Var이고, 그 측면 조건은 빈 문맥의 $`0`번 항목이 $`A`라는 것이다. 빈 문맥에는 항목이 없으므로 조회 결과가 없고 측면 조건은 성립하지 않는다. $`\square`
+Lean에서 두 정리는 동반 파일 `DTBook/Demo/Ch09.lean`의 `Dep.Check.infer_sound`와 `Dep.Check.check_sound`이다.
 
-변수 $`\#0`도 비어 있지 않은 문맥에서는 타입을 가진다. 예 9.1의 전제처럼 $`[\mathsf{bool}]`에서는 타입이 $`\mathsf{bool}`이다. 항에 타입이 있는지는 문맥에 달려 있다. 항이 빈 문맥에서 타입을 가지려면 *닫힌* 항, 즉 모든 변수가 묶인 항이어야 한다.
+```lean
+namespace Dep.Check
 
-# 역전
+example {n : Nat} {Γ : List E} {t A : E}
+    (h : infer n Γ t = .ok A) : WF Γ ∧ Has Γ t A :=
+  infer_sound h
+
+example {n : Nat} {Γ : List E} {t A : E}
+    (h : check n Γ t A = .ok ()) :
+    WF Γ ∧ (∃ i, Has Γ A (.univ i)) ∧ Has Γ t A :=
+  check_sound h
+
+end Dep.Check
+```
+
+기대 타입을 왜 분류해야 할까? 항의 타입을 합성해 기대 타입과 비교하기만 하는 검사기도 그럴듯해 보인다. 보조정리 8.4에 따르면 그 검사기가 ‘예’라고 할 때도 변환이 따라온다. 다음 함수는 그 방향 전환만 떼어 낸 것으로, 8장의 실제 합성과 비교로 만들고 분류를 뺐다. 완전한 검사기는 아니다. 문맥을 검증하지 않고, λ 추상·쌍·반사성·조건식을 위한 전용 검사 경우도 없다.
+
+```lean
+namespace Dep.Check
+
+def checkSkippingTarget (fuel : Nat) (Γ : List E)
+    (t A : E) : Result Unit := do
+  let B ← inferCore fuel Γ t
+  let _ ← compare fuel B A
+  pure ()
+
+example : checkSkippingTarget 8 [] (.lit true)
+    (.ite (.lit true) .bool (.lit true)) = .ok () := rfl
+
+example : check 8 [] (.lit true)
+    (.ite (.lit true) .bool (.lit true)) = .mismatch := rfl
+
+end Dep.Check
+```
+
+기대 타입은 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`이다. 리터럴은 $`\mathsf{Bool}`을 합성하고, 비교는 변환의 If-True로 조건식을 $`\mathsf{Bool}`로 줄인다. 그래서 지름길 검사기는 ‘예’라고 답한다. 실제 검사기는 먼저 기대 타입을 분류한다. 조건식을 합성하면 첫째 가지에서 $`\mathsf{U}_0`를 얻고, 둘째 가지인 리터럴 $`\mathsf{true}`를 $`\mathsf{U}_0`에서 검사한다. 이 검사는 $`\mathsf{Bool}`과 $`\mathsf{U}_0`를 비교한다. 두 트리는 서로 다르고 어느 쪽도 걸음이 없으므로 답은 `mismatch`다.
+
+지름길 검사기의 ‘예’ 뒤에 유도가 있을까? $`\vdash\mathsf{true}:\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`의 유도가 있다고 가정하자. 결론에서 리터럴에 타입을 주는 규칙은 Lit와 Conv뿐이므로 유도는 둘 중 하나로 끝난다. Lit가 주는 $`\mathsf{Bool}`은 다른 트리이므로 유도는 Conv로 끝나고, 그 셋째 전제가 조건식을 분류한다. 조건식의 한 가지는 리터럴 $`\mathsf{true}`이므로, 이 분류에는 $`\mathsf{true}`와 $`\mathsf{Bool}`의 공통 타입이 필요하다. 그러면 $`\mathsf{Bool}`과 $`\mathsf{U}_0`가 변환 관계에 있어야 한다. 동반 파일은 유도에 대한 귀납으로 이 함의를 증명한다.
+
+```lean
+namespace Dep.Check
+
+example (h : Has [] (.lit true)
+    (.ite (.lit true) .bool (.lit true))) :
+    Conv .bool (.univ 0) :=
+  unclassified_target_conv h
+
+end Dep.Check
+```
+
+이 책은 $`\mathsf{Bool}`과 $`\mathsf{U}_0`가 변환 관계에 있지 않다는 것을 증명하지 않는다. 충분한 근거는 변환 뒤에 있는 한 방향 축약의 합류성이다. 두 식은 서로 다른 정규형이므로 공통의 식으로 줄어들 수 없다(9.8절). 이 분리를 가정하면 지름길의 성공에 대응하는 유도는 없고, 정리 9.2 꼴의 건전성 정리는 지름길 검사기에서 성립하지 않는다. 옛 판은 이 경계를 다른 곳에 그었다. 옛 판 [16장](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch16.lean)의 변환 규칙에는 도착 타입의 형성 전제가 없어서, 옛 내부 검사기가 만든 유도 안의 변환은 전제 두 개만 채우면 되었다. 그래도 [20장](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch20.lean)의 공개 정리 20.2는 기대 타입의 분류를 별도 결론으로 두었고, 공개 검사기는 검사에 앞서 그 타입을 한 번 분류했다. 이 책에서는 유도 안의 모든 Conv에, 검사 깊숙한 곳에 있더라도, 셋째 전제가 있다. 그래서 건전성 증명은 Conv마다 형성 증거를 공급해야 하고, 이 구현은 그 증거를 실행 중에 얻는다. `checkCore`가 가장 먼저 하는 일이 그것이다. 9.3절에서 보듯 다른 설계라면 메타정리로 그 증거를 얻을 수도 있다.
+
+# 9.3 적용 경우 조립
 %%%
 tag := "ch09-s3"
+number := false
 %%%
 
-보조정리 9.1의 증명은 항의 모양이 모든 유도의 마지막 규칙을 결정한다는 사실을 이용했다. 항의 생성자는 각각 정확히 한 규칙의 결론에 나온다. 변수는 T-Var로만, 람다 추상은 T-Abs로만, 적용은 T-App으로만 타입을 얻는다. 따라서 각 규칙을 거꾸로 읽으면 *역전* 보조정리가 하나씩 생긴다. 그 가운데 적용에 대한 것이 가장 쓸모 있는데, T-App의 전제가 결론에 없는 타입을 언급하기 때문이다.
+두 정리의 증명은 핵심 함수를 경우별로 따라간다. 적용 경우에 모든 재료가 들어 있으므로 이것부터 조립한다. 8.2절의 검사기 규칙에는 전제가 넷 있고, 공역에 인자를 대입한 결과를 돌려준다.
 
-*보조정리 9.2 (적용의 역전).* $`\Gamma\vdash t_1\,t_2:B`이면 $`\Gamma\vdash t_1:A\to B`이고 $`\Gamma\vdash t_2:A`인 타입 $`A`가 있다.
+$$`\dfrac{\Gamma\vdash f\Rightarrow F\quad F\Downarrow_h\Pi x{:}A.\,B\quad\Gamma\vdash(\Pi x{:}A.\,B)\,\mathsf{type}_i\quad\Gamma\vdash a\Leftarrow A}{\Gamma\vdash f\,a\Rightarrow B[a/x]}\ \textsf{Π-Elim}`
 
-*증명.* 주어진 유도를 역전한다. 항이 적용이므로 마지막 규칙은 T-App이다. 그 규칙은 어떤 타입 $`A`로 적용되었고, 두 전제가 바로 필요한 유도다. $`\square`
+이 실행이 성공해 $`B[a/x]`를 돌려주었다고 하자. 네 전제는 모두 더 작은 예산으로 실행했으므로, 증명은 네 전제에 대한 건전성을 가정해도 된다. $`f`의 합성은 유도 $`\Gamma\vdash f:F`를 준다. 머리 축약은 타입 전제가 아니지만, 성공하면 $`F\equiv\Pi x{:}A.\,B`의 증거를 함께 준다(정의 8.2). 드러난 곱을 분류하면 $`\Gamma\vdash\Pi x{:}A.\,B:\mathsf{U}_i`를, 인자를 검사하면 $`\Gamma\vdash a:A`를 얻는다. 선언적 규칙 두 개가 이 네 사실을 결론으로 조립한다.
 
-결론은 존재 진술이다. 타입 $`A`는 판단에 나타난 $`\Gamma`, $`t_1\,t_2`, $`B`로 정해지지 않는다. 그것은 유도에서 꺼낸 증인, 곧 함수 타입의 정의역이다. 11장은 보조정리 9.2와 다른 규칙에 대한 비슷한 사실을 이용해 축약 한 걸음이 타입을 보존함을 보이고, 10장은 유도를 다른 문맥으로 옮기는 데 규칙 자체를 쓴다.
+$$`\dfrac{\dfrac{\Gamma\vdash f:F\qquad F\equiv\Pi x{:}A.\,B\qquad\Gamma\vdash\Pi x{:}A.\,B:\mathsf{U}_i}{\Gamma\vdash f:\Pi x{:}A.\,B}\ \textsf{Conv}\qquad\Gamma\vdash a:A}{\Gamma\vdash f\,a:B[a/x]}\ \Pi\textsf{-Elim}`
 
-# 연습문제
+Π-Elim은 곱 타입의 함수를 요구하지만, 합성된 $`F`가 곱이라는 보장은 없다. 판독기 호출에서는 조건식 $`T(\mathsf{false})`이다. Conv가 $`f`를 $`F`에서 드러난 곱으로 옮기는데, Conv에는 전제가 셋 있다. 가운데 전제는 머리 축약의 증거가 채운다. 셋째 전제는 *도착* 곱 자체의 형성을 요구한다. 드러난 머리가 입력 타입과 똑같이 적혀 있을 때도 8장이 그것을 분류하는 이유가 이것이다.
+
+이 분류 없이도 될까? $`\Gamma\vdash F:\mathsf{U}_k`를 안다고 해도 $`\Gamma\vdash\Pi x{:}A.\,B:\mathsf{U}_k`로 넘어가려면 계산이 타입을 보존해야 한다. 의존 언어에서 이것은 5.10절이 책의 범위 밖에 둔 보존 정리의 일부다. 명시적 분류는 빠진 정리를 검사기가 실행마다 하는 검사로 대신한다.
+
+귀납이 성립하는 것은 예산 덕분이다. 예산이 $`n+1`일 때 `inferCore`는 모든 전제를 예산 $`n`으로 실행하므로, $`n`에서 세 핵심 함수의 건전성이 타입 전제를 모두 덮는다. 머리 축약은 증거가 답에 들어 있으므로 가정이 필요 없다.
+
+결론은 $`\Gamma\vdash f\,a:B[a/x]`이다. 그렇다면 $`B[a/x]` 자체는 타입일까? 정리 9.1은 그렇다고 주장하지 않지만, 실행 안에 증거가 있다. $`\Pi x{:}A.\,B`를 분류할 때 검사기는 곱의 우주를 합성했고, 곱의 합성은 Π-Form 경우다. 그 경우는 더 작은 예산으로 $`A`를 $`\Gamma`에서, $`B`를 $`\Gamma,x{:}A`에서 분류했다. 그러니 실행 안에 공역의 분류가 들어 있고, 그 작은 예산에서의 건전성이 $`\Gamma,x{:}A\vdash B:\mathsf{U}_j`를 준다. 인자 검사에서 얻은 $`\Gamma\vdash a:A`와 함께 보조정리 5.4의 뒷부분을 쓰면 $`\Gamma\vdash B[a/x]:\mathsf{U}_j`이다. 동반 파일의 `Dep.Check.infer_typed`는 합성이 성공할 때마다 이것을 말한다. 적형 문맥에서 합성이 돌려준 타입은 타입이다. 둘째 사영과 수송도 같은 추론을 쓴다. 적형 문맥이 필요한 곳은 변수 경우뿐이다. 문맥이 적형이어야 그 항목들이 타입이라는 보장이 있기 때문이다.
+
+8.2절의 판독기 호출에 적용해 보자. $`F_r=\Pi b{:}\mathsf{Bool}.\,T(b)`라 쓴다. 안쪽 적용에서는 $`F_r`의 머리 축약이 Refl로 바로 멈춘다. 검사기는 $`F_r`를 층 $`0`에서 분류하고, $`\mathsf{false}`를 $`\mathsf{Bool}`에서 검사해 $`T(\mathsf{false})`를 얻는다. 바깥 적용에서는 머리 축약이 변환의 If-False 한 걸음으로 $`\mathsf{Bool}\to\mathsf{Bool}`에 이른다. 검사기는 이 화살표를 층 $`0`에서 분류하고 $`\mathsf{true}`를 $`\mathsf{Bool}`에서 검사한다. 바깥 적용을 조립하면 다음과 같다.
+
+$$`\dfrac{\dfrac{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:T(\mathsf{false})\qquad T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}\qquad\vdash\mathsf{Bool}\to\mathsf{Bool}:\mathsf{U}_0}{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}}\ \textsf{Conv}\qquad\vdash\mathsf{true}:\mathsf{Bool}}{\vdash(\mathsf{read}:F_r)\ \mathsf{false}\ \mathsf{true}:\mathsf{Bool}}\ \Pi\textsf{-Elim}`
+
+상수 공역 $`\mathsf{Bool}`에 인자를 대입해도 $`\mathsf{Bool}` 그대로다. 이것은 5.4절이 주석 없는 호출에 대해 설명한 유도다. 다른 점은 안쪽 적용 위에 주석 규칙 Ann이 있고, 정리 4.3의 변환 $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`이 Conv의 가운데 전제로 들어간다는 것뿐이다.
+
+# 9.4 나머지 경우
 %%%
 tag := "ch09-s4"
 number := false
 %%%
 
-각 연습문제는 아래 Lean 편집기나 이 장 코드의 로컬 사본에서 풀 수 있다. `sorry`를 증명으로 바꾸고 선언 머리는 그대로 둔다.
+핵심 보조정리는 예산 $`n`에 대해 세 가지를 한꺼번에 말한다. `inferCore n Γ t = ok A`이면 $`\Gamma\vdash t:A`이다. `checkCore n Γ t A = ok ()`이면 어떤 $`i`에 대해 $`\Gamma\vdash A:\mathsf{U}_i`이고 $`\Gamma\vdash t:A`이다. `classify n Γ A = ok i`이면 $`\Gamma\vdash A:\mathsf{U}_i`이다. 셋 다 $`\Gamma`의 적형성을 말하지 않는다. Var는 문맥에서 해당 항목을 조회하지만, `Has`의 어느 규칙도 문맥 전체가 적형이기를 요구하지 않는다(4장). 증명은 $`n`에 대한 귀납이다. 예산이 0이면 세 함수 모두 `exhausted`를 돌려주므로 증명할 것이 없다. 예산이 $`n+1`이면 예산 $`n`에서 세 진술이 성립한다고 가정하고 각 함수의 경우를 차례로 살핀다.
 
-*9.1.* 예 9.1의 유도를 Lean 증명 항으로 쓰라.
+_Var 경우._ 조회는 저장된 항목을 돌려주되, 지나가는 바인더마다 인덱스를 한 번씩 올린다. 항목 자신의 바인더도 포함한다. 조회가 성공하면 리스트에 대한 귀납으로 `Lookup` 유도를 얻고, Var가 결론을 낸다. _Univ, Bool-Form, Lit 경우_는 같은 이름의 규칙이 주는 타입을 돌려준다.
 
-```lean -keep
-theorem boolId :
-    HasType [] (.lam .bool (.var 0)) (.arr .bool .bool) := by
-  sorry
-```
+_Π-Form, Σ-Form, Id-Form 경우._ Id-Form에서는 공통 타입을 분류하고 두 끝점을 그 타입에서 검사하는데, 이것이 규칙의 전제다. 나머지 둘에서는 $`A`를 $`\Gamma`에서, $`B`를 $`\Gamma,x{:}A`에서 분류했다. 귀납가정이 둘을 각각 $`\mathsf{U}_i`와 $`\mathsf{U}_j`로의 유도로 바꾸고, 형성 규칙이 $`\mathsf{U}_{\max(i,j)}`에서 결론을 낸다. 실행이 돌려준 타입이 바로 그것이다.
 
-*9.2.* 보조정리 9.1을 증명하라. 가능한 유일한 마지막 규칙의 조회 등식을 검사하자.
+_Ann 경우._ 실행은 $`t`를 적힌 타입 $`A`에서 검사하고 $`A`를 돌려주었다. 검사는 언제나 목표를 분류하므로, 검사에 대한 가정이 Ann의 두 전제 $`\Gamma\vdash A:\mathsf{U}_i`와 $`\Gamma\vdash t:A`를 한꺼번에 준다.
 
-```lean -keep
-theorem emptyVar {A} : ¬ HasType [] (.var 0) A := by
-  sorry
-```
+_If 경우(합성)._ 실행은 조건을 $`\mathsf{Bool}`에서 검사하고, 첫째 가지에서 $`A`를 합성하고, 둘째 가지를 $`A`에서 검사했다. If 규칙이 받는 것이 정확히 이 세 유도다.
 
-*9.3.* 보조정리 9.2를 증명하라. 적용의 타입이 $`B`라는 증거에서 숨겨진 인자 타입과 두 전제를 꺼내자.
+_Bool-Elim 경우._ 실행은 조건 $`q`를 $`\mathsf{Bool}`에서 검사하고, 가족 $`P`를 $`\Gamma,z{:}\mathsf{Bool}`에서 분류하고, 두 가지를 $`P[\mathsf{true}/z]`와 $`P[\mathsf{false}/z]`에서 검사했다. 정의 5.2의 Bool-Elim이 요구하는 네 전제가 이것이다. 실행이 돌려준 $`P[q/z]`는 규칙의 결론이다. 검사기도 증명도 조건을 계산하지 않는다.
 
-```lean -keep
-theorem app_inv (h : HasType Γ (.app f a) B) :
-    ∃ A, HasType Γ f (.arr A B) ∧ HasType Γ a A := by
-  sorry
-```
+_Σ-Fst, Σ-Snd 경우._ 적용 경우를 Σ 타입으로 되풀이한다. $`p`의 합성이 $`\Gamma\vdash p:S`를 주고, 머리 축약이 $`S\equiv\Sigma x{:}A.\,B`를 보증하며, 드러난 Σ 타입의 분류가 Conv의 셋째 전제를 채운다. 그러면 Σ-Fst가 $`\mathsf{fst}\ p:A`를, Σ-Snd가 $`\mathsf{snd}\ p:B[\mathsf{fst}\ p/x]`를 결론으로 낸다. 뒤의 것은 실행이 같은 사영으로 만든 타입이다.
 
-:::disclosure
-힌트
+_Transport 경우._ 증거 $`h`의 합성이 $`\Gamma\vdash h:I`를 준다. 머리 축약이 $`I\equiv\mathrm{Id}_A(a,b)`를 보증하고, 드러난 동일성 타입의 분류가 Conv를 완성하므로 $`\Gamma\vdash h:\mathrm{Id}_A(a,b)`이다. 실행은 방금 읽어 낸 공통 타입으로 가족 $`P`를 $`\Gamma,x{:}A`에서 분류하고, $`r`을 $`P[a/x]`에서 검사했다. 정의 7.2의 Transport는 이 세 유도를 받아 $`P[b/x]`를 결론으로 내고, 실행도 이 타입을 돌려주었다.
 
-존재 진술에는 타입을 넣는다. 논리곱에는 함수의 유도와 인자의 유도를 차례로 넣는다.
-:::
+λ 추상, 쌍, 반사성 증명은 합성에서 `mismatch`를 받으므로 그쪽에서는 논증할 것이 없다. 검사는 언제나 목표의 분류로 시작한다. 귀납가정이 이 분류를 $`\Gamma\vdash A:\mathsf{U}_k`로 바꾸고, 이 유도는 검사 진술의 둘째 결론이 되는 동시에 $`A`로 돌아가는 모든 Conv의 셋째 전제가 된다.
 
-*9.4.* 예 9.2에서 $`(\lambda{:}\mathsf{bool}.\,\#0)\,\mathsf{true}`의 타입을 유도할 때 T-App의 두 전제는 무엇인가? Lean으로 유도를 제시하라.
+_Π-Intro 경우._ 실행은 $`A\Downarrow_h\Pi x{:}D.\,C`로 곱을 드러내 분류하고, 몸을 $`\Gamma,x{:}D`에서 $`C`로 검사했다. Π-Intro가 $`\Gamma\vdash\lambda x.\,b:\Pi x{:}D.\,C`를 준다. 증거를 Sym으로 뒤집어 $`\Pi x{:}D.\,C\equiv A`를 얻고, $`A`의 분류와 함께 Conv를 쓴다. 이 경우는 두 분류를 모두 쓴다. 곱의 분류는 Π-Intro에, $`A`의 분류는 Conv에 쓰인다.
 
-```lean -keep
-theorem applyBoolId :
-    HasType [] (.app (.lam .bool (.var 0)) (.lit true))
-      .bool := by
-  sorry
-```
+_Σ-Intro 경우._ 실행은 $`\Sigma x{:}D.\,C`를 드러내 분류하고, $`a`를 $`D`에서, $`b`를 $`C[a/x]`에서 검사했다. Σ-Intro가 $`\langle a,b\rangle:\Sigma x{:}D.\,C`를 결론으로 내고, 뒤집은 증거와 Conv로 $`A`에 돌아간다.
 
-*9.5.* 연습문제 9.4의 유도에 보조정리 9.2를 적용하자. 어떤 타입 $`A`를 되찾는가?
+_Id-Refl 경우._ 실행은 $`\mathrm{Id}_T(l,r)`를 드러내 분류하고, $`a`를 $`T`에서 검사한 뒤 $`a`를 $`l`, $`r`와 각각 비교했다. Id-Refl이 $`\mathsf{refl}\ a:\mathrm{Id}_T(a,a)`를 준다. 보조정리 8.4가 $`a\equiv l`과 $`a\equiv r`를 주고, 동일성 타입의 합동이 공통 타입의 Refl과 함께 이를 $`\mathrm{Id}_T(a,a)\equiv\mathrm{Id}_T(l,r)`로 바꾼다. 첫 Conv는 $`\mathrm{Id}_T(l,r)`의 분류를 쓰고, 둘째 Conv는 $`A`로 돌아간다. 두 끝점이 한 출처에서 나와야 한다는 Id-Refl의 요구를 검사기의 두 비교가 채운다.
 
-# 해답과 더 읽을거리
+_If 경우(검사)._ If 규칙을 $`A`에서 바로 쓴다.
+
+_Conv 경우._ 그 밖의 항은 모두 방향 전환에 이른다. 실행은 $`B`를 합성했고, 비교가 보조정리 8.4로 $`B\equiv A`를 보증했다. Conv는 합성된 유도, 그 증거, $`A`의 분류를 받는다. 9.1절의 경우이고, 9.2절의 지름길 검사기가 셋째 전제 없이 남겨 둔 경우다.
+
+_분류._ 실행은 $`A`에 대해 어떤 $`U`를 합성했고, 머리 축약이 $`U\equiv\mathsf{U}_i`를 보증했다. Univ가 주는 $`\Gamma\vdash\mathsf{U}_i:\mathsf{U}_{i+1}`과 Conv로 $`\Gamma\vdash A:\mathsf{U}_i`를 얻는다.
+
+문맥 보조정리는 예산에 대한 더 짧은 귀납이다. `context n Γ = ok ()`이면 $`\vdash\Gamma`이다. 빈 문맥은 WF-Empty다. $`\Gamma,x{:}A`에서는 실행이 더 작은 예산으로 $`\Gamma`를 검증하고 $`A`를 $`\Gamma`에서 분류했으므로, 귀납가정과 핵심 보조정리, WF-Ext가 결론을 낸다. 정리 9.1과 9.2는 문맥 보조정리를 핵심 보조정리의 첫째, 둘째 진술과 각각 묶는다.
+
+# 9.5 Lean: 함수를 따라가는 증명
 %%%
 tag := "ch09-s5"
 number := false
 %%%
 
-*9.1.* 유도는 T-Var 위에 T-Abs를 쌓은 것이다. T-Var의 조회 등식은 계산으로 성립한다.
+Lean 증명은 9.4절의 경우와 같은 순서로 정의를 따라간다. 첫 도구는 성공한 `do` 블록을 분해한다. 블록 `let x ← r; rest`는 `r >>= fun x => rest`를 뜻하므로, 블록 전체가 성공했다면 `r`이 성공하고 나머지도 성공한 것이다. 동반 파일은 이것을 `simp`용 보조정리로 둔다.
 
 ```lean
-theorem boolId :
-    HasType [] (.lam .bool (.var 0)) (.arr .bool .bool) :=
-  .lam (.var rfl)
+namespace Dep.Check
+
+example {α β : Type} {r : Result α} {f : α → Result β}
+    {b : β} :
+    r.bind f = .ok b ↔ ∃ a, r = .ok a ∧ f a = .ok b := by
+  unfold Result.bind
+  split
+  · simp
+  · simp
+  · simp
+
+end Dep.Check
 ```
 
-*9.2.* `cases h` 뒤에는 생성자 `var`만 남고, 그 전제는 조회 `[][0]? = some A`이다. 조회는 `none`으로 계산되므로 등식에 `cases`를 쓰면 목표가 닫힌다.
+`unfold Result.bind` 뒤에는 목표의 왼쪽이 `match r with …`가 된다. 전술 `split`은 목표에서 첫 `match`나 `if`를 찾아 가지마다 목표를 하나씩 만든다. 각 목표에서 `match`는 그 가지로 바뀌고, 맞춘 식이 어느 패턴인지 기록하는 가정이 생긴다. `r`처럼 맞춘 식이 변수이면 Lean은 가정을 만드는 대신 그 변수를 패턴으로 바꾼다. 여기서 세 목표는 `ok a`, `mismatch`, `exhausted`이고, `simp`가 각각을 닫는다. 변형 `split at h`는 가정 `h` 안의 `match`에 같은 일을 한다. 와일드카드 가지에는 앞의 패턴들이 맞지 않았다는 가정도 붙는다. 위험은 `split`이 이름을 주지 않는다는 데 있다. 새로 생긴 변수에는 3장의 `rename_i`나 뒤따르는 `obtain`으로 이름을 붙여야 한다.
+
+동반 파일의 보조정리 `bind_eq_ok`는 `do`가 만드는 형태인 `>>=`에 대해 같은 사실을 말한다. 이 보조정리와 함께 쓰면 `simp only [inferCore, bind_eq_ok] at h`는 `inferCore`의 등식 하나를 펼치고, 성공한 실행을 전제마다 하나씩인 존재 명제의 사슬로 바꾼다. 둘째로 간단한 사실은 생성자에 관한 것이다. `h : Result.ok a = Result.ok b`이면 `injection h with h'`가 `h' : a = b`를 준다. 같은 생성자를 적용한 두 값은 인자가 같을 때만 같기 때문이다. `.mismatch = .ok b`처럼 서로 다른 생성자에 쓰면 `injection`이 목표를 닫는다. Lean은 생성자를 비교하기 전에 양쪽을 계산하므로, 한쪽이 생성자로 계산되는 함수 호출이어도 `injection`을 쓸 수 있다.
 
 ```lean
-theorem emptyVar {A} : ¬ HasType [] (.var 0) A := by
-  intro h
-  cases h with
-  | var look => cases look
+namespace Dep.Check
+
+example {n l : Nat} {Γ : List E} {A : E}
+    (h : inferCore (n+1) Γ (.univ l) = .ok A) :
+    Has Γ (.univ l) A := by
+  injection h with h
+  subst h
+  exact .univ
+
+end Dep.Check
 ```
 
-*9.3.* 역전하면 `app`만 남는다. 그 전제가 두 유도이고 인자 타입이 증인이다.
+호출 `inferCore (n+1) Γ (.univ l)`은 `.ok (.univ (l+1))`로 계산되므로 `injection`이 `.univ (l+1) = A`를 준다. 이어서 전술 `subst`가 `A`를 바꾼다(7장). λ 추상의 합성처럼 호출이 `mismatch`로 계산되면 `cases h`가 목표를 닫는다. 서로 다른 생성자를 잇는 `Eq`의 생성자는 없기 때문이다.
+
+핵심 보조정리는 예산 하나에 대한 진술 하나다. 그래야 예산에 대한 귀납의 가정에 세 함수가 모두 들어간다.
 
 ```lean
-theorem app_inv (h : HasType Γ (.app f a) B) :
-    ∃ A, HasType Γ f (.arr A B) ∧ HasType Γ a A := by
-  cases h with
-  | app hf ha => exact ⟨_, hf, ha⟩
+namespace Dep.Check
+
+example (n : Nat) : CoreSound n =
+    ((∀ {Γ t A}, inferCore n Γ t = .ok A → Has Γ t A) ∧
+     (∀ {Γ t A}, checkCore n Γ t A = .ok () →
+        (∃ i, Has Γ A (.univ i)) ∧ Has Γ t A) ∧
+     (∀ {Γ A i}, classify n Γ A = .ok i →
+        Has Γ A (.univ i))) :=
+  rfl
+
+end Dep.Check
 ```
 
-*9.4.* 첫 전제는 빈 문맥에서 항등 함수의 화살표 타입 유도 `boolId`이다. 둘째 전제는 리터럴 $`\mathsf{true}`의 타입 $`\mathsf{bool}`을 주는 `HasType.lit`이다. 두 전제의 순서를 바꾸면 함수의 유도가 와야 할 자리에 리터럴의 유도가 오고, Lean은 그 항을 거부한다.
+예산이 0인 경우는 논증할 것이 없다. 각 함수가 곧바로 `exhausted`를 돌려주고, 이것은 `ok`와 같을 수 없다. 전술 `intros`는 목표에 드러난 바인더를 접근할 수 없는 이름으로 한꺼번에 도입한다. 정의를 펼쳐 가정을 더 찾지는 않는다. 이어서 `rename_i h`가 마지막 가정인 실패한 등식에 이름을 붙인다.
 
 ```lean
-theorem applyBoolId :
-    HasType [] (.app (.lam .bool (.var 0)) (.lit true))
-      .bool :=
-  .app boolId .lit
+namespace Dep.Check
+
+example : CoreSound 0 := by
+  refine ⟨?_, ?_, ?_⟩ <;> intros <;> rename_i h <;> cases h
+
+end Dep.Check
 ```
 
-이름을 붙인 생성자로 같은 유도를 쓸 수도 있다.
+정리 `core_sound`는 `induction n with`로 `CoreSound n`을 증명한다. 이것은 함수 정의를 따라가는 귀납이다. 세 함수는 서로를 부를 때마다 예산을 하나씩 줄이므로, 귀납가정이 각 재귀 호출에 필요한 바로 그것이 된다. 진술은 연언마다 그 안에서 $`\Gamma`, $`t`, $`A`를 한정하므로 귀납가정을 λ 몸이나 가족의 확장된 문맥에도 쓸 수 있다. 다음 수 경우는 함수마다 하나씩 세 목표로 나뉜다. 합성 목표에서는 `cases t with`가 생성자마다 목표를 만들고, 각 목표는 `inferCore`의 가지 하나를 따라간다. 적용 경우는 9.3절의 논증을 Lean으로 옮긴 것이다.
 
 ```lean
-example :
-    HasType [] (.app (.lam .bool (.var 0)) (.lit true))
-      .bool := by
-  exact HasType.app boolId HasType.lit
+namespace Dep.Check
+
+example {n : Nat} {Γ : List E} {f a A : E}
+    (ihInfer : ∀ {Γ t A}, inferCore n Γ t = .ok A →
+      Has Γ t A)
+    (ihCheck : ∀ {Γ t A}, checkCore n Γ t A = .ok () →
+      (∃ i, Has Γ A (.univ i)) ∧ Has Γ t A)
+    (ihClassify : ∀ {Γ A i}, classify n Γ A = .ok i →
+      Has Γ A (.univ i))
+    (h : inferCore (n+1) Γ (.app f a) = .ok A) :
+    Has Γ (.app f a) A := by
+  simp only [inferCore, bind_eq_ok] at h
+  obtain ⟨F, hf, ⟨head, hF⟩, -, h⟩ := h
+  simp only at h
+  split at h
+  · rename_i D C
+    simp only [bind_eq_ok, pure_eq_ok] at h
+    obtain ⟨i, hhead, ⟨⟩, ha, rfl⟩ := h
+    have hf' : Has Γ f (.pi D C) :=
+      .conv (ihInfer hf) hF (ihClassify hhead)
+    exact .app hf' (ihCheck ha).2
+  · cases h
+
+end Dep.Check
 ```
 
-*9.5.* 증인은 $`\mathsf{bool}`이다. 빈 문맥에서 함수에는 $`\mathsf{bool}\to\mathsf{bool}`의 유도가 있고, 인자에는 T-Lit에 의한 $`\mathsf{bool}`의 유도가 있다.
+첫 `simp only` 뒤의 `h`는 `f`의 합성이 어떤 `F`를 돌려주었고, 머리 축약이 식 `head`와 증거 `hF : Conv F head`를 돌려주었으며, 블록의 나머지가 성공했다고 말한다. 패턴 `-`는 증명에 더는 필요 없는 머리 축약의 등식을 버리고, 둘째 `simp only`는 쌍의 사영을 `head`로 줄인다. 이제 `split at h`가 검사기의 `match head with`를 나눈다. 첫 목표에서 `head`는 곱이고, `rename_i`가 그 두 부분에 `D`와 `C`라는 이름을 붙인다. 둘째 목표에서 검사기는 `mismatch`라고 답했고, 이것은 `ok A`와 같을 수 없다. 첫 목표에서 패턴 `⟨⟩`는 인자 검사의 `()`에 맞고, `rfl`은 `A` 자리에 `inst C a`를 넣는다. 마지막 두 줄이 9.3절의 유도 트리다.
+
+문맥 보조정리는 예산에 대한 귀납의 다른 형태를 보여 준다. 재귀 호출이 문맥의 꼬리를 검증하므로, 귀납가정 안에서 문맥이 달라질 수 있어야 한다.
 
 ```lean
-example :
-    ∃ A, HasType [] (.lam .bool (.var 0)) (.arr A .bool) ∧
-      HasType [] (.lit true) A :=
-  app_inv applyBoolId
+namespace Dep.Check
 
-end STLC
+example {n : Nat} {Γ : List E}
+    (h : context n Γ = .ok ()) : WF Γ := by
+  induction n generalizing Γ with
+  | zero => cases h
+  | succ n ih =>
+    cases Γ with
+    | nil => exact .nil
+    | cons A Γ =>
+      simp only [context, bind_eq_ok] at h
+      obtain ⟨⟨⟩, hΓ, i, hA, -⟩ := h
+      exact .cons (ih hΓ) ((core_sound n).2.2 hA)
+
+end Dep.Check
 ```
 
-*더 읽을거리 · Church와 Curry.* 이 장의 람다 추상은 Church의 정식화처럼 매개변수의 타입을 달고 있다. Mimram §4.1.2–4.1.4는 이 방식으로 문맥과 타입 규칙을 제시하고, Nederpelt와 Geuvers §2.4는 Church식 $`\lambda{\to}`의 유도 규칙을 유도 예와 함께 제시한다. Curry의 정식화에서는 람다 추상에 주석이 없어서 $`\lambda x.\,x` 같은 항이 여러 타입을 가진다. 주석이 있으면 타입이 있는 항은 주어진 문맥에서 타입을 정확히 하나 가진다. 12장은 이 관찰을 알고리즘으로 바꾼다.
+`generalizing Γ`가 없으면 가정 `ih`는 원래의 `Γ`에 대해서만 말하고, 꼬리에 대한 호출 `ih hΓ`는 타입 검사를 통과하지 못한다. 1장의 규칙이 여기에도 적용된다. 재귀 호출이 바꾸는 것은 모두 일반화한다.
 
-*더 읽을거리 · 기본 성질.* Mimram §4.1.5는 타입 체계의 기본 성질을 나열한다. 쓰지 않는 항목을 문맥에 추가해도, 변수에 타입이 있는 항을 치환해도 타입이 보존된다. 이것이 10장의 주제다.
+검사기가 바뀌어도 이 증명들을 짧고 튼튼하게 유지하는 습관이 몇 가지 있다. 등식은 `simp only [inferCore, bind_eq_ok] at h`로 하나씩 펼친다. 그냥 `simp [inferCore] at h`라고 쓰면 예산이 숫자인 호출까지 계속 펼칠 수 있다. 전제는 `do` 블록의 순서대로 `obtain`으로 분해한다. 그러면 전제의 순서가 바뀌었을 때 바뀐 경우만 깨진다. `cases t with`에는 생성자마다 이름 붙인 경우를 하나씩 적는다. 그러면 새 생성자가 생겼을 때 빠진 경우로 보고된다. 맞춘 식에 손으로 `cases`를 쓰기보다 `split at h`를 쓴다. `split`은 현재 정의가 쓰는 패턴을 그대로 따르기 때문이다. 마지막으로 `#print axioms`는 선언이 기대는 공리를, 쓰인 보조정리를 모두 거슬러 올라가 나열한다.
 
-# 출처와 형식화
+```lean
+#print axioms Dep.Check.infer_sound
+#print axioms Dep.Check.check_sound
+```
+
+두 답 모두 `[propext, Quot.sound]`이다. 다시 쓰기 전술이 쓰는 표준 공리다. 두 정리 모두 `Classical.choice`에도, 끝나지 않은 `sorry` 뒤에 있는 공리 `sorryAx`에도 기대지 않는다. 이 명령은 정교화가 답하지 않는 질문에 답한다. 정교화되는 증명도 `sorry`로 남겨 둔 보조정리를 쓸 수 있기 때문이다.
+
+# 9.6 판독기 검사의 증거 되찾기
 %%%
 tag := "ch09-s6"
 number := false
 %%%
 
-타입 규칙은 Mimram, *Program = Proof*(2026-12-03 편집본) §§4.1.2–4.1.4와 Nederpelt–Geuvers §2.4의 불 값이 있는 단순 타입 람다 계산의 규칙이며, 문맥이 목록이 되도록 de Bruijn 인덱스로 썼다. [Mimram, §4.1.2, 175쪽](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=175) · [Mimram, §4.1.4, 176쪽](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=176) · [Nederpelt–Geuvers 목차](https://assets.cambridge.org/97811070/36505/frontmatter/9781107036505_frontmatter.pdf#page=7) · [TAPL 목차](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+8장은 판독기를 $`F_r=\Pi b{:}\mathsf{Bool}.\,T(b)`에서 성공적으로 검사하며 끝났다. 그 실행을 안쪽 답부터 바깥으로 거꾸로 읽으면, 9.4절의 증명이 걸음마다 유도를 하나씩 쌓는다.
 
-* *정의 9.1과 9.2.* Mimram §§4.1.2–4.1.4, Nederpelt–Geuvers §2.4, TAPL §9.2. Lean으로 검사됨.
-* *예 9.1과 9.2.* 이 책에서 정식화했다. Lean으로 검사됨(연습문제 9.1과 9.4).
-* *보조정리 9.1.* 이 책에서 정식화했다. Lean으로 검사됨(연습문제 9.2).
-* *보조정리 9.2.* TAPL §9.3, 타입 관계의 역전. Lean으로 검사됨(연습문제 9.3).
+먼저 $`F_r`의 분류를 보자. 곱을 합성하면서 검사기는 $`\mathsf{Bool}`을 층 $`0`에서 분류하고, $`T(b)`를 문맥 $`b{:}\mathsf{Bool}`에서 분류했다. 이때 조건식의 If 경우는 $`b`를 $`\mathsf{Bool}`에서 검사하고 두 가지가 모두 $`\mathsf{U}_0`에 있음을 확인했다. 핵심 보조정리는 이것을 Π-Form으로 바꾼다. 정리 4.3의 유도 대신 검사기가 만든 $`T(b):\mathsf{U}_0`의 유도가 들어가고, 끝에 Refl에 의한 Conv가 붙는다. 다음은 λ 경우다. $`F_r`의 머리 축약은 바로 멈추고, 검사기는 곱을 한 번 더 분류한다. 그리고 문맥에 $`b{:}\mathsf{Bool}`을 추가한 뒤 몸이 $`T(b)`에 맞는지 확인한다. 몸은 case 식인데, case 식에는 따로 검사 규칙이 없으므로 방향 전환을 거쳤다. 그 합성은 Bool-Elim 경우다. 검사기는 조건 $`b`를 Var와 같은 트리의 비교로 $`\mathsf{Bool}`에서 검사하고, 가족 $`T(z)`를 $`z`를 더한 문맥에서 분류한다. 참 가지는 9.1절의 작은 예처럼 $`T(\mathsf{true})`에서 검사한다. 거짓 가지 $`\mathsf{flip}`은 λ다. $`T(\mathsf{false})`의 머리 축약이 If-False로 $`\mathsf{Bool}\to\mathsf{Bool}`을 드러내므로, 9.4절의 λ 경우가 $`\mathsf{flip}`의 몸인 보통 조건식을 $`\mathsf{Bool}`에서 검사한다. 결과 타입은 $`T(z)[b/z]=T(b)`이고, 기대 타입 $`T(b)`와의 비교는 같은 트리에서 성공한다.
+
+결과는 5.6절의 `read_typed`와 같은 판단을, 같은 자리에 같은 규칙을 써서 증명한다. Bool-Elim 위의 Π-Intro, $`\mathsf{U}_0`에 있는 가족, 가지마다 하나씩인 Conv가 그렇다. 덧붙은 걸음은 세 종류다. 방향 전환을 거친 검사 판단은 증거가 Refl일 수도 있는 Conv로 끝난다. λ는 드러난 곱에서 기대 타입으로 돌아가는 Conv로 끝나는데, 여기서는 판독기에 Refl을, $`\mathsf{flip}`에 뒤집은 If-False 걸음을 쓴다. 분류는 합성된 우주에서 보고된 우주로 가는 Conv로 끝난다. 어느 것도 결론을 바꾸지 않으며, 손으로 쓰는 사람이라면 빼 버릴 걸음들이다.
+
+*따름정리 9.3 (검사기에서 얻는 판독기의 유도).* $`\vdash\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b)`이고 $`\vdash(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf{true}:\mathsf{Bool}`이다. 둘 다 검사기의 성공한 실행에서 나온다. 앞의 것은 판독기에 대한 `check`에서 정리 9.2로, 뒤의 것은 주석을 단 호출에 대한 `infer`에서 정리 9.1로 얻는다.
+
+Lean에서 두 실행은 Lean이 계산으로 판정하는 등식이고, 건전성이 이 등식을 유도로 바꾼다. 이 블록은 5장의 `read`에 기댄다.
+
+```lean -keep
+namespace Dep.Check
+
+theorem read_checked :
+    Has [] read (.pi .bool (T (.var 0))) ∧
+    Has [] (.app (.app (.ann read (.pi .bool (T (.var 0))))
+      (.lit false)) (.lit true)) .bool := by
+  have reader : check 32 [] read
+      (.pi .bool (T (.var 0))) = .ok () := rfl
+  have call : infer 32 []
+      (.app (.app (.ann read (.pi .bool (T (.var 0))))
+        (.lit false)) (.lit true)) = .ok .bool := by decide
+  exact ⟨(check_sound reader).2.2, (infer_sound call).2⟩
+
+end Dep.Check
+```
+
+5.6절에서는 규칙, 가족, 변환을 모두 우리가 골랐다. 여기서는 식 두 개와 예산 하나를 적었을 뿐이고, Lean이 검사기를 실행했으며, 건전성 정리가 유도를 만들었다. 첫째 연언에 Π-Elim을 쓰면 모든 닫힌 불 값 $`q`에 대해 정리 5.3을 얻는다. 통하는 가장 작은 예산은 첫째 실행이 $`10`, 둘째 실행이 $`13`이다.
+
+6장과 7장의 열린 예에서도 같은 방법으로 유도를 되찾는다. 검사기는 정리 6.3의 소비자를 $`\mathsf{Packet}\to\mathsf{Bool}`에서 받아들이고, 정리 7.3의 옮긴 응답을 문맥 $`b,c{:}\mathsf{Bool},\ h{:}\mathrm{Id}_{\mathsf{Bool}}(b,c),\ r{:}T(b)`에서 $`\mathsf{Packet}`으로 받아들인다. Lean 리스트에서는 이 문맥을 새 가정부터 적는다.
+
+```lean -keep
+namespace Dep.Check
+
+example : Has [] consume (arr Packet .bool) := by
+  have run : check 32 [] consume (arr Packet .bool) =
+      .ok () := rfl
+  exact (check_sound run).2.2
+
+example :
+    let Γ : List E := [T (.var 2),
+      .id .bool (.var 1) (.var 0), .bool, .bool]
+    WF Γ ∧ Has Γ (moveReply (.var 2) (.var 1) (.var 0))
+      Packet := by
+  intro Γ
+  have run : check 32 Γ
+      (moveReply (.var 2) (.var 1) (.var 0)) Packet =
+      .ok () := rfl
+  exact ⟨(check_sound run).1, (check_sound run).2.2⟩
+
+end Dep.Check
+```
+
+둘째 예는 문맥의 적형성도 되찾는다. 가장 오래된 가정 $`b`와 $`c`는 불 값이고, 검사기는 증거 타입 $`\mathrm{Id}_{\mathsf{Bool}}(b,c)`를 둘의 문맥에서 분류하고, $`T(b)`를 $`h`까지 들어간 문맥에서 분류한다. 7장은 이 문맥이 말이 된다고 가정했지만, 여기서는 `context`를 한 번 실행해 그것을 확인한다.
+
+# 9.7 거부를 읽는 법
+%%%
+tag := "ch09-s7"
+number := false
+%%%
+
+건전성은 한 방향이다. ‘예’를 유도로 바꾸지만 `mismatch`나 `exhausted`에 대해서는 아무 말도 하지 않는다. 거부는 한 실행의 한 검사가 실패했거나 실행이 끝나지 않았다는 보고다. 다음 네 거부로 그 보고가 무엇을 말하는지 살펴보자.
+
+```lean -keep
+namespace Dep.Check
+
+example : infer 32 [] read = .mismatch := rfl
+
+example : check 9 [] read (.pi .bool (T (.var 0))) =
+    .exhausted := rfl
+
+example : infer 32 []
+    (.app (.ann (.lam (.pair (.var 0) (.app read (.var 0))))
+      (.pi .bool Packet)) flipBit) = .mismatch := rfl
+
+example : check 32 [] (.univ 0) (.univ 0) = .mismatch := rfl
+
+end Dep.Check
+```
+
+첫째 거부는 유도할 수 있는 판단에 관한 것이다. 맨 판독기의 합성은 λ에서 실패한다. λ에는 합성 규칙이 없기 때문이다. 그런데도 따름정리 9.3은 $`\vdash\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b)`를 준다. 이 `mismatch`는 판독기에 타입이 없다는 말이 아니라, 합성이 잘못된 질문이었다는 말이다. 둘째 거부는 따름정리 9.3과 같은 검사를 예산 $`9`로, 곧 통하는 가장 작은 예산보다 하나 적게 실행한 것이다. `exhausted`는 실행에 걸음이 더 필요했다는 것만 말하며, 정리 9.2는 이에 대해 아무것도 주장하지 않는다.
+
+셋째 거부는 8장 과제의 프로그램 $`\mathsf{send}=\lambda b.\,\langle b,\mathsf{read}\ b\rangle`에 $`\Pi b{:}\mathsf{Bool}.\,\mathsf{Packet}`을 주석으로 달고 $`\mathsf{flip}`에 적용한 것이다. 검사기는 주석의 곱을 드러내고 인자를 정의역 $`\mathsf{Bool}`에서 검사한다. 인자는 λ이고, λ를 검사하려면 기대 타입의 머리에 곱이 있어야 한다. 그러나 $`\mathsf{Bool}`은 걸음도 없고 곱도 아니다. 실패한 검사가 이것이다. 이에 대응하는 선언적 주장은 $`\mathsf{send}\ \mathsf{flip}`에 아무 타입도 없다는 것이다. 이 검사는 그 주장을 증명하지 않는다. 적용에 타입을 주는 유도가 있다고 가정하자. 주석 규칙을 거꾸로 읽고, 변환 관계인 두 곱은 정의역도 변환 관계라는 곱의 단사성을 쓰면, $`\mathsf{flip}`에 $`\mathsf{Bool}`과 변환 관계인 타입이 있어야 한다. λ의 유도는 Π-Intro 뒤에 변환이 이어지는 꼴로 끝나므로, 그 타입은 어떤 곱과 변환 관계에 있게 된다. 이때 $`\mathsf{Bool}`을 배제하려면 단사성 자체와 마찬가지로 합류성이 다시 필요하다. 이 거부가 왜 바람직한지는 실행이 보여 준다. 주석이 지워지고, 바깥 β 걸음이 $`\langle\mathsf{flip},\mathsf{read}\ \mathsf{flip}\rangle`을 만들고, Pair-R 아래에서 $`\mathsf{read}`의 β 걸음이 $`\mathsf{flip}`에 대한 case 식을 만든다. 그 뒤 Case-Cond는 λ에서 걸음을 내지 못한다. 쌍은 값이 되기 전에 막힌다. 연습 시트에서 마지막 두 상태를 Lean으로 확인한다.
+
+넷째 거부는 $`\mathsf{U}_0:\mathsf{U}_0`이다. 검사는 Univ로 $`\mathsf{U}_1`을 합성해 $`\mathsf{U}_0`와 비교한다. 두 트리 모두 걸음이 없고 층이 다르다. $`\vdash\mathsf{U}_0:\mathsf{U}_0`의 유도가 없다는 선언적 주장은 이보다 강하다. 유도가 있다면 Univ 뒤에 변환이 이어지는 꼴로 끝날 것이고, 그러면 $`\mathsf{U}_1`과 $`\mathsf{U}_0`가 변환 관계에 있게 된다. 과제 시트는 여기까지를 Lean으로 증명한다. 서로 다른 우주는 변환 관계에 있지 않다는 마지막 걸음은 이번에도 모든 변환 사슬에 대한 진술이다. 이 주장은 중요하다. Löh, McBride, Swierstra는 $`*`의 종류가 $`*`인 자기들의 체계에서는 Girard의 역설로 어떤 타입에도 원소를 만들 수 있어 체계가 건전하지 않으며, 표준적인 해결책은 우주의 위계라고 지적한다([§5, p. 1029](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=29)). 4장은 그 위계를 Univ에 넣었다. 검사기는 위계를 지키지만, 규칙도 지킨다는 것을 증명하려면 9.8절의 이론이 필요하다.
+
+이 경우들은 세 질문을 구별한다. 검사기가 항을 받아들였는가? 이것은 계산이며 `rfl`로 판정한다. 유도가 있는가? ‘예’라는 답은 정리 9.1과 9.2로 이 질문을 해결하지만, 첫째 예가 보여 주듯 ‘아니오’는 그렇지 못하다. 유도가 없는가? 이 질문에는 모든 유도에 대한 논증이 필요하고, 이 언어에서는 그 논증이 변환 전체를 거친다. 8.6절은 `exhausted`를 `mismatch`로 읽지 말라고 경고했다. 건전성은 여기에 두 답 모두 유도가 없다는 증명이 아니라는 경고를 더한다.
+
+# 9.8 범위 밖: 완전성
+%%%
+tag := "ch09-s8"
+number := false
+%%%
+
+완전성 정리라면 방향이 반대다. 유도할 수 있는 판단은 모두 검사기가 받아들인다는 것이다. 이렇게 진술하면 우리 검사기에서는 거짓이고, 그 이유는 변환과 상관이 없다. 항 $`(\lambda x.\,x)\ \mathsf{true}`는 Π-Intro와 Π-Elim으로 유도하면 타입이 $`\mathsf{Bool}`이지만, 맨 판독기에서처럼 합성은 λ에서 실패한다. 함수 자리는 여전히 합성되어야 하므로, 함수까지 닿을 만큼 예산이 있으면 $`\mathsf{Bool}`에 대한 검사도 실패한다. 양방향 검사기는 주석을 보탠다는 조건 아래에서만 완전하다. Dunfield와 Krishnaswami는 올바른 진술을 *주석 가능성(annotatability)*이라 부른다. 유도할 수 있는 판단은 항에 주석을 더 단 어떤 형태에서 성립한다는 것이다([§3.2, p. 5](https://arxiv.org/pdf/1908.05839v2#page=5)). 그들은 자기들의 방법으로 만든 체계에 대해 이것을 선언적 유도에 대한 귀납으로 증명한다([§4.5.3, p. 12](https://arxiv.org/pdf/1908.05839v2#page=12)).
+
+의존 타입과 변환이 있으면 주석 가능성은 더 어렵다. $`\Gamma\vdash f:F`이고 $`F\equiv\Pi x{:}A.\,B`가 앞뒤로 오가는 사슬로 성립한다고 하자. 검사기는 $`F`의 머리 축약이 예산 안에서 곱을 찾을 때만 곱에 이른다. 언제나 찾을 수 있다는 것을 증명하려면, 변환 관계인 식들이 공통의 식으로 줄어든다는 합류성과 축약이 끝난다는 정규화가 필요하다. 정규화는 모든 구문 트리에서 성립할 수 없다. 자기 적용 $`(\lambda x.\,x\,x)\,(\lambda x.\,x\,x)`는 자기 자신으로 줄어든다. 그래서 정규화는 검사기가 형성 검사를 거친 뒤 줄이는 식, 예컨대 타입이 있는 식에 대해 증명해야 한다. 정규형 비교로 변환을 판정할 수 있는 것도 두 성질이 성립하고 고른 축약이 정규형까지 닿는 범위에서다. 이 책은 둘 다 증명하지 않으므로, 예산을 받는 우리 함수의 완전성, 변환의 결정 가능성, 앞에서 쓴 분리($`\mathsf{Bool}\not\equiv\mathsf{U}_0`, $`\mathsf{U}_1\not\equiv\mathsf{U}_0`)는 이 책의 범위를 넘는다. 앞에서 인용한 주석 가능성 정리는 다른 체계에 관한 것이고, 이 함수들에는 적용되지 않는다. 체계 전체의 무모순성도 같은 이론에 속한다.
+
+변환이 없는 조각에서는 완전성에 손이 닿고, 옛 판은 그것을 증명했다. 옛 판 12장은 추상에 주석을 단 단순 타입 람다 계산의 타입 추론을 정의하고, 정리 12.1(완전성)을 타입 유도에 대한 귀납으로, 정리 12.2(건전성)를 항에 대한 귀납으로 증명했다. Lean 증명은 [옛 12장 소스](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch12.lean)에 있다. 그곳에서는 모든 추상이 매개변수 타입을 지니고 단순 타입은 계산되지 않으므로, 항마다 타입이 많아야 하나이고 추론은 그 타입을 찾거나 유도가 없음을 보인다. 여기서는 주석 없는 λ를 합성하지 않고 검사하며, 타입이 계산되고, 거부는 예산이나 방향의 문제일 수 있다.
+
+이 책은 한 질문에서 출발했다. 입력에 따라 결과 타입이 달라지는 프로그램을 실행하기 전에 검사하고, 그 판정을 정당화할 수 있는가? 1부는 단순한 언어에서 타입이 있는 프로그램은 막히지 않음을 보였다. 2부는 값에서 계산되는 타입, 인자에 따라 결과 타입이 달라지는 함수, 자기 모드를 함께 지니는 쌍, 응답을 이름 사이에서 옮기는 증거를 썼다. 3부는 규칙을 검사기로 바꾸고 그 ‘예’가 규칙에 의한 유도임을 증명했다. 남은 것은 그 역과 그 뒤에 있는 변환의 이론, 곧 합류성, 정규화, 결정 가능성, 무모순성이다. 우리 검사기의 거부는 한 실행의 결과다. 거부에서 어떤 판단의 유도가 없다고 결론 내리려면, 그 실행이 다룬 입력과 방향에 대한 완전성 근거가 따로 필요하다.
+
+# 9.9 이 장에서 새로 소개한 Lean 구성 요소
+%%%
+tag := "ch09-s9"
+number := false
+%%%
+
+다음 구성 요소는 함수의 답을 분해하고, 증명이 무엇에 기대는지 확인한다.
+
+:::table +header
+*
+  * 구성 요소
+  * 하는 일
+  * 절
+*
+  * `split`, `split at h`
+  * 목표나 `h` 안의 첫 `match`나 `if`에서 가지마다 목표를 하나씩 만들고, 어느 패턴이 맞는지 기록한다.
+  * 9.5
+*
+  * `injection h with h'`
+  * 한 생성자를 두 번 적용한 값 사이의 등식에서 인자들의 등식을 얻는다. 생성자가 다르면 목표를 닫는다.
+  * 9.5
+*
+  * `induction n generalizing x with`
+  * `n`에 대한 재귀로 정의한 함수를 따라가는 귀납이다. 재귀 호출이 바꾸는 변수는 모두 가정 안에서 달라질 수 있어야 한다.
+  * 9.5
+*
+  * `intros`
+  * 목표에 드러난 바인더를 접근할 수 없는 이름으로 한꺼번에 도입한다. 정의는 펼치지 않는다.
+  * 9.5
+*
+  * `#print axioms`
+  * 선언이 기대는 공리를 나열한다. 끝나지 않은 증명에서 온 `sorryAx`도 포함한다.
+  * 9.5
+:::
+
+이 장의 연습 시트, 과제 시트, 해답은 서로 다른 Lean 파일이다. 장 아래 패널에서 받을 수 있다.

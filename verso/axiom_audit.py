@@ -97,15 +97,15 @@ def compile_module(source, name, root):
 
 
 def mutation_test():
-    """Replace an exported solution of Chapter 1 by sorry; the audit must name it."""
-    source = (BOOK / 'Ch01.lean').read_text(encoding='utf-8')
-    solution = 'fun g f a => g (f a)'
-    if source.count(solution) < 1:
+    """Replace an exported solution of Chapter 1's sheet by sorry; the audit must name it."""
+    source = (BOOK / 'Sheets' / 'Ch01' / 'Solutions.lean').read_text(encoding='utf-8')
+    solution = '(g : B → C) (f : A → B) (a : A) : C :=\n  g (f a)'
+    if source.count(solution) != 1:
         raise SystemExit('Mutation target missing: update axiom_audit.mutation_test with a Chapter 1 solution term')
     mutants = {
-        'AuditMutantSolution': source.replace(solution, 'sorry', 1),
-        'AuditMutantExtra': source.rstrip('\n') + '\n\n```lean\nnamespace Ch01\ntheorem auditMutant : True := sorry\nend Ch01\n```\n',
-        'AuditMutantAxiom': source.rstrip('\n') + '\n\n```lean\nnamespace Ch01\naxiom auditPostulate : False\ntheorem auditMutant : 1 = 2 := auditPostulate.elim\nend Ch01\n```\n',
+        'AuditMutantSolution': source.replace(solution, '(g : B → C) (f : A → B) (a : A) : C :=\n  sorry', 1),
+        'AuditMutantExtra': source.rstrip('\n') + '\n\nnamespace AuditMutant\ntheorem auditMutant : True := sorry\nend AuditMutant\n',
+        'AuditMutantAxiom': source.rstrip('\n') + '\n\nnamespace AuditMutant\naxiom auditPostulate : False\ntheorem auditMutant : 1 = 2 := auditPostulate.elim\nend AuditMutant\n',
     }
     with TemporaryDirectory() as tmp:
         for name, text in mutants.items():
@@ -116,7 +116,7 @@ def mutation_test():
                 raise SystemExit(f'{name}: the audit accepted a mutated solution\n{output[:3000]}')
             print(f'{name}: rejected ({expected})')
         if 'composeTerm depends on sorryAx' not in audit(['AuditMutantSolution'], extra_path=tmp)[1]:
-            raise SystemExit('AuditMutantSolution: the failure does not name Ch01.composeTerm')
+            raise SystemExit('AuditMutantSolution: the failure does not name composeTerm')
     print('Mutation test passed: solutions replaced by sorry or new axioms fail the audit.')
 
 

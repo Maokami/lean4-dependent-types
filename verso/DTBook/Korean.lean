@@ -1,3 +1,5 @@
+import DTBook.Glossary
+import DTBook.Sources
 import DTBook.Translations.Ch01
 import DTBook.Translations.Ch02
 import DTBook.Translations.Ch03
@@ -7,29 +9,6 @@ import DTBook.Translations.Ch06
 import DTBook.Translations.Ch07
 import DTBook.Translations.Ch08
 import DTBook.Translations.Ch09
-import DTBook.Translations.Ch10
-import DTBook.Translations.Ch11
-import DTBook.Translations.Ch12
-import DTBook.Translations.Ch13
-import DTBook.Translations.Ch14
-import DTBook.Translations.Ch15
-import DTBook.Translations.Ch16
-import DTBook.Translations.Ch17
-import DTBook.Translations.Ch18
-import DTBook.Translations.Ch19
-import DTBook.Translations.Ch20
-import DTBook.Translations.Ch21
-import DTBook.Translations.Ch22
-import DTBook.Translations.Ch23
-import DTBook.Translations.Ch24
-import DTBook.Translations.Ch25
-import DTBook.Translations.Ch26
-import DTBook.Translations.Ch27
-import DTBook.Translations.Ch28
-import DTBook.Translations.Ch29
-import DTBook.Translations.Ch30
-import DTBook.Glossary
-import DTBook.Sources
 
 -- The complete Korean edition, rendered by MainKo.lean. Its preface mirrors Translations/home.html.
 open Verso.Genre Manual
@@ -40,17 +19,17 @@ shortTitle := "명세에서 증명까지"
 tag := "dt-book-ko"
 %%%
 
-소포 스캔 기록을 읽고 그 소포를 출고해도 되는지 판단하는 프로그램은 하나의 약속을 한다. Lean에서는 그 약속을 함수의 타입으로 적고, 그 타입에 맞는 항을 만든다. 그 항이 곧 약속이 지켜진다는 증명이다. [6장](chapter-06/index.html)까지 읽으면 외부에서 받은 위치의 도장을 읽는 검사기를 작성하고, 범위 안의 요청은 반드시 성공하는지, 성공한 답이 요청한 위치와 같은지, 검사기가 정확히 언제 실패하는지를 모든 입력에 대해 증명한다.
+프로그램은 입력에 따라 타입이 달라지는 결과를 약속할 수 있다. 한 모드에서는 불 값을, 다른 모드에서는 함수를 돌려주는 판독기가 그렇고, 자기 모드를 함께 담은 패킷도 그렇다. 이 책은 작은 언어가 그런 프로그램을 실행 전에 어떻게 검사할 수 있는지, 그리고 성공한 검사를 규칙으로 어떻게 정당화할 수 있는지 묻는다. 그 답으로 Lean 안에서 언어를 만들고, 규칙을 귀납 정의로 적고, 규칙이 보장하는 것을 증명한다.
 
-책의 후반부에서는 Lean을 다른 언어를 기술하는 언어로 쓴다. 작은 객체언어의 문법과 규칙을 정의하고 그 언어의 평가, 바인딩, 타입에 관한 성질을 증명한다. 7–14장은 평가, 치환, 타입 안전성, 주석을 이용한 타입 추론, 정규화, 다형성을 다룬다. 15–20장은 의존 곱과 우주를 더하고, 작은 코어 타입 검사기를 만든 뒤 그 검사기의 성공 응답이 건전함을 증명하며 끝난다. 21장은 값에 관한 보충이다.
+책은 3부 9장이고, 신호 판독기라는 예 하나가 모든 장을 거치며 자란다. 1부(1–3장)는 단순한 언어를 실행하고 타입을 붙인다. 한 걸음 의미론과 결정성, 함수와 포획을 피하는 치환, 타입 안전성을 다룬다. 2부(4–7장)는 타입이 값에 의존하게 한다. 타입 안의 계산과 우주, 의존 함수, 의존 쌍, 동일성과 수송을 다룬다. 3부(8–9장)는 규칙을 양방향 검사기로 바꾸고, 검사기의 성공 응답이 모두 유도라는 것을 증명한다.
 
-프로그래밍 경험, 가능하면 타입이 있는 함수형 언어의 경험이 있는 독자를 대상으로 한다. 증명과 Lean은 처음부터 소개하며 Lean 핵심 라이브러리만 사용한다. 함께 읽을 주교재는 Samuel Mimram의 _Program = Proof_이고, Pierce의 _Types and Programming Languages_, Nederpelt와 Geuvers의 _Type Theory and Formal Proof_, _The Little Typer_는 각 장이 안내하는 대목에서 참고한다. 판본, 쪽 링크, 이용 조건은 [원서와 이용 조건](sources/index.html)에 정리했다.
+프로그래밍 경험은 있되 증명은 처음인 독자를 대상으로 한다. Lean은 1장부터 소개하며 Lean 핵심 라이브러리만 쓰고, 각 Lean 구성 요소는 처음 쓰는 장에서 설명한다. 함께 읽을 주교재는 Samuel Mimram의 _Program = Proof_와 _The Hitchhiker's Guide to Logical Verification_이다. 각 장이 인용하는 모든 저작과 절·쪽 링크, 이용 조건은 [원서와 이용 조건](sources/index.html)에 정리했다. 이 책의 본문은 CC BY 4.0, 모든 Lean 블록과 연습 파일을 포함한 코드는 Apache License 2.0으로 이용할 수 있다.
 
-*이 책을 읽는 방법.* 1–6장은 하나로 이어지므로 순서대로 읽는다. 각 장은 세 절로 끝난다. *연습문제*는 문제를 말과 Lean으로 제시하고 접힌 힌트를 붙이며, 이 장과 이 장이 기대는 앞 장의 정의를 담은 시작 파일로 브라우저의 Lean 편집기를 연다. *해답과 더 읽을거리*는 같은 명제의 완전한 증명을 보여 주므로 연습문제를 먼저 풀어 본다. *출처와 형식화*는 각 정의와 연습문제의 출처와 책의 빌드가 Lean으로 검사하는 범위를 밝힌다. [영한 용어집](glossary/index.html)에서 전문 용어의 한국어 표기를 찾을 수 있다.
+*이 책을 읽는 방법.* 장은 순서대로 읽는다. 각 장은 앞 장의 정의와 결과 위에 선다. 장은 *이 장에서 새로 나온 Lean 구성 요소*로 끝나며, 그 장이 소개한 Lean 기능을 모아 둔다. 연습 시트, 과제 시트, 해답은 장 아래 패널에 있는 별도의 Lean 파일이다. 연습은 그 장의 계산과 증명을 손에 익히고, 과제는 언어를 확장하며, 해답은 같은 명제를 증명한다. [영한 용어집](glossary/index.html)에서 전문 용어의 한국어 표기를 찾을 수 있다.
 
-오프라인에서 실습하려면 [elan](https://lean-lang.org/install/)으로 Lean을 설치하고 `leanprover/lean4:v4.36.0` 툴체인을 쓴다. 각 장의 시작 파일은 연습문제에서 내려받아 `lean`으로 검사할 수 있다. 첫 오류가 나는 곳이 직접 증명할 첫 명제다.
+오프라인에서 실습하려면 [elan](https://lean-lang.org/install/)으로 Lean을 설치하고 `leanprover/lean4:v4.36.0` 툴체인을 쓴다. 각 시트는 필요한 정의를 모두 담은 독립 파일이므로 `lean`으로 바로 검사할 수 있다. 직접 증명할 명제는 `sorry`로 비어 있으므로, `lean`은 그 자리마다 “declaration uses 'sorry'” 경고와 함께 성공한다. 그런 경고가 남지 않고 오류도 없으면 그 시트를 다 푼 것이다.
 
-[1장](chapter-01/index.html)에서는 출고 규칙을 Lean 명제로 적고 같은 명제를 항과 전술로 한 번씩 증명하며 시작한다.
+[1장](chapter-01/index.html)에서는 신호를 읽는 회로에서 출발해, 그 회로의 다음 걸음이 왜 언제나 하나로 정해지는지 묻는다.
 
 {include 1 DTBook.Translations.Ch01}
 
@@ -69,48 +48,6 @@ tag := "dt-book-ko"
 {include 1 DTBook.Translations.Ch08}
 
 {include 1 DTBook.Translations.Ch09}
-
-{include 1 DTBook.Translations.Ch10}
-
-{include 1 DTBook.Translations.Ch11}
-
-{include 1 DTBook.Translations.Ch12}
-
-{include 1 DTBook.Translations.Ch13}
-
-{include 1 DTBook.Translations.Ch14}
-
-{include 1 DTBook.Translations.Ch15}
-
-{include 1 DTBook.Translations.Ch16}
-
-{include 1 DTBook.Translations.Ch17}
-
-{include 1 DTBook.Translations.Ch18}
-
-{include 1 DTBook.Translations.Ch19}
-
-{include 1 DTBook.Translations.Ch20}
-
-{include 1 DTBook.Translations.Ch21}
-
-{include 1 DTBook.Translations.Ch22}
-
-{include 1 DTBook.Translations.Ch23}
-
-{include 1 DTBook.Translations.Ch24}
-
-{include 1 DTBook.Translations.Ch25}
-
-{include 1 DTBook.Translations.Ch26}
-
-{include 1 DTBook.Translations.Ch27}
-
-{include 1 DTBook.Translations.Ch28}
-
-{include 1 DTBook.Translations.Ch29}
-
-{include 1 DTBook.Translations.Ch30}
 
 {include 1 DTBook.Glossary}
 

@@ -6,11 +6,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from editions import titles
+from editions import FIRST_EDITION_MOVED, titles
 from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
 from translation import publishable, state
 from workbook import live_project, present, starter
-from sheets import KINDS, placeholders, published_name, sheet_chapters, standalone
+from sheets import KINDS, published_name, sheet_chapters, standalone
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 
@@ -74,11 +74,6 @@ def check_chapter(i, page, ko, served_revision):
     if i in sheet_chapters():
         check_sheet_panel(i, page, chapter, ko)
         assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
-        return chapter
-    if i in placeholders():
-        assert 'class="sheet-panel"' not in page and not chapter.labs, i
-        for name in SECTIONS[1 if ko else 0]:
-            assert f'>{name}<span' not in page, (i, name)
         return chapter
     for name in SECTIONS[1 if ko else 0]:
         assert f'>{name}<span' in page, (i, name)
@@ -171,6 +166,13 @@ def main():
         if "<main" in html and page.parent.name != "lean":
             assert html.count('class="license-notice"') == 1 and 'href="LICENSE.txt"' in html, page
     check_third_party(ROOT)
+    # Addresses of first-edition chapters without a second-edition page lead to the chapter that took over.
+    for n, (_, _, moved) in FIRST_EDITION_MOVED.items():
+        assert n not in names, n
+        for prefix in ("", "ko/"):
+            notice = (ROOT / f"{prefix}chapter-{n:02}/index.html").read_text(encoding="utf-8")
+            assert f'href="../{"../ko/" if prefix else ""}chapter-{moved:02}/index.html"' in notice, (prefix, n)
+            assert "<main" not in notice and "blob/3ffd306" in notice, (prefix, n)
     mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
     print(f"{len(names)} chapters checked, with reader tools ({mode}) and Lean workbook starters.")
 

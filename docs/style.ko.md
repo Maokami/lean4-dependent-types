@@ -49,7 +49,7 @@
 | 타입 주석 | $`(t:A)` | `.ann t A` |
 | 합성과 검사(8장) | $`\Gamma\vdash t\Rightarrow A`, $`\Gamma\vdash t\Leftarrow A` | `Dep.Check.infer`, `Dep.Check.check`(8장 데모) |
 
-번호 붙은 결과는 `*Definition 5.1 (…).*`, `*Theorem 5.3 (…).*`처럼 문단 첫머리에 쓴다(한국어는 `*정의 5.1 (…).*`, `*정리 5.3 (…).*`). 장 번호는 새 판의 번호다. 아직 쓰지 않은 새 판의 장은 번호로만 부르고 링크하지 않는다. 사이트의 `chapter-01/`–`chapter-21/`은 옛 판이고, 새 판 장 n은 `chapter-(21+n)/`이다.
+번호 붙은 결과는 `*Definition 5.1 (…).*`, `*Theorem 5.3 (…).*`처럼 문단 첫머리에 쓴다(한국어는 `*정의 5.1 (…).*`, `*정리 5.3 (…).*`). 장 n의 원고는 `verso/DTBook/ChNN.lean`(NN은 두 자리 장 번호), 사이트 주소는 `chapter-NN/`이다. 1판에만 있던 `chapter-10/`–`chapter-21/` 주소에는 넘겨받은 장을 알리는 안내 쪽이 있다.
 
 ## 영어 원고의 문체
 

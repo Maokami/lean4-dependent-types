@@ -1,317 +1,536 @@
-import DTBook.Disclosure
+import VersoManual
+import DTBook.Demo.Ch08
+import DTBook.Ch07
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Variables, Binders and de Bruijn Indices" =>
+#doc (Manual) "Bidirectional Type Checking" =>
 %%%
 tag := "ch08"
 file := "chapter-08"
+number := false
 %%%
 
-The boolean conditionals of Chapter 7 have no variables. Every term is closed, and a term such as $`\mathsf{if}\ \mathsf{T}\ \mathsf{then}\ \mathsf{F}\ \mathsf{else}\ \mathsf{T}` computes the negation of one fixed boolean. To negate any boolean we want to write a function, $`\lambda x{:}\mathsf{bool}.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, and apply it to an argument. This needs three new forms: a variable $`x`, an abstraction $`\lambda x{:}A.\,t` that binds $`x` in its body $`t`, and an application $`t_1\,t_2`.
-
-Applying a function means substituting the argument for the bound variable in the body. With named variables this operation is delicate. Take the function $`\lambda x.\lambda y.\,x`, which returns its first argument, and apply it to a free variable $`y`. Replacing $`x` by $`y` literally gives $`\lambda y.\,y`, the identity function: the inserted $`y`, which referred to something outside, has been *captured* by the inner binder. A correct substitution must first rename the inner binder, and proofs about substitution must then reason about the choice of fresh names.
-
-This chapter avoids names altogether. A variable is written as a natural number, its *de Bruijn index*, which counts the binders between the occurrence and the binder it refers to. Alpha-equivalent terms become identical, and capture is avoided by adjusting indices instead of renaming binders. The price is arithmetic: when a term moves under a binder, its free variables must be shifted by one.
-
-By the end of the chapter we will have defined the types and terms of the simply typed lambda calculus with booleans, the renaming and the simultaneous substitution of de Bruijn terms, and the substitution of one argument used by β-reduction. We will prove that the identity renaming leaves every term unchanged, by structural induction on the term, and check by computation that substitution under a binder does not capture.
-
-# Types and terms
+# 8.1 Choosing a Derivation
 %%%
 tag := "ch08-s1"
+number := false
 %%%
 
-*Definition 8.1 (Types).* The types are given by the grammar $`A,B ::= \mathsf{bool} \mid A\to B`. The arrow associates to the right.
+Part 3 asks how to turn the rules of Part 2 into a procedure that takes an expression and makes the choices we made by hand. If the typing rules are idealised inspection reports, the bidirectional checker is the program that writes those reports. For $`f\,a`, Π-Elim needs a domain and codomain that the application does not write down. Conv also leaves the choice of destination type open. We made such choices by hand for the reader in Chapter 5, the consumer in Theorem 6.3 and the transported reply in Theorem 7.3. Here we order the premises so each supplies what the next needs. The two directions and the role of annotations follow Löh, McBride and Swierstra, [§§2.3–2.4, pp. 1004–1007](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=4). The move from rules to a program guided by user annotations also has a precedent in _The Hitchhiker's Guide to Logical Verification_, §10.6, pp. 148–150, where loop invariants guide a verification condition generator.
 
-Types play no role in this chapter's computations. They appear because each abstraction carries the type of its parameter, as in Church's presentation of the simply typed lambda calculus. Chapter 9 uses these annotations to assign types to terms.
-
-*Definition 8.2 (Terms).* The terms are given by the grammar
-
-$$`t ::= \#i \mid \mathsf{true} \mid \mathsf{false} \mid \mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3 \mid \lambda{:}A.\,t \mid t_1\,t_2,`
-
-where $`i` ranges over the natural numbers. The abstraction $`\lambda{:}A.\,t` binds one variable, and its scope is the body $`t`. An occurrence $`\#i` inside $`k` enclosing abstractions refers to the $`(i+1)`-th abstraction outward if $`i<k`. Then it is *bound*. If $`i\geq k`, it is *free*, and it refers to entry $`i-k` of the surrounding context, counted from the most recent entry.
-
-The index of a variable is not its name. It is a distance, measured in binders, from the occurrence to its binder. The same variable therefore receives different indices at different depths.
-
-*Example 8.1.* The term $`\lambda x{:}\mathsf{bool}.\,\lambda y{:}\mathsf{bool}.\,x` is written $`\lambda{:}\mathsf{bool}.\,\lambda{:}\mathsf{bool}.\,\#1`: between the occurrence of $`x` and its binder lies one other binder. The identity function $`\lambda x{:}\mathsf{bool}.\,x` is $`\lambda{:}\mathsf{bool}.\,\#0`. In $`\lambda{:}\mathsf{bool}.\,\#0\,\#1` the occurrence $`\#0` is bound by the abstraction and $`\#1` is free: it refers to entry $`0` of the context outside the abstraction.
-
-Every alpha-equivalent pair of named terms has the same de Bruijn representation, because the representation records only which binder each occurrence refers to. The Lean types below represent the object language. `Tm.var i` is the variable $`\#i`, `Tm.lit b` a boolean literal, `Tm.ite` the conditional of Chapter 7, `Tm.lam A b` the abstraction with annotation $`A` and body $`b`, and `Tm.app f a` an application.
-
-```lean
-namespace STLC
-
-inductive Ty where
-  | bool
-  | arr (dom cod : Ty)
-  deriving DecidableEq, Repr
-
-inductive Tm where
-  | var (i : Nat)
-  | lit (b : Bool)
-  | ite (c t e : Tm)
-  | lam (A : Ty) (body : Tm)
-  | app (f a : Tm)
-  deriving DecidableEq, Repr
-```
-
-# Renaming
+# 8.2 Synthesis and Checking
 %%%
 tag := "ch08-s2"
+number := false
 %%%
 
-A *renaming* is a function $`\rho:\mathbb N\to\mathbb N` on indices. It is a function of the metalanguage. Applying it to a term should change every free variable $`\#i` into $`\#\rho(i)` and leave the bound variables alone. Inside an abstraction, however, index $`0` is the bound variable of that abstraction, and index $`i+1` refers to what index $`i` referred to outside. The renaming must therefore be adjusted each time it passes a binder.
+Read $`\Gamma\vdash t\Rightarrow A` as “in context $`\Gamma`, find the type of $`t` and return $`A`.” Read $`\Gamma\vdash t\Leftarrow A` as “in context $`\Gamma`, see whether $`t` fits the given type $`A`.” The turnstile still introduces the assumptions. The arrow tells us which data the caller supplies. In synthesis the term is input and the type is output. In checking both are input and a successful answer carries no new type. The directions describe the flow of information through the checker. They leave the direction of execution entirely to the rules for $`\to_v`.
 
-*Definition 8.3 (Lifting a renaming).* For a renaming $`\rho`, the renaming $`{\Uparrow}\rho` is defined by
+Recall $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})` and $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. The reader returns true in immediate mode and the function that flips a Boolean in deferred mode. A packet stores the mode and reply. Consider $`(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf{true}`. Application associates to the left. Start at the outer application and work inward until the annotation supplies a type. Then follow the answers back out.
 
-$$`({\Uparrow}\rho)(0)=0,\qquad({\Uparrow}\rho)(i+1)=\rho(i)+1.`
+:::table +header
+*
+  * Request
+  * Type information obtained or used
+*
+  * Synthesize the annotated reader.
+  * Classify $`\Pi b{:}\mathsf{Bool}.\,T(b)`, check the reader at it and return it.
+*
+  * Synthesize the inner application.
+  * The domain is $`\mathsf{Bool}`, so check $`\mathsf{false}` there. Substitution returns $`T(\mathsf{false})`.
+*
+  * Expose the type of the function at the outer application.
+  * $`T(\mathsf{false})` computes to $`\mathsf{Bool}\to\mathsf{Bool}`.
+*
+  * Finish the outer application.
+  * Check $`\mathsf{true}` at $`\mathsf{Bool}`. Substitution into the constant codomain returns $`\mathsf{Bool}`.
+:::
 
-The new binder owns index $`0`, so it is kept. An outer variable is first moved back across the binder, then renamed, then moved forward again.
+Replace the first argument by $`\mathsf{true}` and the process changes at the third row. The inner application's type reduces to $`\mathsf{Bool}`, so there is no product to take a domain from. Replace the first argument instead by the open variable $`b` and the inner application returns $`T(b)`. Its conditional cannot choose a branch from the context entry $`b{:}\mathsf{Bool}` alone. The context tells us the type of the mode. It gives the checker no value to substitute for it. These three cases start with applications of the same reader and reach three different head shapes.
 
-*Definition 8.4 (Renaming a term).* The term $`t\langle\rho\rangle` is defined by structural recursion on $`t`:
+*Definition 8.1 (Bidirectional typing).* The two judgments are synthesis $`\Gamma\vdash t\Rightarrow A` and checking $`\Gamma\vdash t\Leftarrow A`. A type annotation classifies its written type, checks the enclosed term and synthesizes the written type. Computation erases the annotation. Application synthesizes the function type, exposes a product at its head and checks the argument at the domain. A lambda or pair checks against an expected product or Σ-type, respectively. Boolean elimination with a written family checks each branch at its own instance of the family. The projections synthesize from the type of the pair. Reflexivity checks that both endpoints of the expected identity type convert to its argument. Transport reads its two endpoints from the synthesized type of the evidence.
 
-$$`\begin{aligned}
-\#i\langle\rho\rangle&=\#\rho(i)\\
-b\langle\rho\rangle&=b\quad(b\in\{\mathsf{true},\mathsf{false}\})\\
-(\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3)\langle\rho\rangle&=\mathsf{if}\ t_1\langle\rho\rangle\ \mathsf{then}\ t_2\langle\rho\rangle\ \mathsf{else}\ t_3\langle\rho\rangle\\
-(\lambda{:}A.\,t)\langle\rho\rangle&=\lambda{:}A.\,t\langle{\Uparrow}\rho\rangle\\
-(t_1\,t_2)\langle\rho\rangle&=t_1\langle\rho\rangle\,t_2\langle\rho\rangle.
-\end{aligned}`
+Write $`\Gamma\vdash A\,\mathsf{type}_i` when $`A` synthesizes a type whose head reduces to $`\mathsf{U}_i`. We call this *classification*. Write $`A\Downarrow_h A_0` when head reduction succeeds with result $`A_0`. Write $`A\sim B` for a successful comparison as defined in Section 8.5. These are procedures in premises. A successful head reduction supplies a conversion from its input to its result. A successful comparison supplies a conversion between its two inputs. One premise can therefore discover a shape, and another can justify using it in a derivation. Each rule below assumes a well-formed context, and every checking conclusion $`\Gamma\vdash t\Leftarrow A` additionally requires a classification of $`A`. The checker validates a context from its oldest assumption to its newest, using WF-Empty and WF-Ext from Definition 4.1.
 
-The most important renaming is the successor function. The term $`t\langle\mathsf{succ}\rangle` is the *shift* of $`t`: it adds one to every free variable of $`t`. A term must be shifted when it is moved into a context with one more entry at the front, for instance under one more binder.
+The rules are displayed with their premises in the order that supplies the data for the next premise. The labels identify the corresponding rules of the declarative system. Var lifts a looked-up type across each binder traversed, including the binder at which it stops. Univ increments a level, Bool-Form produces the lowest universe, and Lit returns the Boolean type.
 
-*Example 8.2.* Shift the term $`\lambda{:}\mathsf{bool}.\,\#0\,\#1`. Under the abstraction the renaming becomes $`{\Uparrow}\mathsf{succ}`, which sends $`0` to $`0` and $`1` to $`\mathsf{succ}(0)+1=2`. The result is $`\lambda{:}\mathsf{bool}.\,\#0\,\#2`. The bound occurrence keeps its index, and the free occurrence now refers to entry $`1` of the context outside the abstraction, which is the old entry $`0` after a new entry has been added in front.
+$$`\dfrac{\Gamma(i)=A}{\Gamma\vdash\#i\Rightarrow A}\ \textsf{Var}
+\qquad \dfrac{}{\Gamma\vdash\mathsf{U}_i\Rightarrow\mathsf{U}_{i+1}}\ \textsf{Univ}
+\qquad \dfrac{}{\Gamma\vdash\mathsf{Bool}\Rightarrow\mathsf{U}_0}\ \textsf{Bool-Form}
+\qquad \dfrac{}{\Gamma\vdash\mathsf{true}\Rightarrow\mathsf{Bool}}\ \textsf{Lit}
+\qquad \dfrac{}{\Gamma\vdash\mathsf{false}\Rightarrow\mathsf{Bool}}\ \textsf{Lit}`
 
-*Lemma 8.1 (Identity renaming).* For every term $`t`, $`t\langle\mathrm{id}\rangle=t`.
+Formation for products and Σ-types takes the higher of the two levels. Once the domain is classified, adding a variable of that type is legitimate. The two appearances of $`A` in each rule matter: the expression being classified in the first premise becomes the context entry used in the second. Id-Form classifies the carrier, then checks both endpoints at that same carrier. Its universe comes from the carrier alone.
 
-*Proof.* First, $`{\Uparrow}\mathrm{id}=\mathrm{id}`: both sides send $`0` to $`0` and $`i+1` to $`i+1`. Now use structural induction on $`t`. A variable becomes $`\#\mathrm{id}(i)=\#i`, and a literal is unchanged. For a conditional and an application, the induction hypotheses for the immediate subterms give the result. For an abstraction, $`(\lambda{:}A.\,t)\langle\mathrm{id}\rangle=\lambda{:}A.\,t\langle{\Uparrow}\mathrm{id}\rangle=\lambda{:}A.\,t\langle\mathrm{id}\rangle`, and the induction hypothesis for the body $`t` finishes the case. $`\square`
+$$`\dfrac{\Gamma\vdash A\,\mathsf{type}_i\qquad\Gamma,x{:}A\vdash B\,\mathsf{type}_j}{\Gamma\vdash\Pi x{:}A.\,B\Rightarrow\mathsf{U}_{\max(i,j)}}\ \textsf{Π-Form}
+\qquad
+\dfrac{\Gamma\vdash A\,\mathsf{type}_i\qquad\Gamma,x{:}A\vdash B\,\mathsf{type}_j}{\Gamma\vdash\Sigma x{:}A.\,B\Rightarrow\mathsf{U}_{\max(i,j)}}\ \textsf{Σ-Form}`
 
-The abstraction case is where the induction property matters. The hypothesis for the body speaks about $`\mathrm{id}`, while the definition applies $`{\Uparrow}\mathrm{id}`. The equation $`{\Uparrow}\mathrm{id}=\mathrm{id}`, an equality of functions, connects the two.
+$$`\dfrac{\Gamma\vdash A\,\mathsf{type}_i\qquad\Gamma\vdash a\Leftarrow A\qquad\Gamma\vdash b\Leftarrow A}{\Gamma\vdash\mathrm{Id}_A(a,b)\Rightarrow\mathsf{U}_i}\ \textsf{Id-Form}`
 
-# Substitution
+For introductions, the expected type supplies information missing from the term. In Π-Intro, (1) expose a product, (2) classify the exposed product and (3) check the body at its codomain with its domain added to the context. In Σ-Intro, (1) expose and classify a Σ-type, (2) check the first component at the domain and (3) use the first component itself to instantiate the type of the second. Checking the pair in Section 6.4 follows these data dependencies. The stored tag determines which type the checker requires of the reply.
+
+$$`\dfrac{F\Downarrow_h\Pi x{:}A.\,B\quad\Gamma\vdash(\Pi x{:}A.\,B)\,\mathsf{type}_i\quad\Gamma,x{:}A\vdash t\Leftarrow B}{\Gamma\vdash\lambda x.\,t\Leftarrow F}\ \textsf{Π-Intro}`
+
+$$`\dfrac{S\Downarrow_h\Sigma x{:}A.\,B\quad\Gamma\vdash(\Sigma x{:}A.\,B)\,\mathsf{type}_i\quad\Gamma\vdash a\Leftarrow A\quad\Gamma\vdash b\Leftarrow B[a/x]}{\Gamma\vdash\langle a,b\rangle\Leftarrow S}\ \textsf{Σ-Intro}`
+
+Elimination runs information in the other direction. The result type of application depends on the argument term. For the second projection the corresponding term is the first projection of the same input. There is no need to execute the input to a pair of values. Even if a variable stands for the pair, $`\mathsf{fst}\ p` is an expression the checker can substitute. Chapter 6's Snd-Any replaced that first projection by an arbitrary term.
+
+$$`\dfrac{\Gamma\vdash f\Rightarrow F\quad F\Downarrow_h\Pi x{:}A.\,B\quad\Gamma\vdash(\Pi x{:}A.\,B)\,\mathsf{type}_i\quad\Gamma\vdash a\Leftarrow A}{\Gamma\vdash f\,a\Rightarrow B[a/x]}\ \textsf{Π-Elim}`
+
+$$`\dfrac{\Gamma\vdash p\Rightarrow S\quad S\Downarrow_h\Sigma x{:}A.\,B\quad\Gamma\vdash(\Sigma x{:}A.\,B)\,\mathsf{type}_i}{\Gamma\vdash\mathsf{fst}\ p\Rightarrow A}\ \textsf{Σ-Fst}
+\qquad
+\dfrac{\Gamma\vdash p\Rightarrow S\quad S\Downarrow_h\Sigma x{:}A.\,B\quad\Gamma\vdash(\Sigma x{:}A.\,B)\,\mathsf{type}_i}{\Gamma\vdash\mathsf{snd}\ p\Rightarrow B[\mathsf{fst}\ p/x]}\ \textsf{Σ-Snd}`
+
+Here is the distinction between a plain conditional and a dependent eliminator. In synthesis a plain conditional uses the type returned by the first branch to check the second. In checking the expected type is available for both, so even two unannotated lambdas can serve as branches at a known product type. Both rules inspect the condition as a Boolean and both inspect *both* branches, even when the condition is a literal. This differs from selecting an execution branch. It also prevents a return to the If-Type-Then mistake of Chapter 3. The eliminator's written family gives it a synthesis rule of its own.
+
+$$`\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma\vdash t\Rightarrow A\quad\Gamma\vdash e\Leftarrow A}{\Gamma\vdash\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\Rightarrow A}\ \textsf{If}
+\qquad
+\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma\vdash t\Leftarrow A\quad\Gamma\vdash e\Leftarrow A}{\Gamma\vdash\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\Leftarrow A}\ \textsf{If}`
+
+$$`\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma,z{:}\mathsf{Bool}\vdash P\,\mathsf{type}_i\quad\Gamma\vdash t\Leftarrow P[\mathsf{true}/z]\quad\Gamma\vdash e\Leftarrow P[\mathsf{false}/z]}{\Gamma\vdash\mathsf{case}\ c\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t\mid\mathsf{false}\Rightarrow e\Rightarrow P[c/z]}\ \textsf{Bool-Elim}`
+
+The two branches of the reader illustrate why checking matters here. The immediate reply is a literal and fits the family's true instance after comparison. The deferred reply is a lambda and its product type comes from exposing the family's false instance. Synthesis for the deferred reply on its own would need somebody to choose a domain. The family already makes that choice. After checking both branches, plug the actual scrutinised expression into the family, even when the expression is a variable.
+
+Reflexivity checks against an identity type. Check the argument at the carrier and compare it separately with the left and right endpoints. For example, to check $`\mathsf{refl}\ \mathsf{true}` at $`\mathrm{Id}_{\mathsf{Bool}}(m,\mathsf{true})`, the left comparison takes the If-False step in $`m` and the right comparison succeeds on identical trees. Id-Refl takes both endpoints from one term. The checker compares that term with each given endpoint. It therefore asks for the premise the mistaken rule in Section 7.4 omitted.
+
+$$`\dfrac{I\Downarrow_h\mathrm{Id}_A(a,b)\quad\Gamma\vdash\mathrm{Id}_A(a,b)\,\mathsf{type}_i\quad\Gamma\vdash t\Leftarrow A\quad t\sim a\quad t\sim b}{\Gamma\vdash\mathsf{refl}\ t\Leftarrow I}\ \textsf{Id-Refl}`
+
+The identity proof supplies the endpoints and their carrier for transport. (1) Synthesize the proof's type and expose and classify its identity head. (2) Use the carrier to classify the family under one binder. (3) Check the reply at the source instance, and return the destination instance. In the open setting of Theorem 7.3, synthesizing a variable $`h` obtains its identity type through Var. No computation of $`h` is required to discover either endpoint. For the closed example where the evidence is written as a reflexivity term, give it an annotation when it appears in this synthesis position.
+
+$$`\dfrac{\Gamma\vdash h\Rightarrow I\quad I\Downarrow_h\mathrm{Id}_A(a,b)\quad\Gamma\vdash\mathrm{Id}_A(a,b)\,\mathsf{type}_i\quad\Gamma,x{:}A\vdash P\,\mathsf{type}_j\quad\Gamma\vdash r\Leftarrow P[a/x]}{\Gamma\vdash\mathsf{transport}[P]\ h\ r\Rightarrow P[b/x]}\ \textsf{Transport}`
+
+If the term can synthesize, we can use its answer when checking. The conversion premise now has both inputs. The formation premise gives the checker the target's universe and will later let us apply declarative Conv. The implementation uses this rule when there is no dedicated checking case, so a lambda, pair, reflexivity term or plain conditional in checking mode uses the rules just given.
+
+$$`\dfrac{\Gamma\vdash A\,\mathsf{type}_i\quad\Gamma\vdash t\Rightarrow B\quad B\sim A}{\Gamma\vdash t\Leftarrow A}\ \textsf{Conv}`
+
+In a synthesis request the destination $`A` is still unknown. Running Conv backwards would require guessing it before classification could begin. Checking has a destination already, and an annotation supplies one where synthesis is required.
+
+# 8.3 Annotations
 %%%
 tag := "ch08-s3"
+number := false
 %%%
 
-A *substitution* is a function $`\sigma:\mathbb N\to\mathrm{Tm}` that assigns a term to every index. Applying it to a term replaces every free variable $`\#i` by $`\sigma(i)`, all at once. This *simultaneous substitution* includes renaming as the special case $`\sigma(i)=\#\rho(i)`, and it includes the substitution of one term for one variable, as we will see. As with renamings, a substitution must be adjusted when it passes a binder.
+The rule for $`(t:A)` takes $`A` from the expression, classifies it, then checks $`t`. A successful request returns the written expression $`A`, even if a different tree is convertible to it. Reading the annotation as a promise prompts two checks: that the type is a legitimate promise and that the term keeps it. For instance, a literal annotating a term in type position can fail the first test, before any comparison of term types is needed.
 
-*Definition 8.5 (Lifting a substitution).* For a substitution $`\sigma`, the substitution $`{\Uparrow}\sigma` is defined by
+$$`\dfrac{\Gamma\vdash A\,\mathsf{type}_i\qquad\Gamma\vdash t\Leftarrow A}{\Gamma\vdash(t:A)\Rightarrow A}\ \textsf{Ann}`
 
-$$`({\Uparrow}\sigma)(0)=\#0,\qquad({\Uparrow}\sigma)(i+1)=\sigma(i)\langle\mathsf{succ}\rangle.`
+In the implementation the call to the checking routine includes the classification premise. This avoids performing the same formation test twice at the annotation. The underlying declarative typing rule is `Has.ann`. Conversion has `Conv.annErase`, and execution has `Step.annErase`. Their roles can be written side by side.
 
-The new binder's variable is kept. An outer variable $`i+1` is replaced by the term that $`\sigma` assigns to $`i`. That term was meant for the context outside the binder, so it is shifted as a whole.
+$$`(t:A)\equiv t\qquad (t:A)\to_v t`
 
-*Definition 8.6 (Substitution).* The term $`t[\sigma]` is defined by structural recursion on $`t`, like Definition 8.4, with the clauses
+Execution erases the annotation before computing the term and never evaluates $`A`. Conversion also erases annotations within expressions, such as in the condition of the family $`T`. A caller therefore gets the same reply after erasure.
 
-$$`\#i[\sigma]=\sigma(i),\qquad(\lambda{:}A.\,t)[\sigma]=\lambda{:}A.\,t[{\Uparrow}\sigma],`
+In $`(\mathsf{read}\ \mathsf{false}:T(\mathsf{false}))` the annotation supplies the expected type for the application. The application still has to synthesize its function, the bare reader. Put the annotation on the reader to supply its product type. When checking a pair at $`\mathsf{Packet}`, the expected type already guides both component checks.
 
-and with the other constructors handled componentwise.
-
-*Definition 8.7 (Substitution of one argument).* For a term $`a`, the substitution $`\sigma_a` is defined by $`\sigma_a(0)=a` and $`\sigma_a(i+1)=\#i`. In Lean it is `plug a`.
-
-The substitution $`\sigma_a` is the one used when a function $`\lambda{:}A.\,b` is applied to $`a`. The body $`b` lives in a context with one more entry, index $`0`, than the application. The substitution puts $`a` at index $`0`, and it moves every other free variable of $`b` down by one, because the binder that occupied index $`0` disappears. β-reduction in Chapter 11 takes $`(\lambda{:}A.\,b)\,a` to $`b[\sigma_a]`.
-
-*Example 8.3 (No capture).* In named notation, apply $`\lambda x.\lambda y.\,x` to a free variable. In de Bruijn notation the inner function is $`\lambda{:}\mathsf{bool}.\,\#1`, and we substitute the free variable $`\#0` for its outer variable, index $`0` outside the inner abstraction:
-
-$$`(\lambda{:}\mathsf{bool}.\,\#1)[\sigma_{\#0}]=\lambda{:}\mathsf{bool}.\,\#1[{\Uparrow}\sigma_{\#0}]=\lambda{:}\mathsf{bool}.\,\#0\langle\mathsf{succ}\rangle=\lambda{:}\mathsf{bool}.\,\#1.`
-
-Under the binder, the inserted $`\#0` was shifted to $`\#1`, so it still refers to the outside. Had we substituted $`\#0` without shifting, the result would be $`\lambda{:}\mathsf{bool}.\,\#0`, the identity function. That is exactly the capture of the opening paragraphs, now visible as a wrong index.
-
-*Example 8.4.* Substituting a closed term under a binder changes nothing at the bound variable: $`(\lambda{:}\mathsf{bool}.\,\#0)[\sigma_{\mathsf{true}}]=\lambda{:}\mathsf{bool}.\,\#0`, because $`({\Uparrow}\sigma_{\mathsf{true}})(0)=\#0`.
-
-The Lean definitions of renaming, substitution and `plug` follow Definitions 8.3–8.7 clause by clause. They appear in the Solutions, after the two lifting operations, which are Exercises 8.1 and 8.2. Chapter 9 uses the indices of this chapter to look up types in a context, and Chapter 10 proves that renaming and substitution preserve types.
-
-# Exercises
+# 8.4 Exposing a Product
 %%%
 tag := "ch08-s4"
 number := false
 %%%
 
-Each exercise can be done in the Lean editor below or in a local copy of the chapter's code. Replace `sorry` by a definition or a proof and keep the declaration headers as they are. Exercises 8.1–8.5 share one block, because the later statements mention the functions defined in the earlier ones. The definitions of `rename`, `subst` and `plug` in the block are fixed.
+When applying a function, the checker wants a product with a domain and a codomain it can use separately. The synthesized type may be a computation. In the reader call, $`T(\mathsf{false})` has an outer conditional, but If-False in conversion exposes an arrow. The arrow is the constant-codomain instance of the product. If the function type is $`\Pi z{:}T(\mathsf{true}).\,\mathsf{Bool}`, on the other hand, its head already is a product. The application can start checking an argument at $`T(\mathsf{true})` immediately. Comparing that expected domain to a literal's type is a later operation, with its own budget.
 
-*8.1.* Define `liftRen` following Definition 8.3. Index $`0` belongs to the new binder.
+*Definition 8.2 (Head reduction and its answers).* Head reduction computes only far enough to expose the outer form of an expression or to stop on an expression whose demanded part cannot take a step. A bounded procedure returns `ok` with its result on success, `mismatch` when a requested test fails, or `exhausted` when it needs another step or recursive call and has no budget for it. In `whnf` itself, a stopped head yields `ok` even when a variable blocks computation. A caller asking for a product, Σ-type, identity type or universe tests the returned form and may report `mismatch`.
 
-*8.2.* Define `liftSub` following Definition 8.5. Apply `rename Nat.succ` to the whole term that comes from outside.
+To find a head step for an application, inspect its function position. If it is a lambda, use β in conversion immediately. Otherwise search for a head step of the function. To find a head step for a conditional or a dependent eliminator, inspect its condition. If the condition is a literal, apply the matching conversion equation. Otherwise search its head. A projection similarly demands a pair from its argument and transport demands a reflexivity term from its evidence. An annotation disappears at once. Introduction and formation constructors such as a lambda, pair, product or identity type have no head step. A variable stays a variable. In all these cases, the same policy both discovers the form and gives a reason to convert to it.
 
-*8.3.* Prove Lemma 8.1 by structural induction on the term.
+For a small computation, start with $`T(m)`. It is a conditional whose condition is another conditional. A head step of the inner condition uses If-False from Definition 4.2. Bringing it up through the outer conditional uses Cong-If. The next head step uses If-True on the outer conditional. The result is $`\mathsf{Bool}`, so trying to take a domain from the result fails. Head reduction itself succeeded and returned a precise answer. If the mode had been a variable, head reduction would instead return the original conditional because no head rule could expose a literal there.
 
-:::disclosure
-Hint
+These steps use the conversion equations. Call-by-value execution has its own rules. For an application with a lambda at its head, conversion β can substitute before the argument is a value. Executable App-Arg and β from Chapters 2 and 3 must respect the value premises. In the same way, conversion reads either component of a visible pair immediately, while Fst-Pair and Snd-Pair in execution require values. Transport-Refl in conversion can erase transport before running the reply. The distinction lets the checker do the limited computation it needs even on open expressions.
 
-First prove `liftRen id = id` by function extensionality. With this equation available, the induction hypothesis can be used in the abstraction case.
-:::
+When a head is exposed, the checker also classifies the exposed type before using it in a rule that needs that type's formation. Consider the product in Π-Elim. For a declarative derivation we need a derivation for the function at that product. Conv will require the *destination* product to have a universe. A conversion certificate between the input and the exposed product supplies the middle premise of Conv. The explicit formation check supplies the third. Chapter 9 uses both pieces to reconstruct the application rule.
 
-*8.4.* Check Example 8.3 by computation: substituting the free variable $`\#0` into $`\lambda{:}\mathsf{bool}.\,\#1` gives $`\lambda{:}\mathsf{bool}.\,\#1`.
 
-*8.5.* Where does the shift `rename Nat.succ` send the indices $`0` and $`1` in the body of an abstraction? State the answer as an equation, as in Example 8.2, and prove it.
-
-```lean -keep
-def liftRen (ρ : Nat → Nat) : Nat → Nat := by
-  sorry
-
-def rename (ρ : Nat → Nat) : Tm → Tm
-  | .var i => .var (ρ i)
-  | .lit b => .lit b
-  | .ite c t e =>
-    .ite (rename ρ c) (rename ρ t) (rename ρ e)
-  | .lam A b => .lam A (rename (liftRen ρ) b)
-  | .app f a => .app (rename ρ f) (rename ρ a)
-
-def liftSub (σ : Nat → Tm) : Nat → Tm := by
-  sorry
-
-def subst (σ : Nat → Tm) : Tm → Tm
-  | .var i => σ i
-  | .lit b => .lit b
-  | .ite c t e =>
-    .ite (subst σ c) (subst σ t) (subst σ e)
-  | .lam A b => .lam A (subst (liftSub σ) b)
-  | .app f a => .app (subst σ f) (subst σ a)
-
-def plug (a : Tm) : Nat → Tm
-  | 0 => a
-  | i+1 => .var i
-
-theorem rename_id (t : Tm) : rename id t = t := by
-  sorry
-
-theorem free_stays_free :
-    subst (plug (.var 0)) (.lam .bool (.var 1))
-      = .lam .bool (.var 1) := by
-  sorry
-
-theorem renameAcrossBinder :
-    rename Nat.succ (.lam .bool (.app (.var 0) (.var 1)))
-      = .lam .bool (.app (.var 0) (.var 2)) := by
-  sorry
-```
-
-*8.6.* Let $`\sigma` be a substitution with $`\sigma(0)=\#2`. What is the body of $`(\lambda{:}\mathsf{bool}.\,\#1)[\sigma]`?
-
-# Solutions and Further Reading
+# 8.5 Comparison with Evidence
 %%%
 tag := "ch08-s5"
 number := false
 %%%
 
-*8.1.* The first clause keeps the variable of the new binder. The second moves an outer variable back across the binder, renames it, and moves it forward again.
+Suppose comparison accepts matching root constructors without inspecting their children. Only when the constructors differ does it reduce both heads and compare the resulting constructors. In this example the reader carries its product annotation. Checking $`\mathsf{true}\Leftarrow T(\mathsf{true})` succeeds after head reduction exposes $`\mathsf{Bool}`. But $`T(\mathsf{true})` and $`T(\mathsf{false})` are both conditionals, so comparison accepts the reply at the written type before reducing either. The checker then exposes a product in that type and accepts $`(\mathsf{read}\ \mathsf{true}:T(\mathsf{false}))\ \mathsf{true}`. App-Fun lifts annotation erasure and the next two steps through the outer application.
 
-```lean
-def liftRen (ρ : Nat → Nat) : Nat → Nat
-  | 0 => 0
-  | i+1 => ρ i + 1
-```
+$$`\begin{aligned}
+(\mathsf{read}\ \mathsf{true}:T(\mathsf{false}))\ \mathsf{true}
+    &\to_v(\mathsf{read}\ \mathsf{true})\ \mathsf{true}\\
+    &\to_v(\mathsf{case}\ \mathsf{true}\ \mathsf{return}\ z.T(z)\ \mathsf{of}\ \mathsf{true}\Rightarrow\mathsf{true}\mid\mathsf{false}\Rightarrow\mathsf{flip})\ \mathsf{true}\\
+    &\to_v\mathsf{true}\ \mathsf{true}.
+\end{aligned}`
 
-The two equations of Definition 8.3 now hold by computation.
+In the last expression the two literals are values. App-Fun and App-Arg have no step to lift, and execution β requires a lambda in function position. The application itself is no value. Thus the incorrect comparison would allow a closed expression that gets stuck. Section 8.7 runs the shortcut and proves where execution gets stuck.
 
-```lean
-example (ρ : Nat → Nat) : liftRen ρ 0 = 0 := rfl
+An opposite mistake is to require the two head paths to reach the very same tree. This comparison would be sound by symmetry and transitivity of conversion along those paths. It would miss the convertible types $`\Pi z{:}T(\mathsf{true}).\,\mathsf{Bool}` and $`\Pi z{:}\mathsf{Bool}.\,\mathsf{Bool}` from Section 4.9. Both paths stop immediately, because head reduction cannot enter a product's domain. The two stopped trees differ, although If-True in conversion and Cong-Π give a derivation relating them. The head-join comparison in Chapters 17 and 19 of the previous edition had this limitation. The current comparison uses head reduction when looking for a constructor and uses a traversal inside the constructor when comparing expressions.
 
-example (ρ : Nat → Nat) (i : Nat) :
-    liftRen ρ (i+1) = ρ i + 1 := rfl
-```
+*Definition 8.3 (Comparison with evidence).* Identical syntax trees succeed immediately. For different trees, reduce each within its budget using the outer computation rules first. When no head rule applies, descend into children from the left, giving an eliminator's demanded child priority. These children include arguments, product domains and codomains, lambda bodies, and eliminator and transport families. Use the congruence rules of Definition 4.2 to record where each step occurred. If both traversals finish and the resulting trees agree, return a certificate of conversion. If the trees differ after both traversals have stopped, return `mismatch`. If a traversal still has a step after its budget is spent, return `exhausted`.
 
-With `liftRen` defined, renaming is Definition 8.4.
+The demanded child is the function of an application, the condition of either Boolean construct, the argument of a projection, or the proof of a transport. A step in that position may unlock a computation rule at the parent. Visit that parent again after each step. If a demanded child has stopped and the parent still has no equation, continue with the remaining children in written order. For instance, when a dependent Boolean eliminator is stuck on a variable, the family is visited before the true and false branches. The family can contain its own computations under its own binder. Under paired constructors and under a product or Σ-type, the earlier component is visited first. When the product in Section 4.9 takes its step, the left field changes by If-True in conversion. Cong-Π uses that proof and Refl on the codomain.
 
-```lean
-def rename (ρ : Nat → Nat) : Tm → Tm
-  | .var i => .var (ρ i)
-  | .lit b => .lit b
-  | .ite c t e =>
-    .ite (rename ρ c) (rename ρ t) (rename ρ e)
-  | .lam A b => .lam A (rename (liftRen ρ) b)
-  | .app f a => .app (rename ρ f) (rename ρ a)
-```
+The test compares de Bruijn trees. Once their level numbers, constructor choices and children agree, there are no names left to reconcile. Two corresponding bound variables have the same index. A free variable stays open and a proof assumption gives no new computation rule. For example, a context containing $`h:\mathrm{Id}_{\mathsf{Bool}}(b,c)` cannot on its own make the comparison of $`T(b)` and $`T(c)` succeed for distinct open variables. The program from Chapter 7 uses $`h` through the typing rule for transport.
 
-*8.2.* The variable of the new binder is kept. The term assigned to an outer variable is shifted as a whole.
+*Lemma 8.4 (Soundness of comparison).* If `Dep.Check.compare` returns `ok`, there is a `Conv` witness between the two inputs. This holds for every budget and does not require the inputs to be well-formed types. The comparison result in Lean gives the certificate the two input expressions as indices. The lemma `Dep.Check.compare_sound` retrieves its proof field. To see why the implementation can supply that field, follow the cases that construct a successful result.
 
-```lean
-def liftSub (σ : Nat → Tm) : Nat → Tm
-  | 0 => .var 0
-  | i+1 => rename Nat.succ (σ i)
-```
+_In the identical-tree case_, equality of Lean data lets us replace the second input by the first in the goal. Refl proves conversion at the common tree. In the remaining case there are two reduction runs. For a run starting at $`A`, maintain that its result $`a` comes with $`A\equiv a`. If there is no next step, use Refl. If an equation applies at the root, such as Case-False for an eliminator on a false condition, that equation is already a `Conv` constructor. If a step occurs in a child, use its conversion in the corresponding congruence rule and Refl in the other positions. For example, an argument step $`s\equiv s'` under an application gives $`f\,s\equiv f\,s'` by the congruence for application. A step in the family of an eliminator uses the family premise of its congruence. The binder stays in the tree and the two bodies being compared are under the same binder. In either step case, compose the single-step proof with the proof for the run on the new expression. The recursive run has less fuel, even when substitution grew the expression.
 
-Substitution is Definition 8.6, and `plug a` is the substitution $`\sigma_a` of Definition 8.7.
+_At the end of two successful runs_, let the certificates be $`A\equiv a` and $`B\equiv b`. If the final trees agree, identify $`a` and $`b` by Lean's equality, reverse the second conversion and compose by Trans to obtain $`A\equiv B`. If the final trees differ, there is no success to certify. The same applies to an unfinished run. The argument gives a proof even when computation took place under binders or in a type that could not itself pass the formation check. Formation belongs to the typing rules, so Chapter 9 will have to obtain it from those rules.
 
-```lean
-def subst (σ : Nat → Tm) : Tm → Tm
-  | .var i => σ i
-  | .lit b => .lit b
-  | .ite c t e =>
-    .ite (subst σ c) (subst σ t) (subst σ e)
-  | .lam A b => .lam A (subst (liftSub σ) b)
-  | .app f a => .app (subst σ f) (subst σ a)
-
-def plug (a : Tm) : Nat → Tm
-  | 0 => a
-  | i+1 => .var i
-```
-
-*8.3.* The equation `liftRen id = id` is proved by cases on the index. The induction on `t` then closes every case by unfolding `rename` and rewriting with the induction hypotheses.
-
-```lean
-theorem rename_id (t : Tm) : rename id t = t := by
-  have lift : liftRen id = id := by
-    funext i; cases i <;> rfl
-  induction t <;> simp_all [rename]
-```
-
-*8.4.* Both sides compute to the same term.
-
-```lean
-theorem free_stays_free :
-    subst (plug (.var 0)) (.lam .bool (.var 1))
-      = .lam .bool (.var 1) := rfl
-```
-
-The other computations of §8.3 can be checked the same way. Example 8.4 holds by computation. For Example 8.3, `decide` uses the decidable equality of terms to confirm that the result is not the identity function $`\lambda{:}\mathsf{bool}.\,\#0`, which substitution without shifting would have produced. The last check shows that a shift leaves a bound variable unchanged, as in Example 8.2.
-
-```lean
-example :
-    subst (plug (.lit true)) (.lam .bool (.var 0))
-      = .lam .bool (.var 0) := rfl
-
-example :
-    subst (plug (.var 0)) (.lam .bool (.var 1))
-      ≠ .lam .bool (.var 0) := by decide
-
-example :
-    rename Nat.succ (.lam .bool (.var 0))
-      = .lam .bool (.var 0) := rfl
-```
-
-*8.5.* Index $`0` is the variable bound by the abstraction, so it stays $`0`. Index $`1` refers to entry $`0` of the outer context. The shift moves it to $`1` outside, and passing the binder adds one more, so it becomes $`2`.
-
-```lean
-theorem renameAcrossBinder :
-    rename Nat.succ (.lam .bool (.app (.var 0) (.var 1)))
-      = .lam .bool (.app (.var 0) (.var 2)) :=
-  rfl
-```
-
-*8.6.* The body is $`\#3`. Under the binder, index $`1` corresponds to index $`0` outside, which $`\sigma` sends to $`\#2`. Lifting shifts this term by one, giving $`\#3`. The new binder's own $`\#0` is kept by the first clause of `liftSub`. The substitution `plug (.var 2)` is one such $`\sigma`, and computing with it confirms the answer.
-
-```lean
-example :
-    subst (plug (.var 2)) (.lam .bool (.var 1))
-      = .lam .bool (.var 3) := rfl
-
-end STLC
-```
-
-*Further reading · Names, indices and levels.* Mimram §3.6.2 introduces de Bruijn indices by drawing the syntax tree and counting the abstractions to skip on the way from an occurrence up to its binder. TAPL chapter 6 develops the same representation with a shifting function that takes a cutoff and a substitution of one variable. This chapter instead uses renamings and simultaneous substitutions, with the lifting operations doing the work of the cutoff. Nederpelt and Geuvers §§1.4–1.6 define free variables, alpha-conversion and substitution for named terms. Comparing their definitions with Definitions 8.3–8.7 shows where the side conditions on fresh names have gone: into the shift inside $`{\Uparrow}\sigma`.
-
-*Further reading · Composition.* Renamings and substitutions compose. For instance, a renaming followed by a substitution is the substitution $`\sigma\circ\rho`, and two substitutions in sequence form one substitution. Chapter 13 proves these laws in Lean, because the proof of normalization combines a closing substitution with the substitution of β-reduction.
-
-# Sources and Formalization
+# 8.6 Fuel and Three Answers
 %%%
 tag := "ch08-s6"
 number := false
 %%%
 
-The terms are those of the simply typed lambda calculus with booleans in Church style, as in Mimram, *Program = Proof* (edition of 2026-12-03), §4.1, and TAPL chapter 9, written with de Bruijn indices as in Mimram §3.6.2 and TAPL §§6.1–6.2. [Mimram, §3.1.4, p. 120](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=120) · [Mimram, §3.6.2, p. 157](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=157) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) · [Nederpelt–Geuvers, contents](https://assets.cambridge.org/97811070/36505/frontmatter/9781107036505_frontmatter.pdf#page=7)
+For reduction, fuel measures the length of the path we allow the traversal to take. The search for one step is structural on the current tree. It can inspect several children to find a redex, an expression to which a computation equation applies. This search costs no reduction step. Once it finds a redex, taking the step costs one unit, and the search starts again at the resulting tree. Checking uses the same number in a different way. Each nested typing or classification call receives a smaller bound. Sibling premises receive their own copies of the remaining bound. A fuel of 32 is therefore neither a wall-clock limit nor a promise that only 32 rules will be visited.
 
-* *Definitions 8.1 and 8.2.* Mimram §3.6.2 and §4.1; TAPL §6.1. Checked in Lean.
-* *Definitions 8.3–8.7.* Formulated in this book, in the style of simultaneous substitution; compare TAPL §6.2 for shifting and substitution on nameless terms, and Mimram §3.1.4 for substitution with names. Checked in Lean (Exercises 8.1 and 8.2).
-* *Examples 8.2–8.4.* Formulated in this book. Checked in Lean: Example 8.2 in Exercise 8.5, Example 8.3 in Exercise 8.4, and Example 8.4 by a computation in the solution of Exercise 8.4.
-* *Lemma 8.1.* Formulated in this book. Checked in Lean (Exercise 8.3).
-* *Named terms.* Nederpelt–Geuvers §§1.4–1.6 for free variables, alpha-conversion and substitution.
+A practical way to choose a starting bound is to count the deeply nested premises of a hand trace and the reductions performed by its longest comparison. Leave room for calls that validate the context and classify expected types. A literal test in an empty context has only a few such calls. The reader's dependent branches have more. If an example that should succeed returns `exhausted`, try a larger bound and isolate the expression being reduced or the premise being checked. A persistent `exhausted` still means the particular computation did not finish within the supplied bound. Converting it into `mismatch` would make a valid call with limited fuel look like a type error.
+
+With fuel zero, `infer` and `check` report `exhausted`, even on the empty context and a literal. A reduction call at zero can still discover that the head is stable without taking a step. The head of $`\Pi z{:}T(\mathsf{true}).\,\mathsf{Bool}` is already stable, so head reduction succeeds at zero, but comparing it to $`\Pi z{:}\mathsf{Bool}.\,\mathsf{Bool}` needs a step in the domain. Identical-tree comparison succeeds at zero before it tries either reduction. These boundaries follow from what each function charges for. They are easier to check by tracing a single expression than by treating fuel as a global count.
+
+When an answer is `mismatch`, we can read it as a failed test in this procedure. For example, the checker can see that a head is not the requested product, or find unequal trees after both comparisons stop. We have not established that every declaratively typable term can be made to pass the chosen procedure as written. The two answers differ operationally even before that theorem is considered: the failed test has finished, whereas an exhausted search has work left under its current strategy.
+
+An evaluator report shows the result of one run. A Lean equality proved by `rfl` or `decide` fixes an expected result in a statement that can itself serve as a premise. If a later edit changes that run from `mismatch` to `ok`, the equality declaration stops elaborating. A finite list of these equalities gives concrete examples of an implementation's behaviour. The general claim about comparison needs the proof of Lemma 8.4 because its inputs and fuel are arbitrary.
+
+# 8.7 Lean: The Checker as Functions
+%%%
+tag := "ch08-s7"
+number := false
+%%%
+
+The companion module `DTBook.Demo.Ch08` uses the same `E` for both directions. The following declaration is the result type. Its parameter is the kind of data available only on success. Synthesis returns an expression, checking returns `Unit`, and comparison returns a certificate. `ResultIllustration` is a local copy of `Result` with its sequencing operations.
+
+```lean -keep
+namespace Dep.Check
+
+inductive ResultIllustration (α : Type) where
+  | ok (value : α)
+  | mismatch
+  | exhausted
+  deriving DecidableEq, Repr
+
+def ResultIllustration.bind (r : ResultIllustration α)
+    (next : α → ResultIllustration β) :
+    ResultIllustration β :=
+  match r with
+  | .ok a => next a
+  | .mismatch => .mismatch
+  | .exhausted => .exhausted
+
+instance : Monad ResultIllustration where
+  pure := .ok
+  bind := ResultIllustration.bind
+
+end Dep.Check
+```
+
+The clause `deriving DecidableEq, Repr` asks Lean to generate two implementations. `DecidableEq` provides a decision procedure for equality, and `Repr` provides a display for results. They use the corresponding operations on payloads where those are available, so printing `Result E` works because `E` derives `Repr`. It is the equality decision on `E` that lets comparison make the test `if h : a = b then … else …`. In the first branch Lean gives us `h` as a proof of equality, which can rewrite a certificate's endpoint. In the second it is evidence of inequality. Here this is equality of Lean data, distinct from the object language's `Conv`. There is no generated decision procedure for `Conv`.
+
+Fuelled structural recursion is useful when a recursive call needs an expression that is larger than its input. This book leaves decidability of conversion open. A fuel bound guarantees that the comparison procedure returns an answer even if its unbounded search would continue. Contracting β can duplicate the argument, so measuring the size of the new expression would not justify recursion. The companion's `reduce` first asks `next` for a certified step. In the `n+1` case, the recursive call takes `n` and the new expression, and its certificate is joined to the first. The following equation shows that branch. A successful step is stored as a subtype. Its first field is the reduct. Its second is the conversion to that reduct, which Lean's executable code erases.
+
+```lean -keep
+namespace Dep.Check
+
+example (deep : Bool) (n : Nat) (t : E) :
+    reduce deep (n+1) t =
+      match next deep t with
+      | none => .ok ⟨t, .refl⟩
+      | some ⟨u, h⟩ =>
+          (reduce deep n u).bind
+            (fun ⟨v, k⟩ => .ok ⟨v, .trans h k⟩) := by
+  rw [reduce] <;> cases next deep t <;> rfl
+
+end Dep.Check
+```
+
+Here `Result.bind` proceeds to its continuation only for `ok`, handing it the returned value. Either of the other constructors propagates unchanged. The declaration `instance : Monad Result` tells Lean which operations to use for sequencing these results. Here `pure` wraps a successful answer with `.ok` and `bind` uses `Result.bind`. In a `do` block, `let x ← e` with remaining body `rest` is read as `Result.bind e (fun x => rest)`. A failed premise ends that block with its original response. The proof above uses `<;>` from Chapter 3: after `rw [reduce]`, inspect the step result in each remaining goal, then use `rfl` in every resulting case. The recursion that finds one step, `next`, is structural on `E` itself and rebuilds the surrounding constructor with its congruence proof. The flag selects just the head for `whnf` or the deeper traversal for `compare`.
+
+The equation for `compare` displays both equality tests. By putting `Conv` in the success payload, we make Lean check the witness whenever the comparison returns `ok`. Chapter 9 uses that witness as a premise in the recovered derivation.
+
+```lean -keep
+namespace Dep.Check
+
+example (fuel : Nat) (A B : E) :
+    compare fuel A B =
+      (if h : A = B then .ok ⟨h ▸ Conv.refl⟩
+       else do
+         let ⟨a, ha⟩ ← reduce true fuel A
+         let ⟨b, hb⟩ ← reduce true fuel B
+         if h : a = b then
+           .ok ⟨.trans ha (.symm (h.symm ▸ hb))⟩
+         else .mismatch) := rfl
+
+example {c : Certificate A B}
+    (h : compare fuel A B = .ok c) : Conv A B :=
+  compare_sound h
+
+end Dep.Check
+```
+
+In the reduction branch the two certificates meet at the common final tree.
+
+The functions `inferCore`, `checkCore` and `classify` are written inside one `mutual` block. Each `def` in the block may call the others. Lean checks decreasing recursion across the block, so a call from synthesis to checking followed by a return to synthesis still has to decrease. In the positive-fuel branches each recursive typing call uses the predecessor. In applications the function call obtains information for checking the argument. In the ordinary checking case, synthesis obtains information for comparing with the expected type. Finally classification synthesizes and asks for the head of that answer. Reusing the original fuel when switching directions would remove the decreasing argument on that call.
+
+The two equations below display those switches. The application branch stores the product expression returned by `whnf`, then passes it to `classify` and checks the argument at its exposed domain. The lambda branch reads its domain from the expected type and checks a body in an extended scope. In both cases the exposed expression is classified even if it happens to be written exactly like the input type. The public `infer` and `check` call `context` first and run the core functions only after successful validation.
+
+```lean -keep
+namespace Dep.Check
+
+example (n : Nat) (Γ : List E) (f a : E) :
+    inferCore (n+1) Γ (.app f a) = (do
+      let F ← inferCore n Γ f
+      let ⟨head, _⟩ ← whnf n F
+      match head with
+      | .pi A B =>
+          let _ ← classify n Γ head
+          let _ ← checkCore n Γ a A
+          pure (inst B a)
+      | _ => .mismatch) := rfl
+
+example (n : Nat) (Γ : List E) (body F : E) :
+    checkCore (n+1) Γ (.lam body) F = (do
+      let _ ← classify n Γ F
+      let ⟨head, _⟩ ← whnf n F
+      match head with
+      | .pi A B =>
+          let _ ← classify n Γ head
+          checkCore n (A :: Γ) body B
+      | _ => .mismatch) := rfl
+
+end Dep.Check
+```
+
+`#eval` runs a closed executable expression and displays its result. For a conversion certificate one can display just the response constructor. Here synthesis returns printable syntax. The calls take the same reader but use different modes. The second call also annotates the reply.
+
+```lean
+namespace Dep
+
+def readerSignature : E := .pi .bool (T (.var 0))
+
+def checkedReaderCall (reader : E) : E :=
+  .app (.app (.ann reader readerSignature) (.lit false))
+    (.lit true)
+
+def misannotatedReaderCall (reader : E) : E :=
+  let immediate := .app (.ann reader readerSignature)
+    (.lit true)
+  .app (.ann immediate (T (.lit false))) (.lit true)
+
+end Dep
+```
+
+Run synthesis with the reader of Chapter 5 at a bound large enough for both traces.
+
+```lean -keep
+namespace Dep
+
+#eval Check.infer 32 [] (checkedReaderCall read)
+#eval Check.infer 32 [] (misannotatedReaderCall read)
+
+example : Check.infer 32 [] (checkedReaderCall read) =
+    .ok .bool := by decide
+
+example : Check.infer 32 [] (misannotatedReaderCall read) =
+    .mismatch := rfl
+
+end Dep
+```
+
+The results are `ok` with `.bool` and `mismatch`. The executable bad term includes an annotation of the reader in the inner function position, so synthesis reaches the bad annotation instead of failing sooner on a bare lambda. Below is the execution described in Section 8.5 with that inner annotation made explicit. The inner annotation contributes one extra use of `Step.annErase` before β. The tactic `unfold f` replaces a named definition by its defining body in the goal. Unfolding just the call and the reader makes each required execution rule visible without expanding every auxiliary definition. For the conclusion that the last application is stuck, `constructor` applies the constructor of the conjunction and leaves its two parts as goals. We invert the possible value and execution constructors in those goals.
+
+```lean -keep
+namespace Dep
+
+example : Steps (misannotatedReaderCall read)
+    (.app (.lit true) (.lit true)) := by
+  unfold misannotatedReaderCall
+  apply Steps.head (.appFun .annErase)
+  apply Steps.head (.appFun (.appFun .annErase))
+  unfold read
+  apply Steps.head (.appFun (.beta .lit))
+  exact .head (.appFun .elimTrue) .refl
+
+example (u : E) : ¬ Value (.app (.lit true) (.lit true)) ∧
+    ¬ Step (.app (.lit true) (.lit true)) u := by
+  constructor
+  · intro h
+    cases h
+  · intro h
+    cases h with
+    | appFun h => cases h
+    | appArg _ h => cases h
+
+end Dep
+```
+
+Now replay Ann and the outer Π-Elim with the faulty comparison at the reply annotation. The trace reuses the checker for the other premises. Lean's `ctorIdx` gives each constructor a number, ignoring its fields. Matching numbers bypass both calls to head reduction.
+
+```lean -keep
+namespace Dep
+
+def compareReaderRoots (fuel : Nat) (A B : E) :
+    Check.Result Unit := do
+  if A.ctorIdx == B.ctorIdx then
+    pure ()
+  else
+    let ⟨a, _⟩ ← Check.whnf fuel A
+    let ⟨b, _⟩ ← Check.whnf fuel B
+    if a.ctorIdx == b.ctorIdx then pure () else .mismatch
+
+def inferReplyWithRootShortcut (t : E) : Check.Result E :=
+  match t with
+  | .app (.ann reply A) arg => do
+      let _ ← Check.classify 32 [] A
+      let B ← Check.infer 32 [] reply
+      let _ ← compareReaderRoots 32 B A
+      let ⟨head, _⟩ ← Check.whnf 32 A
+      match head with
+      | .pi dom cod =>
+          let _ ← Check.classify 32 [] head
+          let _ ← Check.check 32 [] arg dom
+          pure (inst cod arg)
+      | _ => .mismatch
+  | _ => .mismatch
+
+#eval inferReplyWithRootShortcut
+  (misannotatedReaderCall read)
+example : inferReplyWithRootShortcut
+    (misannotatedReaderCall read) = .ok .bool := rfl
+
+end Dep
+```
+
+The trace returns `ok .bool` because the two conditional roots match before reduction. The execution above ends at the stuck application.
+
+# 8.8 Following the Reader Check
+%%%
+tag := "ch08-s8"
+number := false
+%%%
+
+We can now fill the first row of the table with a derivation, then complete the other rows. Write $`F=\Pi b{:}\mathsf{Bool}.\,T(b)` and $`f=(\mathsf{read}:F)`. In the body of the reader, the condition is $`b` and the family is $`z.T(z)`. In the context containing $`b`, the latter is classified in the extension containing $`z` as well. The two variable occurrences have distinct roles. The scrutinee refers to the reader parameter, while the family is allowed to mention the locally bound placeholder. Instantiating it at the scrutinee returns $`T(b)`. Neither instance for a branch requires computing the open variable $`b`.
+
+$$`\dfrac{b{:}\mathsf{Bool}\vdash b\Leftarrow\mathsf{Bool}\quad
+ b{:}\mathsf{Bool},z{:}\mathsf{Bool}\vdash T(z)\,\mathsf{type}_0\quad
+ b{:}\mathsf{Bool}\vdash\mathsf{true}\Leftarrow T(\mathsf{true})\quad
+ b{:}\mathsf{Bool}\vdash\mathsf{flip}\Leftarrow T(\mathsf{false})}
+ {b{:}\mathsf{Bool}\vdash
+ \mathsf{case}\ b\ \mathsf{return}\ z.T(z)\ \mathsf{of}\ \mathsf{true}\Rightarrow\mathsf{true}\mid\mathsf{false}\Rightarrow\mathsf{flip}
+ \Rightarrow T(b)}\ \textsf{Bool-Elim}`
+
+In that tree, the first premise comes from Var and the direction switch Conv with identical Boolean trees. For the second, use If in synthesis on the family. Its first branch $`\mathsf{Bool}` synthesizes $`\mathsf{U}_0`. The false branch $`\mathsf{Bool}\to\mathsf{Bool}` checks at $`\mathsf{U}_0` by Π-Form and the direction switch. For the true branch of the reader, Lit gives $`\mathsf{Bool}` and comparison reverses If-True in conversion to reach $`T(\mathsf{true})`. For the false branch, head reduction reaches a product. Π-Intro checks the body of the flip function in the context extended by a Boolean. The condition uses Var and both literal replies check at $`\mathsf{Bool}` by Lit and the direction switch.
+
+Use Conv again to check the whole case expression against $`T(b)` by identical-tree comparison. Now Π-Intro checks `read` at $`F`. Classification of $`F` uses the family calculation in the smaller context containing just $`b`. The annotation synthesizes $`F`, giving us the top left premise of the inner application. For the outer application, the result of the inner one becomes the function type. The following tree leaves the two target-product classifications visible. Both are at level zero.
+
+$$`\dfrac{
+ \dfrac{\vdash f\Rightarrow F\quad F\Downarrow_h F\quad\vdash F\,\mathsf{type}_0\quad
+        \vdash\mathsf{false}\Leftarrow\mathsf{Bool}}
+       {\vdash f\,\mathsf{false}\Rightarrow T(\mathsf{false})}\ \textsf{Π-Elim}
+ \qquad T(\mathsf{false})\Downarrow_h(\mathsf{Bool}\to\mathsf{Bool})
+ \qquad\vdash(\mathsf{Bool}\to\mathsf{Bool})\,\mathsf{type}_0
+ \qquad\vdash\mathsf{true}\Leftarrow\mathsf{Bool}}
+ {\vdash f\,\mathsf{false}\,\mathsf{true}\Rightarrow\mathsf{Bool}}\ \textsf{Π-Elim}`
+
+The two literal checks use Lit and Conv with Refl. Both substitutions in the displayed applications are essential: the first replaces the bound mode in the family, and the second eliminates the unused argument binder of an arrow and leaves its constant codomain. This is the algorithmic counterpart of the hand derivation in Section 5.4 and of the Lean derivation in Section 5.6. Its result is a successful synthesis response. In Chapter 9 we will recover from that response a `Has` derivation in the rule system of Chapters 4–7 by reading the successful run back into the corresponding rules.
+
+The difference between the two directions can be seen before supplying any argument. A bare reader is a lambda, so it gives `mismatch` when asked to synthesize with positive fuel in the empty context. Given $`F` it checks successfully. Another boundary is $`\mathsf{U}_0:\mathsf{U}_0`. Asking to check $`\mathsf{U}_0` at $`\mathsf{U}_0` requires a comparison between $`\mathsf{U}_1` and $`\mathsf{U}_0`. Both have visible heads, and their levels disagree. This is the checker response for this term. A general theorem about the absence of declarative self-typing would need a separate argument.
+
+```lean -keep
+namespace Dep
+
+#eval Check.infer 32 [] read
+#eval Check.check 32 [] read readerSignature
+#eval Check.infer 0 [] (checkedReaderCall read)
+
+example : Check.infer 32 [] read = .mismatch := rfl
+example : Check.check 32 [] read readerSignature =
+    .ok () := rfl
+example : Check.infer 0 [] (checkedReaderCall read) =
+    .exhausted := rfl
+example : Check.check 32 [] (.univ 0) (.univ 0) =
+    .mismatch := rfl
+
+end Dep
+```
+
+The checker also works with assumptions. For an open $`p:\mathsf{Packet}`, the consumer of Theorem 6.3 can synthesize the reply's type through the projection rule. In its body, $`\mathsf{snd}\ p` synthesizes $`T(\mathsf{fst}\ p)` and the case expression on the same tag synthesizes a function type from the written family. That type's domain and the reply's type fit even though the tag cannot run. In the open context of Theorem 7.3 the new pair checks against $`\mathsf{Packet}`. The tag $`c` fixes the expected second component at $`T(c)`. The proof type of $`h` guides transport of the reply from $`T(b)` to $`T(c)`. In both cases the syntax exposes exactly where the argument to the family comes from.
+
+The consumer is written out below. In the second example the newest entries are the reply and the identity evidence, followed by the destination and source modes.
+
+```lean -keep
+namespace Dep
+
+def checkerConsumerExample : E :=
+  .lam (.app
+    (.elim (arr (T (.var 0)) .bool) (.fst (.var 0))
+      (.lam (.var 0)) (.lam (.app (.var 0) (.lit true))))
+    (.snd (.var 0)))
+
+example : Check.check 32 [] checkerConsumerExample
+    (arr Packet .bool) = .ok () := rfl
+
+example : Check.check 32
+    [T (.var 2), .id .bool (.var 1) (.var 0), .bool, .bool]
+    (moveReply (.var 2) (.var 1) (.var 0)) Packet =
+      .ok () := rfl
+
+end Dep
+```
+
+Lemma 8.4 covers comparison. The harder question is whether each successful checker response yields a derivation, including the well-formedness of the context and the classification of the checking target. Chapter 9 proves that correspondence in the success direction. Completeness and termination of an unbounded conversion procedure are outside this chapter's scope. Another design is normalization by evaluation, which computes in a semantic domain and reads values back as syntax for comparison. For a worked implementation and the role of neutral expressions in read-back, see Christiansen, [§5, pp. 21–25](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21).
+
+# 8.9 New Lean Constructs in This Chapter
+%%%
+tag := "ch08-s9"
+number := false
+%%%
+
+The following constructs support the step bound, the two directions and the display of concrete runs.
+
+:::table +header
+*
+  * Construct
+  * What it does
+  * Section
+*
+  * Fuelled structural recursion
+  * Recurse on the predecessor of the fuel even when the syntax argument grows.
+  * 8.7
+*
+  * `mutual` definitions
+  * Put cooperating functions in one block and check the decreasing argument across calls between them.
+  * 8.7
+*
+  * `Result` with `ok`, `mismatch` and `exhausted`
+  * Carry a value only on success and keep a failed test distinct from an unfinished run.
+  * 8.7
+*
+  * `if h : a = b then … else …`
+  * Test decidable equality and name its evidence inside each branch.
+  * 8.7
+*
+  * `deriving DecidableEq, Repr`
+  * Generate equality testing and printable representations when the fields support them.
+  * 8.7
+*
+  * `instance : Monad Result`
+  * Gives Lean the operations for composing responses and wrapping a success.
+  * 8.7
+*
+  * `do` and `let … ← …`
+  * Name the value from each successful premise and propagate the first failure or exhaustion.
+  * 8.7
+*
+  * `unfold`
+  * Replace a named definition in the goal with its body.
+  * 8.7
+*
+  * `constructor`
+  * Apply the goal type's constructor and make its required fields into goals.
+  * 8.7
+*
+  * `#eval`
+  * Run executable Lean code and display its result.
+  * 8.7
+:::
+
+The exercise sheet, the homework sheet and their solutions are separate Lean files in the panel below the chapter.

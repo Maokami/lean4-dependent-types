@@ -25,7 +25,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from translation import CHAPTERS, NEW_EDITION
+from translation import CHAPTERS
 
 ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / 'DTBook'
@@ -41,11 +41,6 @@ COMMENT = re.compile(r'/-.*?-/|--[^\n]*', re.S)
 
 def sheet_chapters():
     return [n for n in CHAPTERS if (BOOK / 'Sheets' / f'Ch{n:02}').is_dir()]
-
-
-def placeholders():
-    """New-edition slots whose chapter is not written yet: no sheets, no end sections, no starter."""
-    return [n for n in NEW_EDITION if n not in sheet_chapters()]
 
 
 def sheet_path(n, kind, ko=False):

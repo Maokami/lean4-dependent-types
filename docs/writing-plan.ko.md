@@ -166,6 +166,16 @@
 | `python3 scripts/check_reader_browser.py` | 영·한, 모바일·데스크톱 렌더 |
 | `bash scripts/verify.sh` | 위 전부와 자동화 테스트(총괄의 9단계와 F 단계). `gh aw` 확장이 없는 환경에서는 잠금 검사에서 멈추므로 위 명령을 따로 실행한 결과로 대신하고 그 사실을 적는다. |
 
+## 교체 결과 (2026-12-08)
+
+9장 PR #72가 병합된 뒤 통합 브랜치에서 1판 21장을 한 번에 교체했다. owner 결정대로 1판 보존 태그는 만들지 않았고, 1판 원고는 커밋 `3ffd306`의 소스로 링크한다.
+
+- **장 번호와 파일.** 22–30번 칸을 1–9번으로 옮겼다. 원고 `ChNN.lean`, 한국어 `Translations/ChNN.lean`, 데모 `Demo/ChNN.lean`, 시트 `Sheets/ChNN/`, 절 tag `chNN-sK`, 사이트 주소 `chapter-NN/`의 NN이 장 번호다. 1판 `Ch01`–`Ch21`(영·한)은 지웠다.
+- **목차와 도구.** `translation.py:CHAPTERS`는 1–9, `editions.py:PARTS`는 3부(1–3, 4–7, 8–9)다. `NEW_EDITION`·자리표시 장 처리와 「새 판 n장」 표시를 걷어 냈다. 모든 장이 시트 장이므로 1판식 starter(`lean/chapter-NN.lean`)는 더 만들지 않는다.
+- **옛 주소.** 1판 10–21장 주소(`chapter-10/`–`chapter-21/`, 한국어 `ko/…`)에는 `editions.py:FIRST_EDITION_MOVED`가 정한 이관 장으로 가는 안내 쪽과 1판 소스 링크를 둔다. 1–9장 주소는 2판 장이 쓰며, 1판 문단 주소는 그 장의 맨 위로 열린다.
+- **설정.** 템플릿 v0.3.0을 `chapter_count: 9`로 다시 렌더링해 `.copier-answers.yml`, `.github/book.json`, `.github/template-manifest.json`을 바꾸고, `correction.md`의 범위(01–09)와 `template-overrides.json`의 지문을 맞췄다. 공유 접수 Worker의 `units`는 PL 저장소에서 `/^0[1-9]$/`로 바꾼다.
+- **원고.** 4·5장의 단독 미리보기 상자를 뺐고, 서문(영·한), 용어집(3부 구성), 「원서와 이용 조건」을 2판에 맞춰 다시 썼다.
+
 ## 옛 21장을 새 판으로 바꾸는 시점
 
 **아홉 장이 모두 통합 브랜치에 합쳐지고 각 장의 수정 한정 확인이 끝난 뒤, 한 번에 바꾼다.** 그 전에는 PR #58을 draft로 두고 main에 병합하지 않는다. 그 사이 독자 사이트(main)는 옛 21장만 보인다. 부분적으로 바꾸면 옛 장과 새 장이 같은 개념을 다른 언어(옛 `Core`와 새 `Dep`)와 번호로 설명하는 기간이 생기고, 독자 의견 기록의 문단 주소도 두 번 옮겨야 한다.

@@ -46,7 +46,8 @@ class TranslationTests(unittest.TestCase):
             self.assertEqual(translation.publishable(states), {15})
 
     def test_imported_chapters_follow_the_english_manuscript(self):
-        self.assertEqual(translation.imported_chapters(9), [8])
+        # Chapter 9 builds on the checker of Chapter 8 and on the consumer of Chapter 6.
+        self.assertEqual(sorted(translation.imported_chapters(9)), [6, 8])
         self.assertEqual(translation.imported_chapters(1), [])
 
     def test_source_and_relevant_term_changes_invalidate_independently(self):

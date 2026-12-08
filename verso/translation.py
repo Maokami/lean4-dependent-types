@@ -16,11 +16,9 @@ import re
 ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / 'DTBook'
 KOREAN = BOOK / 'Translations'
-# Slots 1-21 hold the current edition. Slots 22-30 hold the nine chapters of the new edition
-# (docs/writing-plan.ko.md): new chapter n is slot 21+n. Until a chapter is written its slot
-# holds a short placeholder without sheets.
-CHAPTERS = range(1, 31)
-NEW_EDITION = {21 + n: n for n in range(1, 10)}
+# The nine chapters of the second edition. The first edition's 21 chapters were replaced at once
+# (docs/writing-plan.ko.md); build_site.py leaves a notice at the addresses that no longer exist.
+CHAPTERS = range(1, 10)
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
 PROTECTED = re.compile(r'```[^\n]*\n.*?\n```|\$\$?`[^`]+`|`[^`]+`|\]\([^ )]+\)', re.S)
 HEADER = re.compile(r'-- English SHA-256: ([0-9a-f]{64})\n-- Terminology SHA-256: ([0-9a-f]{64})\n')

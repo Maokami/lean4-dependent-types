@@ -9,7 +9,7 @@ file := "sources"
 number := false
 %%%
 
-The chapter numbers of this book are independent of the numbering in the works below. The exercises and their Lean code were written for this book. The book does not translate or reproduce the code or exercises of these works. Each chapter's *Sources and Formalization* section names the passages that correspond to its definitions and exercises.
+The chapter numbers of this book are independent of the numbering in the works below. The exercises and their Lean code were written for this book. The book does not translate or reproduce the code or exercises of these works. Each chapter cites its sources where it uses them; this page collects them by work.
 
 # Main text · Samuel Mimram, Program = Proof
 %%%
@@ -19,29 +19,46 @@ number := false
 
 The author provides the full PDF and a route to order a printed copy on the course page. The file compared on 2026-12-07 identifies itself in §0.10 as the edition of 2026-12-03. It has 527 pages and SHA-256 `65a2e7e065e4150dfb56f7c7bc3e0219b0bb31a87623537b4d08c5b446fa5d7e`. Free reading is offered; neither the course page nor this edition grants a general permission to translate or redistribute the text. The page links below refer to this edition. [Course page](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/) · [Author's PDF](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf)
 
-* [§0.2, p. 11](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=11) and [§2.2, p. 47](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=47). Read types as propositions; §2.2.4 gives the rules that build a conclusion from hypotheses. [Chapter 1](chapter-01/index.html#ch01) states a shipping specification and [Chapter 2](chapter-02/index.html#ch02) exhausts the two intake routes.
-* [§4.1.4, p. 176](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=176) and [§4.1.7, p. 180](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=180). Compare abstraction and application in the simply typed lambda calculus with implication introduction and elimination. Trace which hypotheses the terms and tactics of Chapter 1 use.
-* [§6.6.1–2, p. 316](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=316) and [§8.1.4, p. 374](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374). Distinguish using evidence of an equality from treating terms that compute to the same value. [Chapter 3](chapter-03/index.html#ch03) looks for the hypothesis that links two variables.
-* [§6.4.3, p. 300](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=300) and [§6.4.5, p. 303](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=303). In Agda's induction principle, find where the result for a smaller argument is rewritten. [Chapter 4](chapter-04/index.html#ch04) proves an equation for a whole list from the induction hypothesis for its tail.
-* [§6.4.6–8, pp. 303–305](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=303) and [§8.1.10, p. 377](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377). Agda's finite sets and length-indexed vectors, and where the first argument of a Π type appears in the type of the second. [Chapter 5](chapter-05/index.html#ch05) explores the bounds and [Chapter 6](chapter-06/index.html#ch06) proves a safe conversion of an external number.
+* Chapter 3 · [§4.2.5 “Weak normalization”, p. 193](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=193)
+* Chapter 4 · [§8.1.4, p. 374](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374), [§8.1.5, p. 374](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374), [§§8.1.6–8.1.7, p. 375](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375), [§8.2.1, p. 380](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=380) and [§8.2.4, p. 388](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388)
+* Chapter 5 · [§8.1.10 “Rules for Π-types”, p. 377](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377) and [§8.3.6 “Booleans”, p. 398](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398)
+* Chapter 6 · [§6.5.8 “Σ-types”, p. 312](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312) and [§8.3.4 “Dependent sums”, p. 395](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395)
+* Chapter 7 · [§9.1.6 “Uniqueness of identity proofs”, p. 438](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438)
 
-# Three books to consult when needed
+# Main text · The Hitchhiker's Guide to Logical Verification
 %%%
-tag := "sources-books"
+tag := "sources-hitchhiker"
 number := false
 %%%
 
-* *Daniel P. Friedman and David Thrane Christiansen, The Little Typer.* Read chapter 5 (p. 108) and chapter 6 (p. 128) for lists and lengths, chapter 7 for the shape of goals in induction, and chapters 8 and 16 for equality. Read chapter 14 (p. 294) with the finite-position experiments of Chapters 5 and 6. The authors' site provides Pie installation instructions and errata, and MIT Press provides the book and its contents. The pages checked grant no general permission to reuse the whole book; the publisher describes how to request translation and reprint rights. [Authors' site](https://thelittletyper.com/) · [Publisher's contents](https://mitpress.ublish.com/book/the-little-typer) · [Contents PDF of the same edition · ETH Library](https://toc.library.ethz.ch/objects/pdf03/e01_978-0-262-53643-1_01.pdf#page=2) · [MIT Press permissions](https://mitpress.mit.edu/rights-permissions/)
-* *Benjamin C. Pierce, Types and Programming Languages (TAPL).* MIT Press, 2002. Read it when an object language is defined and progress and preservation are argued for its evaluation and typing rules. The object of study differs from showing that a single Lean function meets its specification. MIT Press sells printed and electronic copies; the pages checked grant no permission to redistribute the full text. [Publisher's page](https://mitpress.mit.edu/9780262303828/types-and-programming-languages/) · [Rights and permissions](https://mitpress.mit.edu/rights-permissions/)
-* *Rob Nederpelt and Herman Geuvers, Type Theory and Formal Proof: An Introduction (TTFP).* Cambridge University Press, 2014. To reread the function types of Chapter 1 as formal rules, consult §2.4 (p. 39); for types that depend on values, as in Chapter 5, consult §5.2 (p. 105). The publisher's front matter PDF shows the contents and the copyright page. The copyright page states that reproducing any part of the book outside statutory exceptions and relevant collective licensing agreements requires the written permission of Cambridge University Press. [Book DOI](https://doi.org/10.1017/CBO9781139567725) · [Publisher's contents](https://assets.cambridge.org/97811070/36505/frontmatter/9781107036505_frontmatter.pdf#page=7) · [Copyright page](https://assets.cambridge.org/97811070/36505/frontmatter/9781107036505_frontmatter.pdf#page=4)
+The book of Anne Baanen, Alexander Bentkamp, Jasmin Blanchette, Xavier Généreux, Johannes Hölzl and others, in its 2026 edition; the links below point to a course copy of that edition. It sets the plan that each chapter here follows: rules on paper, then their Lean encoding, then proofs about them.
 
-# Additional source for the rules of Chapter 2
+* Chapter 2 · [§1.3, pp. 6–7](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16) and [§9.5, pp. 137–138](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147)
+* Chapter 4 · §4.6 (the single grammar of terms and types) and §§12.1–12.2 (Lean's universes and `Prop`)
+* Chapter 5 · §4.6, rules App′ and Fun′
+* Chapter 8 · §10.6, pp. 148–150 (a verification condition generator guided by annotations)
+
+# Further works cited
 %%%
-tag := "sources-thompson"
+tag := "sources-further"
 number := false
 %%%
 
-*Simon Thompson, Type Theory and Functional Programming.* Addison-Wesley, 1991. Compare chapter 4, printed pages 72 (conjunction elimination) and 76 (the two branches of disjunction elimination), and the table of rules at the end of the book when writing context, introduction and elimination judgments on paper. The author offers the PDF and PostScript of the out-of-print original free of charge. The title page of that PDF reads “© Simon Thompson, 1999. Not to be reproduced”, so this book only cites chapters and page numbers and links to the author's copy. [Author's distribution page](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/) · [Chapter 4, disjunction elimination](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/ttfp.pdf#page=89) · [Author's preface](https://www.cs.kent.ac.uk/people/staff/sjt/TTFP/ttfp.html)
+* *Benjamin C. Pierce, Types and Programming Languages (TAPL).* MIT Press, 2002. [Book page](https://www.cis.upenn.edu/~bcpierce/tapl/). Chapter 1 follows §3.5 “Evaluation”, Chapter 2 §§5.1, 5.3, 6.1–6.3 and 9.1–9.3, Chapter 3 §8.3 “Safety = Progress + Preservation”.
+* *Arthur Charguéraud, “The Locally Nameless Representation”.* Journal of Automated Reasoning, 2012. [§§2–3](https://www.chargueraud.org/research/2009/ln/main.pdf), read in Chapter 2 as an alternative to de Bruijn indices.
+* *Masako Takahashi, “Parallel Reductions in λ-Calculus”.* Information and Computation, 1995. Named in Chapter 5 for the confluence proof the book leaves out.
+* *The Univalent Foundations Program, Homotopy Type Theory.* [Book page](https://homotopytypetheory.org/book/). Chapter 7 reads §1.12 “Identity types”, §2.3 “Type families are fibrations” and Lemma 2.3.1.
+* *Andres Löh, Conor McBride and Wouter Swierstra, “A Tutorial Implementation of a Dependently Typed Lambda Calculus”.* Fundamenta Informaticae, 2010. Chapter 8 follows [§§2.3–2.4, pp. 1004–1007](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=4); Chapter 9 cites [§5, p. 1029](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=29) and [§6, p. 1030](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=30).
+* *David Thrane Christiansen, “Checking Dependent Types with Normalization by Evaluation: A Tutorial”.* Chapter 8 points to [§5, pp. 21–25](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21) for comparison by normalization.
+* *Jana Dunfield and Neel Krishnaswami, “Bidirectional Typing”.* ACM Computing Surveys, 2021. Chapter 9 cites [§3.2, p. 5](https://arxiv.org/pdf/1908.05839v2#page=5) and [§4.5.3, p. 12](https://arxiv.org/pdf/1908.05839v2#page=12) on annotatability.
+
+# The first edition
+%%%
+tag := "sources-first-edition"
+number := false
+%%%
+
+This second edition replaced the book's first edition of 21 chapters in one step. Chapters 4 and 9 compare their arguments with the first edition's Chapters 12, 16, 18 and 20, and link the first edition's source at commit [3ffd306](https://github.com/Maokami/lean4-dependent-types/tree/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook). The site's addresses of the first edition's Chapters 10–21 lead to a short notice that names the chapter of this edition that took over the material.
 
 # Licence of this book
 %%%
@@ -49,7 +66,7 @@ tag := "sources-licence"
 number := false
 %%%
 
-The text of this book, in English and in Korean, including the glossary and the maintainer documents in `docs/`, is licensed under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); the full text is in the repository file `LICENSE-CONTENT`. The code, including every Lean code block of the manuscript, the Lean starter files that the site publishes, the Python and JavaScript tooling and the GitHub workflows, is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); the full text is in `LICENSE`. When you reuse the text, credit “Lean 4 Workbook: From Specifications to Proofs” and link to the source.
+The text of this book, in English and in Korean, including the glossary and the maintainer documents in `docs/`, is licensed under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); the full text is in the repository file `LICENSE-CONTENT`. The code, including every Lean code block of the manuscript, the Lean exercise, homework and solution files that the site publishes, the Python and JavaScript tooling and the GitHub workflows, is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); the full text is in `LICENSE`. When you reuse the text, credit “Lean 4 Workbook: From Specifications to Proofs” and link to the source.
 
 The works cited above are not part of this book and keep their own terms; the book links to them and cites chapters and pages. The third-party components listed below keep their own licences. The KaTeX fonts in the site are licensed under the SIL Open Font License 1.1 (copyright Design Science, Inc. and Khan Academy, Reserved Font Names `KaTeX_AMS`, `KaTeX_Main` and the other `KaTeX_` families); their notice and the full licence are in [OFL-1.1-KaTeX-fonts.txt](OFL-1.1-KaTeX-fonts.txt). The full copyright notices of every component, including elasticlunr.js (Copyright 2013 Oliver Nightingale, 2015 and 2017 Wei Song, 2017 Oliver Nightingale), are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which supplements the list below. That file also carries the complete W3C Software and Document License 2023, including its disclaimers, for the search box code derived from the W3C ARIA Authoring Practices combobox example.
 

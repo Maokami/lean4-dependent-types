@@ -105,18 +105,37 @@ class PartialPreviewTests(unittest.TestCase):
             root, work = Path(directory) / "verso", Path(directory) / "work"
             root.mkdir()
             work.mkdir()
-            book = "".join(f"import DTBook.Ch{n:02}\n" for n in range(1, 22)) + "#doc (Manual) \"B\" =>\n\n" + \
-                "".join(f"{{include 1 DTBook.Ch{n:02}}}\n\n" for n in range(1, 22))
+            book = "".join(f"import DTBook.Ch{n:02}\n" for n in range(1, 10)) + "#doc (Manual) \"B\" =>\n\n" + \
+                "".join(f"{{include 1 DTBook.Ch{n:02}}}\n\n" for n in range(1, 10))
             (root / "DTBook.lean").write_text(book)
             (root / "Main.lean").write_text("import DTBook\ndef main := manualMain (%doc DTBook)\n")
             with patch.object(build_site, "ROOT", root), patch.object(build_site.subprocess, "run") as run, \
                     contextlib.redirect_stderr(io.StringIO()):
-                main = build_site.partial_root(work, {1, 2, 21})
+                main = build_site.partial_root(work, {1, 2, 9})
             partial = (work / "PartialBook.lean").read_text()
-            for n in range(1, 22):
-                self.assertEqual(f"DTBook.Ch{n:02}" in partial, n in (1, 2, 21), n)
+            for n in range(1, 10):
+                self.assertEqual(f"DTBook.Ch{n:02}" in partial, n in (1, 2, 9), n)
             self.assertIn("(%doc PartialBook)", main.read_text())
-            self.assertIn("+DTBook.Ch21", run.call_args_list[0].args[0])
+            self.assertIn("+DTBook.Ch09", run.call_args_list[0].args[0])
+
+
+class FirstEditionNoticeTests(unittest.TestCase):
+    def test_removed_chapter_addresses_name_the_chapter_that_took_over(self):
+        import editions
+        with TemporaryDirectory() as directory:
+            site = Path(directory)
+            editions.write_first_edition_notices(site)
+            self.assertEqual(sorted(int(p.parent.name[-2:]) for p in site.glob("chapter-*/index.html")),
+                             list(range(10, 22)))
+            english = (site / "chapter-19/index.html").read_text()
+            korean = (site / "ko/chapter-19/index.html").read_text()
+            self.assertIn('href="../chapter-08/index.html"', english)
+            self.assertIn('href="../../ko/chapter-08/index.html"', korean)
+            for page in (english, korean):
+                self.assertIn("blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/", page)
+                self.assertNotIn("<main", page)
+        # The second edition reuses the addresses of Chapters 1-9 and keeps no notice there.
+        self.assertTrue(set(editions.FIRST_EDITION_MOVED).isdisjoint(editions.CHAPTERS))
 
 
 class ChapterDiscussionTests(unittest.TestCase):

@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from review_index import chapter_reviews
-from sheets import panel as sheet_panel, placeholders, sheet_chapters
+from sheets import panel as sheet_panel, sheet_chapters
 from workbook import exercise_names, dependencies, live_project
 
 ROOT = Path(__file__).resolve().parent
@@ -226,8 +226,6 @@ def finish_chapters(site, names, revision=None):
                 # Exercises live in separate sheets; offer them where the end sections would be.
                 end = page.rindex('<nav class="prev-next-buttons">')
                 page = page[:end] + sheet_panel(number, ko) + page[end:]
-            elif number in placeholders():
-                pass  # A new-edition chapter not written yet has neither sheets nor end sections.
             else:
                 page = reading_materials(page, number, ko)
             i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')

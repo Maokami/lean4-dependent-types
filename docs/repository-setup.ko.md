@@ -55,7 +55,7 @@ python3 scripts/setup_repository.py
 ```js
 'lean4-dependent-types': {
   repository: 'Maokami/lean4-dependent-types', site: '/lean4-dependent-types',
-  unit: 'chapter', units: /^(0[1-9]|1[0-9]|2[01])$/, title: 'Chapter',
+  unit: 'chapter', units: /^0[1-9]$/, title: 'Chapter',
   publicIssues: true, format: 'notes', object: 'lean4-dependent-types',
 },
 ```

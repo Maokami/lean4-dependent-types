@@ -21,7 +21,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from translation import CHAPTERS, NEW_EDITION
+from translation import CHAPTERS
 
 ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / 'DTBook'
@@ -167,9 +167,10 @@ def exercise_names(number, folder=BOOK):
 
 
 def present():
-    """Chapters with an exercise section and a starter. New-edition chapters keep their problems
-    in separate sheets (sheets.py) and have none."""
-    return [n for n in CHAPTERS if (BOOK / f'Ch{n:02}.lean').exists() and n not in NEW_EDITION]
+    """Chapters with an exercise section and a starter. Chapters that keep their problems in
+    separate sheets (sheets.py) have none; in this edition that is every chapter."""
+    from sheets import sheet_chapters
+    return [n for n in CHAPTERS if (BOOK / f'Ch{n:02}.lean').exists() and n not in sheet_chapters()]
 
 
 def write_starters(site, chapters=None):
@@ -205,16 +206,11 @@ def elaborate(path):
 
 def check(chapters=None):
     every = not chapters
-    if chapters and any(n in NEW_EDITION for n in chapters):
-        # New-edition chapters have sheets instead of a starter; check those sheets.
-        from sheets import check as check_sheets, sheet_chapters
-        sheets = [n for n in chapters if n in sheet_chapters()]
-        for n in chapters:
-            if n in NEW_EDITION and n not in sheets:
-                print(f'Chapter {n}: placeholder of the new edition; nothing to check', file=sys.stderr)
-        if sheets:
-            check_sheets(sheets)
-        chapters = [n for n in chapters if n not in NEW_EDITION]
+    from sheets import check as check_sheets, sheet_chapters
+    if chapters and any(n in sheet_chapters() for n in chapters):
+        # Chapters with sheets have no starter; check their sheets.
+        check_sheets([n for n in chapters if n in sheet_chapters()])
+        chapters = [n for n in chapters if n not in sheet_chapters()]
         if not chapters:
             return
     chapters = chapters or present()
@@ -251,7 +247,8 @@ def main():
     group.add_argument('--print', type=int, choices=CHAPTERS, metavar='N', help='print the starter of chapter N')
     parser.add_argument('--chapter', type=int, choices=CHAPTERS, action='append', help='limit --check to chapter N')
     args = parser.parse_args()
-    if args.print in NEW_EDITION:
+    from sheets import sheet_chapters
+    if args.print in sheet_chapters():
         raise SystemExit(f'Chapter {args.print} keeps its problems in DTBook/Sheets/Ch{args.print:02}/; '
                          'the site serves them as lean/chapter-NN-{exercise,homework,solutions}.lean')
     if args.print:

@@ -49,38 +49,20 @@ window.addEventListener('load', async () => {
       check(!discussion && !document.querySelector('.giscus') && menu.children.length === 5,
         'Discussions UI rendered without its configuration');
     }
-    const exercises = document.querySelector('details[data-kind="exercises"]');
-    check(exercises && !exercises.open && !document.querySelector('details[data-kind="solutions"]').open,
-          'Exercises or solutions already expanded');
-
-    // The Lean workbook loads its starter from this site and opens the pinned Lean release.
-    const lab = exercises.querySelector('.lean-lab');
-    const start = lab.querySelector('.lab-start');
-    check(lab && !start.hidden, 'Lean workbook button missing');
-    const starter = await fetch(new URL(lab.dataset.starter, document.baseURI));
-    const starterText = starter.ok ? await starter.text() : '';
-    check(starterText.startsWith('-- SPDX-License-Identifier: Apache-2.0\n') &&
-          starterText.includes('\n-- Lean workbook · Chapter ' + Number(chapter) + ':'), 'Starter file or its licence header missing');
-    exercises.open = true;
-    start.click();
-    for (let i = 0; i < 50 && !lab.querySelector('iframe'); i++) await new Promise(done => setTimeout(done, 100));
-    const frame = lab.querySelector('iframe');
-    check(frame && frame.src.startsWith('https://live.lean-lang.org/#project=' + lab.dataset.project + '&code=--%20SPDX-License-Identifier%3A%20Apache-2.0'),
-          'Lean editor did not open the starter');
-    lab.querySelector('.lab-start').click();
-    check(frame.hidden, 'Editor toggle failed');
-    exercises.open = false;
-
-    const hint = exercises.querySelector('.reading-detail [data-passage]');
-    if (hint) {
-      const changed = new Promise(done => window.addEventListener('hashchange', done, {once:true}));
-      location.hash = hint.id;
-      await changed;
-      check(exercises.open && hint.closest('details').open, 'Shared hint stayed hidden');
-      const back = new Promise(done => window.addEventListener('hashchange', done, {once:true}));
-      location.hash = expected;
-      await back;
+    // Every chapter offers its exercise, homework and solution sheets as standalone Lean files.
+    const sheets = document.querySelectorAll('main section.sheet-panel');
+    check(sheets.length === 1 && sheets[0].dataset.chapter === chapter, 'Sheet panel missing');
+    const links = [...sheets[0].querySelectorAll('a[data-sheet]')];
+    check(links.map(link => link.dataset.sheet).join() === 'exercise,homework,solutions', 'Sheet links missing');
+    for (const link of links) {
+      check(link.hasAttribute('download') &&
+            link.getAttribute('href') === 'lean/' + (korean ? 'ko/' : '') + 'chapter-' + chapter + '-' + link.dataset.sheet + '.lean',
+            'Sheet link points elsewhere');
+      const sheet = await fetch(link.href);
+      const text = sheet.ok ? await sheet.text() : '';
+      check(text.startsWith('-- SPDX-License-Identifier: Apache-2.0\n'), 'Sheet file or its licence header missing');
     }
+    check(!document.querySelector('details[data-kind="exercises"], .lean-lab'), 'First-edition exercise section left behind');
 
     pick(blocks[0]);
     const rect = menu.getBoundingClientRect();

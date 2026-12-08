@@ -7,19 +7,33 @@ from passages import address_passages
 from functools import lru_cache
 from pathlib import Path
 
-from translation import CHAPTERS, NEW_EDITION
+from translation import CHAPTERS
 
 ROOT = Path(__file__).resolve().parent
 # (first, last, Korean label, English label)
 PARTS = (
-    (1, 6, '1부 · Lean으로 쓰는 명세와 증명', 'Part 1 · Specifications and Proofs in Lean'),
-    (7, 14, '2부 · 객체언어의 평가·바인딩·타입', 'Part 2 · Evaluation, Binding and Types of an Object Language'),
-    (15, 20, '3부 · 의존 타입과 작은 코어 검사기', 'Part 3 · Dependent Types and a Small Core Checker'),
-    (21, 21, '보충', 'Supplement'),
-    (22, 24, '새 판 1부 · 실행과 타입', 'New edition, Part 1 · Execution and Types'),
-    (25, 28, '새 판 2부 · 값에 의존하는 타입', 'New edition, Part 2 · Types That Depend on Values'),
-    (29, 30, '새 판 3부 · 타입 검사기', 'New edition, Part 3 · A Type Checker'),
+    (1, 3, '1부 · 실행과 타입', 'Part 1 · Execution and Types'),
+    (4, 7, '2부 · 값에 의존하는 타입', 'Part 2 · Types That Depend on Values'),
+    (8, 9, '3부 · 타입 검사기', 'Part 3 · A Type Checker'),
 )
+# First-edition chapters 10-21 have no page in this edition. Their addresses lead to a notice that
+# names the chapter that took over the material (docs/curriculum-redesign.ko.md, migration table)
+# and links the first edition's source. Chapters 1-9 are reused by the second edition.
+FIRST_EDITION = '3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db'
+FIRST_EDITION_MOVED = {
+    10: ('Weakening and Substitution', '약화와 치환', 2),
+    11: ('Type Safety: Progress and Preservation', '타입 안전성: 진행과 보존', 3),
+    12: ('Type Inference for Annotated Terms', '주석 있는 항의 타입 추론', 9),
+    13: ('Normalization by a Logical Relation', '논리 관계에 의한 정규화', 3),
+    14: ('System F: Abstraction over Types', 'System F: 타입에 대한 추상화', 5),
+    15: ('Three Axes of Dependency: The Lambda Cube', '의존의 세 축: 람다 큐브', 4),
+    16: ('Contexts and Dependent Products', '문맥과 의존 곱', 4),
+    17: ('Conversion: Computation Inside Types', '변환: 타입 안의 계산', 4),
+    18: ('Universes Without Self-Membership', '자기 자신을 담지 않는 우주', 4),
+    19: ('A Bidirectional Type Checker', '양방향 타입 검사기', 8),
+    20: ('Soundness of the Checker', '검사기의 건전성', 9),
+    21: ('Supplement: Values and Their Types', '보충: 값과 타입', 1),
+}
 REFERENCES = (
     ("glossary", "Glossary"),
     ("sources", "Sources and licences"),
@@ -63,16 +77,12 @@ def titles():
 
 
 def chapter_label(n, ko=False):
-    """How navigation names a chapter slot; a new-edition slot carries its number in that edition."""
-    if n in NEW_EDITION:
-        return f'새 판 {NEW_EDITION[n]}장' if ko else f'New edition · Chapter {NEW_EDITION[n]}'
+    """How navigation names a chapter."""
     return f'{n}장' if ko else f'Chapter {n}'
 
 
 def chapter_number(n, ko=False):
     """The short number shown on the previous and next buttons."""
-    if n in NEW_EDITION:
-        return f'새 판 {NEW_EDITION[n]}.' if ko else f'New {NEW_EDITION[n]}.'
     return f'{n}.'
 
 
@@ -171,3 +181,37 @@ def update_pages(site):
                 raise ValueError(f'Chapter outline missing in {p}')
             s = address_passages(s)
         p.write_text(s.replace('<html>', '<html lang="en">', 1))
+
+
+def first_edition_notice(n, ko=False):
+    """The page left at a first-edition chapter address that the second edition does not use."""
+    en_title, ko_title, moved = FIRST_EDITION_MOVED[n]
+    old = f'https://github.com/Maokami/lean4-dependent-types/blob/{FIRST_EDITION}/verso/DTBook/' + \
+        ('Translations/' if ko else '') + f'Ch{n:02}.lean'
+    new = titles()[moved] if not ko else None
+    up = '../../' if ko else '../'
+    if ko:
+        body = (f'<h1>1판 {n}장은 2판으로 바뀌었습니다</h1>'
+                f'<p>1판 {n}장 「{html.escape(ko_title)}」의 내용은 2판에서 '
+                f'<a id="moved" href="{up}ko/{chapter_link(moved)}">{moved}장</a>이 다룹니다. '
+                f'1판 원고는 <a href="{old}">저장소의 1판 소스</a>에서 읽을 수 있습니다.</p>'
+                f'<p><a href="{up}ko/index.html">한국어판 목차</a></p>')
+        title = f'1판 {n}장'
+    else:
+        body = (f'<h1>Chapter {n} of the first edition was replaced</h1>'
+                f'<p>The material of the first edition\'s Chapter {n}, “{html.escape(en_title)}”, is now in '
+                f'<a id="moved" href="{up}{chapter_link(moved)}">Chapter {moved}, “{html.escape(new)}”</a> '
+                f'of the second edition. The first edition\'s text remains in <a href="{old}">the repository\'s '
+                f'first-edition source</a>.</p><p><a href="{up}index.html">Table of contents</a></p>')
+        title = f'First edition, Chapter {n}'
+    return ('<!doctype html><html lang="' + ('ko' if ko else 'en') + '"><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            f'<title>{title}</title>{body}</html>\n')
+
+
+def write_first_edition_notices(site):
+    for n in FIRST_EDITION_MOVED:
+        for ko in (False, True):
+            path = site / ('ko' if ko else '') / f'chapter-{n:02}' / 'index.html'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(first_edition_notice(n, ko), encoding='utf-8')
