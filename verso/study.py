@@ -7,7 +7,7 @@ import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from review_index import chapter_reviews
 from sheets import panel as sheet_panel, placeholders, sheet_chapters
@@ -17,7 +17,21 @@ ROOT = Path(__file__).resolve().parent
 REPO = "https://github.com/Maokami/lean4-dependent-types"
 # The address readers share; set BOOK_SITE_URL when Pages serves the book elsewhere.
 DEFAULT_SITE = 'https://maokami.github.io/lean4-dependent-types/'
-SITE = os.environ.get('BOOK_SITE_URL') or DEFAULT_SITE
+
+
+def site_url(value=None):
+    """BOOK_SITE_URL (or the default) with a lower-case scheme and host and a trailing slash.
+
+    Host names are case-insensitive, and GitHub writes the owner of Maokami/... with a capital M,
+    so https://Maokami.github.io/... is the default address. The path is kept as written.
+    """
+    raw = value if value is not None else (os.environ.get('BOOK_SITE_URL') or DEFAULT_SITE)
+    parts = urlsplit(raw)
+    path = parts.path if parts.path.endswith('/') else parts.path + '/'
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, parts.query, parts.fragment))
+
+
+SITE = site_url()
 # giscus files a chapter thread in this category the first time a reader comments.
 DISCUSSION_CATEGORY = 'General'
 SECTIONS = (('Exercises', 'Solutions and Further Reading', 'Sources and Formalization'),
@@ -39,8 +53,8 @@ def reader_intake_config():
         raise ValueError('Invalid reader intake Worker URL')
     if not re.fullmatch(INTAKE_SITEKEY, sitekey):
         raise ValueError('Invalid reader intake Turnstile site key')
-    site = os.environ.get('BOOK_SITE_URL') or DEFAULT_SITE
-    if site.rstrip('/') + '/' != DEFAULT_SITE:
+    site = site_url()
+    if site != DEFAULT_SITE:
         # The shared PL Worker accepts only the maokami.github.io origin and this book's path.
         print(f'Warning: reader intake disabled; the shared Worker does not accept {site}', file=sys.stderr)
         return None

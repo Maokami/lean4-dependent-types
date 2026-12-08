@@ -1,4 +1,4 @@
--- English SHA-256: a3a34a68100b5f453c468dfe7b2083b1b529e279ad9195a62f6f9da0a849ad5b
+-- English SHA-256: faebe894aaec1fc791db3e36515d1fc3e2f3809ed567cfaf28f4e892d8c29aae
 -- Terminology SHA-256: 489d24494ff2494de9ea949144db4e1cd148af0cd735f0a6e9ffaef9965dbfc2
 import VersoManual
 import DTBook.Lang.SimpleMeta
@@ -488,6 +488,8 @@ example (hs : Steps t u) (h : HasType [] t A) :
 
 `simp_all`이 실패하면 어느 가정이 문제인지 메시지가 알려 주지 않으므로 위의 긴 형태를 정리로 둔다.
 
+동반 파일과 해답은 `refine`도 쓴다. 전술 `refine ⟨e₁, ?_⟩`는 빈칸 `?_`가 있는 항을 준다. Lean은 주어진 부분을 검사하고, 빈칸마다 새 목표를 차례로 돌려준다. 그래서 `refine ⟨?_, ?_⟩`는 목표 `P ∧ Q`를 두 목표 `P`와 `Q`로 나눈다.
+
 # 3.7 안전성과 그 한계
 %%%
 tag := "ch24-s7"
@@ -689,6 +691,10 @@ number := false
 *
   * `simp_all [d]`
   * 모든 가정과 목표를 서로의 도움을 받아 함께 단순화하고 `d`를 펼친다.
+  * 3.6
+*
+  * `refine ⟨e, ?_⟩`
+  * 빈칸 `?_`가 있는 항을 주고, 빈칸마다 새 목표로 받는다.
   * 3.6
 :::
 
