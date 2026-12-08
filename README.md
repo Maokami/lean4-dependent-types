@@ -4,9 +4,13 @@ Lean 4에서 명세를 명제로 적고 증명하는 법에서 출발해, 작은
 
 교재는 영어 정본 3부 9장과 같은 구조의 한국어판으로 이루어진다. 1부(1–3장)는 단순한 언어의 실행과 타입, 2부(4–7장)는 값에 의존하는 타입(타입 안의 계산, 의존 함수, 의존 쌍, 동일성과 수송), 3부(8–9장)는 양방향 타입 검사기와 그 건전성을 다룬다. 2026-12에 이 2판이 1판 21장을 한 번에 대체했다. [구성과 이관표](docs/curriculum-redesign.ko.md)
 
-신호 판독기라는 예 하나가 1장부터 9장까지 자란다. 본문의 Lean 정의와 정리는 모두 Verso 빌드에서 검사된다. 장마다 연습 시트, 과제 시트, 해답이 별도의 Lean 파일로 장 아래 패널에 있고, 출처는 본문이 쓰는 자리에서 밝히며 [원서와 이용 조건](verso/DTBook/Sources.lean)에 모은다. [교재 원고](verso/DTBook.lean) · [용어집](verso/DTBook/Glossary.lean) · [독자 이용 안내](docs/reader-guide.ko.md)
+신호 판독기라는 예 하나가 1장부터 9장까지 자란다. 본문의 Lean 정의와 정리는 모두 Verso 빌드에서 검사된다. 장마다 연습 시트, 과제 시트, 해답이 별도의 Lean 파일로 장 아래 패널에 있고, 출처는 본문이 쓰는 자리에서 밝히며 [원서와 이용 조건](verso/DTBook/Sources.lean)에 모은다. [교재 원고](verso/DTBook.lean) · [용어집](verso/DTBook/Glossary.lean)
 
-영어 9장을 기준으로 한국어판을 장마다 대조해 게시한다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) · [정정 제안](https://github.com/Maokami/lean4-dependent-types/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md)
+[공개 교재(영어)](https://maokami.github.io/lean4-dependent-types/) · [한국어판](https://maokami.github.io/lean4-dependent-types/ko/) · [독자 이용 안내](docs/reader-guide.ko.md)
+
+영어 9장을 기준으로 한국어판을 장마다 대조해 게시한다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md)
+
+읽다가 막히면 [질문하기](https://github.com/Maokami/lean4-dependent-types/discussions/categories/q-a)(Discussions Q&A)에 글을 남긴다. 장 페이지의 질문·의견 창에서도 문단을 인용해 바로 질문하거나 정정을 제안할 수 있다. [정정 제안](https://github.com/Maokami/lean4-dependent-types/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md#사람이-직접-고치는-경우)
 
 ## 빌드
 
@@ -25,9 +29,9 @@ python3 -m http.server 8042 --bind 127.0.0.1 --directory site/html-multi
 
 Pull request마다 Actions가 Lean 빌드, 사이트 생성, 번역 대응, 연습문제와 풀이의 대응, Python 테스트, 템플릿 드리프트를 검사한다. 독자 의견, 한국어 번역 갱신, PR 수정 요청, Issue·PR 정리는 gh-aw로 컴파일한 Continuous AI 워크플로가 맡는다. 트리거, 예약, 권한, 상한과 활성화에 필요한 설정은 [Continuous AI 안내](docs/continuous-ai.ko.md)에 있다. secret·variable·GitHub App 설정은 [저장소 설정 안내](docs/repository-setup.ko.md)를 따라 `python3 scripts/setup_repository.py`로 한 번에 한다. 사용량 한도에 도달했을 때는 [수동 검토·재개 안내](docs/review-recovery.ko.md)를 따른다.
 
-이 저장소는 비공개이고 GitHub Pages 게시는 저장소 변수로 꺼 두었다. PL 교재와 이 교재의 구조 대조와 이전 판단은 [대조 문서](docs/pl-alignment.ko.md)에 있다.
+이 저장소와 교재 사이트는 공개다. `main`에 병합된 원고는 `Publish textbook`(`pages.yml`)이 [GitHub Pages](https://maokami.github.io/lean4-dependent-types/)에 다시 게시한다. 장 페이지의 질문·의견 창은 PL 교재와 같은 접수 Worker를 쓴다. 운영과 중단 방법은 [사이트 접수 운영](docs/reader-intake.ko.md)에 있다. PL 교재와 이 교재의 구조 대조와 이전 판단은 [대조 문서](docs/pl-alignment.ko.md)에 있다.
 
-## 라이선스
+## 기여와 라이선스
 
 본문은 [CC BY 4.0](LICENSE-CONTENT), 코드는 [Apache-2.0](LICENSE)이다. 파일이나 절에 따로 적은 경우와 아래 제3자 자료는 예외다. 게시된 사이트에도 두 전문(`LICENSE.txt`, `LICENSE-CONTENT.txt`)과 장마다 하단 고지가 있고, 내려받는 Lean 시트 파일은 `SPDX-License-Identifier: Apache-2.0` 머리 주석을 단다.
 
