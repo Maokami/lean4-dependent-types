@@ -362,45 +362,42 @@ class MergeWakeupTests(unittest.TestCase):
         return value
 
     def test_trusted_wakeups(self):
+        for name in ('schedule', 'workflow_dispatch'):
+            with self.subTest(name):
+                self.assertTrue(self.wakeup(name))
+
+    def test_untrusted_wakeups(self):
+        fork = {'full_name': 'reader/book'}
+        activity = '.github/workflows/pr-activity.yml'
         followup = {'name': 'Reader feedback checks and decisions', 'event': 'workflow_run',
                     'path': '.github/workflows/reader-feedback-followup.yml'}
+        triage = {'name': 'Continuous issue and PR triage', 'path': '.github/workflows/maintenance-triage.lock.yml'}
         for label, name, run in [
-            ('schedule', 'schedule', None), ('manual', 'workflow_dispatch', None),
+            # Review of 66abf2d: a public comment or a fork's PR state change starts triage
+            # on main; its successful completion must not wake merge recovery.
+            ('triage from an issue comment', 'workflow_run', self.producer(**triage, event='issue_comment')),
+            ('triage dispatched for a fork PR', 'workflow_run', self.producer(**triage, event='workflow_dispatch')),
+            ('reader feedback from an issue', 'workflow_run', self.producer(
+                name='Continuous reader feedback', path='.github/workflows/reader-feedback.lock.yml', event='issues')),
             ('AI completion', 'workflow_run', self.producer()),
-            ('same-repo PR tests', 'workflow_run', self.producer(name='Feedback automation tests', event='pull_request')),
             ('default follow-up', 'workflow_run', self.producer(**followup, display_title='Reader feedback checks and decisions')),
             ('verification recovery', 'workflow_run', self.producer(**followup, display_title='Recover missing textbook verification')),
             ('same-repo PR activity follow-up', 'workflow_run',
              self.producer(**followup, display_title=f'PR activity ({reconcile.REPO}) - Translate 2')),
-        ]:
-            with self.subTest(label):
-                self.assertTrue(self.wakeup(name, run))
-
-    def test_untrusted_wakeups(self):
-        fork = {'full_name': 'reader/book'}
-        followup = {'name': 'Reader feedback checks and decisions', 'event': 'workflow_run',
-                    'path': '.github/workflows/reader-feedback-followup.yml'}
-        for label, name, run in [
-            ('fork PR activity', 'workflow_run', self.producer(name='PR activity', path=reconcile.PR_ACTIVITY,
-                                                          event='pull_request', head_repository=fork)),
-            # Same-repository PR activity reaches merge only through pr_event in translation-merge.yml.
-            ('same-repo PR activity', 'workflow_run', self.producer(name='PR activity', path=reconcile.PR_ACTIVITY,
-                                                               event='pull_request')),
+            ('same-repo PR tests', 'workflow_run', self.producer(name='Feedback automation tests', event='pull_request')),
+            ('fork PR activity', 'workflow_run', self.producer(name='PR activity', path=activity,
+                                                               event='pull_request', head_repository=fork)),
+            ('same-repo PR activity', 'workflow_run', self.producer(name='PR activity', path=activity, event='pull_request')),
             ('fork PR tests', 'workflow_run', self.producer(name='Feedback automation tests', event='pull_request',
-                                                       head_repository=fork)),
-            ('push tests', 'workflow_run', self.producer(name='Feedback automation tests', event='push')),
+                                                            head_repository=fork)),
             ('fork PR activity follow-up', 'workflow_run',
              self.producer(**followup, display_title='PR activity (reader/book) - Translate 2')),
-            ('fork names itself like this repository', 'workflow_run',
-             self.producer(**followup, display_title=f'PR activity (reader/book) - PR activity ({reconcile.REPO}) - x')),
             ('closed PR recovery', 'workflow_run', self.producer(**followup, display_title='Recover PR #9 follow-up')),
-            ('failed run', 'workflow_run', self.producer(conclusion='failure')),
             ('issue comment', 'issue_comment', None), ('issue', 'issues', None),
             ('discussion', 'discussion', None), ('missing', '', None),
         ]:
             with self.subTest(label):
                 self.assertFalse(self.wakeup(name, run))
-        self.assertFalse(reconcile.merge_wakeup({'GITHUB_EVENT_NAME': 'workflow_run', 'GITHUB_EVENT_PATH': '/unreadable'}))
 
     def test_fork_wakeup_keeps_dashboard_and_closed_recovery_but_not_merge(self):
         from datetime import datetime as real
@@ -409,7 +406,7 @@ class MergeWakeupTests(unittest.TestCase):
               'user': {'login': 'github-actions[bot]'}, 'head': {'sha': 'chapter', 'repo': {'full_name': reconcile.REPO}},
               'base': {'sha': 'base', 'ref': reconcile.BASE}}
         closed = {'number': 9, 'closed_at': '2026-12-08T11:00:00Z', 'head': {'ref': 'p', 'repo': {'full_name': 'reader/book'}}}
-        fork_activity = self.producer(name='PR activity', path=reconcile.PR_ACTIVITY, event='pull_request',
+        fork_activity = self.producer(name='PR activity', path='.github/workflows/pr-activity.yml', event='pull_request',
                                  head_repository={'full_name': 'reader/book'})
         with patch.object(reconcile, 'datetime', wraps=real) as clock, patch.object(
                 reconcile, 'api', return_value=head), patch.object(reconcile, 'pages', return_value=[pr]), patch.object(
@@ -420,9 +417,10 @@ class MergeWakeupTests(unittest.TestCase):
                 reconcile, 'needs_closed_followup', return_value=True):
             clock.now.return_value = real(2026, 12, 8, 12, tzinfo=timezone.utc)
             recovery = (reconcile.FOLLOWUP, {'pull_request': '9', 'retry_failed': 'false', 'pr_head': 'reader/book:p'})
-            for allowed, expected in [(False, [recovery]),
-                                      (True, [(reconcile.FOLLOWUP, {'retry_failed': 'false'}), (reconcile.MERGE, {}), recovery])]:
-                with self.subTest(allowed=allowed), patch.object(reconcile, 'merge_wakeup', return_value=allowed), patch.dict(
-                        os.environ, TEXTBOOK_AI_MODE='off'):
+            trusted = [(reconcile.FOLLOWUP, {'retry_failed': 'false'}), (reconcile.MERGE, {}), recovery]
+            # The real wake-up names, as the reconcile job sees them in GITHUB_EVENT_NAME.
+            for event, expected in [('workflow_run', [recovery]), ('issue_comment', [recovery]),
+                                    ('discussion', [recovery]), ('schedule', trusted), ('workflow_dispatch', trusted)]:
+                with self.subTest(event=event), patch.dict(os.environ, TEXTBOOK_AI_MODE='off', GITHUB_EVENT_NAME=event):
                     self.assertEqual(list(reconcile.plan()), expected)
             self.assertFalse(self.wakeup('workflow_run', fork_activity))

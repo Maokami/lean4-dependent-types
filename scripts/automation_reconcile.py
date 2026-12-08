@@ -2,7 +2,6 @@
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from itertools import takewhile
-import json
 import os
 import subprocess
 from pathlib import Path
@@ -24,9 +23,6 @@ MAX_REQUESTS = 3  # 같은 기준 커밋에서 봇이 보내는 dispatch 수 상
 MERGE = 'translation-merge.yml'
 RECOVERY_TITLE = 'Recover missing textbook verification'
 CLOSED_WINDOW = timedelta(days=7)
-PR_ACTIVITY = '.github/workflows/pr-activity.yml'
-FOLLOWUP_NAME = 'Reader feedback checks and decisions'
-TRUSTED_FOLLOWUP_TITLES = (FOLLOWUP_NAME, RECOVERY_TITLE)
 
 
 class TranslationHistoryUnavailable(Exception):
@@ -54,27 +50,14 @@ def isolate(label, errors):
 def merge_wakeup(env=os.environ):
     """Whether this run may request translation merging, directly or through verification recovery.
 
-    Mirrors the non-PR-activity entry of translation-merge.yml. Anyone can wake
-    this workflow (issue comments, Discussions, PR activity from a fork, a
-    follow-up that a fork started), so those wake-ups never lead to the
-    App-token merge job. The hourly schedule and manual runs still recover.
+    Only the hourly schedule and a manual run qualify. Every other wake-up can
+    start from a public event: an issue comment or Discussion, PR activity from
+    a fork, or a same-repository run that such an event started (triage,
+    reader feedback, their follow-ups). A run's own repository does not show
+    where its chain began, so those wake-ups never lead to the App-token merge
+    job. translation-merge.yml keeps its own direct triggers.
     """
-    name = env.get('GITHUB_EVENT_NAME')
-    if name in ('schedule', 'workflow_dispatch'):
-        return True
-    if name != 'workflow_run':
-        return False
-    try:
-        with open(env['GITHUB_EVENT_PATH']) as file:
-            run = json.load(file)['workflow_run']
-    except (OSError, KeyError, TypeError, ValueError):
-        return False
-    title = run.get('display_title') or ''
-    return (run.get('path') != PR_ACTIVITY and run.get('conclusion') == 'success'
-            and (run.get('head_repository') or {}).get('full_name') == REPO
-            and not (run.get('name') == 'Feedback automation tests' and run.get('event') == 'push')
-            and (run.get('name') != FOLLOWUP_NAME or title in TRUSTED_FOLLOWUP_TITLES
-                 or title.startswith(f'PR activity ({REPO}) - ')))
+    return env.get('GITHUB_EVENT_NAME') in ('schedule', 'workflow_dispatch')
 
 
 def timestamp(value):
