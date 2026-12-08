@@ -17,7 +17,7 @@ tag := "ch29-s1"
 number := false
 %%%
 
-Part 3 asks how to turn the rules of Part 2 into a procedure that takes an expression and makes the choices we made by hand. If the typing rules are idealised inspection reports, the bidirectional checker is the program that writes those reports. In Chapter 5 we supplied the reader's product type and both instances of its reply family. Theorem 6.3 fitted the consumer to a packet, and Theorem 7.3 fitted a transported reply to a new tag. Each derivation shows how to justify those choices once made. Here we arrange the premises so the checker can obtain a type or an expected type exactly where it needs one. The two directions and the role of annotations follow Löh, McBride and Swierstra, [§§2.3–2.4, pp. 1004–1007](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=4). The move from rules to a program guided by user annotations also has a precedent in _The Hitchhiker's Guide to Logical Verification_, §10.6, pp. 148–150, where loop invariants guide a verification condition generator.
+Part 3 asks how to turn the rules of Part 2 into a procedure that takes an expression and makes the choices we made by hand. If the typing rules are idealised inspection reports, the bidirectional checker is the program that writes those reports. For $`f\,a`, Π-Elim needs a domain and codomain that the application does not write down. Conv also leaves the choice of destination type open. We made such choices by hand for the reader in Chapter 5, the consumer in Theorem 6.3 and the transported reply in Theorem 7.3. Here we order the premises so each supplies what the next needs. The two directions and the role of annotations follow Löh, McBride and Swierstra, [§§2.3–2.4, pp. 1004–1007](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=4). The move from rules to a program guided by user annotations also has a precedent in _The Hitchhiker's Guide to Logical Verification_, §10.6, pp. 148–150, where loop invariants guide a verification condition generator.
 
 # 8.2 Synthesis and Checking
 %%%
@@ -27,7 +27,7 @@ number := false
 
 Read $`\Gamma\vdash t\Rightarrow A` as “in context $`\Gamma`, find the type of $`t` and return $`A`.” Read $`\Gamma\vdash t\Leftarrow A` as “in context $`\Gamma`, see whether $`t` fits the given type $`A`.” The turnstile still introduces the assumptions. The arrow tells us which data the caller supplies. In synthesis the term is input and the type is output. In checking both are input and a successful answer carries no new type. The directions describe the flow of information through the checker. They leave the direction of execution entirely to the rules for $`\to_v`.
 
-Consider $`(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf{true}`. Application associates to the left, so the first argument chooses a mode and the second uses the reply in that mode. Start at the outer application. Its function position asks for the type of the inner application. The inner application in turn asks for the type of the annotated reader. The annotation supplies that type and sends us into the body in checking mode. The following table follows the answers back out, once checking the annotated reader has succeeded.
+Recall $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})` and $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. The reader returns true in immediate mode and the function that flips a Boolean in deferred mode. A packet stores the mode and reply. Consider $`(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf{true}`. Application associates to the left. Start at the outer application and work inward until the annotation supplies a type. Then follow the answers back out.
 
 :::table +header
 *
@@ -47,7 +47,7 @@ Consider $`(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf
   * Check $`\mathsf{true}` at $`\mathsf{Bool}`. Substitution into the constant codomain returns $`\mathsf{Bool}`.
 :::
 
-Replace the first argument by $`\mathsf{true}` and the process changes at the third row. The type of the inner application exposes a Boolean, so it cannot supply the outer application's domain. Replace the first argument instead by the open variable $`b` and the inner application returns $`T(b)`. Its conditional cannot choose a branch from the context entry $`b{:}\mathsf{Bool}` alone. The context tells us the type of the mode. It gives the checker no value to substitute for it. These three cases start with applications of the same reader and reach three different head shapes.
+Replace the first argument by $`\mathsf{true}` and the process changes at the third row. The inner application's type reduces to $`\mathsf{Bool}`, so there is no product to take a domain from. Replace the first argument instead by the open variable $`b` and the inner application returns $`T(b)`. Its conditional cannot choose a branch from the context entry $`b{:}\mathsf{Bool}` alone. The context tells us the type of the mode. It gives the checker no value to substitute for it. These three cases start with applications of the same reader and reach three different head shapes.
 
 *Definition 8.1 (Bidirectional typing).* The two judgments are synthesis $`\Gamma\vdash t\Rightarrow A` and checking $`\Gamma\vdash t\Leftarrow A`. A type annotation classifies its written type, checks the enclosed term and synthesizes the written type. Computation erases the annotation. Application synthesizes the function type, exposes a product at its head and checks the argument at the domain. A lambda or pair checks against an expected product or Σ-type, respectively. Boolean elimination with a written family checks each branch at its own instance of the family. The projections synthesize from the type of the pair. Reflexivity checks that both endpoints of the expected identity type convert to its argument. Transport reads its two endpoints from the synthesized type of the evidence.
 
@@ -75,7 +75,7 @@ $$`\dfrac{F\Downarrow_h\Pi x{:}A.\,B\quad\Gamma\vdash(\Pi x{:}A.\,B)\,\mathsf{ty
 
 $$`\dfrac{S\Downarrow_h\Sigma x{:}A.\,B\quad\Gamma\vdash(\Sigma x{:}A.\,B)\,\mathsf{type}_i\quad\Gamma\vdash a\Leftarrow A\quad\Gamma\vdash b\Leftarrow B[a/x]}{\Gamma\vdash\langle a,b\rangle\Leftarrow S}\ \textsf{Σ-Intro}`
 
-Elimination runs information in the other direction. The result type of application depends on the argument term. For the second projection the corresponding term is the first projection of the same input. There is no need to execute the input to a pair of values. Even if a variable stands for the pair, $`\mathsf{fst}\ p` is an expression the checker can substitute. This is the dependence that the erroneous Snd-Any of Chapter 6 dropped.
+Elimination runs information in the other direction. The result type of application depends on the argument term. For the second projection the corresponding term is the first projection of the same input. There is no need to execute the input to a pair of values. Even if a variable stands for the pair, $`\mathsf{fst}\ p` is an expression the checker can substitute. Chapter 6's Snd-Any replaced that first projection by an arbitrary term.
 
 $$`\dfrac{\Gamma\vdash f\Rightarrow F\quad F\Downarrow_h\Pi x{:}A.\,B\quad\Gamma\vdash(\Pi x{:}A.\,B)\,\mathsf{type}_i\quad\Gamma\vdash a\Leftarrow A}{\Gamma\vdash f\,a\Rightarrow B[a/x]}\ \textsf{Π-Elim}`
 
@@ -93,7 +93,7 @@ $$`\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma,z{:}\mathsf{Bool}\vda
 
 The two branches of the reader illustrate why checking matters here. The immediate reply is a literal and fits the family's true instance after comparison. The deferred reply is a lambda and its product type comes from exposing the family's false instance. Synthesis for the deferred reply on its own would need somebody to choose a domain. The family already makes that choice. After checking both branches, plug the actual scrutinised expression into the family, even when the expression is a variable.
 
-Reflexivity checks against an identity type. Check the argument at the carrier and compare it separately with the left and right endpoints. For example, to check $`\mathsf{refl}\ \mathsf{true}` at $`\mathrm{Id}_{\mathsf{Bool}}(m,\mathsf{true})`, the left comparison takes the If-False step in $`m` and the right comparison succeeds on identical trees. The rule verifies the shared origin of both endpoints of Id-Refl. It therefore asks for the premise the mistaken rule in Section 7.4 omitted.
+Reflexivity checks against an identity type. Check the argument at the carrier and compare it separately with the left and right endpoints. For example, to check $`\mathsf{refl}\ \mathsf{true}` at $`\mathrm{Id}_{\mathsf{Bool}}(m,\mathsf{true})`, the left comparison takes the If-False step in $`m` and the right comparison succeeds on identical trees. Id-Refl takes both endpoints from one term. The checker compares that term with each given endpoint. It therefore asks for the premise the mistaken rule in Section 7.4 omitted.
 
 $$`\dfrac{I\Downarrow_h\mathrm{Id}_A(a,b)\quad\Gamma\vdash\mathrm{Id}_A(a,b)\,\mathsf{type}_i\quad\Gamma\vdash t\Leftarrow A\quad t\sim a\quad t\sim b}{\Gamma\vdash\mathsf{refl}\ t\Leftarrow I}\ \textsf{Id-Refl}`
 
@@ -105,7 +105,7 @@ If the term can synthesize, we can use its answer when checking. The conversion 
 
 $$`\dfrac{\Gamma\vdash A\,\mathsf{type}_i\quad\Gamma\vdash t\Rightarrow B\quad B\sim A}{\Gamma\vdash t\Leftarrow A}\ \textsf{Conv}`
 
-Try to run the rule upwards from a synthesis request instead. There is no expression to pass to classification as $`A`. Neither the type structure nor the level can be read off the request. Bidirectionality removes this search by making the expected type part of the checking input. An annotation gives the caller a way to supply it explicitly.
+In a synthesis request the destination $`A` is still unknown. Running Conv backwards would require guessing it before classification could begin. Checking has a destination already, and an annotation supplies one where synthesis is required.
 
 # 8.3 Annotations
 %%%
@@ -121,9 +121,9 @@ In the implementation the call to the checking routine includes the classificati
 
 $$`(t:A)\equiv t\qquad (t:A)\to_v t`
 
-Execution can erase an annotation before computing the term, without looking for a value of $`A`. The conversion equation can also erase it in a subexpression, for instance when an annotated Boolean is used as the condition of the type family $`T`. The annotation contributes information before execution. Once checking has succeeded, changing a caller's computation by retaining the annotation would violate the intended use of the same reader from Chapter 5.
+Execution erases the annotation before computing the term and never evaluates $`A`. Conversion also erases annotations within expressions, such as in the condition of the family $`T`. A caller therefore gets the same reply after erasure.
 
-The location of an annotation affects which subproblem it solves. The application $`(\mathsf{read}\ \mathsf{false}:T(\mathsf{false}))` still needs to synthesize the type of the function inside its checked application. An annotation on the function site gives that application a starting type. An annotation on the whole result cannot provide one to the inner unannotated reader. By contrast, when checking a pair at $`\mathsf{Packet}`, its components already have expected types. There is no need to annotate the pair unless the surrounding expression asks it to synthesize.
+In $`(\mathsf{read}\ \mathsf{false}:T(\mathsf{false}))` the annotation supplies the expected type for the application. The application still has to synthesize its function, the bare reader. Put the annotation on the reader to supply its product type. When checking a pair at $`\mathsf{Packet}`, the expected type already guides both component checks.
 
 # 8.4 Exposing a Product
 %%%
@@ -133,7 +133,7 @@ number := false
 
 When applying a function, the checker wants a product with a domain and a codomain it can use separately. The synthesized type may be a computation. In the reader call, $`T(\mathsf{false})` has an outer conditional, but If-False in conversion exposes an arrow. The arrow is the constant-codomain instance of the product. If the function type is $`\Pi z{:}T(\mathsf{true}).\,\mathsf{Bool}`, on the other hand, its head already is a product. The application can start checking an argument at $`T(\mathsf{true})` immediately. Comparing that expected domain to a literal's type is a later operation, with its own budget.
 
-*Definition 8.2 (Head reduction and its answers).* Head reduction computes only far enough to expose the outer form of an expression or to stop on an expression whose demanded part cannot take a step. A bounded procedure returns `ok` with its result on success, `mismatch` when a requested test fails, or `exhausted` when it needs another step or recursive call and has no budget for it. In `whnf` itself, a stopped head yields `ok` even if it is neutral. A caller asking for a product, Σ-type, identity type or universe tests the returned form and may report `mismatch`.
+*Definition 8.2 (Head reduction and its answers).* Head reduction computes only far enough to expose the outer form of an expression or to stop on an expression whose demanded part cannot take a step. A bounded procedure returns `ok` with its result on success, `mismatch` when a requested test fails, or `exhausted` when it needs another step or recursive call and has no budget for it. In `whnf` itself, a stopped head yields `ok` even when a variable blocks computation. A caller asking for a product, Σ-type, identity type or universe tests the returned form and may report `mismatch`.
 
 To find a head step for an application, inspect its function position. If it is a lambda, use β in conversion immediately. Otherwise search for a head step of the function. To find a head step for a conditional or a dependent eliminator, inspect its condition. If the condition is a literal, apply the matching conversion equation. Otherwise search its head. A projection similarly demands a pair from its argument and transport demands a reflexivity term from its evidence. An annotation disappears at once. Introduction and formation constructors such as a lambda, pair, product or identity type have no head step. A variable stays a variable. In all these cases, the same policy both discovers the form and gives a reason to convert to it.
 
@@ -150,7 +150,7 @@ tag := "ch29-s5"
 number := false
 %%%
 
-Suppose we checked conversion by inspecting only the constructor at the root. The types $`T(\mathsf{true})` and $`T(\mathsf{false})` are both conditionals. The arguments to their conditional constructors are different, and one condition selects a Boolean while the other selects a function. The head test would nevertheless accept an annotation of $`\mathsf{read}\ \mathsf{true}` with type $`T(\mathsf{false})`. From then on the application checker sees the annotation's type, exposes the product, and passes $`\mathsf{true}` as its Boolean argument. The altered checker accepts $`(\mathsf{read}\ \mathsf{true}:T(\mathsf{false}))\ \mathsf{true}`. Here is its execution. The annotation is in the function position, so App-Fun lifts erasure through the first application being executed. The next two steps likewise occur in the function position.
+Suppose comparison accepts matching root constructors without inspecting their children. Only when the constructors differ does it reduce both heads and compare the resulting constructors. In this example the reader carries its product annotation. Checking $`\mathsf{true}\Leftarrow T(\mathsf{true})` succeeds after head reduction exposes $`\mathsf{Bool}`. But $`T(\mathsf{true})` and $`T(\mathsf{false})` are both conditionals, so comparison accepts the reply at the written type before reducing either. The checker then exposes a product in that type and accepts $`(\mathsf{read}\ \mathsf{true}:T(\mathsf{false}))\ \mathsf{true}`. App-Fun lifts annotation erasure and the next two steps through the outer application.
 
 $$`\begin{aligned}
 (\mathsf{read}\ \mathsf{true}:T(\mathsf{false}))\ \mathsf{true}
@@ -159,9 +159,9 @@ $$`\begin{aligned}
     &\to_v\mathsf{true}\ \mathsf{true}.
 \end{aligned}`
 
-In the last expression the two literals are values. App-Fun and App-Arg have no step to lift, and execution β requires a lambda in function position. The application itself is no value. Thus the incorrect comparison would allow a closed expression that gets stuck. Section 8.7 checks the concrete rejection and the execution path in Lean.
+In the last expression the two literals are values. App-Fun and App-Arg have no step to lift, and execution β requires a lambda in function position. The application itself is no value. Thus the incorrect comparison would allow a closed expression that gets stuck. Section 8.7 runs the shortcut and proves where execution gets stuck.
 
-An opposite mistake is to require the two head paths to reach the very same tree. This comparison would be sound by symmetry and transitivity of conversion along those paths. It would miss the convertible types $`\Pi z{:}T(\mathsf{true}).\,\mathsf{Bool}` and $`\Pi z{:}\mathsf{Bool}.\,\mathsf{Bool}` from Section 4.9. Both paths stop immediately, because head reduction cannot enter a product's domain. The two stopped trees differ, although If-True in conversion and Cong-Π give a derivation relating them. The head-join comparison in Chapters 17 and 19 of the old edition had this limitation. The current comparison uses head reduction when looking for a constructor and uses a traversal inside the constructor when comparing expressions.
+An opposite mistake is to require the two head paths to reach the very same tree. This comparison would be sound by symmetry and transitivity of conversion along those paths. It would miss the convertible types $`\Pi z{:}T(\mathsf{true}).\,\mathsf{Bool}` and $`\Pi z{:}\mathsf{Bool}.\,\mathsf{Bool}` from Section 4.9. Both paths stop immediately, because head reduction cannot enter a product's domain. The two stopped trees differ, although If-True in conversion and Cong-Π give a derivation relating them. The head-join comparison in Chapters 17 and 19 of the previous edition had this limitation. The current comparison uses head reduction when looking for a constructor and uses a traversal inside the constructor when comparing expressions.
 
 *Definition 8.3 (Comparison with evidence).* Identical syntax trees succeed immediately. For different trees, reduce each within its budget using the outer computation rules first. When no head rule applies, descend into children from the left, giving an eliminator's demanded child priority. These children include arguments, product domains and codomains, lambda bodies, and eliminator and transport families. Use the congruence rules of Definition 4.2 to record where each step occurred. If both traversals finish and the resulting trees agree, return a certificate of conversion. If the trees differ after both traversals have stopped, return `mismatch`. If a traversal still has a step after its budget is spent, return `exhausted`.
 
@@ -197,7 +197,7 @@ tag := "ch29-s7"
 number := false
 %%%
 
-The companion module `DTBook.Demo.Ch29` uses the same `E` for both directions. The following declaration is the result type. Its parameter is the kind of data available only on success. Synthesis returns an expression, checking returns `Unit`, and comparison returns a certificate. In the display the name on the left is a local copy of the result declaration so we can see its constructors alongside the generated instances.
+The companion module `DTBook.Demo.Ch29` uses the same `E` for both directions. The following declaration is the result type. Its parameter is the kind of data available only on success. Synthesis returns an expression, checking returns `Unit`, and comparison returns a certificate. `ResultIllustration` is a local copy of `Result` with its sequencing operations.
 
 ```lean -keep
 namespace Dep.Check
@@ -207,6 +207,18 @@ inductive ResultIllustration (α : Type) where
   | mismatch
   | exhausted
   deriving DecidableEq, Repr
+
+def ResultIllustration.bind (r : ResultIllustration α)
+    (next : α → ResultIllustration β) :
+    ResultIllustration β :=
+  match r with
+  | .ok a => next a
+  | .mismatch => .mismatch
+  | .exhausted => .exhausted
+
+instance : Monad ResultIllustration where
+  pure := .ok
+  bind := ResultIllustration.bind
 
 end Dep.Check
 ```
@@ -231,6 +243,30 @@ end Dep.Check
 ```
 
 Here `Result.bind` proceeds to its continuation only for `ok`, handing it the returned value. Either of the other constructors propagates unchanged. The declaration `instance : Monad Result` tells Lean which operations to use for sequencing these results. Here `pure` wraps a successful answer with `.ok` and `bind` uses `Result.bind`. In a `do` block, `let x ← e` with remaining body `rest` is read as `Result.bind e (fun x => rest)`. A failed premise ends that block with its original response. The proof above uses `<;>` from Chapter 3: after `rw [reduce]`, inspect the step result in each remaining goal, then use `rfl` in every resulting case. The recursion that finds one step, `next`, is structural on `E` itself and rebuilds the surrounding constructor with its congruence proof. The flag selects just the head for `whnf` or the deeper traversal for `compare`.
+
+The equation for `compare` displays both equality tests. By putting `Conv` in the success payload, we make Lean check the witness whenever the comparison returns `ok`. Chapter 9 uses that witness as a premise in the recovered derivation.
+
+```lean -keep
+namespace Dep.Check
+
+example (fuel : Nat) (A B : E) :
+    compare fuel A B =
+      (if h : A = B then .ok ⟨h ▸ Conv.refl⟩
+       else do
+         let ⟨a, ha⟩ ← reduce true fuel A
+         let ⟨b, hb⟩ ← reduce true fuel B
+         if h : a = b then
+           .ok ⟨.trans ha (.symm (h.symm ▸ hb))⟩
+         else .mismatch) := rfl
+
+example {c : Certificate A B}
+    (h : compare fuel A B = .ok c) : Conv A B :=
+  compare_sound h
+
+end Dep.Check
+```
+
+In the reduction branch the two certificates meet at the common final tree.
 
 The functions `inferCore`, `checkCore` and `classify` are written inside one `mutual` block. Each `def` in the block may call the others. Lean checks decreasing recursion across the block, so a call from synthesis to checking followed by a return to synthesis still has to decrease. In the positive-fuel branches each recursive typing call uses the predecessor. In applications the function call obtains information for checking the argument. In the ordinary checking case, synthesis obtains information for comparing with the expected type. Finally classification synthesizes and asks for the head of that answer. Reusing the original fuel when switching directions would remove the decreasing argument on that call.
 
@@ -263,7 +299,7 @@ example (n : Nat) (Γ : List E) (body F : E) :
 end Dep.Check
 ```
 
-Use `#eval` on a closed executable expression to run it and display the result. The display needs a representation for the returned data. A conversion certificate itself contains a proof, so for a comparison demonstration one can display just which response was returned. Here synthesis already returns printable syntax. Both terms start from the same annotated reader and give it different modes. The second term additionally annotates the reply after the mode is supplied. The expressions below take the reader as an argument so that we can give each expression the same reader.
+`#eval` runs a closed executable expression and displays its result. For a conversion certificate one can display just the response constructor. Here synthesis returns printable syntax. The calls take the same reader but use different modes. The second call also annotates the reply.
 
 ```lean
 namespace Dep
@@ -326,7 +362,44 @@ example (u : E) : ¬ Value (.app (.lit true) (.lit true)) ∧
 end Dep
 ```
 
-The execution derivation depends only on syntax and `Step`. The actual checker rejects this input before execution. To see why the replacement head test would be at fault, follow the checking premise for the reply. Synthesis gives the true instance of the family, and the replacement comparison accepts it against the false instance simply because both unfold to conditionals. The subsequent argument check then fits the domain of the false instance.
+Now replay Ann and the outer Π-Elim with the faulty comparison at the reply annotation. The trace reuses the checker for the other premises. Lean's `ctorIdx` gives each constructor a number, ignoring its fields. Matching numbers bypass both calls to head reduction.
+
+```lean -keep
+namespace Dep
+
+def compareReaderRoots (fuel : Nat) (A B : E) :
+    Check.Result Unit := do
+  if A.ctorIdx == B.ctorIdx then
+    pure ()
+  else
+    let ⟨a, _⟩ ← Check.whnf fuel A
+    let ⟨b, _⟩ ← Check.whnf fuel B
+    if a.ctorIdx == b.ctorIdx then pure () else .mismatch
+
+def inferReplyWithRootShortcut (t : E) : Check.Result E :=
+  match t with
+  | .app (.ann reply A) arg => do
+      let _ ← Check.classify 32 [] A
+      let B ← Check.infer 32 [] reply
+      let _ ← compareReaderRoots 32 B A
+      let ⟨head, _⟩ ← Check.whnf 32 A
+      match head with
+      | .pi dom cod =>
+          let _ ← Check.classify 32 [] head
+          let _ ← Check.check 32 [] arg dom
+          pure (inst cod arg)
+      | _ => .mismatch
+  | _ => .mismatch
+
+#eval inferReplyWithRootShortcut
+  (misannotatedReaderCall read)
+example : inferReplyWithRootShortcut
+    (misannotatedReaderCall read) = .ok .bool := rfl
+
+end Dep
+```
+
+The trace returns `ok .bool` because the two conditional roots match before reduction. The execution above ends at the stuck application.
 
 # 8.8 Following the Reader Check
 %%%
@@ -334,7 +407,7 @@ tag := "ch29-s8"
 number := false
 %%%
 
-We can now fill the first row of the table with a derivation, then complete the other rows. Write $`F=\Pi b{:}\mathsf{Bool}.\,T(b)` and $`f=(\mathsf{read}:F)`. In the body of the reader, the condition is $`b` and the motive is $`z.T(z)`. In the context containing $`b`, the latter is classified in the extension containing $`z` as well. The two variable occurrences have distinct roles. The scrutinee refers to the reader parameter, while the family is allowed to mention the locally bound placeholder. Instantiating it at the scrutinee returns $`T(b)`. Neither instance for a branch requires computing the open variable $`b`.
+We can now fill the first row of the table with a derivation, then complete the other rows. Write $`F=\Pi b{:}\mathsf{Bool}.\,T(b)` and $`f=(\mathsf{read}:F)`. In the body of the reader, the condition is $`b` and the family is $`z.T(z)`. In the context containing $`b`, the latter is classified in the extension containing $`z` as well. The two variable occurrences have distinct roles. The scrutinee refers to the reader parameter, while the family is allowed to mention the locally bound placeholder. Instantiating it at the scrutinee returns $`T(b)`. Neither instance for a branch requires computing the open variable $`b`.
 
 $$`\dfrac{b{:}\mathsf{Bool}\vdash b\Leftarrow\mathsf{Bool}\quad
  b{:}\mathsf{Bool},z{:}\mathsf{Bool}\vdash T(z)\,\mathsf{type}_0\quad
@@ -379,9 +452,29 @@ example : Check.check 32 [] (.univ 0) (.univ 0) =
 end Dep
 ```
 
-The four boundaries identify different places in the algorithm. Bare synthesis of `read` fails at the lambda constructor, whereas checking it needs the product and the dependent branches. At fuel zero, context validation exits before either run can inspect the caller's term. The universe test reaches comparison and fails specifically on levels. Thus increasing the bound is useful when a premise still needs work, while adding an annotation addresses a different problem, the missing input type in a synthesis position.
-
 The checker also works with assumptions. For an open $`p:\mathsf{Packet}`, the consumer of Theorem 6.3 can synthesize the reply's type through the projection rule. In its body, $`\mathsf{snd}\ p` synthesizes $`T(\mathsf{fst}\ p)` and the case expression on the same tag synthesizes a function type from the written family. That type's domain and the reply's type fit even though the tag cannot run. In the open context of Theorem 7.3 the new pair checks against $`\mathsf{Packet}`. The tag $`c` fixes the expected second component at $`T(c)`. The proof type of $`h` guides transport of the reply from $`T(b)` to $`T(c)`. In both cases the syntax exposes exactly where the argument to the family comes from.
+
+The consumer is written out below. In the second example the newest entries are the reply and the identity evidence, followed by the destination and source modes.
+
+```lean -keep
+namespace Dep
+
+def checkerConsumerExample : E :=
+  .lam (.app
+    (.elim (arr (T (.var 0)) .bool) (.fst (.var 0))
+      (.lam (.var 0)) (.lam (.app (.var 0) (.lit true))))
+    (.snd (.var 0)))
+
+example : Check.check 32 [] checkerConsumerExample
+    (arr Packet .bool) = .ok () := rfl
+
+example : Check.check 32
+    [T (.var 2), .id .bool (.var 1) (.var 0), .bool, .bool]
+    (moveReply (.var 2) (.var 1) (.var 0)) Packet =
+      .ok () := rfl
+
+end Dep
+```
 
 Lemma 8.4 covers comparison. The harder question is whether each successful checker response yields a derivation, including the well-formedness of the context and the classification of the checking target. Chapter 9 proves that correspondence in the success direction. Completeness and termination of an unbounded conversion procedure are outside this chapter's scope. Another design is normalization by evaluation, which computes in a semantic domain and reads values back as syntax for comparison. For a worked implementation and the role of neutral expressions in read-back, see Christiansen, [§5, pp. 21–25](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21).
 

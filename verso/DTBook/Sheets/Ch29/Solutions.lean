@@ -33,6 +33,18 @@ theorem openReflexivity_checks :
       (.id .bool (.var 0) (.ite (.lit false) (.lit false) (.var 0))) =
       .ok () := rfl
 
+/-! ### Exercise 8.2(b)
+
+Cong-If lifts the inner If-False step. The outer If-True is the second step.
+The open condition has no head step, so zero fuel suffices. -/
+
+theorem readerFamily_headFuel :
+    ((whnf 1 (T m)).bind (fun head => .ok head.val)) = .exhausted ∧
+    ((whnf 2 (T m)).bind (fun head => .ok head.val)) = .ok .bool ∧
+    ((whnf 0 (T (.var 0))).bind (fun head => .ok head.val)) =
+      .ok (T (.var 0)) :=
+  ⟨rfl, rfl, rfl⟩
+
 /-! ## Homework 8.4
 
 The mode check supplies the premise for Π-Elim on the reader and for the
@@ -43,10 +55,15 @@ inductive SendSyntax where
   | ordinary (t : E)
   | send (mode : E)
 
+def sendSheetReader : E := sheetReader
+
 def inferWithSend (fuel : Nat) (Γ : List E) (t : SendSyntax) : Result E :=
   match t with
   | .ordinary t => infer fuel Γ t
-  | .send mode => (check fuel Γ mode .bool).bind (fun () => .ok Packet)
+  | .send mode =>
+      (check fuel Γ
+        (.pair mode (.app (.ann sendSheetReader readerSignature) mode))
+        Packet).bind (fun () => .ok Packet)
 
 theorem sendLiteral_synth : inferWithSend 32 [] (.send (.lit false)) = .ok Packet :=
   rfl

@@ -46,6 +46,18 @@ theorem nestedProduct_compares :
      | .ok _ => true
      | _ => false) = true := sorry
 
+/-! ### Exercise 8.2(b) (Fuel for head reduction)
+
+Trace the head steps of `T(m)` and name the conversion rule for each one.
+Explain why zero fuel suffices for `T(#0)`. The statement extracts the
+reduced expression from a successful answer of `whnf`. -/
+
+theorem readerFamily_headFuel :
+    ((whnf 1 (T m)).bind (fun head => .ok head.val)) = .exhausted ∧
+    ((whnf 2 (T m)).bind (fun head => .ok head.val)) = .ok .bool ∧
+    ((whnf 0 (T (.var 0))).bind (fun head => .ok head.val)) =
+      .ok (T (.var 0)) := sorry
+
 /-! ## Exercise 8.3 (Reflexivity in an open context)
 
 In the context `b : Bool`, check `refl b` at the identity from `b` to

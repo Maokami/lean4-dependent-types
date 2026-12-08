@@ -32,6 +32,18 @@ theorem openReflexivity_checks :
       (.id .bool (.var 0) (.ite (.lit false) (.lit false) (.var 0))) =
       .ok () := rfl
 
+/-! ### 연습 8.2(b)
+
+Cong-If로 안쪽 If-False를 들어 올리고, 바깥에서 If-True를 쓴다. 열린 조건은
+첫 걸음을 내딛지 못하므로 예산 0에서도 원래 트리에서 멈춘다. -/
+
+theorem readerFamily_headFuel :
+    ((whnf 1 (T m)).bind (fun head => .ok head.val)) = .exhausted ∧
+    ((whnf 2 (T m)).bind (fun head => .ok head.val)) = .ok .bool ∧
+    ((whnf 0 (T (.var 0))).bind (fun head => .ok head.val)) =
+      .ok (T (.var 0)) :=
+  ⟨rfl, rfl, rfl⟩
+
 /-! ## 과제 8.4
 
 모드 검사에서 얻는 전제는 판독기의 Π-Elim과 쌍의 첫째 성분에 함께 쓴다.
@@ -41,10 +53,15 @@ inductive SendSyntax where
   | ordinary (t : E)
   | send (mode : E)
 
+def sendSheetReader : E := sheetReader
+
 def inferWithSend (fuel : Nat) (Γ : List E) (t : SendSyntax) : Result E :=
   match t with
   | .ordinary t => infer fuel Γ t
-  | .send mode => (check fuel Γ mode .bool).bind (fun () => .ok Packet)
+  | .send mode =>
+      (check fuel Γ
+        (.pair mode (.app (.ann sendSheetReader readerSignature) mode))
+        Packet).bind (fun () => .ok Packet)
 
 theorem sendLiteral_synth : inferWithSend 32 [] (.send (.lit false)) = .ok Packet :=
   rfl

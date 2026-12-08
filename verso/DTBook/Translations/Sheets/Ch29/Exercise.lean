@@ -44,6 +44,18 @@ theorem nestedProduct_compares :
      | .ok _ => true
      | _ => false) = true := sorry
 
+/-! ### 연습 8.2(b) (머리 축약에 필요한 연료)
+
+`T(m)`의 머리 축약을 한 걸음씩 적고 각 걸음의 변환 규칙에 이름을 붙인다.
+`T(#0)`에서 연료 0으로도 성공하는 까닭을 설명하자. 아래에서는 `whnf`의
+성공 값에서 축약 결과만 꺼내 세 응답을 비교한다. -/
+
+theorem readerFamily_headFuel :
+    ((whnf 1 (T m)).bind (fun head => .ok head.val)) = .exhausted ∧
+    ((whnf 2 (T m)).bind (fun head => .ok head.val)) = .ok .bool ∧
+    ((whnf 0 (T (.var 0))).bind (fun head => .ok head.val)) =
+      .ok (T (.var 0)) := sorry
+
 /-! ## 연습 8.3 (열린 문맥의 반사성)
 
 문맥 `b : Bool`에서 `b`와 `if false then false else b` 사이의 동일성 타입에
