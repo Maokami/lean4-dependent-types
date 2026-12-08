@@ -1,10 +1,9 @@
--- English SHA-256: 69fdcdf85471a0819da9ce1a2a147f626e8fc69cc6fbc5c85d77079b6812392c
+-- English SHA-256: 1b158415de5215dbb78f3fa322de394cbce84879e6f1615b518788198507b43d
 -- Terminology SHA-256: 33196f1538b446f00968b5836db422407d0cad6555f62bac4b6aeec11ba867af
 import VersoManual
 import DTBook.Demo.Ch30
 import DTBook.Translations.Ch29
 import DTBook.Translations.Ch27
-import DTBook.Translations.Ch28
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
@@ -99,7 +98,7 @@ example (h : Has [] (.lit true)
 end Dep.Check
 ```
 
-변환 규칙을 어떻게 이어도 $`\mathsf{Bool}`과 $`\mathsf{U}_0`는 이어지지 않는다. 다만 이것은 모든 사슬에 대한 진술이라서, 증명하려면 변환의 합류성이 필요하다(9.8절). 이 한 가지 사실을 받아들이면 지름길 검사기는 규칙으로 유도할 수 없는 곳에서 ‘예’라고 답하므로, 정리 9.2 꼴의 건전성 정리가 성립하지 않는다. 이 실수는 옛 판이 틀린 자리와 같다. 옛 판 16장은 변환 규칙에서 형성 전제를 뺐고, 옛 판 20장의 건전성 정리는 그 약한 판단의 유도를 돌려주었다. 지름길 같은 검사기도 그 정리는 통과했을 것이다. 이 책의 선언적 Conv에는 셋째 전제가 있고, 건전하려는 검사기는 그 전제를 직접 확인해야 한다. `checkCore`가 가장 먼저 하는 일이 바로 그것이다.
+변환 규칙을 어떻게 이어도 $`\mathsf{Bool}`과 $`\mathsf{U}_0`는 이어지지 않는다. 다만 이것은 모든 사슬에 대한 진술이라서, 증명하려면 변환의 합류성이 필요하다(9.8절). 이 한 가지 사실을 받아들이면 지름길 검사기는 규칙으로 유도할 수 없는 곳에서 ‘예’라고 답하므로, 정리 9.2 꼴의 건전성 정리가 성립하지 않는다. 이 실수는 옛 판이 틀린 자리와 같다. 옛 판 [16장](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch16.lean)은 변환 규칙에서 형성 전제를 뺐고, 옛 판 [20장](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch20.lean)의 건전성 정리는 그 약한 판단의 유도를 돌려주었다. 지름길 같은 검사기도 그 정리는 통과했을 것이다. 이 책의 선언적 Conv에는 셋째 전제가 있고, 건전하려는 검사기는 그 전제를 직접 확인해야 한다. `checkCore`가 가장 먼저 하는 일이 바로 그것이다.
 
 # 9.3 적용 경우 조립
 %%%
@@ -121,9 +120,9 @@ $$`\dfrac{\dfrac{\Gamma\vdash f:F\qquad F\equiv\Pi x{:}A.\,B\qquad\Gamma\vdash\P
 
 귀납이 성립하는 것은 예산 덕분이다. 예산이 $`n+1`일 때 `inferCore`는 모든 전제를 예산 $`n`으로 실행하므로, $`n`에서 세 핵심 함수의 건전성이 타입 전제를 모두 덮는다. 머리 축약은 증거가 답에 들어 있으므로 가정이 필요 없다.
 
-결론은 $`\Gamma\vdash f\,a:B[a/x]`이다. 그렇다면 $`B[a/x]` 자체는 타입일까? 정리 9.1은 그렇다고 주장하지 않지만, 실행 안에 증거가 있다. $`\Pi x{:}A.\,B`를 분류할 때 검사기는 곱의 우주를 합성했고, 곱의 합성은 Π-Form 경우다. 그 경우는 더 작은 예산으로 $`A`를 $`\Gamma`에서, $`B`를 $`\Gamma,x{:}A`에서 분류했다. 그러니 실행 안에 공역의 분류가 들어 있고, 그 작은 예산에서의 건전성이 $`\Gamma,x{:}A\vdash B:\mathsf{U}_j`를 준다. 인자 검사에서 얻은 $`\Gamma\vdash a:A`와 함께 보조정리 5.4의 뒷부분을 쓰면 $`\Gamma\vdash B[a/x]:\mathsf{U}_j`이다. 동반 파일은 모든 성공에 대해, 적형 문맥에서 합성이 돌려준 타입이 타입이라는 것을 증명한다(`Dep.Check.infer_typed`). 둘째 사영과 수송도 같은 추론을 쓴다. 적형 문맥이 필요한 곳은 변수 경우뿐이다. 문맥이 적형이어야 그 항목들이 타입이라는 보장이 있기 때문이다.
+결론은 $`\Gamma\vdash f\,a:B[a/x]`이다. 그렇다면 $`B[a/x]` 자체는 타입일까? 정리 9.1은 그렇다고 주장하지 않지만, 실행 안에 증거가 있다. $`\Pi x{:}A.\,B`를 분류할 때 검사기는 곱의 우주를 합성했고, 곱의 합성은 Π-Form 경우다. 그 경우는 더 작은 예산으로 $`A`를 $`\Gamma`에서, $`B`를 $`\Gamma,x{:}A`에서 분류했다. 그러니 실행 안에 공역의 분류가 들어 있고, 그 작은 예산에서의 건전성이 $`\Gamma,x{:}A\vdash B:\mathsf{U}_j`를 준다. 인자 검사에서 얻은 $`\Gamma\vdash a:A`와 함께 보조정리 5.4의 뒷부분을 쓰면 $`\Gamma\vdash B[a/x]:\mathsf{U}_j`이다. 동반 파일의 `Dep.Check.infer_typed`는 합성이 성공할 때마다 이것을 말한다. 적형 문맥에서 합성이 돌려준 타입은 타입이다. 둘째 사영과 수송도 같은 추론을 쓴다. 적형 문맥이 필요한 곳은 변수 경우뿐이다. 문맥이 적형이어야 그 항목들이 타입이라는 보장이 있기 때문이다.
 
-8.1절의 판독기 호출에 적용해 보자. $`F_r=\Pi b{:}\mathsf{Bool}.\,T(b)`라 쓴다. 안쪽 적용에서는 $`F_r`의 머리 축약이 Refl로 바로 멈추고, $`F_r`가 층 $`0`에서 분류되며, $`\mathsf{false}`가 $`\mathsf{Bool}`에서 검사되어 $`T(\mathsf{false})`를 얻는다. 바깥 적용에서는 머리 축약이 변환의 If-False 한 걸음으로 $`\mathsf{Bool}\to\mathsf{Bool}`에 이르고, 화살표가 층 $`0`에서 분류되며, $`\mathsf{true}`가 $`\mathsf{Bool}`에서 검사된다. 바깥 적용은 다음과 같이 조립된다.
+8.2절의 판독기 호출에 적용해 보자. $`F_r=\Pi b{:}\mathsf{Bool}.\,T(b)`라 쓴다. 안쪽 적용에서는 $`F_r`의 머리 축약이 Refl로 바로 멈추고, $`F_r`가 층 $`0`에서 분류되며, $`\mathsf{false}`가 $`\mathsf{Bool}`에서 검사되어 $`T(\mathsf{false})`를 얻는다. 바깥 적용에서는 머리 축약이 변환의 If-False 한 걸음으로 $`\mathsf{Bool}\to\mathsf{Bool}`에 이르고, 화살표가 층 $`0`에서 분류되며, $`\mathsf{true}`가 $`\mathsf{Bool}`에서 검사된다. 바깥 적용은 다음과 같이 조립된다.
 
 $$`\dfrac{\dfrac{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:T(\mathsf{false})\qquad T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}\qquad\vdash\mathsf{Bool}\to\mathsf{Bool}:\mathsf{U}_0}{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}}\ \textsf{Conv}\qquad\vdash\mathsf{true}:\mathsf{Bool}}{\vdash(\mathsf{read}:F_r)\ \mathsf{false}\ \mathsf{true}:\mathsf{Bool}}\ \Pi\textsf{-Elim}`
 
@@ -221,6 +220,17 @@ example (n : Nat) : CoreSound n =
      (∀ {Γ A i}, classify n Γ A = .ok i →
         Has Γ A (.univ i))) :=
   rfl
+
+end Dep.Check
+```
+
+예산이 0인 경우는 논증할 것이 없다. 각 함수가 곧바로 `exhausted`를 돌려주고, 이것은 `ok`와 같을 수 없다. 전술 `intros`는 목표에 남은 가정을 접근할 수 없는 이름으로 한꺼번에 도입하고, `rename_i h`는 그중 마지막 가정인 실패한 등식에 이름을 붙인다.
+
+```lean
+namespace Dep.Check
+
+example : CoreSound 0 := by
+  refine ⟨?_, ?_, ?_⟩ <;> intros <;> rename_i h <;> cases h
 
 end Dep.Check
 ```
@@ -419,6 +429,10 @@ number := false
 *
   * `induction n generalizing x with`
   * `n`에 대한 재귀로 정의한 함수를 따라가는 귀납이다. 재귀 호출이 바꾸는 변수는 모두 가정 안에서 달라질 수 있어야 한다.
+  * 9.5
+*
+  * `intros`
+  * 목표에 남은 가정을 접근할 수 없는 이름으로 한꺼번에 도입한다.
   * 9.5
 *
   * `#print axioms`

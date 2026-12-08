@@ -2,7 +2,6 @@ import VersoManual
 import DTBook.Demo.Ch30
 import DTBook.Ch29
 import DTBook.Ch27
-import DTBook.Ch28
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
@@ -97,7 +96,7 @@ example (h : Has [] (.lit true)
 end Dep.Check
 ```
 
-No chain of the conversion rules relates $`\mathsf{Bool}` and $`\mathsf{U}_0`, but proving that is a statement about all chains, which needs confluence of conversion (Section 9.8). Up to that one fact, the shortcut checker answers yes where the rules have no derivation, so a soundness theorem in the form of Theorem 9.2 would be false for it. The mistake sits where the old edition went wrong. Its Chapter 16 left the formation premise out of the conversion rule, and the soundness theorem of its Chapter 20 returned derivations of that weaker judgment. A checker like the shortcut would have passed that theorem. Here the declarative Conv has its third premise, and a checker that wants to be sound has to establish it. That is the first thing `checkCore` does.
+No chain of the conversion rules relates $`\mathsf{Bool}` and $`\mathsf{U}_0`, but proving that is a statement about all chains, which needs confluence of conversion (Section 9.8). Up to that one fact, the shortcut checker answers yes where the rules have no derivation, so a soundness theorem in the form of Theorem 9.2 would be false for it. The mistake sits where the old edition went wrong. Its [Chapter 16](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch16.lean) left the formation premise out of the conversion rule, and the soundness theorem of its [Chapter 20](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch20.lean) returned derivations of that weaker judgment. A checker like the shortcut would have passed that theorem. Here the declarative Conv has its third premise, and a checker that wants to be sound has to establish it. That is the first thing `checkCore` does.
 
 # 9.3 Assembling the Application Case
 %%%
@@ -119,9 +118,9 @@ Could we do without that classification? Even if we knew $`\Gamma\vdash F:\maths
 
 The budget makes the induction work. With budget $`n+1`, `inferCore` runs every premise with budget $`n`, so soundness of the three core functions at $`n` covers each typing premise. Head reduction needs no hypothesis, because its certificate is part of its answer.
 
-The conclusion is $`\Gamma\vdash f\,a:B[a/x]`. Is $`B[a/x]` itself a type? Theorem 9.1 does not claim it, but the run contains the evidence. The classification of $`\Pi x{:}A.\,B` synthesized a universe for the product, and synthesis for a product is the Π-Form case. That case classified $`A` in $`\Gamma` and $`B` in $`\Gamma,x{:}A`, with smaller budgets. So the run contains a classification of the codomain, and soundness at that smaller budget gives $`\Gamma,x{:}A\vdash B:\mathsf{U}_j`. With $`\Gamma\vdash a:A` from the argument check, the second half of Lemma 5.4 gives $`\Gamma\vdash B[a/x]:\mathsf{U}_j`. The companion file proves for every success that, in a well-formed context, the type that synthesis returns is a type (`Dep.Check.infer_typed`). Second projection and transport reuse this reasoning. The variable case is the one place that needs a well-formed context, because only such a context guarantees that its entries are types.
+The conclusion is $`\Gamma\vdash f\,a:B[a/x]`. Is $`B[a/x]` itself a type? Theorem 9.1 does not claim it, but the run contains the evidence. The classification of $`\Pi x{:}A.\,B` synthesized a universe for the product, and synthesis for a product is the Π-Form case. That case classified $`A` in $`\Gamma` and $`B` in $`\Gamma,x{:}A`, with smaller budgets. So the run contains a classification of the codomain, and soundness at that smaller budget gives $`\Gamma,x{:}A\vdash B:\mathsf{U}_j`. With $`\Gamma\vdash a:A` from the argument check, the second half of Lemma 5.4 gives $`\Gamma\vdash B[a/x]:\mathsf{U}_j`. The companion's `Dep.Check.infer_typed` states this for every successful synthesis: in a well-formed context, the type that synthesis returns is a type. Second projection and transport reuse this reasoning. The variable case is the one place that needs a well-formed context, because only such a context guarantees that its entries are types.
 
-Run this on the reader call of Section 8.1, with $`F_r=\Pi b{:}\mathsf{Bool}.\,T(b)`. In the inner application, head reduction of $`F_r` stops at once with Refl, $`F_r` is classified at level $`0`, and $`\mathsf{false}` is checked at $`\mathsf{Bool}`, giving $`T(\mathsf{false})`. In the outer application, head reduction takes the If-False step in conversion to $`\mathsf{Bool}\to\mathsf{Bool}`, the arrow is classified at level $`0`, and $`\mathsf{true}` is checked at $`\mathsf{Bool}`. The assembly for the outer application is
+Run this on the reader call of Section 8.2, with $`F_r=\Pi b{:}\mathsf{Bool}.\,T(b)`. In the inner application, head reduction of $`F_r` stops at once with Refl, $`F_r` is classified at level $`0`, and $`\mathsf{false}` is checked at $`\mathsf{Bool}`, giving $`T(\mathsf{false})`. In the outer application, head reduction takes the If-False step in conversion to $`\mathsf{Bool}\to\mathsf{Bool}`, the arrow is classified at level $`0`, and $`\mathsf{true}` is checked at $`\mathsf{Bool}`. The assembly for the outer application is
 
 $$`\dfrac{\dfrac{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:T(\mathsf{false})\qquad T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}\qquad\vdash\mathsf{Bool}\to\mathsf{Bool}:\mathsf{U}_0}{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}}\ \textsf{Conv}\qquad\vdash\mathsf{true}:\mathsf{Bool}}{\vdash(\mathsf{read}:F_r)\ \mathsf{false}\ \mathsf{true}:\mathsf{Bool}}\ \Pi\textsf{-Elim}`
 
@@ -219,6 +218,17 @@ example (n : Nat) : CoreSound n =
      (∀ {Γ A i}, classify n Γ A = .ok i →
         Has Γ A (.univ i))) :=
   rfl
+
+end Dep.Check
+```
+
+The zero case needs no argument: each function answers `exhausted` at once, which cannot equal `ok`. The tactic `intros` introduces all remaining hypotheses of the goal at once, under inaccessible names, and `rename_i h` names the last one, the failed equation:
+
+```lean
+namespace Dep.Check
+
+example : CoreSound 0 := by
+  refine ⟨?_, ?_, ?_⟩ <;> intros <;> rename_i h <;> cases h
 
 end Dep.Check
 ```
@@ -417,6 +427,10 @@ The following constructs take apart the answers of a function and check what a p
 *
   * `induction n generalizing x with`
   * Induction that follows a function defined by recursion on `n`. Every variable that a recursive call changes must vary in the hypothesis.
+  * 9.5
+*
+  * `intros`
+  * Introduce all remaining hypotheses of the goal at once, under inaccessible names.
   * 9.5
 *
   * `#print axioms`

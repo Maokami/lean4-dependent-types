@@ -51,7 +51,7 @@ def CoreSound (n : Nat) : Prop :=
 theorem core_sound (n : Nat) : CoreSound n := by
   induction n with
   | zero =>
-    refine ⟨?_, ?_, ?_⟩ <;> intros _ _ _ h <;> cases h
+    refine ⟨?_, ?_, ?_⟩ <;> intros <;> rename_i h <;> cases h
   | succ n ih =>
     obtain ⟨ihInfer, ihCheck, ihClassify⟩ := ih
     refine ⟨?_, ?_, ?_⟩
