@@ -1,5 +1,5 @@
 -- English SHA-256: 17fa4bd1f1a0efcdd787ede1bace0f42096571105bad0987a68338e7901ea7e0
--- Terminology SHA-256: 5094b4a536b8bd14f0eb91587126d4a2472b2d12abd4e2fed297abb44706f503
+-- Terminology SHA-256: ecc13e23d70ef75ed209b83f2d84b4f0fe69c74b15192c4ef5729874a8b6f7f6
 import VersoManual
 import DTBook.Translations.Ch26
 import DTBook.Lang.DepMeta
@@ -123,7 +123,7 @@ $$`(\mathsf{transport}[T]\ (\mathsf{refl}\ \mathsf{true})\ \mathsf{true})\ \math
 
 *마지막 적용의 경우.* App-Fun이나 App-Arg를 쓰려면 리터럴이 한 걸음 가야 한다. β를 쓰려면 함수 자리에 람다가 있어야 한다. 이 적용은 어느 실행 규칙도 쓸 수 없고 값도 아니다. 새 규칙을 더하면 이렇게 닫힌 항에 타입을 줬는데도 한 걸음 뒤 막힌 항이 된다. 패킷에서도 같은 일이 생긴다. 질의 모드의 태그 $`\mathsf{false}` 아래에 즉시 응답 $`\mathsf{true}`를 담을 수 있게 된다. 받는 쪽은 그 응답에 $`\mathsf{true}`를 적용한다.
 
-동반 파일에서 규칙을 덧붙인 판단 `Dep.BadRefl.HasBadRefl`를 정의했다. `Has`의 생성자를 따라가면 기존 유도를 모두 새 판단으로 옮길 수 있다. 변수와 리터럴에는 같은 이름의 규칙을 쓴다. 하위 유도가 있으면 먼저 옮긴 다음 원래 규칙을 다시 적용한다. 변환 전제가 있으면 그대로 가져온다. 반사성에서도 원래 도입 규칙을 쓴다. 서로 다른 끝점을 잇는 증거를 만드는 반례에서만 새 규칙을 쓴다. 막힌 항의 역전에는 공유 모듈의 `Step`과 `Value`를 쓴다.
+동반 파일에서 규칙을 덧붙인 판단 `Dep.BadRefl.HasBadRefl`를 정의했다. `Has`의 생성자를 따라가는 매장(embedding)으로 기존 유도를 모두 새 판단으로 옮긴다. 변수와 리터럴에는 같은 이름의 규칙을 쓴다. 하위 유도가 있으면 먼저 옮긴 다음 원래 규칙을 다시 적용한다. 변환 전제가 있으면 그대로 가져온다. 반사성에서도 원래 도입 규칙을 쓴다. 서로 다른 끝점을 잇는 증거를 만드는 반례에서만 새 규칙을 쓴다. 막힌 항의 역전에는 공유 모듈의 `Step`과 `Value`를 쓴다.
 
 # 7.5 Lean 부호화와 Lean의 Eq
 %%%
