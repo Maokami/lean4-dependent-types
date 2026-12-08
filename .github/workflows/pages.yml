@@ -26,7 +26,8 @@ jobs:
       DISCUSSIONS_REPO_ID: ${{ vars.DISCUSSIONS_REPO_ID }}
       DISCUSSIONS_CATEGORY_ID: ${{ vars.DISCUSSIONS_CATEGORY_ID }}
       DISCUSSIONS_CHAPTER_CATEGORY_ID: ${{ vars.DISCUSSIONS_CHAPTER_CATEGORY_ID }}
-      BOOK_SITE_URL: ${{ vars.BOOK_SITE_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+      # Empty unless the book is served elsewhere; the build then uses its lower-case default address.
+      BOOK_SITE_URL: ${{ vars.BOOK_SITE_URL }}
       BOOK_REPO_PUBLIC: ${{ !github.event.repository.private }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
