@@ -486,6 +486,8 @@ example (hs : Steps t u) (h : HasType [] t A) :
 
 When `simp_all` fails, its message does not say which hypothesis was at fault, so the long form above is the theorem.
 
+The companion file and the solutions also use `refine`. The tactic `refine ⟨e₁, ?_⟩` supplies a term with holes written `?_`; Lean checks the parts that are given and returns each hole as a new goal, in order. So `refine ⟨?_, ?_⟩` splits the goal `P ∧ Q` into the goals `P` and `Q`.
+
 # 3.7 Safety and Its Limits
 %%%
 tag := "ch24-s7"
@@ -687,6 +689,10 @@ Later chapters use these constructs without further explanation.
 *
   * `simp_all [d]`
   * Simplifies all hypotheses and the goal together, each with the others, and unfolds `d`.
+  * 3.6
+*
+  * `refine ⟨e, ?_⟩`
+  * Supplies a term with holes `?_` and turns each hole into a new goal.
   * 3.6
 :::
 
