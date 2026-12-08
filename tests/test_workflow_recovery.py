@@ -54,6 +54,16 @@ def reads_app_private_key(node):
 
 
 class AppTokenTests(unittest.TestCase):
+    def setUp(self):
+        # Closed-PR recovery has its own tests; keep other planner tests offline.
+        closed = patch.object(reconcile, 'closed_proposals', return_value=())
+        closed.start()
+        self.addCleanup(closed.stop)
+        # The hourly schedule may request merge recovery (test_automation_reconcile.MergeWakeupTests).
+        wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
+        wakeup.start()
+        self.addCleanup(wakeup.stop)
+
     def test_app_identity_before_write(self):
         for file, name in [('translation-merge.yml', 'merge'), ('maintenance-dispatch.yml', 'dispatch')]:
             with self.subTest(workflow=file):
@@ -122,9 +132,9 @@ class AppTokenTests(unittest.TestCase):
                     self.assertEqual(data['state'], 'pending')
                 with self.subTest(login=login, running=running), TemporaryDirectory() as tmp:
                     event, out = Path(tmp)/'event', Path(tmp)/'out'
-                    event.write_text(json.dumps({'action': 'opened', 'number': 9}))
-                    with patch.object(feedback, 'notify'), patch.dict(os.environ, GITHUB_EVENT_NAME='pull_request_target', GITHUB_EVENT_PATH=str(event),
-                                    GITHUB_OUTPUT=str(out), GITHUB_RUN_ID='123'), patch.object(feedback, 'api', side_effect=api) as calls:
+                    event.write_text(json.dumps({'workflow_run': {'name': 'PR activity', 'path': '.github/workflows/pr-activity.yml'}}))
+                    with patch.object(feedback, 'notify'), patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_run', GITHUB_EVENT_PATH=str(event),
+                                    GITHUB_OUTPUT=str(out), GITHUB_RUN_ID='123', PR_NUMBER='9'), patch.object(feedback, 'api', side_effect=api) as calls:
                         feedback.main()
                     matrix = json.loads(out.read_text().splitlines()[0].removeprefix('matrix='))['include']
                     self.assertEqual(matrix, [{'number': 9, 'sha': 'head', 'base': 'base'}] if selected else [])
@@ -180,7 +190,8 @@ class AppTokenTests(unittest.TestCase):
                 'repositories': '${{ github.event.repository.name }}', f'permission-{permission}': 'write'})
             self.assertEqual(step['if'], "steps.app_config.outputs.configured == 'true'")
         jobs = workflow('translation-merge.yml')['jobs']
-        self.assertEqual(jobs['follow_up']['if'], "needs.merge.outputs.merged == 'true' && needs.merge.outputs.token_source != 'app'")
+        self.assertEqual(jobs['follow_up']['if'], "!cancelled() && needs.merge.result == 'success' && "
+                         "needs.merge.outputs.merged == 'true' && needs.merge.outputs.token_source != 'app'")
         self.assertEqual(jobs['merge']['outputs']['token_source'], '${{ steps.merge.outputs.token_source }}')
         self.assertEqual(jobs['merge']['steps'][-1]['env'], {'GH_TOKEN': '${{ github.token }}',
                          'MERGE_GH_TOKEN': '${{ steps.app.outputs.token }}'})
@@ -194,10 +205,12 @@ class AppTokenTests(unittest.TestCase):
         self.assertEqual(yaml.load(frontmatter, Loader=yaml.BaseLoader)['on']['bots'], [ACTIONS, APP])
         self.assertIn(f'authored by {ACTIONS} or {APP}', (directory / 'pr-revision.md').read_text())
         self.assertIn(f'`{APP}`', (ROOT / 'docs/feedback-maintenance.ko.md').read_text())
-        for file, job in [('translation-review.yml', 'notify'), ('translation-merge.yml', 'merge'),
-                          (reconcile.FOLLOWUP, 'plan')]:
-            expr = workflow(file)['jobs'][job]['if']
-            self.assertIn(f"(github.event.pull_request.user.login == '{ACTIONS}' || github.event.pull_request.user.login == '{APP}')", expr)
+        expr = workflow('translation-review.yml')['jobs']['notify']['if']
+        self.assertIn(f"(github.event.pull_request.user.login == '{ACTIONS}' || github.event.pull_request.user.login == '{APP}')", expr)
+        # Without pull_request_target, merge and plan read the PR author from the API
+        # (merge_translation.py, feedback_actions.py), never from an event payload.
+        for file, job in [('translation-merge.yml', 'merge'), (reconcile.FOLLOWUP, 'plan')]:
+            self.assertNotIn('github.event.pull_request', workflow(file)['jobs'][job]['if'])
         for file in (reconcile.TRANSLATE, 'reader-feedback.lock.yml'):
             jobs = workflow(file)['jobs']
             steps = jobs['safe_outputs']['steps']
@@ -217,6 +230,16 @@ class AppTokenTests(unittest.TestCase):
 
 
 class WorkflowRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        # Closed-PR recovery has its own tests; keep other planner tests offline.
+        closed = patch.object(reconcile, 'closed_proposals', return_value=())
+        closed.start()
+        self.addCleanup(closed.stop)
+        # The hourly schedule may request merge recovery (test_automation_reconcile.MergeWakeupTests).
+        wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
+        wakeup.start()
+        self.addCleanup(wakeup.stop)
+
     def test_malformed_translation_history_holds_automatic_review(self):
         env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'head', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
                'GITHUB_ACTOR': 'github-actions[bot]'}
@@ -361,12 +384,8 @@ class WorkflowRecoveryTests(unittest.TestCase):
             'discussion_comment': {'types': ['created', 'edited', 'deleted']},
             'issues': {'types': ['opened', 'edited', 'reopened', 'closed', 'labeled', 'unlabeled']},
             'issue_comment': {'types': ['created', 'edited', 'deleted']},
-            'pull_request_target': {
-                'branches': [reconcile.BASE],
-                'types': ['opened', 'edited', 'reopened', 'closed', 'synchronize', 'ready_for_review', 'converted_to_draft'],
-            },
             'workflow_run': {
-                'workflows': ['Publish textbook', 'Reader feedback checks and decisions', 'Feedback automation tests',
+                'workflows': ['PR activity', 'Publish textbook', 'Reader feedback checks and decisions', 'Feedback automation tests',
                               'Continuous reader feedback', 'Continuous Korean translation', 'Continuous issue and PR triage'],
                 'types': ['completed'],
             },
@@ -457,11 +476,13 @@ class WorkflowRecoveryTests(unittest.TestCase):
                     reconcile, 'iter_pages', side_effect=lambda path: [item] if '/issues?' in path else []):
                 self.assertEqual(reconcile.needs_translation(head, [], [run]), expected)
 
-    def test_followup_tracks_pr_branch_only_for_its_own_workflow(self):
-        run = {'head_branch': 'proposal', 'head_repository': {'full_name': reconcile.REPO}, 'event': 'pull_request_target'}
-        with patch.object(reconcile, 'api', return_value={'workflow_runs': [run]}):
-            self.assertEqual(reconcile.history(reconcile.FOLLOWUP), [run])
-            self.assertEqual(reconcile.history(reconcile.TRANSLATE), [])
+    def test_followup_history_reads_only_base_branch_runs(self):
+        # PR follow-ups now run from workflow_run or dispatch on the base branch.
+        run = {'head_branch': reconcile.BASE, 'head_repository': {'full_name': reconcile.REPO}, 'event': 'workflow_run'}
+        for other in (dict(run, head_branch='proposal'), dict(run, head_branch='proposal', event='pull_request_target')):
+            with patch.object(reconcile, 'api', return_value={'workflow_runs': [other, run]}):
+                self.assertEqual(reconcile.history(reconcile.FOLLOWUP), [run])
+                self.assertEqual(reconcile.history(reconcile.TRANSLATE), [run])
 
     def test_delayed_publish_event_cannot_replace_current_notification(self):
         with TemporaryDirectory() as tmp, patch.object(feedback, 'published_head', return_value='deployed'), patch.object(feedback, 'pages') as reads:

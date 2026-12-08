@@ -245,7 +245,7 @@
 
 - **트리거**:
   - `workflow_run`: Continuous reader feedback, Continuous Korean translation, Continuous PR revision, Publish textbook의 completed.
-  - `pull_request_target`(opened, labeled, closed, reopened, synchronize).
+  - `pull_request_target`(opened, labeled, closed, reopened, synchronize). 템플릿 v0.4.0 적용으로 이 트리거는 PR activity의 `workflow_run`과 `pull_request` 입력 dispatch로 바뀌었다([continuous-ai.ko.md](continuous-ai.ko.md) 「PR 사건의 후속」).
   - `workflow_dispatch`(`published_sha`, `retry_failed`).
 - **job**:
   - `plan`: 신뢰된 base checkout에서 `scripts/feedback_actions.py`를 실행한다. PR 코드는 실행하지 않는다. 하는 일은 다음과 같다.
@@ -299,7 +299,7 @@
 
 - **translation-review**: `pull_request_review` submitted 때 실행되고 권한은 `{}`다. base가 기본 브랜치이고, 작성자가 봇, 제목이 `[Korean translation]`, 리뷰어가 소유자, 상태가 approved일 때만 한 줄을 출력한다. `translation-merge`가 이 실행의 `workflow_run`을 받으려고 둔 중계 워크플로다.
 - **translation-merge**:
-  - 트리거: 위 실행, followup, feedback-tests의 `workflow_run`. `pull_request_target`(ready_for_review), `workflow_dispatch`.
+  - 트리거: 위 실행, followup, feedback-tests의 `workflow_run`. `pull_request_target`(ready_for_review), `workflow_dispatch`. 템플릿 v0.4.0 적용 뒤 ready_for_review는 PR activity의 `workflow_run`으로 받는다.
   - concurrency `merge-reviewed-translation`.
   - `scripts/merge_translation.py`가 다음을 모두 확인한 뒤 `PUT pulls/N/merge merge_method=squash sha=<검토 SHA>`를 실행한다: 현재 head에 대한 소유자 승인, `Textbook verification` 성공, 장 파일만 바뀐 범위, 로컬 3-way squash 예측 트리의 지문 일치(#71).
   - 기본 토큰으로 병합하면 `follow_up`이 Pages, 번역, triage를 직접 dispatch한다.
@@ -327,7 +327,7 @@
   - `issues`(6종), `issue_comment`(3종).
   - `workflow_run`: Reader feedback checks and decisions, Publish textbook.
   - `schedule: "17 1 * * *"`(10:17 KST), `workflow_dispatch`. `roles: all`.
-  - 사람이 PR 상태를 바꾸면 `maintenance-dispatch.yml`(`pull_request_target`, 발신자가 `User`일 때)이 dispatch한다.
+  - 사람이 PR 상태를 바꾸면 `maintenance-dispatch.yml`(`pull_request_target`, 발신자가 `User`일 때)이 dispatch한다. 템플릿 v0.4.0 적용 뒤에는 PR activity 완료를 받아 `pr_event`가 상태 변화를 확인할 때 dispatch한다.
 - **사전 단계**: `review_capacity.py` → `scripts/maintenance_intake.py`(env `MAINTENANCE_ISSUE: '27'`, `MAINTENANCE_DEBOUNCE_SECONDS: '60'`).
   - #27의 제목은 반드시 `[Maintenance] Issue·PR 정리 현황`이어야 한다.
   - 스냅숏에는 열린 Issue·PR, 댓글, 리뷰, 상태, 체크, 최근 닫힌 PR 20개가 들어간다. 시각 필드는 뺀다.
@@ -364,7 +364,7 @@
 |---|---|---|---|
 | `feedback-tests.yml` (job `Textbook verification`) | PR, push(`scripts/**`, `tests/**`, `.github/**`) | 범위 판정 → lean-action → `gh extension install github/gh-aw --pin v1.2.2` → `verify.sh` 또는 `--automation-only` → 브라우저 회귀 → 미리보기 artifact | `check.yml`을 대체한다(§2.8). |
 | `pages.yml` (Publish textbook) | push(`feedback/reviews/**`, `verso/**`) | 빌드, 게시, `release.json` SHA 확인, 봇 push이면 `reader-feedback-followup` 호출 | 결정 2에 따라 가져온다. |
-| `maintenance-dispatch.yml` | `pull_request_target`(사람 발신) | App 토큰(slug `maokami-pl-textbook` 검사)으로 triage를 dispatch | slug를 바꿔 가져온다. |
+| `maintenance-dispatch.yml` | `pull_request_target`(사람 발신). v0.4.0 적용 뒤 PR activity의 `workflow_run` | App 토큰(slug `maokami-pl-textbook` 검사)으로 triage를 dispatch | slug를 바꿔 가져온다. |
 | `maintenance-publication.yml` | 네 AI 워크플로의 `workflow_run` | #27 게시 확인, 실패 시 복구 안내 | 가져온다. |
 | `template-drift.yml` (#110, 원격에만 있음) | PR, push | `python3 -IB .github/check_template_drift.py --strict`(비필수 체크) | 가져온다(현재 `check.yml`의 한 단계를 분리). |
 | `publish-chapter01-feedback.yml` | 수동 | PL 1장 검토문을 Discussion #1에 게시 | 안 가져온다. |
@@ -413,7 +413,7 @@
 | 전용 GitHub App(webhook 끔, 이 저장소에만 설치; Contents RW, Pull requests RW, Actions RW, Metadata R) | App | reader-feedback, korean-translation, maintenance-dispatch, translation-merge | 봇 PR에 CI가 붙게 한다(#76). PL slug `maokami-pl-textbook`이 스크립트와 `bots:`에 하드코딩되어 있으므로 새 slug로 바꾼다. |
 | `TEXTBOOK_APP_CLIENT_ID` / `TEXTBOOK_APP_PRIVATE_KEY` | Actions variable / secret | 위와 같음 | 없으면 기본 토큰으로 대체되지만 후속 연결이 줄어든다. |
 | Settings → Actions → "Allow GitHub Actions to create and approve pull requests" | 저장소 설정 | App 없이 PR을 만들 때 | — |
-| `pull_request_target` 허용 정책 | Actions 정책 | followup, maintenance-dispatch, maintenance-status | PL에서는 12-02부터 기본 차단되어 `startup_failure`가 났다(#71). 이 저장소에서도 같은 정책이 적용되는지는 확인하지 못했다. |
+| `pull_request_target` 허용 정책 | Actions 정책 | followup, maintenance-dispatch, maintenance-status | PL에서는 12-02부터 기본 차단되어 `startup_failure`가 났다(#71). 이 저장소도 공개 전환 뒤 2026-12-08에 네 워크플로가 `startup_failure`로 끝났다. 소유자는 정책을 허용하지 않고 템플릿 v0.4.0으로 트리거를 바꾸기로 했다. 정책은 기본(차단)으로 둔다. |
 | `TEXTBOOK_AI_MODE`(`auto`/`manual`), `RECONCILE_DRY_RUN` | Actions variable | 전체 / reconcile | 처음에는 `RECONCILE_DRY_RUN=true`를 권한다. |
 | 라벨 `textbook feedback`, `reader proposal`, `seminar agenda`, `close after publication`, `translation: retry` | 라벨 | — | `translation: retry`는 수동으로 만든다. |
 | 현황 Issue `[Maintenance] Issue·PR 정리 현황` | Issue | triage, status | 번호를 워크플로와 스크립트에 반영한다. |
@@ -601,7 +601,7 @@ PL은 11-24 Verso 원고 도입(`89f705a`)에서 12-04 템플릿 적용(#109, `f
 | 회귀가 생길 때마다 검사가 따로 늘었다 | `check_study.py`를 확장(#12, #44, #52, #58)하고, #34에서 `verify.sh` 단일 진입점을 만들었다 | 처음부터 `verify.sh` 하나로 묶는다. 현재 README의 명령 5개와 `check.yml` 단계를 이 파일로 옮긴다. |
 | 테스트가 실제 용어집에 묶여 원고가 바뀌면 깨졌다 | #71 F3: 합성 fixture. 실제 API 응답을 fixture로 기록해 `KeyError`를 재현했다 | 테스트를 가져올 때 PL fixture를 합성 값으로 바꾼다. |
 | lock 파일이 원본과 어긋났다 | #34 `check_workflow_locks.py`. 두 PR이 같은 lock을 바꾸면 rebase 후 재컴파일(#76, #78) | 같은 검사를 필수 체크에 포함한다. |
-| 공개 저장소에서 `pull_request_target`이 기본 차단되어 `startup_failure`가 났다 | #71에 기록, 소유자가 Actions 정책을 설정한 것으로 보인다(설정 시점은 확인 불가) | §3.5 설정 목록에 넣었다. |
+| 공개 저장소에서 `pull_request_target`이 기본 차단되어 `startup_failure`가 났다 | #71에 기록, 소유자가 Actions 정책을 설정한 것으로 보인다(설정 시점은 확인 불가) | 이 저장소도 같은 실패가 났다. 정책을 허용하지 않고 템플릿 v0.4.0으로 트리거를 바꿨다. `--strict` 검사가 재도입을 막는다. |
 | 운영 문서가 실제 보호 규칙과 어긋났다 | #92, #94: API 응답과 문서를 대조했다 | 이전이 끝나면 같은 대조를 한 번 한다. |
 | 템플릿 관리 파일이 바뀌어도 알 수 없었다 | #109 적용, #110 `Template drift` 비필수 체크 | 현재 `check.yml` 단계를 `template-drift.yml`로 분리한다. |
 
@@ -662,7 +662,7 @@ PR 없이 버린 접근도 있다. ChatGPT Sites 미러(`8110d35`), Copilot 엔�
 - `gh aw compile` 결과가 저장소 원격 이름에 따라 달라지는지.
 - gh-aw 에이전트 샌드박스에서 Lean·Lake를 설치해 실행할 수 있는지. PL 기록상 에이전트 환경에는 lake가 없었다.
 - live.lean-lang.org에 `lean-v4.36.0` 프로젝트가 있는지.
-- 이 계정의 GitHub 요금제(비공개 저장소 Pages 가능 여부)와 `pull_request_target` 정책 적용 여부.
+- 이 계정의 GitHub 요금제(비공개 저장소 Pages 가능 여부). `pull_request_target` 정책은 공개 전환 뒤 적용됨을 확인했고 트리거를 바꿨다.
 - #52–#54는 diff를 읽어 판단했다. 실행해 보지는 않았다.
 
 ## 8. 리드 판단 (이 문서를 받아 확정한 이전 방식)

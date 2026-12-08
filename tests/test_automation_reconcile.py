@@ -11,6 +11,16 @@ from review_capacity import infra_start_failure
 
 
 class ReconcileTests(unittest.TestCase):
+    def setUp(self):
+        # Closed-PR recovery has its own tests; keep other planner tests offline.
+        closed = patch.object(reconcile, 'closed_proposals', return_value=())
+        closed.start()
+        self.addCleanup(closed.stop)
+        # The hourly schedule may request merge recovery; see MergeWakeupTests.
+        wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
+        wakeup.start()
+        self.addCleanup(wakeup.stop)
+
     def test_lost_pages_push(self):
         head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
         now = datetime(2026, 12, 2, 17, 11, tzinfo=timezone.utc)
@@ -244,3 +254,173 @@ class ReconcileTests(unittest.TestCase):
             self.assertEqual(writes, [(f'{reconcile.ROOT}/actions/workflows/{reconcile.FOLLOWUP}/dispatches',
                                       {'ref': reconcile.BASE, 'inputs': {'retry_failed': 'false'}}),
                                       (f'{reconcile.ROOT}/actions/runs/46928217536/rerun', {})])
+
+
+class ClosedRecoveryTests(unittest.TestCase):
+    now = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
+
+    def proposal(self, number, closed_minutes_ago, **change):
+        closed = (self.now - timedelta(minutes=closed_minutes_ago)).isoformat().replace('+00:00', 'Z')
+        pr = {'number': number, 'state': 'closed', 'closed_at': closed, 'updated_at': closed, 'merged_at': None,
+              'user': {'login': 'github-actions[bot]'}, 'labels': [{'name': 'reader proposal'}],
+              'author_association': 'NONE', 'base': {'ref': reconcile.BASE},
+              'head': {'ref': f'proposal-{number}', 'repo': {'full_name': reconcile.REPO}}}
+        pr.update(change)
+        return pr
+
+    def receipt(self, number, conclusion='success', minutes_ago=5, **change):
+        run = {'event': 'workflow_dispatch', 'actor': {'login': 'github-actions[bot]'}, 'status': 'completed',
+               'conclusion': conclusion, 'display_title': f'Recover PR #{number} follow-up',
+               'created_at': (self.now - timedelta(minutes=minutes_ago)).isoformat().replace('+00:00', 'Z')}
+        run.update(change)
+        return run
+
+    def test_closed_proposals_include_forks_and_stop_after_the_window(self):
+        fork_merged = self.proposal(2, 60, user={'login': 'reader'}, merged_at='2026-12-08T11:00:00Z',
+                                    head={'repo': {'full_name': 'reader/fork'}})
+        fork_unmerged = self.proposal(3, 60, user={'login': 'reader'}, head={'repo': {'full_name': 'reader/fork'}})
+        unlabeled = self.proposal(4, 60, labels=[])
+        old_closed = self.proposal(5, 8 * 24 * 60, updated_at=self.proposal(5, 60)['updated_at'])
+        same_repo = self.proposal(1, 60)
+        stale = self.proposal(6, 8 * 24 * 60)
+        after = self.proposal(7, 60)
+        listing = [same_repo, fork_merged, fork_unmerged, unlabeled, old_closed, stale, after]
+        with patch.object(reconcile, 'iter_pages', return_value=iter(listing)) as pages:
+            self.assertEqual([pr['number'] for pr in reconcile.closed_proposals(self.now)], [1, 2])
+            self.assertIn('/pulls?state=closed&base=main&sort=updated&direction=desc', pages.call_args.args[0])
+
+    def test_recovery_once_per_closing_with_grace_and_bounded_failures(self):
+        pr = self.proposal(9, 30)
+        cases = [
+            ('no receipt', pr, [], True),
+            ('within grace', self.proposal(9, 5), [], False),
+            ('success receipt', pr, [self.receipt(9)], False),
+            ('receipt for another PR', pr, [self.receipt(19)], True),
+            ('receipt before this closing', pr, [self.receipt(9, minutes_ago=60)], True),
+            ('human dispatch', pr, [self.receipt(9, actor={'login': 'Maokami'})], True),
+            ('in progress', pr, [self.receipt(9, status='in_progress', conclusion=None)], False),
+            ('two failures', pr, [self.receipt(9, 'failure')] * 2, True),
+            ('three failures', pr, [self.receipt(9, 'failure')] * 3, False),
+        ]
+        for label, candidate, runs, expected in cases:
+            with self.subTest(case=label):
+                self.assertEqual(reconcile.needs_closed_followup(candidate, runs, self.now), expected)
+
+    def test_planner_dispatches_each_closed_proposal(self):
+        head = {'sha': 'head', 'commit': {'committer': {'date': '2020-01-01T00:00:00Z'}}}
+        closed = [self.proposal(9, 30), self.proposal(10, 30, head={'ref': 'fix', 'repo': {'full_name': 'reader/fork'}},
+                                                     user={'login': 'reader'}, merged_at='2026-12-08T11:00:00Z')]
+        followups = [self.receipt(10)]
+        with patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(
+                reconcile, 'api', return_value=head), patch.object(reconcile, 'pages', return_value=[]), patch.object(
+                reconcile, 'closed_proposals', return_value=closed), patch.object(
+                reconcile, 'history', side_effect=lambda wf, *a: followups if wf == reconcile.FOLLOWUP else []) as history, patch.object(
+                reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False), patch.dict(
+                os.environ, TEXTBOOK_AI_MODE='off'):
+            clock.now.return_value = self.now
+            self.assertEqual(list(reconcile.plan()),
+                             [(reconcile.FOLLOWUP, {'pull_request': '9', 'retry_failed': 'false',
+                                                    'pr_head': f'{reconcile.REPO}:proposal-9'})])
+            self.assertIn(((reconcile.FOLLOWUP, closed[0]['closed_at']),), [c[:1] for c in history.call_args_list])
+
+    def test_recovery_shares_the_pr_activity_concurrency_group(self):
+        # Review of PR #74: a delayed PR activity follow-up and the recovery of the
+        # same closing must not run side by side. Both groups resolve to the same key.
+        import yaml
+        root = Path(__file__).resolve().parents[1]
+        followup = yaml.load((root / '.github/workflows' / reconcile.FOLLOWUP).read_text(), Loader=yaml.BaseLoader)
+        group = followup['concurrency']['group']
+        self.assertIn("format('pr-{0}:{1}', github.event.workflow_run.head_repository.full_name, "
+                      "github.event.workflow_run.head_branch)", group)
+        self.assertIn("github.event.inputs.pr_head && format('pr-{0}', github.event.inputs.pr_head)", group)
+        self.assertEqual(followup['concurrency']['cancel-in-progress'], 'false')
+        for pr, key in [(self.proposal(9, 30), f'{reconcile.REPO}:proposal-9'),
+                        (self.proposal(10, 30, head={'ref': 'fix', 'repo': {'full_name': 'reader/fork'}}), 'reader/fork:fix'),
+                        (self.proposal(11, 30, head={'ref': 'gone', 'repo': None}), '#11')]:
+            self.assertEqual(reconcile.pr_head(pr), key)
+        # The queue dispatch keeps the group until the new run is listed.
+        script = followup['jobs']['resume_queue']['steps'][0]['run']
+        self.assertLess(script.index('/dispatches'), script.index('/runs?per_page=1'))
+
+
+class MergeWakeupTests(unittest.TestCase):
+    """Review of PR #74: a fork must not reach translation-merge through the reconcile."""
+
+    def wakeup(self, name, run=None):
+        import json
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            event = Path(tmp) / 'event'
+            event.write_text(json.dumps({'workflow_run': run} if run is not None else {}))
+            return reconcile.merge_wakeup({'GITHUB_EVENT_NAME': name, 'GITHUB_EVENT_PATH': str(event)})
+
+    def producer(self, **change):
+        value = {'name': 'Continuous Korean translation', 'path': '.github/workflows/korean-translation.lock.yml',
+                 'event': 'schedule', 'conclusion': 'success', 'head_repository': {'full_name': reconcile.REPO},
+                 'display_title': 'Continuous Korean translation'}
+        value.update(change)
+        return value
+
+    def test_trusted_wakeups(self):
+        for name in ('schedule', 'workflow_dispatch'):
+            with self.subTest(name):
+                self.assertTrue(self.wakeup(name))
+
+    def test_untrusted_wakeups(self):
+        fork = {'full_name': 'reader/book'}
+        activity = '.github/workflows/pr-activity.yml'
+        followup = {'name': 'Reader feedback checks and decisions', 'event': 'workflow_run',
+                    'path': '.github/workflows/reader-feedback-followup.yml'}
+        triage = {'name': 'Continuous issue and PR triage', 'path': '.github/workflows/maintenance-triage.lock.yml'}
+        for label, name, run in [
+            # Review of 66abf2d: a public comment or a fork's PR state change starts triage
+            # on main; its successful completion must not wake merge recovery.
+            ('triage from an issue comment', 'workflow_run', self.producer(**triage, event='issue_comment')),
+            ('triage dispatched for a fork PR', 'workflow_run', self.producer(**triage, event='workflow_dispatch')),
+            ('reader feedback from an issue', 'workflow_run', self.producer(
+                name='Continuous reader feedback', path='.github/workflows/reader-feedback.lock.yml', event='issues')),
+            ('AI completion', 'workflow_run', self.producer()),
+            ('default follow-up', 'workflow_run', self.producer(**followup, display_title='Reader feedback checks and decisions')),
+            ('verification recovery', 'workflow_run', self.producer(**followup, display_title='Recover missing textbook verification')),
+            ('same-repo PR activity follow-up', 'workflow_run',
+             self.producer(**followup, display_title=f'PR activity ({reconcile.REPO}) - Translate 2')),
+            ('same-repo PR tests', 'workflow_run', self.producer(name='Feedback automation tests', event='pull_request')),
+            ('fork PR activity', 'workflow_run', self.producer(name='PR activity', path=activity,
+                                                               event='pull_request', head_repository=fork)),
+            ('same-repo PR activity', 'workflow_run', self.producer(name='PR activity', path=activity, event='pull_request')),
+            ('fork PR tests', 'workflow_run', self.producer(name='Feedback automation tests', event='pull_request',
+                                                            head_repository=fork)),
+            ('fork PR activity follow-up', 'workflow_run',
+             self.producer(**followup, display_title='PR activity (reader/book) - Translate 2')),
+            ('closed PR recovery', 'workflow_run', self.producer(**followup, display_title='Recover PR #9 follow-up')),
+            ('issue comment', 'issue_comment', None), ('issue', 'issues', None),
+            ('discussion', 'discussion', None), ('missing', '', None),
+        ]:
+            with self.subTest(label):
+                self.assertFalse(self.wakeup(name, run))
+
+    def test_fork_wakeup_keeps_dashboard_and_closed_recovery_but_not_merge(self):
+        from datetime import datetime as real
+        head = {'sha': 'base', 'commit': {'committer': {'date': '2020-01-01T00:00:00Z'}}}
+        pr = {'draft': False, 'number': 70, 'title': '[Korean translation] 2', 'updated_at': '2020-01-01T00:00:00Z',
+              'user': {'login': 'github-actions[bot]'}, 'head': {'sha': 'chapter', 'repo': {'full_name': reconcile.REPO}},
+              'base': {'sha': 'base', 'ref': reconcile.BASE}}
+        closed = {'number': 9, 'closed_at': '2026-12-08T11:00:00Z', 'head': {'ref': 'p', 'repo': {'full_name': 'reader/book'}}}
+        fork_activity = self.producer(name='PR activity', path='.github/workflows/pr-activity.yml', event='pull_request',
+                                 head_repository={'full_name': 'reader/book'})
+        with patch.object(reconcile, 'datetime', wraps=real) as clock, patch.object(
+                reconcile, 'api', return_value=head), patch.object(reconcile, 'pages', return_value=[pr]), patch.object(
+                reconcile, 'history', return_value=[]), patch.object(reconcile, 'needs_pages', return_value=False), patch.object(
+                reconcile, 'needs_translation', return_value=False), patch.object(
+                reconcile, 'needs_followup', return_value=True), patch.object(reconcile, 'needs_merge', return_value=True), patch.object(
+                reconcile, 'closed_proposals', return_value=[closed]), patch.object(
+                reconcile, 'needs_closed_followup', return_value=True):
+            clock.now.return_value = real(2026, 12, 8, 12, tzinfo=timezone.utc)
+            recovery = (reconcile.FOLLOWUP, {'pull_request': '9', 'retry_failed': 'false', 'pr_head': 'reader/book:p'})
+            trusted = [(reconcile.FOLLOWUP, {'retry_failed': 'false'}), (reconcile.MERGE, {}), recovery]
+            # The real wake-up names, as the reconcile job sees them in GITHUB_EVENT_NAME.
+            for event, expected in [('workflow_run', [recovery]), ('issue_comment', [recovery]),
+                                    ('discussion', [recovery]), ('schedule', trusted), ('workflow_dispatch', trusted)]:
+                with self.subTest(event=event), patch.dict(os.environ, TEXTBOOK_AI_MODE='off', GITHUB_EVENT_NAME=event):
+                    self.assertEqual(list(reconcile.plan()), expected)
+            self.assertFalse(self.wakeup('workflow_run', fork_activity))
