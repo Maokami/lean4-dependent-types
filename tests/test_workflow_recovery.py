@@ -59,6 +59,10 @@ class AppTokenTests(unittest.TestCase):
         closed = patch.object(reconcile, 'closed_proposals', return_value=())
         closed.start()
         self.addCleanup(closed.stop)
+        # The hourly schedule may request merge recovery (test_automation_reconcile.MergeWakeupTests).
+        wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
+        wakeup.start()
+        self.addCleanup(wakeup.stop)
 
     def test_app_identity_before_write(self):
         for file, name in [('translation-merge.yml', 'merge'), ('maintenance-dispatch.yml', 'dispatch')]:
@@ -231,6 +235,10 @@ class WorkflowRecoveryTests(unittest.TestCase):
         closed = patch.object(reconcile, 'closed_proposals', return_value=())
         closed.start()
         self.addCleanup(closed.stop)
+        # The hourly schedule may request merge recovery (test_automation_reconcile.MergeWakeupTests).
+        wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
+        wakeup.start()
+        self.addCleanup(wakeup.stop)
 
     def test_malformed_translation_history_holds_automatic_review(self):
         env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'head', 'GITHUB_EVENT_NAME': 'workflow_dispatch',

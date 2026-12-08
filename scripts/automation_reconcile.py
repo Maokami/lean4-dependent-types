@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from itertools import takewhile
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -23,6 +24,9 @@ MAX_REQUESTS = 3  # 같은 기준 커밋에서 봇이 보내는 dispatch 수 상
 MERGE = 'translation-merge.yml'
 RECOVERY_TITLE = 'Recover missing textbook verification'
 CLOSED_WINDOW = timedelta(days=7)
+PR_ACTIVITY = '.github/workflows/pr-activity.yml'
+FOLLOWUP_NAME = 'Reader feedback checks and decisions'
+TRUSTED_FOLLOWUP_TITLES = (FOLLOWUP_NAME, RECOVERY_TITLE)
 
 
 class TranslationHistoryUnavailable(Exception):
@@ -45,6 +49,32 @@ def isolate(label, errors):
         errors.append(label)
         report(f'{label} · {type(error).__name__}; check API access and retry.')
 
+
+
+def merge_wakeup(env=os.environ):
+    """Whether this run may request translation merging, directly or through verification recovery.
+
+    Mirrors the non-PR-activity entry of translation-merge.yml. Anyone can wake
+    this workflow (issue comments, Discussions, PR activity from a fork, a
+    follow-up that a fork started), so those wake-ups never lead to the
+    App-token merge job. The hourly schedule and manual runs still recover.
+    """
+    name = env.get('GITHUB_EVENT_NAME')
+    if name in ('schedule', 'workflow_dispatch'):
+        return True
+    if name != 'workflow_run':
+        return False
+    try:
+        with open(env['GITHUB_EVENT_PATH']) as file:
+            run = json.load(file)['workflow_run']
+    except (OSError, KeyError, TypeError, ValueError):
+        return False
+    title = run.get('display_title') or ''
+    return (run.get('path') != PR_ACTIVITY and run.get('conclusion') == 'success'
+            and (run.get('head_repository') or {}).get('full_name') == REPO
+            and not (run.get('name') == 'Feedback automation tests' and run.get('event') == 'push')
+            and (run.get('name') != FOLLOWUP_NAME or title in TRUSTED_FOLLOWUP_TITLES
+                 or title.startswith(f'PR activity ({REPO}) - ')))
 
 
 def timestamp(value):
@@ -197,6 +227,12 @@ def closed_recovery_title(number):
     return f'Recover PR #{number} follow-up'
 
 
+def pr_head(pr):
+    """The concurrency key that the PR activity follow-up of this PR uses."""
+    repo = (pr['head'].get('repo') or {}).get('full_name')
+    return f'{repo}:{pr["head"]["ref"]}' if repo else f'#{pr["number"]}'
+
+
 def needs_closed_followup(pr, runs, now):
     """Recover a closing whose PR activity follow-up may be missing, once per closing."""
     closed = timestamp(pr['closed_at'])
@@ -258,7 +294,7 @@ def plan(errors=None):
             bots.append(pr)
             if not pr.get('draft', True) and trusted_translation(pr):
                 candidates.append(pr)
-    if bots:
+    if bots and merge_wakeup():
         with isolate('Verification history', errors):
             if needs_followup(bots, history(FOLLOWUP, start), now, head['sha'], errors):
                 yield FOLLOWUP, {'retry_failed': 'false'}
@@ -276,7 +312,8 @@ def plan(errors=None):
             runs = history(FOLLOWUP, min(pr['closed_at'] for pr in closed))
             for pr in closed:
                 if needs_closed_followup(pr, runs, now):
-                    yield FOLLOWUP, {'pull_request': str(pr['number']), 'retry_failed': 'false'}
+                    yield FOLLOWUP, {'pull_request': str(pr['number']), 'retry_failed': 'false',
+                                     'pr_head': pr_head(pr)}
     if (os.environ.get('TEXTBOOK_AI_MODE') or 'auto') != 'auto':
         return
     for workflow in PRODUCERS:

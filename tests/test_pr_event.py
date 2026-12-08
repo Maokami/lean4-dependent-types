@@ -30,6 +30,7 @@ def pull(number=5, **changes):
         'merge_commit_sha': None, 'created_at': '2026-12-01T00:00:00Z', 'closed_at': None,
     }
     value.update(changes)
+    value['head'].setdefault('ref', 'proposal')
     return value
 
 
@@ -102,6 +103,32 @@ class PrEventTests(unittest.TestCase):
         ]:
             with self.subTest(label=label):
                 self.assertEqual(outputs(fake)['valid'], 'false')
+
+    def test_other_branch_sharing_the_commit_is_not_the_signal(self):
+        # Review of PR #74: two branches point at one commit. The run's own PR is
+        # missing from run.pull_requests (or its head moved on), and the commit
+        # lookup returns only the other branch's PR. It must not be adopted.
+        sibling = pull(6, head={'sha': SHA, 'ref': 'sibling', 'repo': {'id': 1, 'full_name': REPO}})
+        moved = pull(head={'sha': OTHER, 'repo': {'id': 1, 'full_name': REPO}})
+        for label, fake in [
+            ('no direct PR', Fake(run(pull_requests=[]), [sibling], commit_pulls=[6])),
+            ('own head moved', Fake(run(), [moved, sibling], commit_pulls=[6])),
+            ('merged sibling', Fake(run(head_sha=MERGE, pull_requests=[]),
+                                    [pull(6, head={'sha': OTHER, 'ref': 'sibling', 'repo': {'id': 1, 'full_name': REPO}},
+                                          merge_commit_sha=MERGE)], commit_pulls=[6])),
+        ]:
+            with self.subTest(label=label):
+                self.assertEqual(outputs(fake)['valid'], 'false')
+        # The run's own branch still resolves alongside the sibling: squash merge and plain close.
+        merged = pull(merge_commit_sha=MERGE, closed_at='2026-12-08T00:00:58Z')
+        for label, fake in [
+            ('both linked', Fake(run(pull_requests=[]), [pull(), sibling], commit_pulls=[5, 6])),
+            ('squash merge', Fake(run(head_sha=MERGE, pull_requests=[]), [merged, sibling], commit_pulls=[5, 6])),
+            ('closed', Fake(run(), [pull(closed_at='2026-12-08T00:00:58Z'), sibling], commit_pulls=[5, 6])),
+        ]:
+            with self.subTest(label=label):
+                result = outputs(fake)
+                self.assertEqual((result['valid'], result['number']), ('true', '5'))
 
     def test_run_id_must_be_numeric(self):
         with self.assertRaises(ValueError):

@@ -16,6 +16,10 @@ class ReconcileTests(unittest.TestCase):
         closed = patch.object(reconcile, 'closed_proposals', return_value=())
         closed.start()
         self.addCleanup(closed.stop)
+        # The hourly schedule may request merge recovery; see MergeWakeupTests.
+        wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
+        wakeup.start()
+        self.addCleanup(wakeup.stop)
 
     def test_lost_pages_push(self):
         head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
@@ -260,7 +264,7 @@ class ClosedRecoveryTests(unittest.TestCase):
         pr = {'number': number, 'state': 'closed', 'closed_at': closed, 'updated_at': closed, 'merged_at': None,
               'user': {'login': 'github-actions[bot]'}, 'labels': [{'name': 'reader proposal'}],
               'author_association': 'NONE', 'base': {'ref': reconcile.BASE},
-              'head': {'repo': {'full_name': reconcile.REPO}}}
+              'head': {'ref': f'proposal-{number}', 'repo': {'full_name': reconcile.REPO}}}
         pr.update(change)
         return pr
 
@@ -304,7 +308,7 @@ class ClosedRecoveryTests(unittest.TestCase):
 
     def test_planner_dispatches_each_closed_proposal(self):
         head = {'sha': 'head', 'commit': {'committer': {'date': '2020-01-01T00:00:00Z'}}}
-        closed = [self.proposal(9, 30), self.proposal(10, 30, head={'repo': {'full_name': 'reader/fork'}},
+        closed = [self.proposal(9, 30), self.proposal(10, 30, head={'ref': 'fix', 'repo': {'full_name': 'reader/fork'}},
                                                      user={'login': 'reader'}, merged_at='2026-12-08T11:00:00Z')]
         followups = [self.receipt(10)]
         with patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(
@@ -315,5 +319,110 @@ class ClosedRecoveryTests(unittest.TestCase):
                 os.environ, TEXTBOOK_AI_MODE='off'):
             clock.now.return_value = self.now
             self.assertEqual(list(reconcile.plan()),
-                             [(reconcile.FOLLOWUP, {'pull_request': '9', 'retry_failed': 'false'})])
+                             [(reconcile.FOLLOWUP, {'pull_request': '9', 'retry_failed': 'false',
+                                                    'pr_head': f'{reconcile.REPO}:proposal-9'})])
             self.assertIn(((reconcile.FOLLOWUP, closed[0]['closed_at']),), [c[:1] for c in history.call_args_list])
+
+    def test_recovery_shares_the_pr_activity_concurrency_group(self):
+        # Review of PR #74: a delayed PR activity follow-up and the recovery of the
+        # same closing must not run side by side. Both groups resolve to the same key.
+        import yaml
+        root = Path(__file__).resolve().parents[1]
+        followup = yaml.load((root / '.github/workflows' / reconcile.FOLLOWUP).read_text(), Loader=yaml.BaseLoader)
+        group = followup['concurrency']['group']
+        self.assertIn("format('pr-{0}:{1}', github.event.workflow_run.head_repository.full_name, "
+                      "github.event.workflow_run.head_branch)", group)
+        self.assertIn("github.event.inputs.pr_head && format('pr-{0}', github.event.inputs.pr_head)", group)
+        self.assertEqual(followup['concurrency']['cancel-in-progress'], 'false')
+        for pr, key in [(self.proposal(9, 30), f'{reconcile.REPO}:proposal-9'),
+                        (self.proposal(10, 30, head={'ref': 'fix', 'repo': {'full_name': 'reader/fork'}}), 'reader/fork:fix'),
+                        (self.proposal(11, 30, head={'ref': 'gone', 'repo': None}), '#11')]:
+            self.assertEqual(reconcile.pr_head(pr), key)
+        # The queue dispatch keeps the group until the new run is listed.
+        script = followup['jobs']['resume_queue']['steps'][0]['run']
+        self.assertLess(script.index('/dispatches'), script.index('/runs?per_page=1'))
+
+
+class MergeWakeupTests(unittest.TestCase):
+    """Review of PR #74: a fork must not reach translation-merge through the reconcile."""
+
+    def wakeup(self, name, run=None):
+        import json
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as tmp:
+            event = Path(tmp) / 'event'
+            event.write_text(json.dumps({'workflow_run': run} if run is not None else {}))
+            return reconcile.merge_wakeup({'GITHUB_EVENT_NAME': name, 'GITHUB_EVENT_PATH': str(event)})
+
+    def producer(self, **change):
+        value = {'name': 'Continuous Korean translation', 'path': '.github/workflows/korean-translation.lock.yml',
+                 'event': 'schedule', 'conclusion': 'success', 'head_repository': {'full_name': reconcile.REPO},
+                 'display_title': 'Continuous Korean translation'}
+        value.update(change)
+        return value
+
+    def test_trusted_wakeups(self):
+        followup = {'name': 'Reader feedback checks and decisions', 'event': 'workflow_run',
+                    'path': '.github/workflows/reader-feedback-followup.yml'}
+        for label, name, run in [
+            ('schedule', 'schedule', None), ('manual', 'workflow_dispatch', None),
+            ('AI completion', 'workflow_run', self.producer()),
+            ('same-repo PR tests', 'workflow_run', self.producer(name='Feedback automation tests', event='pull_request')),
+            ('default follow-up', 'workflow_run', self.producer(**followup, display_title='Reader feedback checks and decisions')),
+            ('verification recovery', 'workflow_run', self.producer(**followup, display_title='Recover missing textbook verification')),
+            ('same-repo PR activity follow-up', 'workflow_run',
+             self.producer(**followup, display_title=f'PR activity ({reconcile.REPO}) - Translate 2')),
+        ]:
+            with self.subTest(label):
+                self.assertTrue(self.wakeup(name, run))
+
+    def test_untrusted_wakeups(self):
+        fork = {'full_name': 'reader/book'}
+        followup = {'name': 'Reader feedback checks and decisions', 'event': 'workflow_run',
+                    'path': '.github/workflows/reader-feedback-followup.yml'}
+        for label, name, run in [
+            ('fork PR activity', 'workflow_run', self.producer(name='PR activity', path=reconcile.PR_ACTIVITY,
+                                                          event='pull_request', head_repository=fork)),
+            # Same-repository PR activity reaches merge only through pr_event in translation-merge.yml.
+            ('same-repo PR activity', 'workflow_run', self.producer(name='PR activity', path=reconcile.PR_ACTIVITY,
+                                                               event='pull_request')),
+            ('fork PR tests', 'workflow_run', self.producer(name='Feedback automation tests', event='pull_request',
+                                                       head_repository=fork)),
+            ('push tests', 'workflow_run', self.producer(name='Feedback automation tests', event='push')),
+            ('fork PR activity follow-up', 'workflow_run',
+             self.producer(**followup, display_title='PR activity (reader/book) - Translate 2')),
+            ('fork names itself like this repository', 'workflow_run',
+             self.producer(**followup, display_title=f'PR activity (reader/book) - PR activity ({reconcile.REPO}) - x')),
+            ('closed PR recovery', 'workflow_run', self.producer(**followup, display_title='Recover PR #9 follow-up')),
+            ('failed run', 'workflow_run', self.producer(conclusion='failure')),
+            ('issue comment', 'issue_comment', None), ('issue', 'issues', None),
+            ('discussion', 'discussion', None), ('missing', '', None),
+        ]:
+            with self.subTest(label):
+                self.assertFalse(self.wakeup(name, run))
+        self.assertFalse(reconcile.merge_wakeup({'GITHUB_EVENT_NAME': 'workflow_run', 'GITHUB_EVENT_PATH': '/unreadable'}))
+
+    def test_fork_wakeup_keeps_dashboard_and_closed_recovery_but_not_merge(self):
+        from datetime import datetime as real
+        head = {'sha': 'base', 'commit': {'committer': {'date': '2020-01-01T00:00:00Z'}}}
+        pr = {'draft': False, 'number': 70, 'title': '[Korean translation] 2', 'updated_at': '2020-01-01T00:00:00Z',
+              'user': {'login': 'github-actions[bot]'}, 'head': {'sha': 'chapter', 'repo': {'full_name': reconcile.REPO}},
+              'base': {'sha': 'base', 'ref': reconcile.BASE}}
+        closed = {'number': 9, 'closed_at': '2026-12-08T11:00:00Z', 'head': {'ref': 'p', 'repo': {'full_name': 'reader/book'}}}
+        fork_activity = self.producer(name='PR activity', path=reconcile.PR_ACTIVITY, event='pull_request',
+                                 head_repository={'full_name': 'reader/book'})
+        with patch.object(reconcile, 'datetime', wraps=real) as clock, patch.object(
+                reconcile, 'api', return_value=head), patch.object(reconcile, 'pages', return_value=[pr]), patch.object(
+                reconcile, 'history', return_value=[]), patch.object(reconcile, 'needs_pages', return_value=False), patch.object(
+                reconcile, 'needs_translation', return_value=False), patch.object(
+                reconcile, 'needs_followup', return_value=True), patch.object(reconcile, 'needs_merge', return_value=True), patch.object(
+                reconcile, 'closed_proposals', return_value=[closed]), patch.object(
+                reconcile, 'needs_closed_followup', return_value=True):
+            clock.now.return_value = real(2026, 12, 8, 12, tzinfo=timezone.utc)
+            recovery = (reconcile.FOLLOWUP, {'pull_request': '9', 'retry_failed': 'false', 'pr_head': 'reader/book:p'})
+            for allowed, expected in [(False, [recovery]),
+                                      (True, [(reconcile.FOLLOWUP, {'retry_failed': 'false'}), (reconcile.MERGE, {}), recovery])]:
+                with self.subTest(allowed=allowed), patch.object(reconcile, 'merge_wakeup', return_value=allowed), patch.dict(
+                        os.environ, TEXTBOOK_AI_MODE='off'):
+                    self.assertEqual(list(reconcile.plan()), expected)
+            self.assertFalse(self.wakeup('workflow_run', fork_activity))

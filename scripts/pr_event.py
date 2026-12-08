@@ -52,7 +52,12 @@ def candidates(repo, run):
 
 
 def resolve(repo, run_id):
-    """Return (run, pull request) or (None, reason)."""
+    """Return (run, pull request) or (None, reason).
+
+    A candidate must match the run's base, head repository, head branch and
+    head or merge commit. Another branch that only shares the commit is not
+    the pull request that produced the run.
+    """
     run = api(f'repos/{repo}/actions/runs/{run_id}')
     if not producer_run(repo, run):
         return None, 'not a successful PR activity run of this repository'
@@ -65,6 +70,7 @@ def resolve(repo, run_id):
         if (pr['base']['ref'] == BASE
                 and (pr['base'].get('repo') or {}).get('full_name') == repo
                 and (pr['head'].get('repo') or {}).get('id') == head_repo
+                and pr['head'].get('ref') == run.get('head_branch')
                 and run['head_sha'] in (pr['head']['sha'], pr.get('merge_commit_sha'))):
             matches.append(pr)
     if len(matches) != 1:
