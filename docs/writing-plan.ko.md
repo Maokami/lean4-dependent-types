@@ -175,6 +175,7 @@
 - **옛 주소.** 1판 10–21장 주소(`chapter-10/`–`chapter-21/`, 한국어 `ko/…`)에는 `editions.py:FIRST_EDITION_MOVED`가 정한 이관 장으로 가는 안내 쪽과 1판 소스 링크를 둔다. 1–9장 주소는 2판 장이 쓰며, 1판 문단 주소는 그 장의 맨 위로 열린다.
 - **설정.** 템플릿 v0.3.0을 `chapter_count: 9`로 다시 렌더링해 `.copier-answers.yml`, `.github/book.json`, `.github/template-manifest.json`을 바꾸고, `correction.md`의 범위(01–09)와 `template-overrides.json`의 지문을 맞췄다. 공유 접수 Worker의 `units`는 PL 저장소에서 `/^0[1-9]$/`로 바꾼다.
 - **원고.** 4·5장의 단독 미리보기 상자를 뺐고, 서문(영·한), 용어집(3부 구성), 「원서와 이용 조건」을 2판에 맞춰 다시 썼다.
+- **CI 대상.** `feedback-tests.yml`, `template-drift.yml`의 `pull_request` 대상에서 통합 브랜치를 뺐다. 이제 `main` 대상 PR(#58 포함)에서만 돈다.
 
 ## 옛 21장을 새 판으로 바꾸는 시점
 

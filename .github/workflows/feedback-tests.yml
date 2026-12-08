@@ -1,9 +1,7 @@
 name: Feedback automation tests
 on:
   pull_request:
-    # The integration branch of the new edition receives chapter PRs (docs/writing-plan.ko.md);
-    # drop it when the new edition replaces the old chapters.
-    branches: [main, Maokami/book-create-design-stage]
+    branches: [main]
   push:
     branches: [main]
     paths: ['scripts/**', 'tests/**', '.github/**']
