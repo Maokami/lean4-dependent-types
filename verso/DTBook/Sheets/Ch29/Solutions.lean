@@ -3,7 +3,7 @@ import DTBook.Ch29
 /-!
 # Chapter 8 · Solutions
 
-In 8.1 the inner application returns `T(false)`; the second application
+In 8.1 the inner application returns `T(false)`. The second application
 exposes `Bool → Bool`. At mode `true` it exposes `Bool` and stops.
 In 8.2 the step inside the domain uses Cong-Π with Refl in the codomain.
 Zero comparison fuel exhausts the search because the two trees differ and
