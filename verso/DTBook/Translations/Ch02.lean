@@ -1,4 +1,4 @@
--- English SHA-256: 372f3da28b46394ae9a6d21a500fe07e6c05278b02518b8da611c496e62aec99
+-- English SHA-256: 607dfcc0921b849ea3d7fcf4f1fef17a94ce8c430c094ff5548b87523aa2c9a9
 -- Terminology SHA-256: 061303fd80ab35df88369bc175b8fdb984e18afff74ef7a94b6836cdd69cf07f
 import VersoManual
 import DTBook.Lang.SimpleMeta
@@ -17,7 +17,7 @@ number := false
 
 # 2.1 입력선에 이름 주기
 %%%
-tag := "ch02-s1"
+tag := "ch02-v2-s1"
 number := false
 %%%
 
@@ -33,7 +33,7 @@ $`z`가 바깥에서 주어지는 범위에서 $`(\lambda x.\,\lambda y.\,x)\ z`
 
 # 2.2 이름 없는 변수
 %%%
-tag := "ch02-s2"
+tag := "ch02-v2-s2"
 number := false
 %%%
 
@@ -50,7 +50,7 @@ $$`\mathsf{flip}=\lambda.\,\mathsf{if}\ \#0\ \mathsf{then}\ \mathsf{false}\ \mat
 
 # 2.3 이름 바꾸기와 치환
 %%%
-tag := "ch02-s3"
+tag := "ch02-v2-s3"
 number := false
 %%%
 
@@ -76,7 +76,7 @@ $$`\begin{aligned}\operatorname{inst}(\lambda.\,\#1,\#0)&=(\lambda.\,\#1)[\opera
 
 # 2.4 값 호출 β
 %%%
-tag := "ch02-s4"
+tag := "ch02-v2-s4"
 number := false
 %%%
 
@@ -106,7 +106,7 @@ $$`\begin{aligned}\mathsf{flip}\ m&\to_v\mathsf{flip}\ \mathsf{true}\\&\to_v\mat
 
 # 2.5 단순 타입 규칙
 %%%
-tag := "ch02-s5"
+tag := "ch02-v2-s5"
 number := false
 %%%
 
@@ -139,7 +139,7 @@ $$`\dfrac{\vdash\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}\qquad\dfrac{\vdash\m
 
 # 2.6 Lean: 재귀 함수와 계산 등식
 %%%
-tag := "ch02-s6"
+tag := "ch02-v2-s6"
 number := false
 %%%
 
@@ -388,7 +388,7 @@ example :
 
 # 2.7 약화와 치환 보존
 %%%
-tag := "ch02-s7"
+tag := "ch02-v2-s7"
 number := false
 %%%
 
@@ -461,7 +461,7 @@ example (h : Step t u) (k : Step t w) : u = w :=
 
 # 2.8 포획과 경계
 %%%
-tag := "ch02-s8"
+tag := "ch02-v2-s8"
 number := false
 %%%
 
@@ -515,7 +515,7 @@ end Simple
 
 # 2.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%
-tag := "ch02-s9"
+tag := "ch02-v2-s9"
 number := false
 %%%
 

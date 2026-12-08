@@ -12,7 +12,7 @@ number := false
 
 # 1.1 Circuits That Read Signals
 %%%
-tag := "ch01-s1"
+tag := "ch01-v2-s1"
 number := false
 %%%
 
@@ -28,7 +28,7 @@ We assume that you can read a short typed functional program in the style of Has
 
 # 1.2 Syntax and One Step
 %%%
-tag := "ch01-s2"
+tag := "ch01-v2-s2"
 number := false
 %%%
 
@@ -56,7 +56,7 @@ What the rules leave out matters as much as what they say. There is no rule for 
 
 # 1.3 Two Steps by Hand
 %%%
-tag := "ch01-s3"
+tag := "ch01-v2-s3"
 number := false
 %%%
 
@@ -82,7 +82,7 @@ A derivation is evidence: its tree proves the judgment, and anyone who knows the
 
 # 1.4 Rules as an Inductive Predicate
 %%%
-tag := "ch01-s4"
+tag := "ch01-v2-s4"
 number := false
 %%%
 
@@ -143,7 +143,7 @@ Every problem of the sheets of this book has this shape: a statement ending in `
 
 # 1.5 Proving Backward
 %%%
-tag := "ch01-s5"
+tag := "ch01-v2-s5"
 number := false
 %%%
 
@@ -208,7 +208,7 @@ In both examples `intro h` assumes the equation, since `a â‰  b` means `a = b â†
 
 # 1.6 Determinism
 %%%
-tag := "ch01-s6"
+tag := "ch01-v2-s6"
 number := false
 %%%
 
@@ -294,7 +294,7 @@ In the header, the braces `{t u v : Tm}` declare implicit arguments, and `(hu : 
 
 # 1.7 Inversion Lemmas and simp
 %%%
-tag := "ch01-s7"
+tag := "ch01-v2-s7"
 number := false
 %%%
 
@@ -399,7 +399,7 @@ Three cautions go with this tool. A lemma marked `@[simp]` must be proved, not a
 
 # 1.8 Stuck Terms and the Next Chapter
 %%%
-tag := "ch01-s8"
+tag := "ch01-v2-s8"
 number := false
 %%%
 
@@ -465,7 +465,7 @@ More is true in this chapter than we proved: every circuit built from literals a
 
 # 1.9 New Lean Constructs in This Chapter
 %%%
-tag := "ch01-s9"
+tag := "ch01-v2-s9"
 number := false
 %%%
 

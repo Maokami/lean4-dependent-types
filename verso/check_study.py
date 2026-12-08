@@ -6,13 +6,20 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from editions import FIRST_EDITION_MOVED, titles
+from editions import FIRST_EDITION, FIRST_EDITION_MOVED, titles
 from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
 from translation import publishable, state
 from workbook import live_project, present, starter
 from sheets import KINDS, published_name, sheet_chapters, standalone
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
+
+
+# First-edition addresses that the second edition must not resolve (PR #58 review): the 1st edition's
+# length-one vector example, a hashed passage in its Chapter 1, and a numbered section.
+FIRST_EDITION_LINKS = {1: ["ch01-s1-p-d5ce3dcef4b6", "ch01-s1"], 5: ["ch05-s1-p-example-5-1", "ch05-s1"],
+                       6: ["ch06-s2-p-definition-6-1"]}
+FIRST_EDITION_ID = re.compile(r'\bid="ch[0-9]{2}-s[0-9]+(?:-[^"]*)?"')
 
 
 class Chapter(HTMLParser):
@@ -51,12 +58,17 @@ def check_chapter(i, page, ko, served_revision):
     chapter = parsed(page)
     assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), i
     assert len(chapter.passages) == len(set(chapter.passages)) >= 5, i
-    assert all(anchor.startswith(f"ch{i:02}") for anchor in chapter.passages), i
+    assert all(anchor.startswith(f"ch{i:02}-v2-") for anchor in chapter.passages), i
+    # Second-edition sections are tagged chNN-v2-sK, so no first-edition passage or section ID resolves here;
+    # reader.js opens such a link at the chapter top with a first-edition notice.
+    assert not FIRST_EDITION_ID.search(page), (i, FIRST_EDITION_ID.search(page)[0])
+    assert not any(f'id="{old}"' in page for old in FIRST_EDITION_LINKS.get(i, [])), i
     assert page.count('class="passage-picker"') == 1 and page.count('id="study-together"') == 1, i
     assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons">'), i
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-chapter"] == f"{i:02}", i
     panel = chapter.panels[0]
     revision = panel["data-revision"]
+    assert panel["data-first-edition"] == FIRST_EDITION, i
     assert revision == served_revision, i
     assert panel["data-tag"] == f"Chapter {i:02}" and panel["data-site"].endswith("/"), i
     inline = "data-intake-endpoint" in panel
@@ -174,7 +186,7 @@ def main():
             assert f'href="../{"../ko/" if prefix else ""}chapter-{moved:02}/index.html"' in notice, (prefix, n)
             assert "<main" not in notice and "blob/3ffd306" in notice, (prefix, n)
     mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
-    print(f"{len(names)} chapters checked, with reader tools ({mode}) and Lean workbook starters.")
+    print(f"{len(names)} chapters checked, with reader tools ({mode}), sheet panels and first-edition address handling.")
 
     translated = 0
     states = {number: state(number) for number in names}

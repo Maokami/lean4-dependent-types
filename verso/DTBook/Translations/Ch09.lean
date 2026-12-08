@@ -1,4 +1,4 @@
--- English SHA-256: e435ce21cde2f8cd2393280755bb4d30656e1a03a8c3485004f8af29b87b3cb4
+-- English SHA-256: 9982127e1a241d3bf80d9045f54ee03e5a452a7f61dc83398b789d82fab96d6d
 -- Terminology SHA-256: 33196f1538b446f00968b5836db422407d0cad6555f62bac4b6aeec11ba867af
 import VersoManual
 import DTBook.Demo.Ch09
@@ -16,7 +16,7 @@ number := false
 
 # 9.1 ‘예’를 믿는다는 것
 %%%
-tag := "ch09-s1"
+tag := "ch09-v2-s1"
 number := false
 %%%
 
@@ -34,7 +34,7 @@ $$`\dfrac{\vdash\mathsf{true}:\mathsf{Bool}\qquad\mathsf{Bool}\equiv T(\mathsf{t
 
 # 9.2 건전성 진술
 %%%
-tag := "ch09-s2"
+tag := "ch09-v2-s2"
 number := false
 %%%
 
@@ -102,7 +102,7 @@ end Dep.Check
 
 # 9.3 적용 경우 조립
 %%%
-tag := "ch09-s3"
+tag := "ch09-v2-s3"
 number := false
 %%%
 
@@ -130,7 +130,7 @@ $$`\dfrac{\dfrac{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:T(\mathsf{false})\qqu
 
 # 9.4 나머지 경우
 %%%
-tag := "ch09-s4"
+tag := "ch09-v2-s4"
 number := false
 %%%
 
@@ -168,7 +168,7 @@ _분류._ 실행은 $`A`에 대해 어떤 $`U`를 합성했고, 머리 축약이
 
 # 9.5 Lean: 함수를 따라가는 증명
 %%%
-tag := "ch09-s5"
+tag := "ch09-v2-s5"
 number := false
 %%%
 
@@ -299,7 +299,7 @@ end Dep.Check
 
 # 9.6 판독기 검사의 증거 되찾기
 %%%
-tag := "ch09-s6"
+tag := "ch09-v2-s6"
 number := false
 %%%
 
@@ -360,7 +360,7 @@ end Dep.Check
 
 # 9.7 거부를 읽는 법
 %%%
-tag := "ch09-s7"
+tag := "ch09-v2-s7"
 number := false
 %%%
 
@@ -393,7 +393,7 @@ end Dep.Check
 
 # 9.8 범위 밖: 완전성
 %%%
-tag := "ch09-s8"
+tag := "ch09-v2-s8"
 number := false
 %%%
 
@@ -407,7 +407,7 @@ number := false
 
 # 9.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%
-tag := "ch09-s9"
+tag := "ch09-v2-s9"
 number := false
 %%%
 

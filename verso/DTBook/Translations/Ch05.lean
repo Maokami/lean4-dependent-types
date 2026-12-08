@@ -1,4 +1,4 @@
--- English SHA-256: d5f08cf4336d269e8f0262c88d5dee76cfc674394270616181d6be05a98fdfa1
+-- English SHA-256: 85ca22b609f36c3b34cb620a8318f8b43d44319465495d37baf9a93f2f989306
 -- Terminology SHA-256: f4258ee1fdfddda1e7733f64b4792da577483ffcb3fc73642a084d716f4da095
 import VersoManual
 import DTBook.Disclosure
@@ -18,7 +18,7 @@ number := false
 
 # 5.1 호출자의 두 종류
 %%%
-tag := "ch05-s1"
+tag := "ch05-v2-s1"
 number := false
 %%%
 
@@ -46,7 +46,7 @@ $$`\begin{aligned}(\mathsf{read}\ \mathsf{false})\ \mathsf{true}&\to_v(\mathsf{c
 
 # 5.2 의존 곱의 규칙
 %%%
-tag := "ch05-s2"
+tag := "ch05-v2-s2"
 number := false
 %%%
 
@@ -72,7 +72,7 @@ $$`\dfrac{f\to_v f'}{f\,a\to_v f'\,a}\;\textsf{App-Fun}\qquad\dfrac{v\ \text{val
 
 # 5.3 타입이 다른 가지
 %%%
-tag := "ch05-s3"
+tag := "ch05-v2-s3"
 number := false
 %%%
 
@@ -94,7 +94,7 @@ Bool-Elim을 풀어 읽으면 이렇다. (1) $`P`가 모든 불 값 $`z`에 대�
 
 # 5.4 판독기의 타입 유도
 %%%
-tag := "ch05-s4"
+tag := "ch05-v2-s4"
 number := false
 %%%
 
@@ -118,7 +118,7 @@ $$`\dfrac{\dfrac{\Gamma\vdash\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_0\qquad\Gam
 
 # 5.5 Lean 인코딩
 %%%
-tag := "ch05-s5"
+tag := "ch05-v2-s5"
 number := false
 %%%
 
@@ -205,7 +205,7 @@ end LeanSide
 
 # 5.6 Lean으로 쓴 판독기
 %%%
-tag := "ch05-s6"
+tag := "ch05-v2-s6"
 number := false
 %%%
 
@@ -285,7 +285,7 @@ theorem run_false :
 
 # 5.7 치환은 타입에 닿는다
 %%%
-tag := "ch05-s7"
+tag := "ch05-v2-s7"
 number := false
 %%%
 
@@ -406,7 +406,7 @@ example :
 
 # 5.8 실용적인 보조정리와 함정
 %%%
-tag := "ch05-s8"
+tag := "ch05-v2-s8"
 number := false
 %%%
 
@@ -473,7 +473,7 @@ example :
 
 # 5.9 한계와 경계 사례
 %%%
-tag := "ch05-s9"
+tag := "ch05-v2-s9"
 number := false
 %%%
 
@@ -543,7 +543,7 @@ end Dep
 
 # 5.10 이 장 너머
 %%%
-tag := "ch05-s10"
+tag := "ch05-v2-s10"
 number := false
 %%%
 
@@ -570,7 +570,7 @@ end Dep
 
 # 5.11 이 장에서 새로 나온 Lean 구성 요소
 %%%
-tag := "ch05-s11"
+tag := "ch05-v2-s11"
 number := false
 %%%
 

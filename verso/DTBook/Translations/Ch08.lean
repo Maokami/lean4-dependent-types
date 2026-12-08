@@ -1,4 +1,4 @@
--- English SHA-256: 70dc79652a4fa236d66b3174592a26aee446dfae1a7bb072f519cca9d298aa13
+-- English SHA-256: ee041ebbecf11ba46f8ccdfaad59144f9840cde0d988fef5a5e7cb839f1d3b32
 -- Terminology SHA-256: 31f7635eb558045cae9b0da928ed63c531dd418f12d3859208ee08615dd4ae9b
 import VersoManual
 import DTBook.Demo.Ch08
@@ -15,7 +15,7 @@ number := false
 
 # 8.1 유도를 고르는 문제
 %%%
-tag := "ch08-s1"
+tag := "ch08-v2-s1"
 number := false
 %%%
 
@@ -23,7 +23,7 @@ number := false
 
 # 8.2 합성과 검사
 %%%
-tag := "ch08-s2"
+tag := "ch08-v2-s2"
 number := false
 %%%
 
@@ -111,7 +111,7 @@ $$`\dfrac{\Gamma\vdash A\,\mathsf{type}_i\quad\Gamma\vdash t\Rightarrow B\quad B
 
 # 8.3 주석
 %%%
-tag := "ch08-s3"
+tag := "ch08-v2-s3"
 number := false
 %%%
 
@@ -129,7 +129,7 @@ $`(\mathsf{read}\ \mathsf{false}:T(\mathsf{false}))`의 주석은 적용 전체�
 
 # 8.4 곱 모양 드러내기
 %%%
-tag := "ch08-s4"
+tag := "ch08-v2-s4"
 number := false
 %%%
 
@@ -148,7 +148,7 @@ $`T(m)`를 손으로 줄여 보자. 조건식 안에 조건식이 조건으로 �
 
 # 8.5 증거를 남기는 비교
 %%%
-tag := "ch08-s5"
+tag := "ch08-v2-s5"
 number := false
 %%%
 
@@ -179,7 +179,7 @@ _두 경로가 모두 성공한 경우._ 증거를 각각 $`A\equiv a`와 $`B\eq
 
 # 8.6 예산과 세 응답
 %%%
-tag := "ch08-s6"
+tag := "ch08-v2-s6"
 number := false
 %%%
 
@@ -195,7 +195,7 @@ number := false
 
 # 8.7 Lean: 검사기를 함수로
 %%%
-tag := "ch08-s7"
+tag := "ch08-v2-s7"
 number := false
 %%%
 
@@ -405,7 +405,7 @@ end Dep
 
 # 8.8 판독기 검사 따라가기
 %%%
-tag := "ch08-s8"
+tag := "ch08-v2-s8"
 number := false
 %%%
 
@@ -482,7 +482,7 @@ end Dep
 
 # 8.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%
-tag := "ch08-s9"
+tag := "ch08-v2-s9"
 number := false
 %%%
 

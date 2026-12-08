@@ -1,4 +1,4 @@
--- English SHA-256: 58d407cef65b0c9756f1b6719fb1b01c19d0f36db24a0d3cc6fa4b877a361760
+-- English SHA-256: 52dbbe7726da5942d5912894b34b667508c919400cd9f1896217168bd15105f9
 -- Terminology SHA-256: cdfdcf3dfeebd7a190ff39085689273e77dbb6a80cb895bc9b3cf98f05f32e8a
 import VersoManual
 import DTBook.Translations.Ch05
@@ -18,7 +18,7 @@ number := false
 
 # 6.1 모드를 잃은 응답
 %%%
-tag := "ch06-s1"
+tag := "ch06-v2-s1"
 number := false
 %%%
 
@@ -44,7 +44,7 @@ $$`(\lambda g.\,g\ \mathsf{true})\ \mathsf{flip}\ \to_v\ \mathsf{flip}\ \mathsf{
 
 # 6.2 형성과 도입
 %%%
-tag := "ch06-s2"
+tag := "ch06-v2-s2"
 number := false
 %%%
 
@@ -62,7 +62,7 @@ $$`\dfrac{\Gamma\vdash A:\mathsf{U}_i\qquad\Gamma,x{:}A\vdash B:\mathsf{U}_j}{\G
 
 # 6.3 사영과 계산
 %%%
-tag := "ch06-s3"
+tag := "ch06-v2-s3"
 number := false
 %%%
 
@@ -86,7 +86,7 @@ $$`\dfrac{p\to_v p'}{\mathsf{fst}\ p\to_v\mathsf{fst}\ p'}\;\textsf{Fst-Arg}\qqu
 
 # 6.4 손 유도: 패킷 소비
 %%%
-tag := "ch06-s4"
+tag := "ch06-v2-s4"
 number := false
 %%%
 
@@ -130,7 +130,7 @@ $$`\dfrac{\Gamma,p{:}\mathsf{Packet}\vdash\mathsf{case}\ \mathsf{fst}\ p\ \cdots
 
 # 6.5 Lean 부호화와 Lean의 Σ
 %%%
-tag := "ch06-s5"
+tag := "ch06-v2-s5"
 number := false
 %%%
 
@@ -337,7 +337,7 @@ example (x : { b : Bool // b = true }) : x.1 = true := x.2
 
 # 6.6 실행 순서와 함정
 %%%
-tag := "ch06-s6"
+tag := "ch06-v2-s6"
 number := false
 %%%
 
@@ -380,7 +380,7 @@ end Dep
 
 # 6.7 응용: 길이를 담은 목록
 %%%
-tag := "ch06-s7"
+tag := "ch06-v2-s7"
 number := false
 %%%
 
@@ -429,7 +429,7 @@ end LeanPairs
 
 # 6.8 경계 사례
 %%%
-tag := "ch06-s8"
+tag := "ch06-v2-s8"
 number := false
 %%%
 
@@ -462,7 +462,7 @@ end Dep
 
 # 6.9 이 장에서 새로 나온 Lean 구성 요소
 %%%
-tag := "ch06-s9"
+tag := "ch06-v2-s9"
 number := false
 %%%
 

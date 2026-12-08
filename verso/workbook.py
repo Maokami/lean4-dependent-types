@@ -111,7 +111,7 @@ def dependencies(number, folder=BOOK):
 STARTER_LICENSE = ('-- SPDX-License-Identifier: Apache-2.0\n'
                    '-- Part of “Lean 4 Workbook: From Specifications to Proofs”. Code is licensed under the\n'
                    '-- Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0 (copy: ../LICENSE.txt).\n'
-                   '-- The book text is CC BY 4.0. Details: https://github.com/Maokami/lean4-dependent-types#라이선스')
+                   '-- The book text is CC BY 4.0. Details: https://github.com/Maokami/lean4-dependent-types#기여와-라이선스')
 
 
 def starter(number, folder=BOOK):

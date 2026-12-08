@@ -1,4 +1,4 @@
--- English SHA-256: d6ae536de26e10ec1a99556d8610cd0b065bc98c4aa59d3b025dc9899eb3d857
+-- English SHA-256: 5a25777e16787284d234cfeef85032fce2971a888e087b02ed005fbff381765c
 -- Terminology SHA-256: 44ca145132736cf81c592bb08e0d0019fce0d4615513429d48e71b8616ba2701
 import VersoManual
 import DTBook.Lang.Simple
@@ -14,7 +14,7 @@ number := false
 
 # 1.1 신호를 읽는 회로
 %%%
-tag := "ch01-s1"
+tag := "ch01-v2-s1"
 number := false
 %%%
 
@@ -30,7 +30,7 @@ Haskell이나 OCaml 같은 언어로 쓴 짧은 함수형 프로그램을 읽을
 
 # 1.2 구문과 한 걸음
 %%%
-tag := "ch01-s2"
+tag := "ch01-v2-s2"
 number := false
 %%%
 
@@ -58,7 +58,7 @@ If-Cond를 보는 다른 방법이 있다. 회로에는 무언가 일어날 수 
 
 # 1.3 손으로 따라간 두 걸음
 %%%
-tag := "ch01-s3"
+tag := "ch01-v2-s3"
 number := false
 %%%
 
@@ -84,7 +84,7 @@ $$`\dfrac{}{t_1\ \to_v\ \mathsf{false}}\;\textsf{If-True}`
 
 # 1.4 규칙을 Lean의 귀납 술어로
 %%%
-tag := "ch01-s4"
+tag := "ch01-v2-s4"
 number := false
 %%%
 
@@ -145,7 +145,7 @@ theorem stepNested : IfStep nestedIf reducedIf := sorry
 
 # 1.5 뒤로 가는 증명
 %%%
-tag := "ch01-s5"
+tag := "ch01-v2-s5"
 number := false
 %%%
 
@@ -210,7 +210,7 @@ example : Tm.lit true ≠ Tm.ite m m m := by
 
 # 1.6 결정성
 %%%
-tag := "ch01-s6"
+tag := "ch01-v2-s6"
 number := false
 %%%
 
@@ -296,7 +296,7 @@ theorem ifStep_deterministic {t u v : Tm}
 
 # 1.7 역전 규칙과 simp
 %%%
-tag := "ch01-s7"
+tag := "ch01-v2-s7"
 number := false
 %%%
 
@@ -401,7 +401,7 @@ example (c t e : Tm) (hc : c = Tm.lit false) :
 
 # 1.8 막힌 항과 다음 장
 %%%
-tag := "ch01-s8"
+tag := "ch01-v2-s8"
 number := false
 %%%
 
@@ -467,7 +467,7 @@ end Simple
 
 # 1.9 이 장에서 새로 나온 Lean 구성 요소
 %%%
-tag := "ch01-s9"
+tag := "ch01-v2-s9"
 number := false
 %%%
 

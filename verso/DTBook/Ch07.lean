@@ -14,7 +14,7 @@ number := false
 
 # 7.1 One Mode, Two Names
 %%%
-tag := "ch07-s1"
+tag := "ch07-v2-s1"
 number := false
 %%%
 
@@ -26,7 +26,7 @@ Take distinct variables $`b` and $`c` of type $`\mathsf{Bool}`. Unfolding $`T` e
 
 # 7.2 The Identity Type and Reflexivity
 %%%
-tag := "ch07-s2"
+tag := "ch07-v2-s2"
 number := false
 %%%
 
@@ -46,7 +46,7 @@ In the context $`b,c:\mathsf{Bool},h:\mathrm{Id}_{\mathsf{Bool}}(b,c)`, Var give
 
 # 7.3 Transport and Its Computation
 %%%
-tag := "ch07-s3"
+tag := "ch07-v2-s3"
 number := false
 %%%
 
@@ -92,7 +92,7 @@ Identity types are values. Execution leaves the family alone, while conversion h
 
 # 7.4 Moving a Reply: A Derivation by Hand
 %%%
-tag := "ch07-s4"
+tag := "ch07-v2-s4"
 number := false
 %%%
 
@@ -125,7 +125,7 @@ The companion file defines `Dep.BadRefl.HasBadRefl` and embeds every original de
 
 # 7.5 The Lean Encoding and Lean's Eq
 %%%
-tag := "ch07-s5"
+tag := "ch07-v2-s5"
 number := false
 %%%
 
@@ -330,7 +330,7 @@ example (b c : Bool) (h : b = c) (r : LeanSide.T b) :
 
 # 7.6 Four Kinds of Sameness
 %%%
-tag := "ch07-s6"
+tag := "ch07-v2-s6"
 number := false
 %%%
 
@@ -384,7 +384,7 @@ In the last example the evidence is the tree `.refl (.lit true)`. The proof that
 
 # 7.7 Boundary Cases
 %%%
-tag := "ch07-s7"
+tag := "ch07-v2-s7"
 number := false
 %%%
 
@@ -398,7 +398,7 @@ Part 2 has followed a single reply from construction to use. Theorem 5.3 lets us
 
 # 7.8 Further Reading: Path Induction
 %%%
-tag := "ch07-s8"
+tag := "ch07-v2-s8"
 number := false
 %%%
 
@@ -410,7 +410,7 @@ Lean's `Eq` is in `Prop`. By proof irrelevance, Lean treats proofs of the same p
 
 # 7.9 New Lean Constructs in This Chapter
 %%%
-tag := "ch07-s9"
+tag := "ch07-v2-s9"
 number := false
 %%%
 

@@ -14,7 +14,7 @@ number := false
 
 # 9.1 Trusting a Yes
 %%%
-tag := "ch09-s1"
+tag := "ch09-v2-s1"
 number := false
 %%%
 
@@ -32,7 +32,7 @@ Each premise came from one step of the run. The whole chapter generalizes this r
 
 # 9.2 Stating Soundness
 %%%
-tag := "ch09-s2"
+tag := "ch09-v2-s2"
 number := false
 %%%
 
@@ -100,7 +100,7 @@ The book does not prove that $`\mathsf{Bool}` and $`\mathsf{U}_0` are not conver
 
 # 9.3 Assembling the Application Case
 %%%
-tag := "ch09-s3"
+tag := "ch09-v2-s3"
 number := false
 %%%
 
@@ -128,7 +128,7 @@ The instance of the constant codomain $`\mathsf{Bool}` is $`\mathsf{Bool}`. This
 
 # 9.4 The Remaining Cases
 %%%
-tag := "ch09-s4"
+tag := "ch09-v2-s4"
 number := false
 %%%
 
@@ -166,7 +166,7 @@ The context lemma is a shorter induction on the budget: if `context n Γ = ok ()
 
 # 9.5 Lean: A Proof That Follows the Functions
 %%%
-tag := "ch09-s5"
+tag := "ch09-v2-s5"
 number := false
 %%%
 
@@ -297,7 +297,7 @@ Both answers are `[propext, Quot.sound]`, standard axioms that the rewriting tac
 
 # 9.6 Recovering the Reader's Derivations
 %%%
-tag := "ch09-s6"
+tag := "ch09-v2-s6"
 number := false
 %%%
 
@@ -358,7 +358,7 @@ The second example also recovers the well-formedness of the context: the oldest 
 
 # 9.7 Reading a Rejection
 %%%
-tag := "ch09-s7"
+tag := "ch09-v2-s7"
 number := false
 %%%
 
@@ -391,7 +391,7 @@ These cases separate three questions. Did the checker accept the term? That is a
 
 # 9.8 Beyond This Book: Completeness
 %%%
-tag := "ch09-s8"
+tag := "ch09-v2-s8"
 number := false
 %%%
 
@@ -405,7 +405,7 @@ The book started from a question: can we check, before running it, a program who
 
 # 9.9 New Lean Constructs in This Chapter
 %%%
-tag := "ch09-s9"
+tag := "ch09-v2-s9"
 number := false
 %%%
 

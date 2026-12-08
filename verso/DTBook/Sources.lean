@@ -33,10 +33,14 @@ number := false
 
 The book of Anne Baanen, Alexander Bentkamp, Jasmin Blanchette, Xavier Généreux, Johannes Hölzl and others, in its 2026 edition; the links below point to a course copy of that edition. It sets the plan that each chapter here follows: rules on paper, then their Lean encoding, then proofs about them.
 
+* Chapter 1 · §6.3 and §§9.5–9.6 (the presentation that the chapter follows)
 * Chapter 2 · [§1.3, pp. 6–7](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16) and [§9.5, pp. 137–138](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147)
+* Chapter 3 · §6.7 (induction on a derivation whose index is not a variable, through an equation) and §9.6 (final configurations of WHILE)
 * Chapter 4 · §4.6 (the single grammar of terms and types) and §§12.1–12.2 (Lean's universes and `Prop`)
 * Chapter 5 · §4.6, rules App′ and Fun′
+* Chapter 6 · §5.10 (`Vec α n`, a type that depends on a term)
 * Chapter 8 · §10.6, pp. 148–150 (a verification condition generator guided by annotations)
+* Chapter 9 · §10.3, p. 144 (soundness of a Hoare logic with respect to the big-step semantics)
 
 # Further works cited
 %%%
@@ -58,7 +62,7 @@ tag := "sources-first-edition"
 number := false
 %%%
 
-This second edition replaced the book's first edition of 21 chapters in one step. Chapters 4 and 9 compare their arguments with the first edition's Chapters 12, 16, 18 and 20, and link the first edition's source at commit [3ffd306](https://github.com/Maokami/lean4-dependent-types/tree/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook). The site's addresses of the first edition's Chapters 10–21 lead to a short notice that names the chapter of this edition that took over the material.
+This second edition replaced the book's first edition of 21 chapters in one step. Chapters 4 and 9 compare their arguments with the first edition's Chapters 12, 16, 18 and 20, and link the first edition's source at commit [3ffd306](https://github.com/Maokami/lean4-dependent-types/tree/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook). The site's addresses of the first edition's Chapters 10–21 lead to a short notice that names the chapter of this edition with the related material. Links into the first edition's Chapters 1–9 open the chapter of the same number at its top, with a notice that links the first edition's text.
 
 # Licence of this book
 %%%

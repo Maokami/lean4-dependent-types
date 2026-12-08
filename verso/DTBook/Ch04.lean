@@ -16,7 +16,7 @@ If execution reduces a program to a value, conversion reads a type as the same t
 
 # 4.1 Two Branches, Two Types
 %%%
-tag := "ch04-s1"
+tag := "ch04-v2-s1"
 number := false
 %%%
 
@@ -32,7 +32,7 @@ Three things stand in the way. In Part 1 terms and types live in two grammars, s
 
 # 4.2 Terms and Types in One Grammar
 %%%
-tag := "ch04-s2"
+tag := "ch04-v2-s2"
 number := false
 %%%
 
@@ -121,7 +121,7 @@ In the first product $`\#0` is the product's own variable and stays; in the seco
 
 # 4.3 Universes and Well-Formed Contexts
 %%%
-tag := "ch04-s3"
+tag := "ch04-v2-s3"
 number := false
 %%%
 
@@ -161,7 +161,7 @@ The typing judgment never inspects the whole context: the variable rule reads on
 
 # 4.4 Conversion
 %%%
-tag := "ch04-s4"
+tag := "ch04-v2-s4"
 number := false
 %%%
 
@@ -218,7 +218,7 @@ The second block is Chapter 2's $`\mathsf{flip}\ m\to_v\mathsf{flip}\ \mathsf{tr
 
 # 4.5 Deriving the Type of an Answer
 %%%
-tag := "ch04-s5"
+tag := "ch04-v2-s5"
 number := false
 %%%
 
@@ -240,7 +240,7 @@ $`\vdash\mathsf{flip}:T(\mathsf{false})` is derived the same way with If-False, 
 
 # 4.6 Lean: Judgments and Well-Formedness
 %%%
-tag := "ch04-s6"
+tag := "ch04-v2-s6"
 number := false
 %%%
 
@@ -412,7 +412,7 @@ Lean reports that `Bool` has type `Type` where `Type 1` is expected; `ULift` mov
 
 # 4.7 Part 1 Revisited
 %%%
-tag := "ch04-s7"
+tag := "ch04-v2-s7"
 number := false
 %%%
 
@@ -502,7 +502,7 @@ Theorem 4.4 transfers derivations, not theorems: Corollary 3.4 says nothing abou
 
 # 4.8 Three Kinds of Sameness
 %%%
-tag := "ch04-s8"
+tag := "ch04-v2-s8"
 number := false
 %%%
 
@@ -589,7 +589,7 @@ Chapter 7 adds a fourth: an object-language term $`h:\mathrm{Id}_A(a,b)`, eviden
 
 # 4.9 Limits and Edge Cases
 %%%
-tag := "ch04-s9"
+tag := "ch04-v2-s9"
 number := false
 %%%
 
@@ -677,7 +677,7 @@ The previous edition proved, as its Theorem 18.7, that no universe contains itse
 
 # 4.10 New Lean Constructs in This Chapter
 %%%
-tag := "ch04-s10"
+tag := "ch04-v2-s10"
 number := false
 %%%
 

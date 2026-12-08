@@ -15,7 +15,7 @@ Chapters 1 and 2 built an executor for a small language and gave it the typing j
 
 # 3.1 Stuck Terms
 %%%
-tag := "ch03-s1"
+tag := "ch03-v2-s1"
 number := false
 %%%
 
@@ -75,7 +75,7 @@ A type checker looks at a program before it runs. An execution is a path $`t_0\t
 
 # 3.2 Local Names
 %%%
-tag := "ch03-s2"
+tag := "ch03-v2-s2"
 number := false
 %%%
 
@@ -151,7 +151,7 @@ In `letIn_typed`, `.lam ht` is Lam and the outer `.app … ha` is App; in `Step.
 
 # 3.3 Shapes of Values
 %%%
-tag := "ch03-s3"
+tag := "ch03-v2-s3"
 number := false
 %%%
 
@@ -165,7 +165,7 @@ The proof uses that each form of term has exactly one typing rule, which Part 2 
 
 # 3.4 Progress
 %%%
-tag := "ch03-s4"
+tag := "ch03-v2-s4"
 number := false
 %%%
 
@@ -231,7 +231,7 @@ The order of the rules is the order of the case analysis: a step names a congrue
 
 # 3.5 Preservation
 %%%
-tag := "ch03-s5"
+tag := "ch03-v2-s5"
 number := false
 %%%
 
@@ -269,7 +269,7 @@ Five derivations, one type, each from the previous one by one case of the proof.
 
 # 3.6 Lean: Disjunctions, Existentials and Execution Paths
 %%%
-tag := "ch03-s6"
+tag := "ch03-v2-s6"
 number := false
 %%%
 
@@ -490,7 +490,7 @@ The companion file and the solutions also use `refine`. The tactic `refine ⟨e�
 
 # 3.7 Safety and Its Limits
 %%%
-tag := "ch03-s7"
+tag := "ch03-v2-s7"
 number := false
 %%%
 
@@ -570,7 +570,7 @@ So an execution may end at a value that still contains a redex; the body is expo
 
 # 3.8 Deepening: Does a Typed Term Reach a Value?
 %%%
-tag := "ch03-s8"
+tag := "ch03-v2-s8"
 number := false
 %%%
 
@@ -643,7 +643,7 @@ The last example is Example 3.2 once more: we ran $`\mathsf{flipLet}` by hand, a
 
 # 3.9 New Lean Constructs in This Chapter
 %%%
-tag := "ch03-s9"
+tag := "ch03-v2-s9"
 number := false
 %%%
 

@@ -64,6 +64,29 @@ window.addEventListener('load', async () => {
     }
     check(!document.querySelector('details[data-kind="exercises"], .lean-lab'), 'First-edition exercise section left behind');
 
+    // First-edition addresses (PR #58 review) open the chapter top with a notice, never a second-edition passage.
+    async function visit(hash) {
+      const changed = new Promise(done => window.addEventListener('hashchange', done, {once:true}));
+      location.hash = hash;
+      await changed;
+      await new Promise(done => requestAnimationFrame(done));
+    }
+    const study = document.querySelector('main .study');
+    const firstSource = study.dataset.repo + '/blob/' + study.dataset.firstEdition + '/verso/DTBook/' +
+      (korean ? 'Translations/' : '') + 'Ch' + chapter + '.lean';
+    for (const old of ['ch01-s1-p-d5ce3dcef4b6', 'ch01-s1', 'ch01-p-0123456789ab']) {
+      await visit(old);
+      const notices = document.querySelectorAll('.first-edition-moved');
+      check(notices.length === 1 && notices[0].querySelector('a').href === firstSource &&
+            notices[0].previousElementSibling === language && scrollY === 0, 'First-edition link not sent to the chapter top: ' + old);
+    }
+    await visit('ch01-v2-s1-p-000000000000');
+    const changedPassage = document.querySelector('.passage-moved:not(.first-edition-moved)');
+    check(changedPassage && changedPassage.previousElementSibling.id === 'ch01-v2-s1', 'Changed passage did not open its section');
+    document.querySelectorAll('.passage-moved').forEach(notice => notice.remove());
+    await visit(expected);
+    check(language.previousElementSibling.matches('h1[id]'), 'Notice left behind');
+
     pick(blocks[0]);
     const rect = menu.getBoundingClientRect();
     check(rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth + 1, 'Passage menu overflow');

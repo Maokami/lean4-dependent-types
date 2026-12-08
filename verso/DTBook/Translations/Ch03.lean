@@ -1,4 +1,4 @@
--- English SHA-256: 0769af08e354547f2c381582652a7110d0d5bfecdde8913b6dd7ad4080d559a9
+-- English SHA-256: 3328837b94365ca186d755246862d280b4d1dc7652254907cda3029e38415354
 -- Terminology SHA-256: 489d24494ff2494de9ea949144db4e1cd148af0cd735f0a6e9ffaef9965dbfc2
 import VersoManual
 import DTBook.Lang.SimpleMeta
@@ -17,7 +17,7 @@ number := false
 
 # 3.1 막힌 항
 %%%
-tag := "ch03-s1"
+tag := "ch03-v2-s1"
 number := false
 %%%
 
@@ -77,7 +77,7 @@ theorem var_stuck : Stuck (.var 0) := by
 
 # 3.2 지역 이름
 %%%
-tag := "ch03-s2"
+tag := "ch03-v2-s2"
 number := false
 %%%
 
@@ -153,7 +153,7 @@ theorem Step.letVal (hv : Value v) :
 
 # 3.3 값의 모양
 %%%
-tag := "ch03-s3"
+tag := "ch03-v2-s3"
 number := false
 %%%
 
@@ -167,7 +167,7 @@ number := false
 
 # 3.4 진행
 %%%
-tag := "ch03-s4"
+tag := "ch03-v2-s4"
 number := false
 %%%
 
@@ -233,7 +233,7 @@ end Mistaken
 
 # 3.5 보존
 %%%
-tag := "ch03-s5"
+tag := "ch03-v2-s5"
 number := false
 %%%
 
@@ -271,7 +271,7 @@ $$`\dfrac{\dfrac{}{\vdash\mathsf{true}:\mathsf{Bool}}\textsf{Lit}\quad\dfrac{}{\
 
 # 3.6 Lean: 논리합·존재의 제거와 실행 경로
 %%%
-tag := "ch03-s6"
+tag := "ch03-v2-s6"
 number := false
 %%%
 
@@ -492,7 +492,7 @@ example (hs : Steps t u) (h : HasType [] t A) :
 
 # 3.7 안전성과 그 한계
 %%%
-tag := "ch03-s7"
+tag := "ch03-v2-s7"
 number := false
 %%%
 
@@ -572,7 +572,7 @@ example : Value (.lam m) ∧ ∃ u, Step m u :=
 
 # 3.8 심화: 값에 도달하는가
 %%%
-tag := "ch03-s8"
+tag := "ch03-v2-s8"
 number := false
 %%%
 
@@ -645,7 +645,7 @@ end Simple
 
 # 3.9 이 장에서 새로 나온 Lean 구성 요소
 %%%
-tag := "ch03-s9"
+tag := "ch03-v2-s9"
 number := false
 %%%
 

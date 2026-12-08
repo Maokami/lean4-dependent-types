@@ -192,16 +192,16 @@ def first_edition_notice(n, ko=False):
     up = '../../' if ko else '../'
     if ko:
         body = (f'<h1>1판 {n}장은 2판으로 바뀌었습니다</h1>'
-                f'<p>1판 {n}장 「{html.escape(ko_title)}」의 내용은 2판에서 '
-                f'<a id="moved" href="{up}ko/{chapter_link(moved)}">{moved}장</a>이 다룹니다. '
+                f'<p>2판은 1판 {n}장 「{html.escape(ko_title)}」의 내용을 다시 짜거나 덜어 냈습니다. '
+                f'관련 내용은 2판 <a id="moved" href="{up}ko/{chapter_link(moved)}">{moved}장</a>에서 읽을 수 있습니다. '
                 f'1판 원고는 <a href="{old}">저장소의 1판 소스</a>에서 읽을 수 있습니다.</p>'
                 f'<p><a href="{up}ko/index.html">한국어판 목차</a></p>')
         title = f'1판 {n}장'
     else:
         body = (f'<h1>Chapter {n} of the first edition was replaced</h1>'
-                f'<p>The material of the first edition\'s Chapter {n}, “{html.escape(en_title)}”, is now in '
-                f'<a id="moved" href="{up}{chapter_link(moved)}">Chapter {moved}, “{html.escape(new)}”</a> '
-                f'of the second edition. The first edition\'s text remains in <a href="{old}">the repository\'s '
+                f'<p>The second edition reorganised or dropped the material of the first edition\'s Chapter {n}, '
+                f'“{html.escape(en_title)}”. Read <a id="moved" href="{up}{chapter_link(moved)}">Chapter {moved}, '
+                f'“{html.escape(new)}”</a>, for the related material. The first edition\'s text remains in <a href="{old}">the repository\'s '
                 f'first-edition source</a>.</p><p><a href="{up}index.html">Table of contents</a></p>')
         title = f'First edition, Chapter {n}'
     return ('<!doctype html><html lang="' + ('ko' if ko else 'en') + '"><meta charset="utf-8">'

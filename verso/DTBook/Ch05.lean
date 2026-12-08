@@ -16,7 +16,7 @@ The reader of Chapter 4 answers in one of two modes, and a caller who receives a
 
 # 5.1 Two Kinds of Callers
 %%%
-tag := "ch05-s1"
+tag := "ch05-v2-s1"
 number := false
 %%%
 
@@ -44,7 +44,7 @@ The outer application cannot take a β step while its function position is not a
 
 # 5.2 Rules for the Dependent Product
 %%%
-tag := "ch05-s2"
+tag := "ch05-v2-s2"
 number := false
 %%%
 
@@ -70,7 +70,7 @@ Another view of the product is as a generalized arrow. The arrow $`A\to B` of Ch
 
 # 5.3 Branches of Different Types
 %%%
-tag := "ch05-s3"
+tag := "ch05-v2-s3"
 number := false
 %%%
 
@@ -92,7 +92,7 @@ No execution rule reduces inside the family or inside a branch, so the unselecte
 
 # 5.4 Deriving the Type of the Reader
 %%%
-tag := "ch05-s4"
+tag := "ch05-v2-s4"
 number := false
 %%%
 
@@ -116,7 +116,7 @@ The theorem gives each caller its permission. Conversion turns $`\mathsf{read}\ 
 
 # 5.5 The Lean Encoding
 %%%
-tag := "ch05-s5"
+tag := "ch05-v2-s5"
 number := false
 %%%
 
@@ -203,7 +203,7 @@ end LeanSide
 
 # 5.6 The Reader in Lean
 %%%
-tag := "ch05-s6"
+tag := "ch05-v2-s6"
 number := false
 %%%
 
@@ -283,7 +283,7 @@ Each `.head` is one line of the hand computation, and in `.beta .lit` the argume
 
 # 5.7 Substitution Reaches the Type
 %%%
-tag := "ch05-s7"
+tag := "ch05-v2-s7"
 number := false
 %%%
 
@@ -404,7 +404,7 @@ The second example substitutes $`\mathsf{false}` into $`c{:}\mathsf{Bool}\vdash\
 
 # 5.8 Practical Lemmas and Pitfalls
 %%%
-tag := "ch05-s8"
+tag := "ch05-v2-s8"
 number := false
 %%%
 
@@ -471,7 +471,7 @@ In the namespace `Has` the short name `inst` would mean `Has.inst`, Lemma 5.4, s
 
 # 5.9 Limits and Edge Cases
 %%%
-tag := "ch05-s9"
+tag := "ch05-v2-s9"
 number := false
 %%%
 
@@ -541,7 +541,7 @@ The last example is the warning: `Has` does not check that the whole context is 
 
 # 5.10 Beyond This Chapter
 %%%
-tag := "ch05-s10"
+tag := "ch05-v2-s10"
 number := false
 %%%
 
@@ -568,7 +568,7 @@ The product also quantifies over types: $`\Pi X{:}\mathsf{U}_0.\,X\to X`, the ty
 
 # 5.11 New Lean Constructs in This Chapter
 %%%
-tag := "ch05-s11"
+tag := "ch05-v2-s11"
 number := false
 %%%
 

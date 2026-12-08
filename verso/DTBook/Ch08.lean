@@ -13,7 +13,7 @@ number := false
 
 # 8.1 Choosing a Derivation
 %%%
-tag := "ch08-s1"
+tag := "ch08-v2-s1"
 number := false
 %%%
 
@@ -21,7 +21,7 @@ Part 3 asks how to turn the rules of Part 2 into a procedure that takes an expre
 
 # 8.2 Synthesis and Checking
 %%%
-tag := "ch08-s2"
+tag := "ch08-v2-s2"
 number := false
 %%%
 
@@ -109,7 +109,7 @@ In a synthesis request the destination $`A` is still unknown. Running Conv backw
 
 # 8.3 Annotations
 %%%
-tag := "ch08-s3"
+tag := "ch08-v2-s3"
 number := false
 %%%
 
@@ -127,7 +127,7 @@ In $`(\mathsf{read}\ \mathsf{false}:T(\mathsf{false}))` the annotation supplies 
 
 # 8.4 Exposing a Product
 %%%
-tag := "ch08-s4"
+tag := "ch08-v2-s4"
 number := false
 %%%
 
@@ -146,7 +146,7 @@ When a head is exposed, the checker also classifies the exposed type before usin
 
 # 8.5 Comparison with Evidence
 %%%
-tag := "ch08-s5"
+tag := "ch08-v2-s5"
 number := false
 %%%
 
@@ -177,7 +177,7 @@ _At the end of two successful runs_, let the certificates be $`A\equiv a` and $`
 
 # 8.6 Fuel and Three Answers
 %%%
-tag := "ch08-s6"
+tag := "ch08-v2-s6"
 number := false
 %%%
 
@@ -193,7 +193,7 @@ An evaluator report shows the result of one run. A Lean equality proved by `rfl`
 
 # 8.7 Lean: The Checker as Functions
 %%%
-tag := "ch08-s7"
+tag := "ch08-v2-s7"
 number := false
 %%%
 
@@ -403,7 +403,7 @@ The trace returns `ok .bool` because the two conditional roots match before redu
 
 # 8.8 Following the Reader Check
 %%%
-tag := "ch08-s8"
+tag := "ch08-v2-s8"
 number := false
 %%%
 
@@ -480,7 +480,7 @@ Lemma 8.4 covers comparison. The harder question is whether each successful chec
 
 # 8.9 New Lean Constructs in This Chapter
 %%%
-tag := "ch08-s9"
+tag := "ch08-v2-s9"
 number := false
 %%%
 

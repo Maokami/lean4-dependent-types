@@ -33,42 +33,42 @@ number := false
   * constructor
   * 생성자
   * An operation that builds data or evidence from its arguments. Each rule of an inductive judgment is a constructor: in Chapter 1 the three step rules for the conditional are the constructors of the step relation.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-s4)
+  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s4)
 *
   * inference rule
   * 추론 규칙
   * A rule with premises above a line and a conclusion below it. Chapter 1 defines one step of a conditional by three such rules.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-s2)
+  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s2)
 *
   * judgment
   * 판단
   * A statement that a rule system can derive, such as $`t\to_v u` or $`\Gamma\vdash t:A`.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-s2)
+  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s2)
 *
   * derivation
   * 유도
   * A tree of rule instances whose root is the judgment it proves. Chapter 1 draws the derivation of one step of the nested circuit.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-s3)
+  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s3)
 *
   * inversion
   * 역전
   * Reading a derivation backwards from its conclusion: only a rule whose conclusion matches can have been used last. Chapter 1 shows in this way that no step leaves a literal.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-s5)
+  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s5)
 *
   * structural induction
   * 구조적 귀납법
   * A proof by cases on the constructors in which the claim may be assumed for the immediate parts. Chapter 1 proves facts about a conditional by induction on its syntax or on the derivation of a step.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-s6)
+  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s6)
 *
   * induction hypothesis
   * 귀납가정
   * The claim assumed for the immediate parts in an inductive proof. In the determinism proof of Chapter 1 it is the claim for the step that the premise of the first derivation makes.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-s6)
+  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s6)
 *
   * structural recursion
   * 구조적 재귀
   * Defining a function by cases on how its input was built, calling itself only on immediate parts. In Chapter 2 renaming and substitution recurse on the children of a term.
-  * Chapter 2 · [§2](chapter-02/index.html#ch02-s6)
+  * Chapter 2 · [§2](chapter-02/index.html#ch02-v2-s6)
 *
   * call by value
   * 값 호출
@@ -137,17 +137,17 @@ number := false
   * dependent product
   * 의존 곱
   * The type $`\Pi x{:}A.\,B` of functions whose result type $`B` may mention the argument $`x`; an application $`f\,a` has type $`B[a/x]`. When $`x` does not occur in $`B` it is the arrow $`A\to B`. Also called the dependent function type.
-  * Chapter 5 · [§5.2](chapter-05/index.html#ch05-s2)
+  * Chapter 5 · [§5.2](chapter-05/index.html#ch05-v2-s2)
 *
   * eliminator
   * 제거자
   * A term former that uses a value of a type by cases on how the value was built. The dependent eliminator of $`\mathsf{Bool}` chooses a branch for $`\mathsf{true}` and for $`\mathsf{false}` and gives the whole expression the type of its motive at the scrutinee.
-  * Chapter 5 · [§5.3](chapter-05/index.html#ch05-s3)
+  * Chapter 5 · [§5.3](chapter-05/index.html#ch05-v2-s3)
 *
   * motive
   * 모티브
   * The type family $`z\mapsto P(z)` written in an eliminator; it says what type each branch must have and what type the result has. Lean's `Bool.rec` takes it as the argument `motive`.
-  * Chapter 5 · [§5.3](chapter-05/index.html#ch05-s3)
+  * Chapter 5 · [§5.3](chapter-05/index.html#ch05-v2-s3)
 *
   * dependent pair
   * 의존 쌍
@@ -200,11 +200,11 @@ number := false
 *
   * soundness
   * 건전성
-  * Relative to a set of rules, every answer the algorithm gives is justified by a derivation. In Chapter 9 each successful answer of the checker yields a well-formed context and a derivation.
-  * Chapter 9 · [§9](chapter-09/index.html#ch09-s2)
+  * Relative to a set of rules, every success of the algorithm is justified by a derivation; a failure claims nothing. In Chapter 9 each successful answer of the checker, at any budget, yields a well-formed context and a derivation.
+  * Chapter 9 · [§9](chapter-09/index.html#ch09-v2-s2)
 *
   * completeness (type inference)
   * 완전성
-  * For a checking algorithm, the property that every derivable judgment is accepted. Chapter 9 explains why the bidirectional checker is complete only up to annotations and leaves completeness outside the book.
-  * Chapter 9 · [§9](chapter-09/index.html#ch09-s8)
+  * For a checking algorithm, the property that every derivable judgment is accepted. The book's checker is not complete: $`(\lambda x.\,x)\ \mathsf{true}` has a derivation but is rejected at the unannotated λ. Annotatability, completeness for some more annotated term, is proved in the literature for other systems; for the book's budgeted checker with conversion, Chapter 9 leaves completeness outside the book.
+  * Chapter 9 · [§9](chapter-09/index.html#ch09-v2-s8)
 :::

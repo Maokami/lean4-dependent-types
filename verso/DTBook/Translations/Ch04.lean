@@ -1,4 +1,4 @@
--- English SHA-256: 39ca2f94ab6cacf81872663c188dd68f3addaf468ee73afcd02390e43dadc645
+-- English SHA-256: 0721795e14f124c38a7a950c03681007263c2972de8d6a7582713cdac191d53b
 -- Terminology SHA-256: 8797a848ee513bb20e95f6572c73b87ef77f47fb38be204052cea70a61deed5e
 import VersoManual
 import DTBook.Disclosure
@@ -18,7 +18,7 @@ number := false
 
 # 4.1 두 가지, 두 타입
 %%%
-tag := "ch04-s1"
+tag := "ch04-v2-s1"
 number := false
 %%%
 
@@ -34,7 +34,7 @@ $$`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bo
 
 # 4.2 항과 타입을 한 문법으로
 %%%
-tag := "ch04-s2"
+tag := "ch04-v2-s2"
 number := false
 %%%
 
@@ -123,7 +123,7 @@ example : inst (T (E.var 0)) m = T m :=
 
 # 4.3 우주와 적형 문맥
 %%%
-tag := "ch04-s3"
+tag := "ch04-v2-s3"
 number := false
 %%%
 
@@ -163,7 +163,7 @@ If 규칙은 1부의 규칙과 같지만, 이제 $`A`가 우주일 수 있다. $
 
 # 4.4 변환
 %%%
-tag := "ch04-s4"
+tag := "ch04-v2-s4"
 number := false
 %%%
 
@@ -220,7 +220,7 @@ example : Steps (E.app flipBit m) (E.lit false) :=
 
 # 4.5 응답의 타입 유도하기
 %%%
-tag := "ch04-s5"
+tag := "ch04-v2-s5"
 number := false
 %%%
 
@@ -242,7 +242,7 @@ $`\vdash\mathsf{flip}:T(\mathsf{false})`는 If-False로 같은 방식으로 유�
 
 # 4.6 Lean: 판단과 적형성
 %%%
-tag := "ch04-s6"
+tag := "ch04-v2-s6"
 number := false
 %%%
 
@@ -414,7 +414,7 @@ Lean은 `Type 1`을 기대한 자리에 타입이 `Type`인 `Bool`이 왔다고 
 
 # 4.7 1부 다시 보기
 %%%
-tag := "ch04-s7"
+tag := "ch04-v2-s7"
 number := false
 %%%
 
@@ -504,7 +504,7 @@ theorem flipFromPart1 :
 
 # 4.8 세 가지 같음
 %%%
-tag := "ch04-s8"
+tag := "ch04-v2-s8"
 number := false
 %%%
 
@@ -591,7 +591,7 @@ example (p q : 2 + 2 = 4) : p = q := rfl
 
 # 4.9 한계와 경계 사례
 %%%
-tag := "ch04-s9"
+tag := "ch04-v2-s9"
 number := false
 %%%
 
@@ -679,7 +679,7 @@ end Dep
 
 # 4.10 이 장에서 새로 나온 Lean 구성 요소
 %%%
-tag := "ch04-s10"
+tag := "ch04-v2-s10"
 number := false
 %%%
 

@@ -1,4 +1,4 @@
--- English SHA-256: f9e89ff1d5e40ba40d099e873e1b4c0a4ae15ca8a4cc57fe087b57d4dccab07e
+-- English SHA-256: 4821a1333c8e11a8ba9664e67f47c30125faebba510cac8ca9ceb226d6e36b35
 -- Terminology SHA-256: ecc13e23d70ef75ed209b83f2d84b4f0fe69c74b15192c4ef5729874a8b6f7f6
 import VersoManual
 import DTBook.Translations.Ch05
@@ -16,7 +16,7 @@ number := false
 
 # 7.1 같은 모드, 다른 이름
 %%%
-tag := "ch07-s1"
+tag := "ch07-v2-s1"
 number := false
 %%%
 
@@ -28,7 +28,7 @@ $`b`와 $`c`를 서로 다른 $`\mathsf{Bool}` 변수로 두자. $`T`를 펼치�
 
 # 7.2 동일성 타입과 반사성
 %%%
-tag := "ch07-s2"
+tag := "ch07-v2-s2"
 number := false
 %%%
 
@@ -48,7 +48,7 @@ Id-Form의 결론에 나온 우주는 두 끝점의 공통 타입이 속하는 �
 
 # 7.3 수송과 그 계산
 %%%
-tag := "ch07-s3"
+tag := "ch07-v2-s3"
 number := false
 %%%
 
@@ -94,7 +94,7 @@ $$`\dfrac{\operatorname{Val}(a)\qquad\operatorname{Val}(r)}{\mathsf{transport}[P
 
 # 7.4 손 유도: 응답 옮기기
 %%%
-tag := "ch07-s4"
+tag := "ch07-v2-s4"
 number := false
 %%%
 
@@ -127,7 +127,7 @@ $$`(\mathsf{transport}[T]\ (\mathsf{refl}\ \mathsf{true})\ \mathsf{true})\ \math
 
 # 7.5 Lean 부호화와 Lean의 Eq
 %%%
-tag := "ch07-s5"
+tag := "ch07-v2-s5"
 number := false
 %%%
 
@@ -332,7 +332,7 @@ example (b c : Bool) (h : b = c) (r : LeanSide.T b) :
 
 # 7.6 네 가지 같음
 %%%
-tag := "ch07-s6"
+tag := "ch07-v2-s6"
 number := false
 %%%
 
@@ -386,7 +386,7 @@ example :
 
 # 7.7 경계 사례
 %%%
-tag := "ch07-s7"
+tag := "ch07-v2-s7"
 number := false
 %%%
 
@@ -400,7 +400,7 @@ number := false
 
 # 7.8 심화: 경로 귀납 J
 %%%
-tag := "ch07-s8"
+tag := "ch07-v2-s8"
 number := false
 %%%
 
@@ -412,7 +412,7 @@ Lean의 `Eq`는 `Prop`에 속한다. Lean에서는 증명 무관성에 따라 �
 
 # 7.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%
-tag := "ch07-s9"
+tag := "ch07-v2-s9"
 number := false
 %%%
 

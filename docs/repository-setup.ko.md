@@ -50,7 +50,7 @@ python3 scripts/setup_repository.py
 
 ## 공유 접수 Worker 의존
 
-사이트 안 접수는 PL 저장소의 Worker가 여러 교재를 받도록 바뀐 뒤에 켤 수 있다. 그 변경은 [Maokami/programming-languages#116](https://github.com/Maokami/programming-languages/pull/116)(draft, 교재별 `BOOKS` 설정)이다. 이 PR은 PL 저장소를 고치지 않는다. #116이 병합된 뒤 PL 쪽 후속 변경으로 `BOOKS`에 다음 한 줄과 테스트를 넣고 Worker를 다시 배포해야 한다.
+사이트 안 접수는 PL 저장소의 공유 Worker가 받는다. 교재별 `BOOKS` 설정은 [Maokami/programming-languages#116](https://github.com/Maokami/programming-languages/pull/116)으로 병합됐고, PL `main`의 `reader-intake/worker.mjs`에 이 교재 항목이 있다. 1판 게시본에서 실제 접수가 동작함을 #67에서 확인했다(#70). 2판 교체 뒤에는 기존 항목의 `units`를 1판 범위 `/^(0[1-9]|1[0-9]|2[01])$/`에서 아래처럼 좁히고 Worker를 다시 배포한다. 이 변경은 PL 저장소 PR로 하고, 2판이 게시된 뒤에 배포한다. 먼저 배포하면 게시 중인 1판 10–21장의 접수가 거절된다.
 
 ```js
 'lean4-dependent-types': {
@@ -65,7 +65,7 @@ python3 scripts/setup_repository.py
 - `publicIssues: true`: 공개 전환 뒤를 전제로 한다. 비공개인 동안 켜면 `false`로 둔다.
 - 사이트의 작성 창(`verso/static/composer.js`)은 요청에 `book: 'lean4-dependent-types'`와 `chapter`를 보낸다. 장마다 `reader-location.json`도 게시한다.
 
-**지원 범위.** 이 PR이 보장하는 것은 사이트 쪽 요청 형식과 설정 값이다. 실제 접수(Turnstile 확인, Worker의 원문 위치 확인, Issue 생성)는 위 `BOOKS` 줄이 배포되기 전에는 동작하지 않는다. 그래서 스크립트는 owner가 배포를 확인했다고 답할 때만 두 변수를 넣는다. 두 변수가 없으면 작성 창은 GitHub 작성 화면으로 연결되므로, 기본 게시와 정정 제안에는 이 옵션이 필요 없다. 스크립트와 사이트 빌드는 같은 형식 검사를 쓴다. 주소는 `https://<이름>.<계정>.workers.dev/submit`이어야 하고 site key는 영숫자·`_`·`-` 10–100자여야 한다. 다른 값이면 스크립트는 아무것도 쓰지 않고 멈추며, 빌드는 실패한다. **사용자 도메인은 지원 범위 밖이다.** 공유 Worker(PL #116)는 `https://maokami.github.io` Origin과 이 교재의 고정 경로 `/lean4-dependent-types`에서 온 요청만 받는다. 그래서 `BOOK_SITE_URL`이 기본 주소가 아니면 스크립트는 접수 변수를 등록하지 않는다. 사이트 빌드도 경고를 남기고 작성 창을 GitHub 작성 화면 방식으로 만든다. 사용자 도메인에서 접수를 받으려면 PL 쪽 Worker의 허용 Origin과 원문 경로를 바꿔야 한다.
+**지원 범위.** 이 저장소가 보장하는 것은 사이트 쪽 요청 형식과 설정 값이다. 실제 접수(Turnstile 확인, Worker의 원문 위치 확인, Issue 생성)는 PL Worker의 `BOOKS` 항목과 배포에 달려 있다. 그래서 스크립트는 owner가 배포를 확인했다고 답할 때만 두 변수를 넣는다. 두 변수가 없으면 작성 창은 GitHub 작성 화면으로 연결되므로, 기본 게시와 정정 제안에는 이 옵션이 필요 없다. 스크립트와 사이트 빌드는 같은 형식 검사를 쓴다. 주소는 `https://<이름>.<계정>.workers.dev/submit`이어야 하고 site key는 영숫자·`_`·`-` 10–100자여야 한다. 다른 값이면 스크립트는 아무것도 쓰지 않고 멈추며, 빌드는 실패한다. **사용자 도메인은 지원 범위 밖이다.** 공유 Worker(PL #116)는 `https://maokami.github.io` Origin과 이 교재의 고정 경로 `/lean4-dependent-types`에서 온 요청만 받는다. 그래서 `BOOK_SITE_URL`이 기본 주소가 아니면 스크립트는 접수 변수를 등록하지 않는다. 사이트 빌드도 경고를 남기고 작성 창을 GitHub 작성 화면 방식으로 만든다. 사용자 도메인에서 접수를 받으려면 PL 쪽 Worker의 허용 Origin과 원문 경로를 바꿔야 한다.
 
 **질문이 가는 곳.** PL과 같다.
 

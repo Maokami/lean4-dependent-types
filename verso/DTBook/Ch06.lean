@@ -16,7 +16,7 @@ If a dependent function returns an answer matched to its input, a dependent pair
 
 # 6.1 Replies Without Their Mode
 %%%
-tag := "ch06-s1"
+tag := "ch06-v2-s1"
 number := false
 %%%
 
@@ -42,7 +42,7 @@ So the call of $`\mathsf{consume}` on $`\langle\mathsf{false},\mathsf{read}\ \ma
 
 # 6.2 Formation and Introduction
 %%%
-tag := "ch06-s2"
+tag := "ch06-v2-s2"
 number := false
 %%%
 
@@ -60,7 +60,7 @@ Conversion is a congruence for Σ-types and for pairs (Chapter 4): if $`A\equiv 
 
 # 6.3 Projections and Computation
 %%%
-tag := "ch06-s3"
+tag := "ch06-v2-s3"
 number := false
 %%%
 
@@ -84,7 +84,7 @@ The projection of a pair computes, and so does its type. If $`\langle a,v\rangle
 
 # 6.4 Hand Derivation: Consuming a Packet
 %%%
-tag := "ch06-s4"
+tag := "ch06-v2-s4"
 number := false
 %%%
 
@@ -128,7 +128,7 @@ The theorem is stated for every context, as Theorem 5.3 was, and with the same c
 
 # 6.5 The Lean Encoding and Lean's Σ
 %%%
-tag := "ch06-s5"
+tag := "ch06-v2-s5"
 number := false
 %%%
 
@@ -335,7 +335,7 @@ The first example builds an element, the value `true` with a proof of `true = tr
 
 # 6.6 Execution Order and a Trap
 %%%
-tag := "ch06-s6"
+tag := "ch06-v2-s6"
 number := false
 %%%
 
@@ -378,7 +378,7 @@ end Dep
 
 # 6.7 An Application: Lists with Their Length
 %%%
-tag := "ch06-s7"
+tag := "ch06-v2-s7"
 number := false
 %%%
 
@@ -427,7 +427,7 @@ A `Fin 3` has three elements, so `Fin n` bounds an index by the length in its ty
 
 # 6.8 Boundary Cases
 %%%
-tag := "ch06-s8"
+tag := "ch06-v2-s8"
 number := false
 %%%
 
@@ -460,7 +460,7 @@ Several matters are beyond this chapter. We take projections as the elimination 
 
 # 6.9 New Lean Constructs in This Chapter
 %%%
-tag := "ch06-s9"
+tag := "ch06-v2-s9"
 number := false
 %%%
 

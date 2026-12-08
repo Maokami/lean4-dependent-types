@@ -15,7 +15,7 @@ If the conditional of Chapter 1 is a circuit with its input wire soldered in pla
 
 # 2.1 Giving the Input a Name
 %%%
-tag := "ch02-s1"
+tag := "ch02-v2-s1"
 number := false
 %%%
 
@@ -31,7 +31,7 @@ Consider $`(\lambda x.\,\lambda y.\,x)\ z` in a surrounding scope that supplies 
 
 # 2.2 Variables Without Names
 %%%
-tag := "ch02-s2"
+tag := "ch02-v2-s2"
 number := false
 %%%
 
@@ -48,7 +48,7 @@ $$`\mathsf{flip}=\lambda.\,\mathsf{if}\ \#0\ \mathsf{then}\ \mathsf{false}\ \mat
 
 # 2.3 Renaming and Substitution
 %%%
-tag := "ch02-s3"
+tag := "ch02-v2-s3"
 number := false
 %%%
 
@@ -74,7 +74,7 @@ The two occurrences of $`\lambda.\,\#1` in this display are interpreted in diffe
 
 # 2.4 Call-by-Value β
 %%%
-tag := "ch02-s4"
+tag := "ch02-v2-s4"
 number := false
 %%%
 
@@ -104,7 +104,7 @@ For the first step, the operator is already a lambda, and If-False gives the arg
 
 # 2.5 Simple Typing Rules
 %%%
-tag := "ch02-s5"
+tag := "ch02-v2-s5"
 number := false
 %%%
 
@@ -137,7 +137,7 @@ $$`\dfrac{\vdash\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}\qquad\dfrac{\vdash\m
 
 # 2.6 Lean: Recursive Functions and Computation Equations
 %%%
-tag := "ch02-s6"
+tag := "ch02-v2-s6"
 number := false
 %%%
 
@@ -386,7 +386,7 @@ example :
 
 # 2.7 Weakening and Type-Preserving Substitution
 %%%
-tag := "ch02-s7"
+tag := "ch02-v2-s7"
 number := false
 %%%
 
@@ -459,7 +459,7 @@ example (h : Step t u) (k : Step t w) : u = w :=
 
 # 2.8 Capture and Boundary Cases
 %%%
-tag := "ch02-s8"
+tag := "ch02-v2-s8"
 number := false
 %%%
 
@@ -513,7 +513,7 @@ There are further laws for combining substitutions, including associativity of c
 
 # 2.9 New Lean Constructs in This Chapter
 %%%
-tag := "ch02-s9"
+tag := "ch02-v2-s9"
 number := false
 %%%
 

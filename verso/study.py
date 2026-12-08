@@ -9,6 +9,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
+from editions import FIRST_EDITION
 from review_index import chapter_reviews
 from sheets import panel as sheet_panel, sheet_chapters
 from workbook import exercise_names, dependencies, live_project
@@ -194,7 +195,7 @@ def chapter_tools(number, title, revision, reviews, ko, intake, discussions=None
         discussion_attrs = discussion_panel = ''
 
     site = html.escape(SITE, quote=True)
-    return f"""<aside class="study" lang="{label('en','ko')}" data-chapter="{number:02}" data-tag="{tag}" data-revision="{revision}" data-repo="{REPO}" data-site="{site}" data-feeds="{feeds}" data-english-title="{html.escape(title, quote=True)}" aria-labelledby="study-together"{intake_attrs}{discussion_attrs}>
+    return f"""<aside class="study" lang="{label('en','ko')}" data-chapter="{number:02}" data-tag="{tag}" data-revision="{revision}" data-repo="{REPO}" data-first-edition="{FIRST_EDITION}" data-site="{site}" data-feeds="{feeds}" data-english-title="{html.escape(title, quote=True)}" aria-labelledby="study-together"{intake_attrs}{discussion_attrs}>
 <h2 id="study-together" tabindex="-1">{label('Questions and feedback','질문과 의견')}</h2>
 <div class="study-actions">{compose('question', label('Ask a question','질문하기'), ask)}
 {compose('correction', label('Suggest a correction','정정 제안'), issue)}
