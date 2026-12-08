@@ -149,3 +149,4 @@ python3 scripts/check_workflow_locks.py
 - [AI 제안 PR 보완](pr-revisions.ko.md)
 - [자동 검토가 멈췄을 때](review-recovery.ko.md)
 - 번역 절차 `docs/korean-translation.ko.md`(번역 도구와 함께 작성)
+- 스모크 시험 줄(병합하지 않음)
