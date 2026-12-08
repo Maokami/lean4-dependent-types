@@ -9,7 +9,7 @@
 | 접수 App 설치 범위 | GitHub **Settings → Applications → maokami-pl-reader-intake → Configure → Repository access** | 이 저장소가 들어 있어야 Worker가 Issue를 쓸 수 있다. installation ID는 PL과 같다. |
 | Worker의 교재 설정 | PL `reader-intake/worker.mjs`의 `BOOKS['lean4-dependent-types']` | 장 `chapter` 01–21, 제목 `[Chapter NN]`, Issue 주소 공개, 본문 형식 `notes`. 값과 이유는 [저장소 설정 안내](repository-setup.ko.md#공유-접수-worker-의존)에 있다. 바꾸려면 PL 저장소 PR과 Worker 재배포가 필요하다. |
 | Actions 변수 | **Settings → Secrets and variables → Actions → Variables** | `READER_INTAKE_ENDPOINT`, `READER_INTAKE_SITEKEY`. PL 저장소 변수와 같은 값을 쓴다. `python3 scripts/setup_repository.py --publication`이 PL에서 복사한다. 손으로 넣을 때도 값을 터미널 출력이나 명령 인자에 남기지 않는다. |
-| 게시 | **Actions → Publish textbook → Run workflow** (`main`) | 변수는 빌드 때 장 HTML의 `data-intake-endpoint`, `data-intake-sitekey`로 들어간다. 변수를 바꾼 뒤에는 다시 게시해야 반영된다. |
+| 게시 | **Actions → Publish textbook → Run workflow** (`main`) | 변수는 빌드 때 장 HTML의 `data-intake-endpoint`, `data-intake-sitekey`로 들어간다. 변수를 바꾼 뒤에는 다시 게시해야 반영된다. 게시 주소가 기본 주소와 다르면(대소문자 포함) 빌드가 접수 창을 끈다. 그래서 지금은 `BOOK_SITE_URL`을 소문자 기본 주소 `https://maokami.github.io/lean4-dependent-types/`로 설정해 둔다(#71). |
 
 ## 켠 뒤 확인
 
