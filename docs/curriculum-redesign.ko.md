@@ -99,12 +99,12 @@ PL 기준 1장은 `x+4`에서 7이 나오는 유도를 그린 뒤, 같은 식에
 |---|---|---|
 | 1 | `inductive`(데이터 타입), `inductive … : … → Prop`(규칙 = 생성자), `theorem`·`example`, `by`, `intro`, `apply`, `exact`, `cases`(역전), `induction … generalizing`(규칙 귀납), `contradiction`·`nomatch`, `rfl`, `simp`과 `@[simp]`, `·` 초점 | 1.4 규칙을 귀납 술어로, 1.5 뒤로 가는 증명, 1.6 결정성 |
 | 2 | 구조적 재귀 `def`와 패턴 매칭, `fun`과 함수 값(`Nat → Nat`), `simp [정의]`·`rw`, `funext`, `show`, `∃`·`∧`의 도입 `⟨_, _⟩`, `List`(문맥) | 2.6 Lean: 재귀 함수와 계산 등식 |
-| 3 | 점 생성자 표기 `.c`(기대 타입의 네임스페이스에서 생성자를 찾는 `.lit true`, `.app f a`, `.lam`), `Or`·`∃`·`∧`의 제거(`rcases`·`obtain` 패턴), `Or.inl`·`Or.inr`, 반사 추이 폐포를 직접 정의하는 귀납 술어, `rename_i`, `subst_vars`, `simp_all`, `simp at h` | 3.1(점 생성자 표기의 첫 사용), 3.6 Lean: 논리합·존재의 제거와 실행 경로 |
+| 3 | 점 생성자 표기 `.c`(기대 타입의 네임스페이스에서 생성자를 찾는 `.lit true`, `.app f a`, `.lam`), `Or`·`∃`·`∧`의 제거(`rcases`·`obtain` 패턴), `Or.inl`·`Or.inr`, 반사 추이 폐포를 직접 정의하는 귀납 술어, `rename_i`, `subst_vars`, `simp_all`, `simp at h`, 전술 결합자 `<;>`(앞 전술이 만든 모든 목표에 다음 전술을 적용) | 3.1(점 생성자 표기의 첫 사용), 3.6 Lean: 논리합·존재의 제거와 실행 경로 |
 | 4 | 판단(`Has`)과 문맥 적형성(`WF`)을 두 귀납 정의로 나누는 방식, 우주 층을 나타내는 `Nat`과 `max`, `omega`, Lean 자신의 `Type`·`Sort u`(대조), Lean의 큰 제거 `def T (b : Bool) : Type := if b then Bool else (Bool → Bool)`(대조), `#reduce`, `decide` | 4.6 Lean: 판단과 적형성, 4.8 세 가지 같음 |
 | 5 | `have` 사슬로 유도를 항으로 조립하기, 명명 인자 `(i := 0)`, Lean 자신의 의존 함수 `(b : Bool) → T b`와 `Bool.rec (motive := …)`(대조), `noncomputable def`, `change`, 유도에 대한 귀납 전의 `generalize … at …` | 5.5–5.6, 5.8 |
 | 6 | Lean의 `Sigma`와 `(b : Bool) × T b`, 익명 생성자 `⟨_, _⟩`와 `.1`·`.2`, `structure`, `Subtype` `{x // p}`, `Vector α n`·`Fin n`(응용) | 6.5, 6.7 |
 | 7 | `Eq`와 `rfl`, `▸`·`Eq.rec`·`cast`, 수송으로서의 `rw`, `subst`의 조건, `Eq.symm`·`Eq.trans` | 7.5, 7.6 |
-| 8 | 예산(연료)을 받는 구조적 재귀, `mutual def`, 결과 귀납 타입(`ok`·`mismatch`·`exhausted`), `if h : a = b then … else …`, `deriving DecidableEq, Repr`, `#eval` | 8.7 |
+| 8 | 예산(연료)을 받는 구조적 재귀, `mutual def`, 결과 귀납 타입(`ok`·`mismatch`·`exhausted`), `instance`(예: `Monad Result`)와 그것이 여는 `do` 표기·`let … ← …`, `if h : a = b then … else …`, `deriving DecidableEq, Repr`, `#eval`, 전술 `unfold`, 전술 `constructor` | 8.7 |
 | 9 | `split`·`split at h`, `injection`, 함수 정의를 따라가는 귀납(`induction fuel generalizing …`), `#print axioms` | 9.5 |
 
 옛 원고에서 해설 없이 쓰던 `rcases`·`rename_i`·`subst_vars`·`simp_all`(분석 요약 지적)은 3장에서 처음 나오고, 거기서 목표 상태와 함께 설명한다. 6장 이후의 Lean 대조(Lean의 Π·Σ·`Eq`와 객체언어의 Π·Σ·Id)는 ‘같은 개념을 메타언어 쪽에서 다시 보기’다. 이 책이 만드는 언어가 Lean 자신의 작은 조각이라는 관점을 준다.
