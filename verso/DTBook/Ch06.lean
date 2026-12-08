@@ -1,342 +1,500 @@
-import DTBook.Disclosure
+import VersoManual
+import DTBook.Ch05
+import DTBook.Lang.DepMeta
+import DTBook.Demo.Ch06
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Checked Lookup" =>
+#doc (Manual) "Dependent Pairs" =>
 %%%
 tag := "ch06"
 file := "chapter-06"
-%%%
-
-In [Chapter 5](chapter-05/index.html#ch05) the function `getAt` read a vector of length `n` at a position of type `Fin n`. Whoever calls it must supply the proof `i < n`. For a position written in the program, such as `⟨2, by decide⟩`, the proof is found when the program is checked. But positions often arrive from outside the program: typed by a user, read from a file, computed at run time. Such a position is a plain natural number, and no proof about it exists in advance.
-
-We need a bridge from `Nat` to `Fin n`: a function of type `Nat → Option (Fin n)` that checks the number once. If the check succeeds it returns `some p`, and the position `p` carries its proof, so it can be used to read safely. If the check fails it returns `none`, and the caller learns that the request was out of range. For length `3`, the input `2` should give the position `2` together with a proof of `2 < 3`. The input `3` should give `none`, because `3 < 3` is false.
-
-The type of such a function is not yet a specification. A function that ignores its input and always returns position `0` (whenever `n > 0`) has the right type, and reading at its result is perfectly safe. It simply reads the wrong element. So we state, as theorems, what a correct check does: it preserves the requested number, it succeeds whenever the number is in range, and it fails exactly when the number is out of range. Then we compose the check with reading and prove that the lookup reads exactly the position that passed the check.
-
-These proofs start from an assumption about the result of a computation, such as `checkIndex n i = some p`, and must recover what the computation did. This chapter introduces the tactics for that kind of reasoning, defines the check and the lookup, and states their properties. By the end you will be able to prove all of them and explain which property a wrong implementation violates first.
-
-# Reasoning from the result of a computation
-%%%
-tag := "ch06-s1"
-%%%
-
-When a hypothesis `h` states an equation about the result of a function, we can unfold the function inside `h` and split on the cases of its computation. Each case adds what the computation learned, and in some cases `h` becomes impossible. The following tactics do this.
-
-* `unfold f at h` unfolds the definition of `f` in the hypothesis `h`.
-* `split at h` splits on the `if` or `match` inside `h`. Each case receives the condition of its branch as a new hypothesis.
-* `assumption` closes the goal with a hypothesis whose type is the goal.
-* `contradiction` closes the goal when the hypotheses are inconsistent, for example when a hypothesis equates two different constructors such as `none` and `some p`, or two different numbers.
-* `cases h` on `h : some k = some 8` uses the fact that constructors are injective: it identifies `k` with `8` and substitutes.
-* `constructor` splits a goal `P ↔ Q` into the two directions `P → Q` and `Q → P`.
-* `by_cases hp : P` splits the proof into a case with `hp : P` and a case with `hp : ¬P`.
-* `simp [hp] at h` simplifies the hypothesis `h` using `hp`. If `h` becomes `False`, the goal is closed.
-
-*Example 6.1.* The function `mark` writes `8` for `true` and `0` for `false`. Knowing that the result is `8`, we recover the input. After `split at h`, the first case has the condition `b = true` among its hypotheses, which `assumption` uses. In the second case `h` states `0 = 8`, which `contradiction` rejects.
-
-```lean
-namespace Ch06
-
-def mark (b : Bool) : Nat := if b then 8 else 0
-
-example (b : Bool) (h : mark b = 8) : b = true := by
-  unfold mark at h
-  split at h
-  · assumption
-  · contradiction
-```
-
-*Example 6.2.* Two `some` values are equal only if their contents are equal.
-
-```lean
-example (k : Nat) (h : some k = some 8) : k = 8 := by
-  cases h
-  rfl
-```
-
-*Example 6.3.* For a decidable proposition `P`, the proposition itself and the `if` that tests it agree. In the reverse direction, the case `¬P` turns the hypothesis `flag` into `False`.
-
-```lean
-example (P : Prop) [Decidable P] :
-    P ↔ (if P then True else False) := by
-  constructor
-  · intro hp
-    simp [hp]
-  · intro flag
-    by_cases hp : P
-    · exact hp
-    · simp [hp] at flag
-```
-
-# Checking an index
-%%%
-tag := "ch06-s2"
-%%%
-
-*Definition 6.1 (Index check).* The function `checkIndex n i` returns the position `i` of `Fin n` when `i < n`, and `none` otherwise.
-
-```lean
-def checkIndex (n i : Nat) : Option (Fin n) :=
-  if h : i < n then some ⟨i, h⟩ else none
-```
-
-The *dependent if* `if h : c then t else e` names the proof of the condition. In the branch `t` we have `h : c`, and in the branch `e` we have `h : ¬c`. Here `h : i < n` is exactly the proof field that `Fin n` requires, so the true branch can build the position `⟨i, h⟩`.
-
-*Example 6.4.* For length `3`, the input `2` passes the check and the input `3` does not.
-
-```lean
-example : checkIndex 3 2 = some ⟨2, by decide⟩ := rfl
-example : checkIndex 3 3 = none := rfl
-```
-
-*Definition 6.2 (Correct check).* A function $`c : \mathbb{N} \to \mathrm{Option}\,(\mathrm{Fin}\ n)` is a *correct check* for length $`n` when it satisfies the following three properties for all $`i` and $`p`.
-
-1. Value preservation: if $`c(i) = \mathrm{some}\ p` then the number of $`p` is $`i`.
-2. Success in range: if $`i < n` then $`c(i) = \mathrm{some}\ p` for some $`p`.
-3. Exact failure: $`c(i) = \mathrm{none}` if and only if $`n \le i`.
-
-Each property rules out a wrong implementation. Value preservation rules out a check that always returns position `0`. Success rules out a check that always returns `none`, which is safe but useless. Exact failure fixes the boundary: it rules out, for example, a check that also rejects the last position.
-
-# Checked lookup
-%%%
-tag := "ch06-s3"
-%%%
-
-*Definition 6.3 (Checked lookup).* The function `getChecked xs i` checks `i` against the length of `xs` and reads `xs` at the resulting position.
-
-```lean
-def getChecked {α : Type} {n : Nat} (xs : Vector α n)
-    (i : Nat) : Option α :=
-  (checkIndex n i).map xs.get
-```
-
-`Option.map f` applies `f` to the contents of `some` and leaves `none` unchanged. So `xs.get` runs only at a position that passed the check, and a failed check reaches the caller unchanged. The lookup never needs a proof from its caller: the proof comes from the check.
-
-The specification of `getChecked` connects it with `checkIndex`. If the check of `i` succeeds with the position `p`, the lookup returns exactly `xs.get p`. A different implementation of the lookup must satisfy the same contract, so the contract, not the implementation, is what callers rely on.
-
-# Exercises
-%%%
-tag := "ch06-s4"
 number := false
 %%%
 
-Work the exercises in the Lean editor below or in a local copy of the chapter's code.
+If a dependent function returns an answer matched to its input, a dependent pair keeps the answer together with the input that chose it. The answer $`\mathsf{read}\ q` of Chapter 5 has the type $`T(q)`, and a caller may use it only while it still knows $`q`. This chapter stores the mode next to the answer in one value of $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`, the type of pairs of a mode and an answer of that mode, and asks the question of the chapter: when a reply is taken out of a packet without knowing which call it came from, where does its type come from? The answer is in the rule for the second projection, which types the reply by the first component of the same packet. We give the rules, derive that a packet consumer has the type $`\mathsf{Packet}\to\mathsf{Bool}`, and show with a mistaken projection rule what the dependence protects. The rules follow Samuel Mimram's _Program = Proof_, [§8.3.4 “Dependent sums”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395), pp. 395–396, whose pairs are eliminated by a pattern-matching construct; our projections follow the Agda definitions of [§6.5.8 “Σ-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312), p. 312, where the second projection has the type $`B\ (\mathsf{proj}_1\ s)`.
 
-*6.1.* Prove value preservation: if the check succeeds with `p`, the number of `p` is `i`. In the true branch, use the hypothesis that two `some` values are equal. In the false branch, can `none` be equal to `some p`?
-
-```lean -keep
-theorem checkIndex_val {n i : Nat} {p : Fin n}
-    (h : checkIndex n i = some p) : p.val = i := by
-  sorry
-```
-
-:::disclosure
-Hint
-
-Try `unfold checkIndex at h` followed by `split at h`. In the true case, `cases h` identifies the resulting position; in the false case, the hypothesis itself is contradictory.
-:::
-
-*6.2.* Prove success in range. Given `h : i < n`, actually _build_ a successful result: an existential statement `∃ p, ...` needs a witness `p` and a proof of the equation for that witness.
-
-```lean -keep
-theorem checkIndex_exists {n i : Nat} (h : i < n) :
-    ∃ p, checkIndex n i = some p := by
-  sorry
-```
-
-:::disclosure
-Hint
-
-The witness has type `Fin n`. Pair the number with the bound proof explicitly, and check the equation with `simp [checkIndex, h]`.
-:::
-
-*6.3.* Prove exact failure. The `↔` needs both directions. Make a table of the truth values of both sides in the case `i < n` and in the other case. If the failure condition `n ≤ i` were replaced by `n < i`, what is the smallest input for which the statement breaks?
-
-```lean -keep
-theorem checkIndex_none (n i : Nat) :
-    checkIndex n i = none ↔ n ≤ i := by
-  sorry
-```
-
-:::disclosure
-Hint
-
-Split with `by_cases h : i < n`. Before using them, look at the types of `Nat.not_le_of_lt` and `Nat.le_of_not_lt` with `#check`.
-:::
-
-*6.4.* Predict the results of the following three lookups: a position in range, the position just past the end, and a lookup in the empty vector. Then evaluate them.
-
-```lean
-#eval getChecked #v[11, 23, 47] 2
-#eval getChecked #v[11, 23, 47] 3
-#eval getChecked (#v[] : Vector Nat 0) 0
-```
-
-*6.5.* Prove that a lookup at a checked position reads that position. Work with arbitrary `xs`, `i` and `p`.
-
-```lean -keep
-theorem getChecked_some {α : Type} {n i : Nat}
-    (xs : Vector α n) {p : Fin n}
-    (h : checkIndex n i = some p) :
-    getChecked xs i = some (xs.get p) := by
-  sorry
-```
-
-:::disclosure
-Hint
-
-Keep `xs` and `p` as they are. After unfolding `getChecked`, replace the result of the check by `some p` using `h`. With which constructor does `Option.map` then compute?
-:::
-
-*6.6.* Suppose the true branch of `checkIndex` returned position `0` instead of `⟨i, h⟩`; this is still in range, because `0 ≤ i < n`. Using length `3` and input `2`, explain which of the theorems above must reject this implementation first.
-
-*6.7.* Prove that a failed check gives a failed lookup. Compare the hypotheses you use with those of Exercise 6.5.
-
-```lean -keep
-theorem getChecked_none {α : Type} {n i : Nat}
-    (xs : Vector α n) (h : checkIndex n i = none) :
-    getChecked xs i = none := by
-  sorry
-```
-
-*6.8.* When the length grows from `0` to `1`, how does the result of looking up position `0` change? Prove the two results together.
-
-```lean -keep
-theorem getChecked_zero :
-    (getChecked (#v[] : Vector String 0) 0,
-      getChecked #v["x"] 0) = (none, some "x") := by
-  sorry
-```
-
-:::disclosure
-Hint
-
-The check compares the position with the length. Which of `0 < 0` and `0 < 1` holds?
-:::
-
-# Solutions and Further Reading
+# 6.1 Replies Without Their Mode
 %%%
-tag := "ch06-s5"
+tag := "ch06-v2-s1"
 number := false
 %%%
 
-*6.1.* The true branch returns `some ⟨i, h⟩`, which keeps `i` as its number. From the hypothesis that this equals `some p`, `cases h` identifies the two positions, and the equation closes by `rfl`. In the false branch the hypothesis equates the different constructors `none` and `some p`, which is a contradiction.
+A caller of $`\mathsf{read}` can use the answer because it knows the mode. Suppose instead that a device stores the pair of a mode and the answer given in that mode, a packet, and a second component later takes it and produces a Boolean. The consumer must branch on the stored mode: for $`\mathsf{true}` the answer is itself a Boolean, and for $`\mathsf{false}` it is a function to which the consumer feeds the signal $`\mathsf{true}`. A product $`\mathsf{Bool}\times(\mathsf{Bool}\to\mathsf{Bool})` cannot type such pairs, because the answer of a packet with mode $`\mathsf{true}` is a Boolean, not a function: the type of the second component is a function of the first component.
 
-```lean
-theorem checkIndex_val {n i : Nat} {p : Fin n}
-    (h : checkIndex n i = some p) : p.val = i := by
-  unfold checkIndex at h
-  split at h
-  · cases h
-    rfl
-  · contradiction
-```
+We write $`\langle a,v\rangle` for the pair of $`a` and $`v`. Taking a component out of a pair is called *projection*: $`\mathsf{fst}\ p` and $`\mathsf{snd}\ p` are the first and the second component of $`p`. The consumer is
 
-*6.2.* The position `⟨i, h⟩` is the witness, and computing `checkIndex n i` with `h` in hand gives `some ⟨i, h⟩`.
+$$`\mathsf{consume}=\lambda p.\,(\mathsf{case}\ \mathsf{fst}\ p\ \mathsf{return}\ z.(T(z)\to\mathsf{Bool})\ \mathsf{of}\ \mathsf{true}\Rightarrow\lambda x.\,x\mid\mathsf{false}\Rightarrow\lambda g.\,g\ \mathsf{true})\ (\mathsf{snd}\ p)`
 
-```lean
-theorem checkIndex_exists {n i : Nat} (h : i < n) :
-    ∃ p, checkIndex n i = some p := by
-  exact ⟨⟨i, h⟩, by simp [checkIndex, h]⟩
-```
+Write $`\mathsf{sel}` for the case expression. It selects, by the stored mode $`\mathsf{fst}\ p`, a function that expects the answer of that mode, and $`\mathsf{consume}` applies it to $`\mathsf{snd}\ p`. That the term has a type is Theorem 6.3 in Section 6.4. First we run it.
 
-*6.3.* If `i < n`, the check returns `some`, so the left side is false, and `n ≤ i` is false as well. Otherwise the check returns `none`, so the left side is true, and `n ≤ i` holds. The two sides agree in both cases. With the strict condition `n < i`, the input `n = i = 0` breaks the statement: the check returns `none`, but `0 < 0` is false.
+*Example 6.1.* Execution is call by value, so the argument of $`\mathsf{consume}` is evaluated first, and in a pair the left component before the right one. For the packet $`\langle\mathsf{true},\mathsf{read}\ \mathsf{true}\rangle` the left component is a value, and the right one runs as in Example 5.1:
 
-```lean
-theorem checkIndex_none (n i : Nat) :
-    checkIndex n i = none ↔ n ≤ i := by
-  by_cases h : i < n
-  · simp [checkIndex, h, Nat.not_le_of_lt h]
-  · simp [checkIndex, h, Nat.le_of_not_lt h]
+$$`\begin{aligned}\mathsf{consume}\ \langle\mathsf{true},\mathsf{read}\ \mathsf{true}\rangle&\to_v^{2}\mathsf{consume}\ \langle\mathsf{true},\mathsf{true}\rangle\\&\to_v\mathsf{sel}[\langle\mathsf{true},\mathsf{true}\rangle/p]\ (\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle)\\&\to_v^{2}(\lambda x.\,x)\ (\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle)\\&\to_v(\lambda x.\,x)\ \mathsf{true}\\&\to_v\mathsf{true}\end{aligned}`
 
-example : checkIndex 0 0 = none ∧ ¬ (0 < 0) :=
-  ⟨rfl, by decide⟩
-```
+The first two steps evaluate the answer inside the pair, and the β step puts the packet for $`p`. Then the first projection computes to $`\mathsf{true}`, the case selects its first branch, the second projection computes to $`\mathsf{true}`, and the last β step returns it.
 
-*6.4.* The three results are `some 47`, `none` and `none`. The function `getChecked` runs `get` only at a position that passed the check.
+*Example 6.2.* For the packet $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` the stored answer is the function $`\mathsf{flip}`, and the consumer feeds it the signal $`\mathsf{true}`. After the two steps that compute the answer and the β step for $`\mathsf{consume}`, the projection and the case select the second branch and the second projection returns $`\mathsf{flip}`. The last three steps are the β step of the selected function and the call of Chapter 2:
 
-```lean
-example : getChecked #v[11, 23, 47] 2 = some 47 := rfl
-example : getChecked #v[11, 23, 47] 3 = none := rfl
-example : getChecked (#v[] : Vector Nat 0) 0 = none := rfl
-```
+$$`(\lambda g.\,g\ \mathsf{true})\ \mathsf{flip}\ \to_v\ \mathsf{flip}\ \mathsf{true}\ \to_v\ \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\ \to_v\ \mathsf{false}`
 
-*6.5.* Unfold `getChecked` and replace the result of the check by `some p` using `h`. Then `Option.map` applies `xs.get` to `p`, which gives `some (xs.get p)`, and `simp [getChecked, h]` closes the goal.
+So the call of $`\mathsf{consume}` on $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` reaches $`\mathsf{flip}\ \mathsf{true}`, that is, $`\mathsf{false}`. In both examples the stored mode told the consumer what the stored answer is.
 
-```lean
-theorem getChecked_some {α : Type} {n i : Nat}
-    (xs : Vector α n) {p : Fin n}
-    (h : checkIndex n i = some p) :
-    getChecked xs i = some (xs.get p) := by
-  simp [getChecked, h]
-```
-
-*6.6.* With length `3` and input `2`, the wrong check returns a position whose number is `0`. Value preservation (Exercise 6.1) demands the number `2`, so `checkIndex_val` is the first theorem that fails. The other properties still hold: the wrong check succeeds and fails for exactly the same inputs as the correct one. Here is the wrong check and its result.
-
-```lean
-def checkZero (n i : Nat) : Option (Fin n) :=
-  if h : i < n then
-    some ⟨0, Nat.lt_of_le_of_lt (Nat.zero_le i) h⟩
-  else none
-
-example : (checkZero 3 2).map Fin.val = some 0 := rfl
-```
-
-*6.7.* The same unfolding works, now with `h` rewriting the result of the check to `none`, and `Option.map` leaves `none` unchanged. Exercise 6.5 needed the successful position `p`; this proof needs only the failure, and no position appears at all.
-
-```lean
-theorem getChecked_none {α : Type} {n i : Nat}
-    (xs : Vector α n) (h : checkIndex n i = none) :
-    getChecked xs i = none := by
-  simp [getChecked, h]
-```
-
-*6.8.* The check asks whether the position is less than the length. Since `0 < 0` is false and `0 < 1` is true, the same position gives different results for the two vectors. Both sides are closed terms, so `rfl` checks them by computation.
-
-```lean
-theorem getChecked_zero :
-    (getChecked (#v[] : Vector String 0) 0,
-      getChecked #v["x"] 0) = (none, some "x") :=
-  rfl
-```
-
-The following checks confirm the types of the four general theorems and three concrete lookups.
-
-```lean
-example {n i : Nat} {p : Fin n}
-    (h : checkIndex n i = some p) : p.val = i :=
-  checkIndex_val h
-example {n i : Nat} (h : i < n) :
-    ∃ p, checkIndex n i = some p :=
-  checkIndex_exists h
-example (n i : Nat) : checkIndex n i = none ↔ n ≤ i :=
-  checkIndex_none n i
-example {α : Type} {n i : Nat} (xs : Vector α n)
-    {p : Fin n} (h : checkIndex n i = some p) :
-    getChecked xs i = some (xs.get p) :=
-  getChecked_some xs h
-example : getChecked #v["a", "b"] 1 = some "b" := rfl
-example : getChecked #v["a", "b"] 2 = none := rfl
-example : getChecked (#v[] : Vector Bool 0) 0 = none :=
-  rfl
-
-end Ch06
-```
-
-[Chapter 7](chapter-07/index.html#ch07) begins the second part of the book. Instead of proving properties of Lean functions, we define a small language of our own, with its own terms and evaluation rules, and prove properties of that language.
-
-*Further reading · Options, vectors and finite sets.* In Samuel Mimram, [_Program = Proof_](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/), 2026-12-03 edition, read [§§6.4.6–6.4.8, pp. 303–305](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=303) on optional values, vectors and finite sets in Agda, and [§8.1.10, p. 377](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377) on dependent functions. The program of this chapter combines these ingredients; it is not taken from the book.
-
-*Further reading · Safety in numbers.* Daniel P. Friedman and David Thrane Christiansen, [_The Little Typer_](https://thelittletyper.com/) (MIT Press, 2018), chapter 14 (p. 294), builds a lookup that cannot fail by restricting the positions it accepts. Compare it with the two halves of this chapter: `getAt` from Chapter 5 accepts only valid positions, and `checkIndex` produces them from unchecked numbers. [Publisher's table of contents](https://mitpress.ublish.com/book/the-little-typer)
-
-# Sources and Formalization
+# 6.2 Formation and Introduction
 %%%
-tag := "ch06-s6"
+tag := "ch06-v2-s2"
 number := false
 %%%
 
-The ingredients follow Mimram [§§6.4.6–6.4.8](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=303) and [§8.1.10](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377). The check, the lookup, their specification, the exercises and the Lean proofs were written for this book.
+A *dependent pair* is an element $`\langle a,v\rangle` of the type $`\Sigma x{:}A.\,B`: its first component $`a` is an element of $`A` and its second component $`v` is an element of $`B[a/x]`. We read the type as “a pair whose first component determines the type of the second”. The variable $`x` is bound in $`B` and names the first component, as in $`\Pi x{:}A.\,B`. Where a function of $`\Pi x{:}A.\,B` returns an answer for every $`a`, a pair of $`\Sigma x{:}A.\,B` contains the answer for one $`a`, together with that $`a`. If $`x` does not occur in $`B`, nothing connects the components, and the type is the ordinary product of $`A` and $`B` (Section 6.8).
 
-* *Definitions 6.1–6.3.* Formulated in this book.
-* *Exercises 6.1–6.3.* Formulated in this book. Checked in Lean (`checkIndex_val`, `checkIndex_exists`, `checkIndex_none`).
-* *Exercises 6.5, 6.7 and 6.8.* Formulated in this book. Checked in Lean (`getChecked_some`, `getChecked_none`, `getChecked_zero`).
+*Definition 6.1 (Dependent pair).* In $`\Sigma x{:}A.\,B` the variable $`x` is bound in $`B`; the pair $`\langle a,v\rangle` binds nothing and carries no annotation. The typing rules are formation and introduction:
+
+$$`\dfrac{\Gamma\vdash A:\mathsf{U}_i\qquad\Gamma,x{:}A\vdash B:\mathsf{U}_j}{\Gamma\vdash\Sigma x{:}A.\,B:\mathsf{U}_{\max(i,j)}}\;\Sigma\textsf{-Form}\qquad\dfrac{\Gamma\vdash\Sigma x{:}A.\,B:\mathsf{U}_i\qquad\Gamma\vdash a:A\qquad\Gamma\vdash v:B[a/x]}{\Gamma\vdash\langle a,v\rangle:\Sigma x{:}A.\,B}\;\Sigma\textsf{-Intro}`
+
+Σ-Form is the formation rule of Π with the same levels: the second premise is a judgment in the extended context, which is what allows $`B` to mention $`x`. For the packet both levels are $`0`, so $`\mathsf{Packet}:\mathsf{U}_0`.
+
+Σ-Intro reads: if (1) $`\Sigma x{:}A.\,B` is a type, (2) $`a` is an element of $`A`, and (3) $`v` is an element of the type that $`B` gives for $`a`, then $`\langle a,v\rangle` is an element of $`\Sigma x{:}A.\,B`. The type of the second component is computed by substituting the first component, as the result type in Π-Elim is. A pair carries no annotation, so the pair alone does not say which family it was built for. The pair $`\langle\mathsf{true},\mathsf{true}\rangle` is an element of $`\Sigma b{:}\mathsf{Bool}.\,T(b)`, since $`\mathsf{true}:T(\mathsf{true})`, and also of $`\Sigma b{:}\mathsf{Bool}.\,\mathsf{Bool}`, and the premise states which of the two types we mean.
+
+Conversion is a congruence for Σ-types and for pairs (Chapter 4): if $`A\equiv A'` and $`B\equiv B'` then $`\Sigma x{:}A.\,B\equiv\Sigma x{:}A'.\,B'`, and if $`a\equiv a'` and $`v\equiv v'` then $`\langle a,v\rangle\equiv\langle a',v'\rangle`. Σ-Intro does not need these congruences for a second component whose type is only convertible to $`B[a/x]`: if $`v:C`, $`C\equiv B[a/x]` and $`B[a/x]:\mathsf{U}_j`, the conversion rule gives $`v:B[a/x]`, and the third premise holds.
+
+# 6.3 Projections and Computation
+%%%
+tag := "ch06-v2-s3"
+number := false
+%%%
+
+*Definition 6.2 (Projections).* The two *projections* take a pair apart. They have the typing rules
+
+$$`\dfrac{\Gamma\vdash p:\Sigma x{:}A.\,B}{\Gamma\vdash\mathsf{fst}\ p:A}\;\Sigma\textsf{-Fst}\qquad\dfrac{\Gamma\vdash p:\Sigma x{:}A.\,B}{\Gamma\vdash\mathsf{snd}\ p:B[\mathsf{fst}\ p/x]}\;\Sigma\textsf{-Snd}`
+
+conversion contains the computation equations $`\mathsf{fst}\ \langle a,b\rangle\equiv a` and $`\mathsf{snd}\ \langle a,b\rangle\equiv b` and is a congruence for $`\mathsf{fst}` and $`\mathsf{snd}`, and execution is call by value, left before right:
+
+$$`\dfrac{a\to_v a'}{\langle a,b\rangle\to_v\langle a',b\rangle}\;\textsf{Pair-L}\qquad\dfrac{v\ \text{value}\qquad b\to_v b'}{\langle v,b\rangle\to_v\langle v,b'\rangle}\;\textsf{Pair-R}`
+
+$$`\dfrac{p\to_v p'}{\mathsf{fst}\ p\to_v\mathsf{fst}\ p'}\;\textsf{Fst-Arg}\qquad\dfrac{u\ \text{value}\qquad w\ \text{value}}{\mathsf{fst}\ \langle u,w\rangle\to_v u}\;\textsf{Fst-Pair}\qquad\dfrac{p\to_v p'}{\mathsf{snd}\ p\to_v\mathsf{snd}\ p'}\;\textsf{Snd-Arg}\qquad\dfrac{u\ \text{value}\qquad w\ \text{value}}{\mathsf{snd}\ \langle u,w\rangle\to_v w}\;\textsf{Snd-Pair}`
+
+A pair of two values is itself a value. Types such as $`\Sigma x{:}A.\,B` are values too, as in Chapter 5.
+
+Σ-Snd needs reading: if $`p` is an element of $`\Sigma x{:}A.\,B`, then $`\mathsf{snd}\ p` is an element of $`B`, with $`x` replaced by $`\mathsf{fst}\ p`. The second component of a packet has the type that the family gives for the first component *of the same packet*. In Π-Elim the caller supplies the argument; here nobody does, and the only first component that the second component is guaranteed to fit is the one stored next to it. The rule names that component by the expression $`\mathsf{fst}\ p`. The expression is not computed. When $`p` is a variable, as in the body of $`\mathsf{consume}`, nothing computes it, and $`B[\mathsf{fst}\ p/x]` stays an open type that mentions $`p`. Section 6.4 shows what breaks if the rule says $`B[b/x]` for some other $`b`.
+
+The projection of a pair computes, and so does its type. If $`\langle a,v\rangle` is derived with $`v:B[a/x]`, Σ-Snd gives $`\mathsf{snd}\ \langle a,v\rangle` the type $`B[\mathsf{fst}\ \langle a,v\rangle/x]`. Writing the family as $`\lambda x.\,B`, this type converts to $`(\lambda x.\,B)\ (\mathsf{fst}\ \langle a,v\rangle)`, then by $`\mathsf{fst}\ \langle a,v\rangle\equiv a` and congruence of application to $`(\lambda x.\,B)\ a`, and by β to $`B[a/x]`, the type the component was given. The conversion rule also asks that the target $`B[a/x]` be a type, which Lemma 5.4 provides when $`x{:}A\vdash B:\mathsf{U}_j`. We use the equations in this direction, to simplify a type that mentions a projection of a pair:
+
+*Example 6.3.* Take the packet $`\langle\mathsf{false},\mathsf{flip}\rangle`. Σ-Snd gives $`\mathsf{snd}\ \langle\mathsf{false},\mathsf{flip}\rangle` the type $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)`. Congruence of the conditional with the equation for $`\mathsf{fst}` gives $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)\equiv T(\mathsf{false})`, and Theorem 4.3 gives $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`, a type in $`\mathsf{U}_0`. So the second component of the packet can be applied to the signal $`\mathsf{true}`, although the expression $`\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle` is not a literal. The conversion is used inside a type, never by execution.
+
+# 6.4 Hand Derivation: Consuming a Packet
+%%%
+tag := "ch06-v2-s4"
+number := false
+%%%
+
+*Example 6.4.* The input line $`m` of Chapter 1 computes to $`\mathsf{true}`. We derive $`\vdash\langle m,\mathsf{read}\ m\rangle:\mathsf{Packet}`. The first premise of Σ-Intro is $`\vdash\mathsf{Packet}:\mathsf{U}_0`, by Σ-Form with $`\mathsf{Bool}:\mathsf{U}_0` and $`b{:}\mathsf{Bool}\vdash T(b):\mathsf{U}_0` (Theorem 4.3). The second is $`\vdash m:\mathsf{Bool}`. The third asks for an element of the type that the family $`T(b)` gives for $`m`, which is $`T(b)[m/b]=T(m)`. Theorem 5.3 gives exactly this: $`\vdash\mathsf{read}\ m:T(m)`.
+
+$$`\dfrac{\vdash\mathsf{Packet}:\mathsf{U}_0\qquad\vdash m:\mathsf{Bool}\qquad\vdash\mathsf{read}\ m:T(m)}{\vdash\langle m,\mathsf{read}\ m\rangle:\mathsf{Packet}}\;\Sigma\textsf{-Intro}`
+
+No conversion was needed. The answer was typed by the call that produced it, and Σ-Intro is the point where the answer and its mode are tied together. Its type is convertible to $`\mathsf{Bool}`, since $`T(m)\equiv T(\mathsf{true})\equiv\mathsf{Bool}`, but inside the packet it keeps the type $`T(m)`, which says which mode it belongs to.
+
+Why does Σ-Snd insist on the stored component? A rule that did not would be easier to state, and an author who thinks of non-dependent products might add it:
+
+$$`\dfrac{\Gamma\vdash p:\Sigma x{:}A.\,B\qquad\Gamma\vdash b:A}{\Gamma\vdash\mathsf{snd}\ p:B[b/x]}\;\textsf{Snd-Any}`
+
+In a non-dependent product, where $`B[b/x]=B`, the two rules have the same conclusion, and every derivation of the correct system is still a derivation. For a dependent family the new rule lets us choose the mode of the answer. Consider $`\langle\mathsf{true},\mathsf{true}\rangle`, a packet by Σ-Intro, since $`\mathsf{true}:T(\mathsf{true})\equiv\mathsf{Bool}`. Snd-Any with $`b=\mathsf{false}` gives $`\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle` the type $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`, so the answer may be applied to the signal $`\mathsf{true}`, and the call has the type $`\mathsf{Bool}`. Execution disagrees:
+
+$$`(\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle)\ \mathsf{true}\ \to_v\ \mathsf{true}\ \mathsf{true}`
+
+The term $`\mathsf{true}\ \mathsf{true}` is not a value and no rule applies, the stuck term of Chapter 3 and Section 5.7. The packet says that its answer is a Boolean, and the mistaken rule let a caller read that answer as a function.
+
+As in Section 5.7, the mistaken rule is added beside the correct one, so that every correct derivation survives: the companion file `DTBook/Demo/Ch06.lean` defines `HasBadSnd`, a copy of `Has` with the extra rule, and `ofHas` sends each derivation of `Has` to the copy. Section 6.5 derives the stuck call in it. This shows that the mistaken rule breaks the link between types and execution, not that the correct rules keep it, which would be the safety theorem of Section 5.10.
+
+*Theorem 6.3 (Type of the consumer).* For every context $`\Gamma`, $`\Gamma\vdash\mathsf{consume}:\mathsf{Packet}\to\mathsf{Bool}`.
+
+*Proof.* Write $`F` for the family $`T(z)\to\mathsf{Bool}`, so that $`\mathsf{consume}=\lambda p.\,(\mathsf{case}\ \mathsf{fst}\ p\ \mathsf{return}\ z.F\ \mathsf{of}\ \mathsf{true}\Rightarrow\lambda x.\,x\mid\mathsf{false}\Rightarrow\lambda g.\,g\ \mathsf{true})\ (\mathsf{snd}\ p)`.
+
+(1) The type. $`\Gamma\vdash\mathsf{Packet}:\mathsf{U}_0` by Σ-Form as in Example 6.4, and $`\mathsf{Bool}:\mathsf{U}_0`, so Π-Form gives $`\Gamma\vdash\mathsf{Packet}\to\mathsf{Bool}:\mathsf{U}_0`. In $`\Gamma,p{:}\mathsf{Packet}` the family is a type for every $`z`: in $`\Gamma,p{:}\mathsf{Packet},z{:}\mathsf{Bool}` the derivation of Theorem 4.3 gives $`T(z):\mathsf{U}_0`, and Π-Form gives $`F:\mathsf{U}_0`. That derivation needs no assumption on the context: the condition $`z` is a Boolean by Var, and the two branches $`\mathsf{Bool}` and $`\mathsf{Bool}\to\mathsf{Bool}` are in $`\mathsf{U}_0` by Bool-Form and Π-Form.
+
+(2) The branches, in $`\Gamma,p{:}\mathsf{Packet}`. The branch for $`\mathsf{true}` is checked against $`F[\mathsf{true}/z]=T(\mathsf{true})\to\mathsf{Bool}`. In the context extended by $`x{:}T(\mathsf{true})` the variable has the type $`T(\mathsf{true})`, which converts to $`\mathsf{Bool}` by Theorem 4.3, so the conversion rule, whose target $`\mathsf{Bool}:\mathsf{U}_0` is a type, gives $`x:\mathsf{Bool}`, and Π-Intro, whose first premise is $`T(\mathsf{true})\to\mathsf{Bool}:\mathsf{U}_0` by Π-Form, gives $`\lambda x.\,x:T(\mathsf{true})\to\mathsf{Bool}`. The branch for $`\mathsf{false}` is checked against $`T(\mathsf{false})\to\mathsf{Bool}`. In the context extended by $`g{:}T(\mathsf{false})` the conversion $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}` gives $`g:\mathsf{Bool}\to\mathsf{Bool}`, Π-Elim with $`\mathsf{true}:\mathsf{Bool}` gives $`g\ \mathsf{true}:\mathsf{Bool}`, and Π-Intro closes the branch, with $`T(\mathsf{false})\to\mathsf{Bool}:\mathsf{U}_0` as its first premise and $`\mathsf{Bool}\to\mathsf{Bool}:\mathsf{U}_0` as the target of the conversion. The two conversions use different computation rules of the conditional.
+
+(3) The function. The variable rule gives $`p:\mathsf{Packet}`, so $`\mathsf{fst}\ p:\mathsf{Bool}` by Σ-Fst, and Bool-Elim with the family and branches above gives the case the type $`F[\mathsf{fst}\ p/z]=T(\mathsf{fst}\ p)\to\mathsf{Bool}`.
+
+(4) The argument. Σ-Snd gives $`\mathsf{snd}\ p:T(b)[\mathsf{fst}\ p/b]=T(\mathsf{fst}\ p)`.
+
+(5) The body. The domain of the function in (3) and the type of the argument in (4) are the same expression $`T(\mathsf{fst}\ p)`, so Π-Elim gives the body the type $`\mathsf{Bool}`, and Π-Intro with (1) gives $`\Gamma\vdash\mathsf{consume}:\mathsf{Packet}\to\mathsf{Bool}`.
+
+$$`\dfrac{\Gamma,p{:}\mathsf{Packet}\vdash\mathsf{case}\ \mathsf{fst}\ p\ \cdots:T(\mathsf{fst}\ p)\to\mathsf{Bool}\qquad\Gamma,p{:}\mathsf{Packet}\vdash\mathsf{snd}\ p:T(\mathsf{fst}\ p)}{\Gamma,p{:}\mathsf{Packet}\vdash(\mathsf{case}\ \mathsf{fst}\ p\ \cdots)\ (\mathsf{snd}\ p):\mathsf{Bool}}\;\Pi\textsf{-Elim}`
+
+The sketch rests on one fact: the same expression $`\mathsf{fst}\ p` is the argument of $`T` in the domain of the function in (3) and in the type of the argument in (4), and this is what makes Π-Elim applicable. Snd-Any leaves this obligation as it is; the damage it does is to other terms, such as the stuck call above, which it types as a separate application. $`\square`
+
+The theorem is stated for every context, as Theorem 5.3 was, and with the same caveat: the judgment does not check that $`\Gamma` is well formed. Combined with Example 6.4 it gives $`\vdash\mathsf{consume}\ \langle m,\mathsf{read}\ m\rangle:\mathsf{Bool}`, by Π-Elim with $`\mathsf{Packet}\to\mathsf{Bool}`, whose codomain does not mention its variable.
+
+# 6.5 The Lean Encoding and Lean's Σ
+%%%
+tag := "ch06-v2-s5"
+number := false
+%%%
+
+The rules of Sections 6.2 and 6.3 are constructors of the shared `Has`, `Conv`, `Step` and `Value`. As in Section 5.5, each typing rule is an `example` that is the constructor itself, and so are a few computation rules.
+
+```lean
+namespace Dep
+
+example (hA : Has Γ A (.univ i))
+    (hB : Has (A :: Γ) B (.univ j)) :
+    Has Γ (.sigma A B) (.univ (max i j)) :=
+  Has.sigma hA hB
+
+example (hS : Has Γ (.sigma A B) (.univ i))
+    (ha : Has Γ a A) (hb : Has Γ b (inst B a)) :
+    Has Γ (.pair a b) (.sigma A B) :=
+  Has.pair hS ha hb
+
+example (hp : Has Γ p (.sigma A B)) : Has Γ (.fst p) A :=
+  Has.fst hp
+
+example (hp : Has Γ p (.sigma A B)) :
+    Has Γ (.snd p) (inst B (.fst p)) :=
+  Has.snd hp
+
+example : Conv (.fst (.pair a b)) a := .fstPair
+
+example : Conv (.snd (.pair a b)) b := .sndPair
+
+example (ha : Value a) (hb : Value b) :
+    Step (.fst (.pair a b)) a :=
+  .fstPair ha hb
+```
+
+As in `Has.pi`, the family of `.sigma A B` is checked in `A :: Γ`. In `Has.pair` the type `inst B a` of the second component is computed by the substitution of Π-Elim, and the first premise is the formation of the whole Σ-type. In `Has.snd` the conclusion `inst B (.fst p)` instantiates the family at the expression `.fst p`, which is not evaluated. `Conv.fstPair` and `Step.fstPair` are different constructors of different types; the expected type decides which one the dot notation means.
+
+The consumer in de Bruijn notation uses the shared `T` and the arrow `arr` of Chapter 4. The family under the eliminator binds $`z` as `#0`, so $`T(z)\to\mathsf{Bool}` is `arr (T (.var 0)) .bool`; in the body, `#0` is the packet $`p`:
+
+```lean
+def consume : E :=
+  .lam (.app
+    (.elim (arr (T (.var 0)) .bool) (.fst (.var 0))
+      (.lam (.var 0)) (.lam (.app (.var 0) (.lit true))))
+    (.snd (.var 0)))
+```
+
+The proof of Theorem 6.3 is the five parts of the paper proof, as a `have` chain. `arrTyped` and `family` are part (1), `onTrue` and `onFalse` are part (2), `fn` is part (3) and `arg` is part (4). The final `exact` is part (5).
+
+```lean
+theorem consume_typed :
+    Has Γ consume (arr Packet .bool) := by
+  have arrTyped : Has Γ (arr Packet .bool) (.univ 0) :=
+    Has.pi (i := 0) (j := 0) Packet_typed .bool
+  have family : Has (.bool :: Packet :: Γ)
+      (arr (T (.var 0)) .bool) (.univ 0) :=
+    Has.pi (i := 0) (j := 0) (T_typed (.var .here)) .bool
+  have onTrue : Has (Packet :: Γ) (.lam (.var 0))
+      (inst (arr (T (.var 0)) .bool) (.lit true)) := by
+    have hP : Has (Packet :: Γ) (arr (T (.lit true)) .bool)
+        (.univ 0) :=
+      Has.pi (i := 0) (j := 0) (T_typed .lit) .bool
+    exact .lam hP (.conv (.var .here) T_true .bool)
+  have onFalse : Has (Packet :: Γ)
+      (.lam (.app (.var 0) (.lit true)))
+      (inst (arr (T (.var 0)) .bool) (.lit false)) := by
+    have hP : Has (Packet :: Γ) (arr (T (.lit false)) .bool)
+        (.univ 0) :=
+      Has.pi (i := 0) (j := 0) (T_typed .lit) .bool
+    exact .lam hP (.app (B := .bool)
+      (.conv (.var .here) T_false arr_bool_typed) .lit)
+  have fn : Has (Packet :: Γ)
+      (.elim (arr (T (.var 0)) .bool) (.fst (.var 0))
+        (.lam (.var 0)) (.lam (.app (.var 0) (.lit true))))
+      (arr (T (.fst (.var 0))) .bool) :=
+    .elim family (.fst (.var .here)) onTrue onFalse
+  have arg : Has (Packet :: Γ) (.snd (.var 0))
+      (T (.fst (.var 0))) :=
+    .snd (B := T (.var 0)) (.var .here)
+  exact .lam arrTyped (.app fn arg)
+```
+
+In `onTrue` Lean accepts the variable's type `ren Nat.succ (T (.lit true))` as `T (.lit true)` by computing, and the object-language conversion is `T_true`. In `arg` the named argument `(B := T (.var 0))` fixes the family, because Lean cannot recover `B` from `inst B (.fst p) = T (.fst p)` (Section 5.8). The domain of `fn` and the type of `arg` are the same tree `T (.fst (.var 0))`, which is the point of the paper proof; the whole type of `fn` is the arrow from that domain to `.bool`. The packet of Example 6.4 and the call of the consumer on it use `read` and `readerAt` of Chapter 5, so their block is marked `-keep` and the standalone sheet files, which do not contain Chapter 5, leave it out:
+
+```lean -keep
+theorem packet_m_typed :
+    Has [] (.pair m (.app read m)) Packet := by
+  have hm : Has [] (.app read m) (inst (T (.var 0)) m) :=
+    readerAt m_typed
+  exact .pair Packet_typed m_typed hm
+
+example :
+    Has [] (.app consume (.pair m (.app read m))) .bool :=
+  .app (B := .bool) consume_typed packet_m_typed
+```
+
+Lean accepts `readerAt m_typed` at `inst (T (.var 0)) m` because `inst` computes that expression to `T m`. The repair of Example 6.3 needs nothing from Chapter 5; its conversion argument is a `.trans` chain of the congruence of the conditional with `Conv.fstPair` and then `T_false`:
+
+```lean
+example : Has [] (.snd (.pair (.lit false) flipBit))
+    (arr .bool .bool) :=
+  .conv (.snd (A := .bool) (B := T (.var 0))
+    (.pair Packet_typed .lit
+      (.conv flipBit_typed (.symm T_false) (T_typed .lit))))
+    (.trans (.ite .fstPair .refl .refl) T_false)
+    arr_bool_typed
+```
+
+The execution of Example 6.1 is a step sequence, as in Section 5.6 (Exercise 6.1 asks for a packet whose answer is already computed). `.pairR` lifts the call of the reader into the pair, and `.lit` proves that the left component is a value:
+
+```lean -keep
+theorem consume_true :
+    Steps (.app consume
+      (.pair (.lit true) (.app read (.lit true))))
+      (.lit true) :=
+  .head (.appArg .lam (.pairR .lit (.beta .lit)))
+   (.head (.appArg .lam (.pairR .lit .elimTrue))
+    (.head (.beta (.pair .lit .lit))
+     (.head (.appFun (.elimCond (.fstPair .lit .lit)))
+      (.head (.appFun .elimTrue)
+       (.head (.appArg .lam (.sndPair .lit .lit))
+        (.head (.beta .lit) .refl))))))
+```
+
+In `.beta (.pair .lit .lit)` the argument proves by `Value.pair` that the packet is a value. The failure of Section 6.4 uses the companion file: the pair $`\langle\mathsf{true},\mathsf{true}\rangle` is a packet, and the mistaken rule `sndAny` gives its second projection the type $`T(\mathsf{false})`.
+
+```lean
+def pairTT : E := .pair (.lit true) (.lit true)
+
+theorem pairTT_typed : Has Γ pairTT Packet :=
+  .pair Packet_typed .lit
+    (.conv .lit (.symm T_true) (T_typed .lit))
+
+namespace BadSnd
+
+def stuckSnd : E := .app (.snd pairTT) (.lit true)
+
+theorem snd_bad :
+    HasBadSnd Γ (.snd pairTT) (T (.lit false)) :=
+  .sndAny (ofHas pairTT_typed) .lit
+
+theorem stuckSnd_typed : HasBadSnd [] stuckSnd .bool := by
+  have h : HasBadSnd [] (.snd pairTT) (arr .bool .bool) :=
+    .conv snd_bad T_false (ofHas arr_bool_typed)
+  exact .app (B := .bool) h .lit
+
+theorem stuckSnd_runs :
+    Steps stuckSnd (.app (.lit true) (.lit true)) :=
+  .head (.appFun (.sndPair .lit .lit)) .refl
+
+end BadSnd
+
+end Dep
+```
+
+The argument `.lit` of `sndAny` is the term $`\mathsf{false}:\mathsf{Bool}`, the first component we chose. The final term is the stuck term of Section 5.7, for which `BadApp.stuck_not_value` and `BadApp.stuck_no_step` show that it is not a value and takes no step. The derivation lives in the copy `HasBadSnd`, not in `Has`.
+
+Lean is itself dependently typed and has this construct. The block below lives outside `Dep` and uses Lean's `Bool`, the `T` and `read` of Section 5.5, and Lean's `Sigma`. The type `(b : Bool) × T b` stands for `Sigma (fun b => T b)`, a structure with a first field and a second field whose type mentions the first, beside the dependent function type `(b : Bool) → T b`. The pair is written with the anonymous constructor `⟨a, v⟩`, and the fields are `.1` and `.2` (their names are `fst` and `snd`). When the second type does not mention `b`, the usual product `Bool × Nat` (`Prod`) has the same two fields:
+
+```lean -keep
+namespace LeanSide
+
+def consume : ((b : Bool) × T b) → Bool
+  | ⟨true, x⟩ => x
+  | ⟨false, g⟩ => g true
+
+example : consume ⟨true, read true⟩ = true := rfl
+
+example : consume ⟨false, read false⟩ = false := rfl
+
+example (p : (b : Bool) × T b) : T p.1 := p.2
+
+end LeanSide
+```
+
+The function pattern-matches on the pair and, in the same pattern, on the stored mode, so the branches see `x : T true` and `g : T false`. Lean computes `T true` to `Bool` and `T false` to `Bool → Bool` by unfolding, as in Section 5.5, so `x` can be returned as a Boolean and `g` can be applied. The object language has no pattern matching: its `consume` projects, and the case on `fst p` selects the function. The last example is Σ-Snd: the type of `p.2` is `T p.1`.
+
+Lean declares `Sigma` itself as a `structure`, an inductive type with one constructor and named fields. Writing the packet as a structure of our own gives the fields meaningful names:
+
+```lean -keep
+namespace LeanSide
+
+structure Reply where
+  mode : Bool
+  answer : T mode
+
+example (r : Reply) : T r.mode := r.answer
+
+example (r : Reply) : r = ⟨r.mode, r.answer⟩ := rfl
+
+end LeanSide
+```
+
+The type of the second field mentions the first by its name, `mode`, as in Σ. A structure has the *η rule*: a value is definitionally equal to the constructor applied to its fields, so the last example is `rfl`, and the same holds for `Sigma` with `p = ⟨p.1, p.2⟩`. Section 6.6 shows that this is not so for the pairs of the object language.
+
+When the second component is a proof, we get a subtype. The type `{x : A // P x}` is a structure with a value `val : A` and a proof `property : P val`; the second component is a proposition, so the program cannot compute with it, and Lean treats any two proofs of the same proposition as equal (proof irrelevance, Section 4.8):
+
+```lean
+example : { b : Bool // b = true } := ⟨true, rfl⟩
+
+example (x : { b : Bool // b = true }) : x.1 = true := x.2
+```
+
+The first example builds an element, the value `true` with a proof of `true = true`; the second extracts the proof.
+
+# 6.6 Execution Order and a Trap
+%%%
+tag := "ch06-v2-s6"
+number := false
+%%%
+
+The execution rules of Section 6.3 fix an order: a pair evaluates its left component, then its right component, and a projection or the consumer evaluates its pair argument before using it. For $`\langle m,\mathsf{read}\ m\rangle` the left component takes a step by Pair-L, to $`\langle\mathsf{true},\mathsf{read}\ m\rangle`, and the right component takes its three steps afterwards, by Pair-R, App-Arg, β and Case-True:
+
+$$`\langle m,\mathsf{read}\ m\rangle\ \to_v\ \langle\mathsf{true},\mathsf{read}\ m\rangle\ \to_v\ \langle\mathsf{true},\mathsf{read}\ \mathsf{true}\rangle\ \to_v\ \langle\mathsf{true},\mathsf{case}\ \mathsf{true}\ \cdots\rangle\ \to_v\ \langle\mathsf{true},\mathsf{true}\rangle`
+
+The first step changes the first component, and with it the type that the second component must have: it was $`T(m)`, and it is now $`T(\mathsf{true})`. The second component $`\mathsf{read}\ m` has the type $`T(m)`, and Σ-Intro for $`\langle\mathsf{true},\mathsf{read}\ m\rangle` asks for $`T(b)[\mathsf{true}/b]=T(\mathsf{true})`; the conversion rule bridges them with $`T(m)\equiv T(\mathsf{true})` (Chapter 4). The case Pair-L of a preservation theorem for Σ needs exactly this conversion; the other steps of the consumer need their own checks against the premises of the rules they use. The following checks the intermediate packet in Lean, by the conversion `T_m`:
+
+```lean -keep
+namespace Dep
+
+theorem pair_step_typed :
+    Has [] (.pair (.lit true) (.app read m)) Packet := by
+  have h : Has [] (.app read m) (T m) := readerAt m_typed
+  have hT : Has [] (T (.lit true)) (.univ 0) := T_typed .lit
+  exact .pair Packet_typed .lit (.conv h T_m hT)
+
+end Dep
+```
+
+The consumer of $`\langle m,\mathsf{read}\ m\rangle` runs in nine steps, four in the pair and five in the consumer; $`m` is computed twice, since both components mention it (Exercise 6.1 runs a variant whose answer is already a literal).
+
+*Trap: Lean's η is not the book's η.* Section 6.5 showed that in Lean $`p=\langle p.1,p.2\rangle` holds by `rfl` for every $`p`, even for a variable. The conversion of this book has no rule that replaces $`p` itself by the rebuilt pair $`\langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle`. Its computation rules for pairs, $`\mathsf{fst}\ \langle a,b\rangle\equiv a` and $`\mathsf{snd}\ \langle a,b\rangle\equiv b`, apply only when the term is a pair. Each projection of the rebuilt pair does convert: $`\mathsf{fst}\ \langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle\equiv\mathsf{fst}\ p`, so $`T(\mathsf{fst}\ p)\equiv T(\mathsf{fst}\ \langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle)` by congruence of the conditional. What is missing is a rule for $`p` itself, so in an arbitrary type we may not replace $`p` by the rebuilt pair. Chapter 7's identity type can state the equation $`p=\langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle`; $`\mathsf{refl}\ p` does not prove it here. That no chain of conversions relates $`p` to the rebuilt pair is a statement about all derivations, which needs properties of conversion, such as confluence, that this book does not prove. Lean confirms the two positive facts and that the two syntax trees differ:
+
+```lean
+namespace Dep
+
+example :
+    Conv (T (.fst (.var 0)))
+      (T (.fst (.pair (.fst (.var 0)) (.snd (.var 0))))) :=
+  .ite (.symm .fstPair) .refl .refl
+
+example :
+    E.var 0 ≠ E.pair (.fst (.var 0)) (.snd (.var 0)) := by
+  decide
+
+end Dep
+```
+
+# 6.7 An Application: Lists with Their Length
+%%%
+tag := "ch06-v2-s7"
+number := false
+%%%
+
+A mode with two values is the smallest case; a tag may be a number. In Lean, `Vector α n` is the type of sequences of exactly `n` elements, so the length is a value in the type, as in Hitchhiker's Guide §5.10, where `Vec α n` is the standard example of a type that depends on a term. A vector literal is written `#v[a, b]`. A vector of length 3 and one of length 4 have different types, so a list whose elements all have one fixed vector type cannot contain both; the pair of a length and a vector of that length is one type for both:
+
+```lean
+namespace LeanPairs
+
+def row3 : Vector Nat 3 := #v[11, 23, 47]
+
+def row4 : Vector Nat 4 := row3.push 59
+
+def rows : List ((n : Nat) × Vector Nat n) :=
+  [⟨3, row3⟩, ⟨4, row4⟩]
+
+example :
+    (⟨2, #v[5, 8]⟩ : (n : Nat) × Vector Nat n).2.toList =
+      [5, 8] := rfl
+```
+
+The first component of an element of `(n : Nat) × Vector Nat n` is the tag, and it takes every natural number as a value instead of the two Booleans of $`\mathsf{Packet}`. The consumer for this tag is a function that matches on the number, as `consume` matched on the Boolean:
+
+```lean
+def lastOf : ((n : Nat) × Vector Nat n) → Option Nat
+  | ⟨0, _⟩ => none
+  | ⟨n + 1, v⟩ => some (v.get ⟨n, Nat.lt_succ_self n⟩)
+
+example : lastOf ⟨3, row3⟩ = some 47 := rfl
+
+example : lastOf ⟨4, row4⟩ = some 59 := rfl
+
+example : lastOf ⟨0, #v[]⟩ = none := rfl
+```
+
+In the second branch the pattern fixes the length as `n + 1`, so the position `⟨n, _⟩` of type `Fin (n + 1)` is the last one, and `Nat.lt_succ_self n : n < n + 1` is its second component. A `Fin n` is itself a pair of this kind: a structure with a number `val` and a proof `isLt` that it is below `n`, the same two fields as the subtype of Section 6.5. Homework 6.7 uses it for a checked lookup.
+
+```lean
+example (i : Fin 3) : i.val < 3 := i.isLt
+
+example (i : Fin 3) : i = ⟨i.val, i.isLt⟩ := rfl
+
+end LeanPairs
+```
+
+A `Fin 3` has three elements, so `Fin n` bounds an index by the length in its type. The dependent pair is the same construct for two modes and for every length. What changes is the number of cases a consumer needs: the consumer of Section 6.3 has one branch for each of its two tags, while `lastOf` treats infinitely many tags by two cases, `0` and `n + 1`.
+
+# 6.8 Boundary Cases
+%%%
+tag := "ch06-v2-s8"
+number := false
+%%%
+
+The first limit is the one that motivates Chapter 7. A consumer works for a packet of any mode, but two modes that are equal under different names cannot exchange their answers. Take two Boolean variables $`b` and $`c` that we know to agree. An answer $`r:T(b)` does not have the type $`T(c)`: neither computation equation of the conditional applies to a variable, so the rules give no conversion between $`T(b)` and $`T(c)` (that none exists is a statement about all derivations, which we do not prove), and Σ-Intro cannot accept $`r` as the answer of $`\langle c,r\rangle:\mathsf{Packet}`, whereas $`\langle b,r\rangle` is fine. Moving $`r` along the equality of $`b` and $`c` needs evidence and a function that uses it, which Chapter 7 builds.
+
+The following cases test the definitions at their edges.
+
+*A first component that is an open variable.* In the context $`c{:}\mathsf{Bool}` the pair $`\langle c,\mathsf{read}\ c\rangle` is a packet: $`\mathsf{read}\ c:T(c)=T(b)[c/b]`, and Σ-Intro applies. Theorem 6.3 gives $`\mathsf{consume}\ \langle c,\mathsf{read}\ c\rangle:\mathsf{Bool}`. But the call cannot run. App-Arg needs the packet to take a step, and none applies: Pair-L needs a step of $`c`, which has none, and Pair-R needs $`c` to be a value, which a variable is not. So β never starts, and the projection and the case of the body are never reached (the case on a variable has no rule either, Section 5.9). Typing for open terms does not promise execution.
+
+*A non-dependent Σ is a product.* If $`x` does not occur in $`B`, the family is the codomain raised by one index, as for the arrow of Chapter 5, and Σ-Snd specializes: instantiating the raised family at $`\mathsf{fst}\ p` returns $`B` (the law `inst_ren_succ`, Section 5.9), so $`\mathsf{snd}\ p` has the type $`B`. The pair $`\langle\mathsf{true},\mathsf{flip}\rangle` is an element of $`\Sigma x{:}\mathsf{Bool}.\,(\mathsf{Bool}\to\mathsf{Bool})`, an ordinary product.
+
+*The pair $`\langle\mathsf{true},\mathsf{flip}\rangle` is not introduced as a packet.* For $`\Sigma b{:}\mathsf{Bool}.\,T(b)`, Σ-Intro asks for $`\mathsf{flip}:T(\mathsf{true})`. We know $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}` and $`T(\mathsf{true})\equiv\mathsf{Bool}`, so the direct derivation would need $`\mathsf{Bool}\to\mathsf{Bool}\equiv\mathsf{Bool}`, which no computation rule provides. That no derivation exists at all is a negative statement. It needs inversion for pairs and abstractions, since a derivation may end in conversions, and the separation of $`\mathsf{Bool}\to\mathsf{Bool}` from $`\mathsf{Bool}` under conversion; both are outside this chapter. What we can check is the two pairs that are derivable, one in the product with the arrow and one in $`\mathsf{Packet}`, with $`\mathsf{false}` as the mode:
+
+```lean
+namespace Dep
+
+example : Has [] (.pair (.lit true) flipBit)
+    (.sigma .bool (arr .bool .bool)) :=
+  .pair (Has.sigma (i := 0) (j := 0) .bool arr_bool_typed)
+    .lit flipBit_typed
+
+example : Has [] (.pair (.lit false) flipBit) Packet :=
+  .pair Packet_typed .lit
+    (.conv flipBit_typed (.symm T_false) (T_typed .lit))
+
+end Dep
+```
+
+Several matters are beyond this chapter. We take projections as the elimination of Σ, so that the type of $`\mathsf{snd}\ p` mentions the whole of $`p`. Mimram's §8.3.4 eliminates pairs by pattern matching instead, with the construct $`\mathsf{unpair}` whose motive may depend on the pair, and adds the η rule as a uniqueness rule. Projections can be defined from that eliminator, whereas defining the eliminator from projections uses the η rule; we carry out neither. Aspinall and Hofmann's §2.5 “Dependent Sum Types” (p. 61), in the chapter “Dependent Types” of _Advanced Topics in Types and Programming Languages_ (MIT Press, 2005), treats the dependent sum in a larger system. Nor do we prove that the correct rules keep execution and typing together; that is the safety theorem that Section 5.10 left open, and Pair-L adds to it the conversion $`T(m)\equiv T(\mathsf{true})` of Section 6.6.
+
+# 6.9 New Lean Constructs in This Chapter
+%%%
+tag := "ch06-v2-s9"
+number := false
+%%%
+
+Later chapters use these constructs without further explanation.
+
+:::table +header
+*
+  * Construct
+  * What it does
+  * Section
+*
+  * `(b : Bool) × T b`
+  * Lean's dependent pair type, `Sigma (fun b => T b)`; the product `Bool × Nat` is the case without dependence.
+  * 6.5
+*
+  * `⟨a, v⟩`
+  * Anonymous constructor: builds a pair from `a` and a component of the family at `a`.
+  * 6.5
+*
+  * `p.1`, `p.2`
+  * The two fields of a pair; `p.2 : T p.1`.
+  * 6.5
+*
+  * `structure S where …`
+  * A one-constructor inductive type with named fields; a later field's type may mention an earlier field; η holds.
+  * 6.5
+*
+  * `{ x : A // P x }`
+  * Subtype: a value of `A` with a proof that it satisfies `P`.
+  * 6.5
+*
+  * `Vector α n`, `Fin n`
+  * Sequences of length exactly `n`, and numbers below `n` with their proof.
+  * 6.7
+:::
+
+The exercise sheet, the homework sheet and their solutions for this chapter are separate Lean files, offered in the panel below the chapter.

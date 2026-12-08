@@ -6,7 +6,7 @@ import re
 
 DIRECTORY = Path(__file__).resolve().parents[1] / 'feedback/reviews'
 REPO = 'https://github.com/Maokami/lean4-dependent-types'
-TARGET = re.compile(r'(?:ko/)?chapter-(0[1-9]|1[0-9]|2[01])/#(ch[0-9]{2}(?:-[a-z0-9]+)*)')
+TARGET = re.compile(r'(?:ko/)?chapter-(0[1-9])/#(ch[0-9]{2}(?:-[a-z0-9]+)*)')
 SOURCE = re.compile(re.escape(REPO) + r'/(issues|discussions)/([1-9][0-9]*)(?:#discussioncomment-[0-9]+)?')
 LABELS = {'change': 'Published correction', 'no-change': 'Reviewed · no change', 'needs-discussion': 'Further discussion'}
 

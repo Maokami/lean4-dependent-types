@@ -7,16 +7,32 @@ import subprocess
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
+from editions import FIRST_EDITION
 from review_index import chapter_reviews
+from sheets import panel as sheet_panel, sheet_chapters
 from workbook import exercise_names, dependencies, live_project
 
 ROOT = Path(__file__).resolve().parent
 REPO = "https://github.com/Maokami/lean4-dependent-types"
 # The address readers share; set BOOK_SITE_URL when Pages serves the book elsewhere.
 DEFAULT_SITE = 'https://maokami.github.io/lean4-dependent-types/'
-SITE = os.environ.get('BOOK_SITE_URL') or DEFAULT_SITE
+
+
+def site_url(value=None):
+    """BOOK_SITE_URL (or the default) with a lower-case scheme and host and a trailing slash.
+
+    Host names are case-insensitive, and GitHub writes the owner of Maokami/... with a capital M,
+    so https://Maokami.github.io/... is the default address. The path is kept as written.
+    """
+    raw = value if value is not None else (os.environ.get('BOOK_SITE_URL') or DEFAULT_SITE)
+    parts = urlsplit(raw)
+    path = parts.path if parts.path.endswith('/') else parts.path + '/'
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, parts.query, parts.fragment))
+
+
+SITE = site_url()
 # giscus files a chapter thread in this category the first time a reader comments.
 DISCUSSION_CATEGORY = 'General'
 SECTIONS = (('Exercises', 'Solutions and Further Reading', 'Sources and Formalization'),
@@ -38,8 +54,8 @@ def reader_intake_config():
         raise ValueError('Invalid reader intake Worker URL')
     if not re.fullmatch(INTAKE_SITEKEY, sitekey):
         raise ValueError('Invalid reader intake Turnstile site key')
-    site = os.environ.get('BOOK_SITE_URL') or DEFAULT_SITE
-    if site.rstrip('/') + '/' != DEFAULT_SITE:
+    site = site_url()
+    if site != DEFAULT_SITE:
         # The shared PL Worker accepts only the maokami.github.io origin and this book's path.
         print(f'Warning: reader intake disabled; the shared Worker does not accept {site}', file=sys.stderr)
         return None
@@ -179,7 +195,7 @@ def chapter_tools(number, title, revision, reviews, ko, intake, discussions=None
         discussion_attrs = discussion_panel = ''
 
     site = html.escape(SITE, quote=True)
-    return f"""<aside class="study" lang="{label('en','ko')}" data-chapter="{number:02}" data-tag="{tag}" data-revision="{revision}" data-repo="{REPO}" data-site="{site}" data-feeds="{feeds}" data-english-title="{html.escape(title, quote=True)}" aria-labelledby="study-together"{intake_attrs}{discussion_attrs}>
+    return f"""<aside class="study" lang="{label('en','ko')}" data-chapter="{number:02}" data-tag="{tag}" data-revision="{revision}" data-repo="{REPO}" data-first-edition="{FIRST_EDITION}" data-site="{site}" data-feeds="{feeds}" data-english-title="{html.escape(title, quote=True)}" aria-labelledby="study-together"{intake_attrs}{discussion_attrs}>
 <h2 id="study-together" tabindex="-1">{label('Questions and feedback','질문과 의견')}</h2>
 <div class="study-actions">{compose('question', label('Ask a question','질문하기'), ask)}
 {compose('correction', label('Suggest a correction','정정 제안'), issue)}
@@ -207,7 +223,12 @@ def finish_chapters(site, names, revision=None):
             if '<main>' not in page:  # A stale translation has a redirect notice.
                 continue
             page, reviews = chapter_reviews(page, number, ko)
-            page = reading_materials(page, number, ko)
+            if number in sheet_chapters():
+                # Exercises live in separate sheets; offer them where the end sections would be.
+                end = page.rindex('<nav class="prev-next-buttons">')
+                page = page[:end] + sheet_panel(number, ko) + page[end:]
+            else:
+                page = reading_materials(page, number, ko)
             i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
             locations = ReaderLocations()
             locations.feed(page[page.index('<main>'):page.index('</main>')])

@@ -1,3 +1,5 @@
+import DTBook.Glossary
+import DTBook.Sources
 import DTBook.Ch01
 import DTBook.Ch02
 import DTBook.Ch03
@@ -7,40 +9,26 @@ import DTBook.Ch06
 import DTBook.Ch07
 import DTBook.Ch08
 import DTBook.Ch09
-import DTBook.Ch10
-import DTBook.Ch11
-import DTBook.Ch12
-import DTBook.Ch13
-import DTBook.Ch14
-import DTBook.Ch15
-import DTBook.Ch16
-import DTBook.Ch17
-import DTBook.Ch18
-import DTBook.Ch19
-import DTBook.Ch20
-import DTBook.Ch21
-import DTBook.Glossary
-import DTBook.Sources
 
 open Verso.Genre Manual
 
-#doc (Manual) "Lean 4 Workbook: From Specifications to Proofs" =>
+#doc (Manual) "Dependent Types by Construction: Building a Verified Type Checker in Lean 4" =>
 %%%
-shortTitle := "From Specifications to Proofs"
+shortTitle := "Dependent Types by Construction"
 tag := "dt-book"
 %%%
 
-A program makes promises about its inputs and results. In Lean we can write such a promise as a type and then build a term of that type: the term is a proof that the promise holds. By [Chapter 6](chapter-06/index.html) you will write a check that validates an index supplied from outside and reads a list at that position, and prove for every input that an in-range index always succeeds, that a successful answer is the requested position, and exactly when the check fails.
+A program can promise a result whose type depends on its input: a reader that answers a Boolean in one mode and a function in another, or a packet that carries its own mode. This book asks how a small language can check such a program before it runs, and how a successful check can be justified by rules. We answer by building the language in Lean, stating its rules as inductive definitions and proving what the rules guarantee.
 
-The second half of the book uses Lean as a language for describing other languages. We define the syntax and rules of a small object language and prove properties of its evaluation, binding and typing: Chapters 7–14 cover evaluation, substitution, type safety, annotated type inference, normalization and polymorphism. Chapters 15–20 add dependent products and universes and end with a small core type checker whose successful answers we prove sound. Chapter 21 is a supplement on values.
+The book has three parts and nine chapters, and one running example, a signal reader, grows through all of them. Part 1 (Chapters 1–3) executes and types a simple language: one-step semantics and determinism, functions and capture-avoiding substitution, and type safety. Part 2 (Chapters 4–7) lets types depend on values: computation inside types and universes, dependent functions, dependent pairs, and identity with transport. Part 3 (Chapters 8–9) turns the rules into a bidirectional checker and proves that each of its successful answers is a derivation.
 
-The book assumes some programming experience, preferably in a typed functional language. It introduces proofs and Lean from the beginning and uses only the Lean core library. The main text to read alongside is Samuel Mimram's _Program = Proof_; Pierce's _Types and Programming Languages_, Nederpelt and Geuvers's _Type Theory and Formal Proof_ and _The Little Typer_ are consulted where a chapter says so. [Sources and licences](sources/index.html) lists editions, page links and terms of use. The text of this book is licensed under CC BY 4.0 and its code, including every Lean block and starter file, under the Apache License 2.0.
+The book assumes some programming experience and no prior proofs. It introduces Lean from Chapter 1, uses only the Lean core library, and explains each Lean construct where a chapter first uses it. The main texts to read alongside are Samuel Mimram's _Program = Proof_ and _The Hitchhiker's Guide to Logical Verification_; [Sources and licences](sources/index.html) lists every work a chapter cites, with section and page links, and the terms of use. The text of this book is licensed under CC BY 4.0 and its code, including every Lean block and exercise file, under the Apache License 2.0.
 
-*How to read this book.* Chapters 1–6 form one sequence and should be read in order. Each chapter ends with three sections. *Exercises* states problems in prose and in Lean, with folded hints, and opens a Lean editor in the browser whose starter file already contains the definitions of this chapter and of the chapters it builds on. *Solutions and Further Reading* gives complete proofs with the same statements, so try the exercises first. *Sources and Formalization* names the source of each definition and exercise and says what the book build checks in Lean. The [glossary](glossary/index.html) gives the Korean equivalents of the technical terms.
+*How to read this book.* Read the chapters in order; each one builds on the definitions and results of the chapters before it. A chapter ends with *New Lean Constructs in This Chapter*, which collects the Lean features it introduced. Its exercise sheet, homework sheet and solutions are separate Lean files, offered in the panel below the chapter: the exercises practise the chapter's computations and proofs, the homework extends the language, and the solutions prove the same statements. The [glossary](glossary/index.html) gives the Korean equivalents of the technical terms.
 
-To work offline, install Lean with [elan](https://lean-lang.org/install/) and use the toolchain `leanprover/lean4:v4.36.0`. Every chapter's starter file can be downloaded from its exercises and checked with `lean`. Each statement left for you to prove is a `sorry`, so `lean` succeeds with a warning “declaration uses 'sorry'” at each of them. When no such warning remains and there is no error, the chapter's exercises are complete.
+To work offline, install Lean with [elan](https://lean-lang.org/install/) and use the toolchain `leanprover/lean4:v4.36.0`. Each sheet is a standalone file that already contains the definitions it needs, so `lean` can check it directly. Each statement left for you to prove is a `sorry`, so `lean` succeeds with a warning “declaration uses 'sorry'” at each of them. When no such warning remains and there is no error, the sheet is complete.
 
-We begin in [Chapter 1](chapter-01/index.html) by reading implication as the function type and proving the same proposition twice, once as a term and once with tactics.
+We begin in [Chapter 1](chapter-01/index.html) with a circuit that reads a signal, and ask why its next step is always determined.
 
 {include 1 DTBook.Ch01}
 
@@ -59,30 +47,6 @@ We begin in [Chapter 1](chapter-01/index.html) by reading implication as the fun
 {include 1 DTBook.Ch08}
 
 {include 1 DTBook.Ch09}
-
-{include 1 DTBook.Ch10}
-
-{include 1 DTBook.Ch11}
-
-{include 1 DTBook.Ch12}
-
-{include 1 DTBook.Ch13}
-
-{include 1 DTBook.Ch14}
-
-{include 1 DTBook.Ch15}
-
-{include 1 DTBook.Ch16}
-
-{include 1 DTBook.Ch17}
-
-{include 1 DTBook.Ch18}
-
-{include 1 DTBook.Ch19}
-
-{include 1 DTBook.Ch20}
-
-{include 1 DTBook.Ch21}
 
 {include 1 DTBook.Glossary}
 

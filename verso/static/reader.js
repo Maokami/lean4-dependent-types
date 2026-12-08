@@ -53,6 +53,33 @@ if (location.protocol === 'file:') {
   updateAlternate();
   window.addEventListener('hashchange', updateAlternate);
   const disclosures = [...document.querySelectorAll('.chapter-appendix, main .reading-detail')];
+  function showFirstEditionNotice() {
+    const study = document.querySelector('main .study');
+    const heading = document.querySelector('main h1');
+    if (!study?.dataset.firstEdition || !heading) return;
+    const korean = document.documentElement.lang === 'ko';
+    const source = study.dataset.repo + '/blob/' + study.dataset.firstEdition + '/verso/DTBook/' +
+      (korean ? 'Translations/' : '') + 'Ch' + study.dataset.chapter + '.lean';
+    let notice = document.querySelector('.first-edition-moved');
+    if (!notice) {
+      notice = document.createElement('p');
+      notice.className = 'passage-moved first-edition-moved';
+      notice.setAttribute('role', 'status');
+      const link = document.createElement('a');
+      link.href = source;
+      link.textContent = korean ? '저장소의 1판 원고' : 'the first edition\'s text';
+      if (korean) {
+        notice.append('1판 문단 링크라서 이 장의 처음으로 열었습니다. 2판의 같은 번호 장은 다른 내용을 다룹니다. 1판의 이 장은 ',
+                      link, '에서 읽을 수 있습니다.');
+      } else {
+        notice.append('This link points into the first edition. The second edition\'s chapter with this number ' +
+                      'covers different material, so the link opens the chapter. Read ', link, ' in the repository.');
+      }
+      const switcher = heading.nextElementSibling?.matches('.edition-switch') ? heading.nextElementSibling : heading;
+      switcher.after(notice);
+    }
+    window.scrollTo(0, 0);
+  }
   function reveal(hash) {
     let id;
     try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
@@ -63,11 +90,17 @@ if (location.protocol === 'file:') {
       location.replace(current.href);
       return;
     }
+    if (!target && /^ch\d{2}-/.test(id) && !id.includes('-v2-')) {
+      // Second-edition sections are tagged chNN-v2-sK, so chNN-sK... is a first-edition address.
+      // That chapter number now holds different material: open the chapter and name the old source.
+      showFirstEditionNotice();
+      return;
+    }
     if (!target && id.includes('-p-')) {
-      const section = document.getElementById(id.split('-p-')[0]);
+      const section = document.getElementById(id.split('-p-')[0].replace(/-v2$/, ''));
       if (section) {
         target = section;
-        let notice = document.querySelector('.passage-moved');
+        let notice = document.querySelector('.passage-moved:not(.first-edition-moved)');
         if (!notice) {
           notice = document.createElement('p');
           notice.className = 'passage-moved';

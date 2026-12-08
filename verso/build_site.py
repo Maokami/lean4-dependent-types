@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from editions import render, titles, update_pages
+from editions import render, titles, update_pages, write_first_edition_notices
 from korean_site import publish
 from study import finish_chapters
 from translation import CHAPTERS
@@ -107,6 +107,7 @@ def build(partial=False):
         finish_chapters(stage, titles(), commit)
         write_starters(stage)
         copy_licenses(stage)
+        write_first_edition_notices(stage)
         (stage / "release.json").write_text(
             json.dumps({"source_commit": commit}) + "\n", encoding="utf-8"
         )

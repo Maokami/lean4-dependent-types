@@ -43,13 +43,25 @@ run_cmd do
 '''
 
 
+def shared_modules():
+    """The shared language modules of the new edition and the chapters' companion files."""
+    return ([f'DTBook.Lang.{p.stem}' for p in sorted((BOOK / 'Lang').glob('*.lean'))]
+            + [f'DTBook.Demo.{p.stem}' for p in sorted((BOOK / 'Demo').glob('*.lean'))])
+
+
 def chapter_modules(edition):
+    from sheets import sheet_chapters, sheet_path
     if edition == 'en':
-        return [f'DTBook.{p.stem}' for p in sorted(BOOK.glob('Ch[0-9][0-9].lean'))]
+        chapters = [f'DTBook.{p.stem}' for p in sorted(BOOK.glob('Ch[0-9][0-9].lean'))]
+        solutions = [f'DTBook.Sheets.Ch{n:02}.Solutions' for n in sheet_chapters()]
+        return shared_modules() + chapters + solutions
     # Only Korean chapters that the site publishes; a waiting translation may still use old Lean.
     from translation import CHAPTERS, chapter_paths, publishable, state
     states = {n: state(n) for n in CHAPTERS if chapter_paths(n)[0].exists()}
-    return [f'DTBook.Translations.Ch{n:02}' for n in sorted(publishable(states))]
+    published = sorted(publishable(states))
+    solutions = [f'DTBook.Translations.Sheets.Ch{n:02}.Solutions' for n in sheet_chapters()
+                 if n in published and sheet_path(n, 'Solutions', True).exists()]
+    return [f'DTBook.Translations.Ch{n:02}' for n in published] + solutions
 
 
 def audit_source(modules):
@@ -85,15 +97,15 @@ def compile_module(source, name, root):
 
 
 def mutation_test():
-    """Replace an exported solution of Chapter 1 by sorry; the audit must name it."""
-    source = (BOOK / 'Ch01.lean').read_text(encoding='utf-8')
-    solution = 'fun g f a => g (f a)'
-    if source.count(solution) < 1:
+    """Replace an exported solution of Chapter 1's sheet by sorry; the audit must name it."""
+    source = (BOOK / 'Sheets' / 'Ch01' / 'Solutions.lean').read_text(encoding='utf-8')
+    solution = '(g : B → C) (f : A → B) (a : A) : C :=\n  g (f a)'
+    if source.count(solution) != 1:
         raise SystemExit('Mutation target missing: update axiom_audit.mutation_test with a Chapter 1 solution term')
     mutants = {
-        'AuditMutantSolution': source.replace(solution, 'sorry', 1),
-        'AuditMutantExtra': source.rstrip('\n') + '\n\n```lean\nnamespace Ch01\ntheorem auditMutant : True := sorry\nend Ch01\n```\n',
-        'AuditMutantAxiom': source.rstrip('\n') + '\n\n```lean\nnamespace Ch01\naxiom auditPostulate : False\ntheorem auditMutant : 1 = 2 := auditPostulate.elim\nend Ch01\n```\n',
+        'AuditMutantSolution': source.replace(solution, '(g : B → C) (f : A → B) (a : A) : C :=\n  sorry', 1),
+        'AuditMutantExtra': source.rstrip('\n') + '\n\nnamespace AuditMutant\ntheorem auditMutant : True := sorry\nend AuditMutant\n',
+        'AuditMutantAxiom': source.rstrip('\n') + '\n\nnamespace AuditMutant\naxiom auditPostulate : False\ntheorem auditMutant : 1 = 2 := auditPostulate.elim\nend AuditMutant\n',
     }
     with TemporaryDirectory() as tmp:
         for name, text in mutants.items():
@@ -104,7 +116,7 @@ def mutation_test():
                 raise SystemExit(f'{name}: the audit accepted a mutated solution\n{output[:3000]}')
             print(f'{name}: rejected ({expected})')
         if 'composeTerm depends on sorryAx' not in audit(['AuditMutantSolution'], extra_path=tmp)[1]:
-            raise SystemExit('AuditMutantSolution: the failure does not name Ch01.composeTerm')
+            raise SystemExit('AuditMutantSolution: the failure does not name composeTerm')
     print('Mutation test passed: solutions replaced by sorry or new axioms fail the audit.')
 
 

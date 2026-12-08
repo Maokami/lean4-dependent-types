@@ -6,12 +6,20 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from editions import titles
+from editions import FIRST_EDITION, FIRST_EDITION_MOVED, titles
 from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
 from translation import publishable, state
-from workbook import live_project, starter
+from workbook import live_project, present, starter
+from sheets import KINDS, published_name, sheet_chapters, standalone
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
+
+
+# First-edition addresses that the second edition must not resolve (PR #58 review): the 1st edition's
+# length-one vector example, a hashed passage in its Chapter 1, and a numbered section.
+FIRST_EDITION_LINKS = {1: ["ch01-s1-p-d5ce3dcef4b6", "ch01-s1"], 5: ["ch05-s1-p-example-5-1", "ch05-s1"],
+                       6: ["ch06-s2-p-definition-6-1"]}
+FIRST_EDITION_ID = re.compile(r'\bid="ch[0-9]{2}-s[0-9]+(?:-[^"]*)?"')
 
 
 class Chapter(HTMLParser):
@@ -50,12 +58,17 @@ def check_chapter(i, page, ko, served_revision):
     chapter = parsed(page)
     assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), i
     assert len(chapter.passages) == len(set(chapter.passages)) >= 5, i
-    assert all(anchor.startswith(f"ch{i:02}") for anchor in chapter.passages), i
+    assert all(anchor.startswith(f"ch{i:02}-v2-") for anchor in chapter.passages), i
+    # Second-edition sections are tagged chNN-v2-sK, so no first-edition passage or section ID resolves here;
+    # reader.js opens such a link at the chapter top with a first-edition notice.
+    assert not FIRST_EDITION_ID.search(page), (i, FIRST_EDITION_ID.search(page)[0])
+    assert not any(f'id="{old}"' in page for old in FIRST_EDITION_LINKS.get(i, [])), i
     assert page.count('class="passage-picker"') == 1 and page.count('id="study-together"') == 1, i
     assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons">'), i
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-chapter"] == f"{i:02}", i
     panel = chapter.panels[0]
     revision = panel["data-revision"]
+    assert panel["data-first-edition"] == FIRST_EDITION, i
     assert revision == served_revision, i
     assert panel["data-tag"] == f"Chapter {i:02}" and panel["data-site"].endswith("/"), i
     inline = "data-intake-endpoint" in panel
@@ -70,6 +83,10 @@ def check_chapter(i, page, ko, served_revision):
     source = f"/blob/{revision}/verso/DTBook/{'Translations/' if ko else ''}Ch{i:02}.lean"
     assert any(link.endswith(source) for link in chapter.links), (i, source)
     assert "docs/reader-guide.ko.md" in page and '<details class="feedback-progress">' in page, i
+    if i in sheet_chapters():
+        check_sheet_panel(i, page, chapter, ko)
+        assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
+        return chapter
     for name in SECTIONS[1 if ko else 0]:
         assert f'>{name}<span' in page, (i, name)
     kinds = [page.index(f'data-kind="{kind}"') for kind in ("exercises", "solutions", "sources")]
@@ -81,6 +98,18 @@ def check_chapter(i, page, ko, served_revision):
     assert lab["data-starter"] in chapter.links, i
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
     return chapter
+
+
+def check_sheet_panel(i, page, chapter, ko):
+    """A chapter with separate sheets offers them once, after its text, in the reader's edition."""
+    assert page.count('class="sheet-panel"') == 1 and not chapter.labs, i
+    assert page.index('class="sheet-panel"') < page.rindex('<nav class="prev-next-buttons">'), i
+    for name in SECTIONS[1 if ko else 0]:
+        assert f'>{name}<span' not in page, (i, name)
+    for kind in KINDS:
+        target = f"lean/{published_name(i, kind, ko)}"
+        assert target in chapter.links, (i, target)
+        assert (ROOT / target).read_text() == standalone(i, kind, ko), (i, target, "published sheet is out of date")
 
 
 def check_discussions(i, page, chapter, panel, inline):
@@ -128,8 +157,9 @@ def main():
         page = path.read_text()
         check_chapter(i, page, False, served_revision)
         check_registry(path, page, served_revision, i)
-        published = (ROOT / f"lean/chapter-{i:02}.lean").read_text()
-        assert published == starter(i), (i, "published starter is out of date")
+        if i in present():
+            published = (ROOT / f"lean/chapter-{i:02}.lean").read_text()
+            assert published == starter(i), (i, "published starter is out of date")
     for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js",
                   "reader.js", "reader.css", "korean-search.js"):
         assert (ROOT / "static" / asset).is_file(), asset
@@ -148,8 +178,15 @@ def main():
         if "<main" in html and page.parent.name != "lean":
             assert html.count('class="license-notice"') == 1 and 'href="LICENSE.txt"' in html, page
     check_third_party(ROOT)
+    # Addresses of first-edition chapters without a second-edition page lead to the chapter that took over.
+    for n, (_, _, moved) in FIRST_EDITION_MOVED.items():
+        assert n not in names, n
+        for prefix in ("", "ko/"):
+            notice = (ROOT / f"{prefix}chapter-{n:02}/index.html").read_text(encoding="utf-8")
+            assert f'href="../{"../ko/" if prefix else ""}chapter-{moved:02}/index.html"' in notice, (prefix, n)
+            assert "<main" not in notice and "blob/3ffd306" in notice, (prefix, n)
     mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
-    print(f"{len(names)} chapters checked, with reader tools ({mode}) and Lean workbook starters.")
+    print(f"{len(names)} chapters checked, with reader tools ({mode}), sheet panels and first-edition address handling.")
 
     translated = 0
     states = {number: state(number) for number in names}
@@ -184,7 +221,8 @@ def main():
         check_registry(path, korean, served_revision, number)
         assert en.passages == ko.passages, (slug, "bilingual passage IDs")
         assert en.panels[0]["data-revision"] == ko.panels[0]["data-revision"], number
-        assert en.labs[0]["data-starter"] == ko.labs[0]["data-starter"], number
+        if number in present():
+            assert en.labs[0]["data-starter"] == ko.labs[0]["data-starter"], number
     print(f"Korean edition: {translated} current chapters with passage parity; the others link to the English text.")
 
     # Both language choices should open the same book UI, including when the sidebar is collapsed.

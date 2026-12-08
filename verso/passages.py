@@ -36,7 +36,9 @@ def address_passages(page):
         key = (label[1].lower() + '-' + label[2].replace('.', '-') if label
                else 'exercise-' + numbered[1].replace('.', '-') if numbered
                else hashlib.sha256(text.encode()).hexdigest()[:12])
-        base = f'{section}-p-{key}'
+        # Sections carry the edition (chNN-v2-sK); passages before the first section get it here, so no
+        # second-edition address coincides with a first-edition one.
+        base = f'{section}-v2-p-{key}' if re.fullmatch(r'ch[0-9]{2}', section) else f'{section}-p-{key}'
         counts[base] = count = counts.get(base, 0) + 1
         if label:
             example = base if label[1] == 'Example' else None

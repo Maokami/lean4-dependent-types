@@ -235,6 +235,28 @@ class SetupRepositoryTests(unittest.TestCase):
                 redirect_stderr(io.StringIO()):
             self.assertIsNone(study.reader_intake_config())
 
+    def test_site_address_host_is_case_insensitive(self):
+        # Issue #71: GitHub spells the owner Maokami, so the Pages default had a capital M and
+        # the case-sensitive comparison switched the in-site intake off.
+        sys.path.insert(0, str(ROOT / 'verso'))
+        import study
+        self.assertEqual(study.site_url('https://Maokami.GitHub.io/lean4-dependent-types'),
+                         'https://maokami.github.io/lean4-dependent-types/')
+        self.assertEqual(study.site_url('https://maokami.github.io/Lean4/'), 'https://maokami.github.io/Lean4/')
+        env = {'READER_INTAKE_ENDPOINT': ENDPOINT, 'READER_INTAKE_SITEKEY': SITEKEY}
+        for site in ('https://Maokami.github.io/lean4-dependent-types/',
+                     'HTTPS://MAOKAMI.GITHUB.IO/lean4-dependent-types'):
+            with self.subTest(site=site), patch.dict(study.os.environ, env | {'BOOK_SITE_URL': site}, clear=True):
+                self.assertEqual(study.reader_intake_config(), (ENDPOINT, SITEKEY))
+        # The path stays case-sensitive: a different repository path is a different site.
+        with patch.dict(study.os.environ, env | {'BOOK_SITE_URL': 'https://maokami.github.io/Lean4-Dependent-Types/'},
+                        clear=True), redirect_stderr(io.StringIO()):
+            self.assertIsNone(study.reader_intake_config())
+        # Without the variable the workflow passes an empty value and the build uses the default.
+        pages = (ROOT / '.github/workflows/pages.yml').read_text()
+        self.assertIn('BOOK_SITE_URL: ${{ vars.BOOK_SITE_URL }}', pages)
+        self.assertNotIn('repository_owner', pages)
+
     def test_custom_domain_with_existing_intake_variables_stops_before_writing(self):
         fake = FakeGh(labels=list(setup.LABELS), secrets=setup.REQUIRED_SECRETS,
                       variables=(*setup.REQUIRED_VARIABLES, 'READER_INTAKE_ENDPOINT', 'READER_INTAKE_SITEKEY'))
