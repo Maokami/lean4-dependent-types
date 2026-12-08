@@ -90,11 +90,12 @@ class ClosingIssuesTests(unittest.TestCase):
         return subprocess.CompletedProcess(command, 0)
 
     def run_plan(self, *, synchronize=False):
-        name = 'pull_request_target' if synchronize else 'workflow_run'
-        event = ({'number': self.pr['number'], 'action': 'synchronize'} if synchronize
-                 else {'workflow_run': {'name': 'Continuous reader feedback'}})
+        # A push to the PR reaches the follow-up through PR activity and pr_event.
+        event = {'workflow_run': {'name': 'PR activity', 'path': '.github/workflows/pr-activity.yml'}
+                 if synchronize else {'name': 'Continuous reader feedback'}}
         self.event.write_text(json.dumps(event))
-        with patch.dict(os.environ, {'GITHUB_EVENT_NAME': name}):
+        number = str(self.pr['number']) if synchronize else ''
+        with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_run', 'PR_NUMBER': number}):
             actions.main()
 
     def add_record(self, kind, number, disposition, *, key=None):

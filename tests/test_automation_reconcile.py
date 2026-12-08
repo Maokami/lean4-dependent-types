@@ -11,6 +11,12 @@ from review_capacity import infra_start_failure
 
 
 class ReconcileTests(unittest.TestCase):
+    def setUp(self):
+        # Closed-PR recovery has its own tests; keep other planner tests offline.
+        closed = patch.object(reconcile, 'closed_proposals', return_value=())
+        closed.start()
+        self.addCleanup(closed.stop)
+
     def test_lost_pages_push(self):
         head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}
         now = datetime(2026, 12, 2, 17, 11, tzinfo=timezone.utc)
@@ -244,3 +250,70 @@ class ReconcileTests(unittest.TestCase):
             self.assertEqual(writes, [(f'{reconcile.ROOT}/actions/workflows/{reconcile.FOLLOWUP}/dispatches',
                                       {'ref': reconcile.BASE, 'inputs': {'retry_failed': 'false'}}),
                                       (f'{reconcile.ROOT}/actions/runs/46928217536/rerun', {})])
+
+
+class ClosedRecoveryTests(unittest.TestCase):
+    now = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
+
+    def proposal(self, number, closed_minutes_ago, **change):
+        closed = (self.now - timedelta(minutes=closed_minutes_ago)).isoformat().replace('+00:00', 'Z')
+        pr = {'number': number, 'state': 'closed', 'closed_at': closed, 'updated_at': closed, 'merged_at': None,
+              'user': {'login': 'github-actions[bot]'}, 'labels': [{'name': 'reader proposal'}],
+              'author_association': 'NONE', 'base': {'ref': reconcile.BASE},
+              'head': {'repo': {'full_name': reconcile.REPO}}}
+        pr.update(change)
+        return pr
+
+    def receipt(self, number, conclusion='success', minutes_ago=5, **change):
+        run = {'event': 'workflow_dispatch', 'actor': {'login': 'github-actions[bot]'}, 'status': 'completed',
+               'conclusion': conclusion, 'display_title': f'Recover PR #{number} follow-up',
+               'created_at': (self.now - timedelta(minutes=minutes_ago)).isoformat().replace('+00:00', 'Z')}
+        run.update(change)
+        return run
+
+    def test_closed_proposals_include_forks_and_stop_after_the_window(self):
+        fork_merged = self.proposal(2, 60, user={'login': 'reader'}, merged_at='2026-12-08T11:00:00Z',
+                                    head={'repo': {'full_name': 'reader/fork'}})
+        fork_unmerged = self.proposal(3, 60, user={'login': 'reader'}, head={'repo': {'full_name': 'reader/fork'}})
+        unlabeled = self.proposal(4, 60, labels=[])
+        old_closed = self.proposal(5, 8 * 24 * 60, updated_at=self.proposal(5, 60)['updated_at'])
+        same_repo = self.proposal(1, 60)
+        stale = self.proposal(6, 8 * 24 * 60)
+        after = self.proposal(7, 60)
+        listing = [same_repo, fork_merged, fork_unmerged, unlabeled, old_closed, stale, after]
+        with patch.object(reconcile, 'iter_pages', return_value=iter(listing)) as pages:
+            self.assertEqual([pr['number'] for pr in reconcile.closed_proposals(self.now)], [1, 2])
+            self.assertIn('/pulls?state=closed&base=main&sort=updated&direction=desc', pages.call_args.args[0])
+
+    def test_recovery_once_per_closing_with_grace_and_bounded_failures(self):
+        pr = self.proposal(9, 30)
+        cases = [
+            ('no receipt', pr, [], True),
+            ('within grace', self.proposal(9, 5), [], False),
+            ('success receipt', pr, [self.receipt(9)], False),
+            ('receipt for another PR', pr, [self.receipt(19)], True),
+            ('receipt before this closing', pr, [self.receipt(9, minutes_ago=60)], True),
+            ('human dispatch', pr, [self.receipt(9, actor={'login': 'Maokami'})], True),
+            ('in progress', pr, [self.receipt(9, status='in_progress', conclusion=None)], False),
+            ('two failures', pr, [self.receipt(9, 'failure')] * 2, True),
+            ('three failures', pr, [self.receipt(9, 'failure')] * 3, False),
+        ]
+        for label, candidate, runs, expected in cases:
+            with self.subTest(case=label):
+                self.assertEqual(reconcile.needs_closed_followup(candidate, runs, self.now), expected)
+
+    def test_planner_dispatches_each_closed_proposal(self):
+        head = {'sha': 'head', 'commit': {'committer': {'date': '2020-01-01T00:00:00Z'}}}
+        closed = [self.proposal(9, 30), self.proposal(10, 30, head={'repo': {'full_name': 'reader/fork'}},
+                                                     user={'login': 'reader'}, merged_at='2026-12-08T11:00:00Z')]
+        followups = [self.receipt(10)]
+        with patch.object(reconcile, 'datetime', wraps=datetime) as clock, patch.object(
+                reconcile, 'api', return_value=head), patch.object(reconcile, 'pages', return_value=[]), patch.object(
+                reconcile, 'closed_proposals', return_value=closed), patch.object(
+                reconcile, 'history', side_effect=lambda wf, *a: followups if wf == reconcile.FOLLOWUP else []) as history, patch.object(
+                reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False), patch.dict(
+                os.environ, TEXTBOOK_AI_MODE='off'):
+            clock.now.return_value = self.now
+            self.assertEqual(list(reconcile.plan()),
+                             [(reconcile.FOLLOWUP, {'pull_request': '9', 'retry_failed': 'false'})])
+            self.assertIn(((reconcile.FOLLOWUP, closed[0]['closed_at']),), [c[:1] for c in history.call_args_list])

@@ -10,6 +10,7 @@ from translation_intake import trusted_translation
 from reader_feedback import automation_author, api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
 CONTEXT = 'Textbook verification'
+QUEUE = 'reader-feedback.lock.yml'
 CLOSE_LABEL = 'close after publication'
 CLOSES_MANAGED = '<!-- reader-closes:managed -->'
 CLOSES_START = '<!-- reader-closes:start -->'
@@ -156,11 +157,31 @@ def close_published_issue(pr, number, records):
                    text=True, check=True, capture_output=True)
 
 
-def decision_releases_queue(event_name, event, pr):
-    return (event_name == 'pull_request_target' and event.get('action') == 'closed'
-            and trusted_proposal(pr) and pr.get('state') == 'closed'
+def decision_releases_queue(pr):
+    """A closed same-repository proposal resumes the queue once, from current state."""
+    if not (trusted_proposal(pr) and pr.get('state') == 'closed' and pr.get('closed_at')
             and pr.get('base', {}).get('ref') == 'main'
-            and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO)
+            and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO):
+        return False
+    runs = api(f'repos/{REPO}/actions/workflows/{QUEUE}/runs?per_page=1')['workflow_runs']
+    return not any(run['created_at'] >= pr['closed_at'] for run in runs)
+
+
+def reopened_since(pr, existing):
+    """Retry a failed verification once after the latest reopening of the PR."""
+    if not existing or existing.get('state') not in ('failure', 'error'):
+        return False
+    reopened = [e['created_at'] for e in pages(f'repos/{REPO}/issues/{pr["number"]}/events')
+                if e.get('event') == 'reopened']
+    return bool(reopened) and max(reopened) > (existing.get('updated_at') or '')
+
+
+def pull_request_number():
+    """The one PR named by a PR activity run or a recovery dispatch, if any."""
+    value = os.environ.get('PR_NUMBER', '')
+    if value and not re.fullmatch('[1-9][0-9]*', value):
+        raise ValueError('PR_NUMBER must be a pull request number')
+    return value or None
 
 
 def needs_book_check(existing, *, retry=False):
@@ -350,8 +371,9 @@ def main():
         if not re.fullmatch('[0-9a-f]{40}', revision) or revision != published_head():
             raise ValueError('Requested revision is not the current successful Pages deployment')
         is_publish = True
-    if event_name == 'pull_request_target':
-        proposals = [api(f'repos/{REPO}/pulls/{event["number"]}')]
+    number = pull_request_number()
+    if number and not is_publish:
+        proposals = [api(f'repos/{REPO}/pulls/{number}')]
     else:
         proposals = pages(f'repos/{REPO}/pulls?state={"closed" if is_publish else "open"}')
     selected = []
@@ -371,12 +393,13 @@ def main():
             continue
         if not translation:
             notify(pr)
-        wake_queue = wake_queue or decision_releases_queue(event_name, event, pr)
+        wake_queue = wake_queue or decision_releases_queue(pr)
         if not automation_author(pr) or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
             continue
         statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
         existing = next((s for s in statuses if s['context'] == CONTEXT), None)
-        retry = (event_name == 'workflow_dispatch' and inputs.get('retry_failed', 'true') == 'true') or (event_name == 'pull_request_target' and event.get('action') == 'reopened')
+        retry = ((event_name == 'workflow_dispatch' and inputs.get('retry_failed', 'true') == 'true')
+                 or (number is not None and reopened_since(pr, existing)))
         if not needs_book_check(existing, retry=retry):
             continue
         selected.append({'number': pr['number'], 'sha': pr['head']['sha'], 'base': pr['base']['sha']})
