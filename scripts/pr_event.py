@@ -72,11 +72,15 @@ def resolve(repo, run_id):
                 and (pr['base'].get('repo') or {}).get('full_name') == repo
                 and (pr['head'].get('repo') or {}).get('id') == head_repo
                 and pr['head'].get('ref') == run.get('head_branch')
-                and run['head_sha'] in (pr['head']['sha'], pr.get('merge_commit_sha'))):
+                and matches_head(run, pr)):
             matches.append(pr)
     if len(matches) != 1:
         return None, f'{len(matches)} pull requests match run {run_id}'
     return (run, matches[0]), ''
+
+
+def matches_head(run, pr):
+    return run['head_sha'] in (pr['head']['sha'], pr.get('merge_commit_sha'))
 
 
 def runs_after(repo, run, moment):
@@ -126,13 +130,14 @@ def deferred(index, runs, pr):
 def owner(runs, run, pr):
     """The run that carries a lifecycle event: the first run after it that could process it.
 
-    A failed run, a run superseded by a push, or a run that finished while an earlier
+    A failed run, a run that can no longer resolve the current head, a run superseded
+    by a push, or a run that finished while an earlier
     unsuperseded run was still in progress (and therefore deferred) hands the event to
     the next run of the same head, once. An earlier unsuperseded run that is still running
     keeps the event undecided until it completes or a push supersedes it.
     """
     for index, candidate in enumerate(runs):
-        if superseded(candidate, runs[index + 1:], pr):
+        if not matches_head(candidate, pr) or superseded(candidate, runs[index + 1:], pr):
             continue
         if candidate['id'] == run['id']:
             return candidate
@@ -149,9 +154,10 @@ def state_change(repo, run, pr):
     The run itself does not say which activity started it, and a pull request can
     rewrite pr-activity.yml, so the activity is read from GitHub records instead: each
     lifecycle event near the run belongs to one PR activity run of the PR's head (see
-    owner()). A label run shortly after an opening is therefore not a state change, a
-    push right after an opening takes over the opening once, and one lifecycle event
-    wakes triage at most once.
+    owner()). Each event wakes triage at most once on the current head. The producer
+    records do not show whether consumers already handled the previous head, so
+    handing off to the new head can repeat a wake-up. This keeps the event from being
+    lost when the previous consumer first sees the PR after the push.
     """
     start = when(run['created_at'])
     times = [pr['created_at']] + ([pr['closed_at']] if pr.get('closed_at') else [])
