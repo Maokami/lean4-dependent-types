@@ -1,0 +1,207 @@
+name: Codex review gate
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number
+        required: true
+        type: number
+  workflow_run:
+    workflows: [PR activity]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  identify:
+    if: >-
+      (github.event.pull_request && github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request) ||
+      (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch) ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.path == '.github/workflows/pr-activity.yml' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.id &&
+        github.event.workflow_run.head_repository.full_name != github.repository &&
+        github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: read
+    outputs:
+      number: ${{ steps.pr.outputs.number }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
+          FORK_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
+          FORK_REPO_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          # Fork PR runs have read-only tokens. Use the existing PR activity
+          # signal and look up the fork branch in the base repository.
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            PR_NUMBER=$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f state=open -f base=main -f per_page=100 -f head="$FORK_REPO_OWNER:$HEAD_BRANCH" \
+              --jq ".[] | select(.head.repo.id == $FORK_REPO_ID) | .number")
+          fi
+          if [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: identify
+    if: needs.identify.outputs.number != ''
+    concurrency:
+      group: codex-review-gate-${{ needs.identify.outputs.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+      issues: read
+      statuses: write
+    steps:
+      - name: Publish Codex review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.identify.outputs.number }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+
+          CODEX = 'chatgpt-codex-connector[bot]'
+          TEXTBOOK_BOT = re.compile(r'maokami-[a-z0-9-]+-textbook\[bot\]')
+          MARKER = '<!-- codex-review-state:v1'
+          STATE = re.compile(re.escape(MARKER) + r'\s+(.*?)\s*-->', re.DOTALL)
+          THREADS = """
+          query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) {
+            repository(owner: $owner, name: $repo) {
+              pullRequest(number: $pr) {
+                reviewThreads(first: 100, after: $endCursor) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes {
+                    isResolved isOutdated
+                    comments(first: 1) { nodes { author { login } } }
+                  }
+                }
+              }
+            }
+          }
+          """
+
+
+          def api(*args):
+              return json.loads(subprocess.check_output(['gh', 'api', *args], text=True))
+
+
+          def rest_pages(path):
+              return [
+                  item
+                  for page in api(f'{path}?per_page=100', '--paginate', '--slurp')
+                  for item in page
+              ]
+
+
+          def review_threads(repo, number):
+              owner, name = repo.split('/')
+              pages = api(
+                  'graphql', '--paginate', '--slurp', '-f', f'query={THREADS}',
+                  '-f', f'owner={owner}', '-f', f'repo={name}', '-F', f'pr={number}',
+              )
+              return [
+                  thread for page in pages
+                  for thread in page['data']['repository']['pullRequest']['reviewThreads']['nodes']
+              ]
+
+
+          def is_codex(user):
+              return (user or {}).get('login') == CODEX
+
+
+          def latest_state(comments):
+              summaries = [comment for comment in comments if MARKER in (comment.get('body') or '')]
+              if summaries:
+                  body = max(summaries, key=lambda comment: (comment['updated_at'], comment['id']))['body']
+                  marker = STATE.search(body)
+                  if marker:
+                      try:
+                          return json.loads(marker[1])['code_review']
+                      except (ValueError, KeyError, TypeError):
+                          pass
+              return None
+
+
+          def evaluate(pr, comments, reviews, threads):
+              if pr['draft']:
+                  return 'pending', 'Pull request is a draft'
+              codex_comments = [comment for comment in comments if is_codex(comment['user'])]
+              codex_threads = [
+                  thread for thread in threads
+                  if any(is_codex(comment['author']) for comment in thread['comments']['nodes'])
+              ]
+              if any(not thread['isResolved'] and not thread['isOutdated'] for thread in codex_threads):
+                  return 'failure', 'Codex review has unresolved threads'
+              state = latest_state(codex_comments)
+              if isinstance(state, dict):
+                  if state.get('has_unresolved_findings') is True:
+                      return 'failure', 'Codex review has unresolved findings'
+                  if (
+                      state.get('commit_sha') == pr['head']['sha']
+                      and state.get('status') == 'completed'
+                      and state.get('has_unresolved_findings') is False
+                  ):
+                      return 'success', 'Codex review completed for this commit'
+              author = pr['user']
+              login = author['login']
+              if (
+                  author['type'] == 'Bot'
+                  and (login == 'github-actions[bot]' or TEXTBOOK_BOT.fullmatch(login))
+                  and not codex_comments
+                  and not codex_threads
+                  and not any(is_codex(review['user']) for review in reviews)
+              ):
+                  return 'success', 'Trusted automation pull request without Codex review'
+              return 'pending', 'Waiting for Codex review of this commit'
+
+
+          def publish(repo, number):
+              path = f'repos/{repo}/pulls/{number}'
+              pr = api(path)
+              if pr['state'] != 'open':
+                  return
+              head = pr['head']['sha']
+
+              def post(result):
+                  latest = api(path)
+                  if latest['state'] == 'open' and latest['head']['sha'] == head and latest['draft'] == pr['draft']:
+                      state, description = result
+                      api(
+                          f'repos/{repo}/statuses/{head}', '--method', 'POST',
+                          '-f', 'context=Codex review', '-f', f'state={state}', '-f', f'description={description}',
+                      )
+
+              try:
+                  result = evaluate(pr, [], [], []) if pr['draft'] else evaluate(
+                      pr, rest_pages(f'repos/{repo}/issues/{number}/comments'),
+                      rest_pages(f'{path}/reviews'), review_threads(repo, number),
+                  )
+              except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
+                  post(('pending', 'Unable to verify Codex review'))
+                  raise
+              post(result)
+
+
+          if __name__ == '__main__':
+              publish(os.environ['GITHUB_REPOSITORY'], int(os.environ['PR_NUMBER']))
+          PY

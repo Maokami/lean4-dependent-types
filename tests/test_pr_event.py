@@ -173,16 +173,26 @@ class PrEventTests(unittest.TestCase):
         with patch.object(pr_event, 'api', Fake(opening, [moved], producer_runs=[opening, push])):
             self.assertEqual(pr_event.outputs(REPO, '6')['valid'], 'false')
 
-    def test_an_opening_is_carried_by_one_run_only(self):
+    def test_push_after_opening_run_finishes_takes_over_before_consumption(self):
+        opened = '2026-12-08T00:00:40Z'
+        opening = run(id=6, created_at='2026-12-08T00:00:41Z', updated_at='2026-12-08T00:00:45Z')
+        push = run(id=7, head_sha=OTHER, created_at='2026-12-08T00:00:50Z', updated_at='2026-12-08T00:00:54Z')
+        label = run(id=8, head_sha=OTHER, created_at='2026-12-08T00:00:56Z')
+        moved = pull(created_at=opened, head={'sha': OTHER, 'repo': {'id': 1, 'full_name': REPO}})
+        # The consumers first see the PR at :55, after the push moved its head.
+        with patch.object(pr_event, 'api', Fake(opening, [moved], producer_runs=[opening, push])):
+            self.assertEqual(pr_event.outputs(REPO, '6')['valid'], 'false')
+        self.assertEqual(outputs(Fake(push, [moved], producer_runs=[opening, push]))['state_change'], 'true')
+        with patch.object(pr_event, 'api', Fake(label, [moved], producer_runs=[opening, push, label])):
+            self.assertEqual(pr_event.outputs(REPO, '8')['state_change'], 'false')
+
+    def test_an_opening_is_carried_by_one_run_on_the_current_head(self):
         opened = '2026-12-08T00:00:40Z'
         opening = run(id=6, created_at='2026-12-08T00:00:41Z', updated_at='2026-12-08T00:00:45Z')
         push = run(id=7, head_sha=OTHER, created_at='2026-12-08T00:00:50Z', updated_at='2026-12-08T00:01:10Z')
-        # The opening run finished before the push: it resolved and carried the opening.
         with patch.object(pr_event, 'api', Fake(opening, [pull(created_at=opened)], producer_runs=[opening])):
             self.assertEqual(pr_event.outputs(REPO, '6')['state_change'], 'true')
         moved = pull(created_at=opened, head={'sha': OTHER, 'repo': {'id': 1, 'full_name': REPO}})
-        with patch.object(pr_event, 'api', Fake(push, [moved], producer_runs=[opening, push])):
-            self.assertEqual(pr_event.outputs(REPO, '7')['state_change'], 'false')
         # Reversed completion order (CV #28): the push run finishes first while the
         # opening run of head SHA is still running. The opening run is already superseded
         # and can never resolve the moved PR, so the push run carries the opening once;
