@@ -154,9 +154,10 @@ def state_change(repo, run, pr):
     The run itself does not say which activity started it, and a pull request can
     rewrite pr-activity.yml, so the activity is read from GitHub records instead: each
     lifecycle event near the run belongs to one PR activity run of the PR's head (see
-    owner()). A label run shortly after an opening is therefore not a state change, a
-    push right after an opening takes over the opening once, and one lifecycle event
-    wakes triage at most once on the current head.
+    owner()). Each event wakes triage at most once on the current head. The producer
+    records do not show whether consumers already handled the previous head, so
+    handing off to the new head can repeat a wake-up. This keeps the event from being
+    lost when the previous consumer first sees the PR after the push.
     """
     start = when(run['created_at'])
     times = [pr['created_at']] + ([pr['closed_at']] if pr.get('closed_at') else [])

@@ -193,6 +193,9 @@ class PrEventTests(unittest.TestCase):
         with patch.object(pr_event, 'api', Fake(opening, [pull(created_at=opened)], producer_runs=[opening])):
             self.assertEqual(pr_event.outputs(REPO, '6')['state_change'], 'true')
         moved = pull(created_at=opened, head={'sha': OTHER, 'repo': {'id': 1, 'full_name': REPO}})
+        # The push takes over even when the old consumer already ran. The consumer
+        # history is unavailable, so a wake-up on each head protects against losing it.
+        self.assertEqual(outputs(Fake(push, [moved], producer_runs=[opening, push]))['state_change'], 'true')
         # Reversed completion order (CV #28): the push run finishes first while the
         # opening run of head SHA is still running. The opening run is already superseded
         # and can never resolve the moved PR, so the push run carries the opening once;

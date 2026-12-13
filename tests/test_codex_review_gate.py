@@ -17,6 +17,7 @@ GATE: dict[str, Any] = {}
 exec(compile(SOURCE, '<codex-review-gate>', 'exec'), GATE)  # noqa: S102
 EVALUATE = GATE['evaluate']
 CODEX = {'login': 'chatgpt-codex-connector[bot]', 'type': 'Bot'}
+CODEX_THREAD_AUTHOR = {'login': 'chatgpt-codex-connector', '__typename': 'Bot'}
 HUMAN = {'login': 'reader', 'type': 'User'}
 ACTIONS = {'login': 'github-actions[bot]', 'type': 'Bot'}
 TEXTBOOK = {'login': 'maokami-pl-textbook[bot]', 'type': 'Bot'}
@@ -36,7 +37,7 @@ def summary(*, head=HEAD, status='completed', unresolved=False, author=CODEX, id
     }
 
 
-def thread(*, resolved=False, outdated=False, author=CODEX):
+def thread(*, resolved=False, outdated=False, author=CODEX_THREAD_AUTHOR):
     return {
         'isResolved': resolved, 'isOutdated': outdated,
         'comments': {'nodes': [{'author': author}]},
@@ -103,7 +104,9 @@ class CodexReviewGateTests(unittest.TestCase):
             ('thread without summary', pull(), [], [], [thread()], 'failure'),
             ('outdated Codex thread', pull(), [summary()], [], [thread(outdated=True)], 'success'),
             ('resolved Codex thread', pull(), [summary()], [], [thread(resolved=True)], 'success'),
-            ('human thread', pull(), [summary()], [], [thread(author=HUMAN)], 'success'),
+            ('human thread', pull(), [summary()], [], [thread(author={'login': 'reader', '__typename': 'User'})], 'success'),
+            ('matching login but not a bot', pull(), [summary()], [],
+             [thread(author={**CODEX_THREAD_AUTHOR, '__typename': 'User'})], 'success'),
             ('deleted thread author', pull(), [summary()], [], [thread(author=None)], 'success'),
             ('no activity', pull(), [], [], [], 'pending'),
             ('actions bot', pull(author=ACTIONS), [], [], [], 'success'),
@@ -117,6 +120,11 @@ class CodexReviewGateTests(unittest.TestCase):
         for label, pr, comments, reviews, threads, expected in cases:
             with self.subTest(label=label):
                 self.assertEqual(EVALUATE(pr, comments, reviews, threads)[0], expected)
+
+    def test_unresolved_findings_status_explains_how_to_request_another_review(self):
+        state, description = EVALUATE(pull(), [summary(unresolved=True)], [], [])
+        self.assertEqual(state, 'failure')
+        self.assertIn('@codex review', description)
 
     def test_publish_reads_paginated_api_and_posts_to_live_head(self):
         repo, number = 'owner/book', 5
@@ -137,6 +145,7 @@ class CodexReviewGateTests(unittest.TestCase):
             if endpoint == 'graphql':
                 self.assertEqual(flags[:2], ['--paginate', '--slurp'])
                 self.assertIn('$endCursor', flags[3])
+                self.assertIn('author { login __typename }', flags[3])
                 self.assertEqual(flags[-2:], ['-F', 'pr=5'])
                 return json.dumps([
                     {'data': {'repository': {'pullRequest': {'reviewThreads': {'nodes': nodes}}}}}

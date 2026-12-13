@@ -80,7 +80,7 @@ jobs:
           import re
           import subprocess
 
-          CODEX = 'chatgpt-codex-connector[bot]'
+          CODEX_LOGIN = 'chatgpt-codex-connector'
           TEXTBOOK_BOT = re.compile(r'maokami-[a-z0-9-]+-textbook\[bot\]')
           MARKER = '<!-- codex-review-state:v1'
           STATE = re.compile(re.escape(MARKER) + r'\s+(.*?)\s*-->', re.DOTALL)
@@ -92,7 +92,7 @@ jobs:
                   pageInfo { hasNextPage endCursor }
                   nodes {
                     isResolved isOutdated
-                    comments(first: 1) { nodes { author { login } } }
+                    comments(first: 1) { nodes { author { login __typename } } }
                   }
                 }
               }
@@ -125,8 +125,13 @@ jobs:
               ]
 
 
-          def is_codex(user):
-              return (user or {}).get('login') == CODEX
+          def is_rest_codex(user):
+              return (user or {}).get('login') == f'{CODEX_LOGIN}[bot]'
+
+
+          def is_graphql_codex(author):
+              author = author or {}
+              return author.get('__typename') == 'Bot' and author.get('login') == CODEX_LOGIN
 
 
           def latest_state(comments):
@@ -145,17 +150,17 @@ jobs:
           def evaluate(pr, comments, reviews, threads):
               if pr['draft']:
                   return 'pending', 'Pull request is a draft'
-              codex_comments = [comment for comment in comments if is_codex(comment['user'])]
+              codex_comments = [comment for comment in comments if is_rest_codex(comment['user'])]
               codex_threads = [
                   thread for thread in threads
-                  if any(is_codex(comment['author']) for comment in thread['comments']['nodes'])
+                  if any(is_graphql_codex(comment['author']) for comment in thread['comments']['nodes'])
               ]
               if any(not thread['isResolved'] and not thread['isOutdated'] for thread in codex_threads):
                   return 'failure', 'Codex review has unresolved threads'
               state = latest_state(codex_comments)
               if isinstance(state, dict):
                   if state.get('has_unresolved_findings') is True:
-                      return 'failure', 'Codex review has unresolved findings'
+                      return 'failure', 'Codex review has unresolved findings. Request @codex review.'
                   if (
                       state.get('commit_sha') == pr['head']['sha']
                       and state.get('status') == 'completed'
@@ -169,7 +174,7 @@ jobs:
                   and (login == 'github-actions[bot]' or TEXTBOOK_BOT.fullmatch(login))
                   and not codex_comments
                   and not codex_threads
-                  and not any(is_codex(review['user']) for review in reviews)
+                  and not any(is_rest_codex(review['user']) for review in reviews)
               ):
                   return 'success', 'Trusted automation pull request without Codex review'
               return 'pending', 'Waiting for Codex review of this commit'
