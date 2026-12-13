@@ -9,5 +9,6 @@ def main := manualMain (%doc DTBook) (config := {
   extraFiles := [("static", "static")]
   extraHead := #[
     {{<link rel="stylesheet" href="static/reader.css"/>}},
+    {{<link rel="stylesheet" href="static/textbook-ui.css"/>}},
     {{<script defer="defer" src="static/reader.js"></script>}}]
 })

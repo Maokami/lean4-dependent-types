@@ -1,5 +1,5 @@
--- English SHA-256: 85ca22b609f36c3b34cb620a8318f8b43d44319465495d37baf9a93f2f989306
--- Terminology SHA-256: f4258ee1fdfddda1e7733f64b4792da577483ffcb3fc73642a084d716f4da095
+-- English SHA-256: c06d171693d88f87926ec8a0d4980b032a1795839e96181438b90d67349920cb
+-- Terminology SHA-256: 3d5b5f4ea4ff6486367a725e5cbaddbe7f77d3a0160f6329f6e85ed546773aa0
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
@@ -13,6 +13,16 @@ tag := "ch05"
 file := "chapter-05"
 number := false
 %%%
+
+:::chapterGuide
+*이 장에서.* 의존 곱과 모티브를 갖는 의존 제거자를 도입하고, 신호 판독기에 타입을 붙이며, 치환이 타입 안까지 닿는 방식을 살펴본다.
+
+*선수 지식.* 4장(우주, 적형 문맥, 변환).
+
+*이어지는 내용.* 6장에서는 모드와 응답을 의존 쌍으로 함께 묶는다.
+:::
+
+*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Lang.DepMeta](lean/DepMeta.html) (치환) · [DTBook.Demo.Ch05](lean/Ch05.html) (반례) · [전체 Lean 소스](lean/index.html)
 
 4장의 판독기는 두 모드 중 하나로 응답한다. 응답을 받은 호출자가 정해야 할 것은 하나다. 이 응답을 함수로 호출해도 되는가? 4장은 응답의 타입을 모드 $`b`에서 계산되는 $`T(b)`로 적었다. 이 장은 그런 응답을 돌려주는 함수의 타입을 적는다. 4장의 변환은 타입 안에서도 계산이 통하게 하고, 의존 곱은 그 계산에 함수의 인자를 쓸 수 있게 한다. 이 장에서는 $`\mathsf{read}`를 만들고, $`\Gamma\vdash q:\mathsf{Bool}`이면 언제나 $`\Gamma\vdash\mathsf{read}\ q:T(q)`임을 증명한다. 그리고 적용 규칙이 왜 인자를 결과 타입에 치환해야 하는지 보인다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. 곱은 [§8.1.10 “Rules for Π-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377)을, 제거자는 [§8.3.6 “Booleans”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398)을 따르며, 그 규칙 $`\mathrm{ite}(t, x\mapsto A, u, v):A[t/x]`가 이 장의 의존 제거자다. _The Hitchhiker's Guide to Logical Verification_ §4.6의 규칙 App′와 Fun′도 의존 공역을 같은 방식으로 다룬다. 다만 그 책의 추상화에는 타입 주석이 붙고 이 장의 추상화에는 붙지 않는다.
 

@@ -1,6 +1,7 @@
--- English SHA-256: 9982127e1a241d3bf80d9045f54ee03e5a452a7f61dc83398b789d82fab96d6d
+-- English SHA-256: 6ff09a5f989741f56b1d421139701cc8eee2eb592e36ef328d5975016aedde3c
 -- Terminology SHA-256: 33196f1538b446f00968b5836db422407d0cad6555f62bac4b6aeec11ba867af
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Demo.Ch09
 import DTBook.Translations.Ch08
 import DTBook.Translations.Ch06
@@ -13,6 +14,16 @@ tag := "ch09"
 file := "chapter-09"
 number := false
 %%%
+
+:::chapterGuide
+*이 장에서.* 합성이나 검사가 성공할 때마다 적형 문맥과 타입 유도가 존재함을 증명하고, 판독기의 유도를 되찾으며, 완전성을 살핀다.
+
+*선수 지식.* 8장(양방향 검사기, 비교 증거, 연료 예산).
+
+*이어지는 내용.* [영한 용어집](glossary/index.html), [원서와 이용 조건](sources/index.html), [전체 Lean 4 모듈](lean/index.html)을 함께 살펴볼 수 있다.
+:::
+
+*Lean 4* · [DTBook.Demo.Ch09](lean/Ch09.html) (`core_sound`, `infer_sound`, `check_sound`) · [DTBook.Demo.Ch08](lean/Ch08.html) · [전체 Lean 소스](lean/index.html)
 
 # 9.1 ‘예’를 믿는다는 것
 %%%
@@ -62,6 +73,12 @@ example {n : Nat} {Γ : List E} {t A : E}
 
 end Dep.Check
 ```
+
+:::disclosure
+Lean 4 형식화 · `Dep.Check.core_sound`
+
+동반 모듈 `DTBook.Demo.Ch09`가 상호 건전성 정리 `core_sound`를 증명하고 거기서 `infer_sound`와 `check_sound`를 끌어낸다. [전체 증명 보기](lean/Ch09.html#core_sound).
+:::
 
 기대 타입을 왜 분류해야 할까? 항의 타입을 합성해 기대 타입과 비교하기만 하는 검사기도 그럴듯해 보인다. 보조정리 8.4에 따르면 그 검사기가 ‘예’라고 할 때도 변환이 따라온다. 다음 함수는 그 방향 전환만 떼어 낸 것으로, 8장의 실제 합성과 비교로 만들고 분류를 뺐다. 완전한 검사기는 아니다. 문맥을 검증하지 않고, λ 추상·쌍·반사성·조건식을 위한 전용 검사 경우도 없다.
 

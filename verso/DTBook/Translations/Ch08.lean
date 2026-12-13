@@ -1,6 +1,7 @@
--- English SHA-256: ee041ebbecf11ba46f8ccdfaad59144f9840cde0d988fef5a5e7cb839f1d3b32
--- Terminology SHA-256: 31f7635eb558045cae9b0da928ed63c531dd418f12d3859208ee08615dd4ae9b
+-- English SHA-256: f36458f79724e8401104a86c24765e1145581206cf153a22b5099a3756483bac
+-- Terminology SHA-256: 0d1e5e60dccdc316994a9bdee6b1cf8537158eaa5ce1182b7608687c53b5f2e7
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Demo.Ch08
 import DTBook.Translations.Ch07
 open Verso.Genre Manual
@@ -12,6 +13,16 @@ tag := "ch08"
 file := "chapter-08"
 number := false
 %%%
+
+:::chapterGuide
+*이 장에서.* 타입 부여를 합성과 검사로 나누고, 타입 주석과 변환 증거를 돌려주는 연료 기반 머리 축약을 더해 신호 판독기를 검사한다.
+
+*선수 지식.* 2부(4–7장: 변환, 의존 함수, 의존 쌍, 동일성).
+
+*이어지는 내용.* 9장에서는 이 검사기의 모든 성공 응답이 적형 문맥과 타입 유도를 줌을 증명한다.
+:::
+
+*Lean 4* · [DTBook.Demo.Ch08](lean/Ch08.html) (양방향 검사기와 `compare_sound`) · [DTBook.Lang.DepMeta](lean/DepMeta.html) · [전체 Lean 소스](lean/index.html)
 
 # 8.1 유도를 고르는 문제
 %%%
@@ -176,6 +187,12 @@ $$`\begin{aligned}
 _처음부터 트리가 같은 경우._ Lean 데이터의 등식으로 목표의 둘째 입력을 첫째 입력으로 바꾼다. 같은 트리 사이의 변환은 Refl이다. 트리가 다르면 두 축약 경로를 따로 구한다. $`A`에서 출발하는 경로에서는 결과 $`a`에 $`A\equiv a`가 붙는다는 사실을 유지한다. 다음 걸음이 없으면 Refl을 준다. 뿌리에서 방정식을 쓸 수 있으면 그 방정식 자체가 `Conv`의 생성자다. 거짓 조건에 놓인 제거자에서 Case-False를 쓰는 경우가 한 예다. 자식에서 걸음이 일어나면 해당 자리에는 자식의 변환을 넣고 나머지 자리에는 Refl을 넣어 합동을 만든다. 가령 적용의 인자에서 $`s\equiv s'`가 일어나면 적용의 합동으로 $`f\,s\equiv f\,s'`를 얻는다. 제거자에서 가족이 한 걸음 가면 합동 규칙의 가족 전제를 쓴다. 바인더는 트리에 그대로 남고 두 몸은 같은 바인더 아래에 있다. 두 경우 모두 한 걸음의 증명과 새 식에서 시작한 나머지 경로의 증명을 합성한다. 대입으로 식이 커져도 재귀 호출의 연료는 줄어든다.
 
 _두 경로가 모두 성공한 경우._ 증거를 각각 $`A\equiv a`와 $`B\equiv b`라고 하자. 끝 트리가 같으면 Lean 등식으로 $`a`와 $`b`를 같은 식으로 바꾼다. 둘째 증거의 방향을 뒤집어 Trans로 잇고 $`A\equiv B`를 얻는다. 끝 트리가 다르거나 어느 한쪽이 아직 끝나지 않았다면 성공 증거를 만들 경우 자체가 없다. 이 논증은 바인더 아래에서 계산했거나 입력 타입 자체가 형성 검사를 통과하지 못해도 증명을 준다. 형성은 타입 규칙이 다루므로 9장에서는 그쪽에서 형성의 근거를 따로 얻어야 한다.
+
+:::disclosure
+Lean 4 형식화 · `Dep.Check.compare_sound`
+
+동반 모듈 `DTBook.Demo.Ch08`이 `whnf`, `compare`, 그리고 증거 건전성 보조정리 `compare_sound`를 정의한다. [전체 증명 보기](lean/Ch08.html#compare_sound).
+:::
 
 # 8.6 예산과 세 응답
 %%%

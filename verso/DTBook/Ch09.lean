@@ -1,4 +1,5 @@
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Demo.Ch09
 import DTBook.Ch08
 import DTBook.Ch06
@@ -11,6 +12,16 @@ tag := "ch09"
 file := "chapter-09"
 number := false
 %%%
+
+:::chapterGuide
+*In this chapter.* Prove that every successful run of synthesis or checking produces a well-formed context and a typing derivation, recover derivations for the reader, and discuss completeness.
+
+*Prerequisites.* Chapter 8 (the bidirectional checker, comparison certificates, and fuel budgets).
+
+*Next.* Explore the [glossary](glossary/index.html), [sources](sources/index.html), and [all Lean 4 modules](lean/index.html).
+:::
+
+*Lean 4* · [DTBook.Demo.Ch09](lean/Ch09.html) (`core_sound`, `infer_sound`, `check_sound`) · [DTBook.Demo.Ch08](lean/Ch08.html) · [All Lean sources](lean/index.html)
 
 # 9.1 Trusting a Yes
 %%%
@@ -60,6 +71,12 @@ example {n : Nat} {Γ : List E} {t A : E}
 
 end Dep.Check
 ```
+
+:::disclosure
+Lean 4 formalization · `Dep.Check.core_sound`
+
+The companion module `DTBook.Demo.Ch09` proves the mutual soundness theorem `core_sound` and derives `infer_sound` and `check_sound` from it. [View full proof](lean/Ch09.html#core_sound).
+:::
 
 Why classify the expected type at all? A checker that only synthesizes a type for the term and compares it with the expected type looks reasonable, and by Lemma 8.4 every yes would come with a conversion. The following function is that direction switch on its own, built from the real synthesis and comparison of Chapter 8 with the classification left out. It is not a whole checker: it validates no context and has none of the dedicated checking cases for λ-abstractions, pairs, reflexivity and conditionals.
 

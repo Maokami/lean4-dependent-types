@@ -1,6 +1,7 @@
--- English SHA-256: 3328837b94365ca186d755246862d280b4d1dc7652254907cda3029e38415354
--- Terminology SHA-256: 489d24494ff2494de9ea949144db4e1cd148af0cd735f0a6e9ffaef9965dbfc2
+-- English SHA-256: 6b33cddc7b8c251ab2208724c31775c4a98b57edf5e937ff1ae7b474a3f86d13
+-- Terminology SHA-256: d70454d202322edbd2bcee703983d3b5eec986f9b15248fba1c39c7c0faf0efc
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Lang.SimpleMeta
 import DTBook.Demo.Ch03
 open Verso.Genre Manual
@@ -12,6 +13,16 @@ tag := "ch03"
 file := "chapter-03"
 number := false
 %%%
+
+:::chapterGuide
+*이 장에서.* 정준형, 진행, 보존을 증명해 닫힌 잘 타입된 항이 막힌 항에 이르지 않음을 보이고, 논리 관계로 정규화를 증명한다.
+
+*선수 지식.* 2장(함수, 동시 치환, 단순 타입 부여).
+
+*이어지는 내용.* 4장은 통합 문법, 우주, 타입 안의 계산으로 2부를 연다.
+:::
+
+*Lean 4* · [DTBook.Demo.Ch03](lean/Ch03.html) (정준형·안전성·정규화) · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) · [전체 Lean 소스](lean/index.html)
 
 1장과 2장은 작은 언어의 실행기를 만들고 타입 판단 $`\Gamma\vdash t:A`를 주었다. 두 판단은 지금까지 나란히 놓여 있었을 뿐, 한쪽이 다른 쪽에 무엇을 보장하는지는 말한 적이 없다. 1–2장의 규칙이 이상화된 실행기라면, 이 장의 정리는 그 실행기가 타입 검사를 통과한 닫힌 프로그램의 실행 도중에 멈추지 않는다는 보증서다. 보증의 내용은 두 정리, 곧 진행과 보존이고, 그 따름정리가 타입 안전성이다. 증명은 Benjamin Pierce의 _Types and Programming Languages_(TAPL)를 따른다. [§8.3 “Safety = Progress + Preservation”](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)(95쪽)이 방법에 이름을 붙였고, §9.3 “Properties of Typing”(104쪽)이 이를 값 호출 아래의 단순 타입 λ 계산에 옮겼으며, 12장(149쪽)이 3.8절의 출처다. 3.6절은 증명에 필요한 Lean을 가르친다. _The Hitchhiker's Guide to Logical Verification_도 6.7절과 9.6절에서 관련 내용을 다룬다.
 
@@ -640,6 +651,12 @@ example : Halts flipLet := normalize flipLet_typed
 
 end Simple
 ```
+
+:::disclosure
+Lean 4 형식화 · `Simple.normalize`
+
+동반 모듈 `DTBook.Demo.Ch03`이 논리 관계 `Good`, 기본 정리 `fundamental`, 정규화 `normalize`를 형식화한다. [전체 증명 보기](lean/Ch03.html#normalize).
+:::
 
 마지막 예는 예 3.2를 다시 한 번 쓴 것이다. $`\mathsf{flipLet}`은 손으로 실행해 보았고, 정리는 실행하지 않고도 이 항이 멈춘다고 말한다. 이 정리는 걸음 수의 상한을 주지 않으며, 도달하는 값은 추상화일 수 있다. $`\mathrm{Good}`의 정의는 단순 타입의 두 생성자와, 화살표보다 작은 정의역과 공역에 기대고 있다. 2부에서는 함수 타입의 공역이 변환과 인자의 대입으로 정해지므로, 거기서 정규화를 보이려면 별도의 논증이 필요하며 이 책은 이를 다루지 않는다(5장 5.10절).
 

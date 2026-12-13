@@ -1,4 +1,5 @@
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Demo.Ch08
 import DTBook.Ch07
 open Verso.Genre Manual
@@ -10,6 +11,16 @@ tag := "ch08"
 file := "chapter-08"
 number := false
 %%%
+
+:::chapterGuide
+*In this chapter.* Split typing into synthesis and checking, add type annotations and fueled head reduction with conversion certificates, and run the checker on the signal reader.
+
+*Prerequisites.* Part 2 (Chapters 4–7: conversion, dependent functions, dependent pairs, and identity).
+
+*Next.* Chapter 9 proves that every successful answer of this checker yields a well-formed context and a typing derivation.
+:::
+
+*Lean 4* · [DTBook.Demo.Ch08](lean/Ch08.html) (bidirectional checker and `compare_sound`) · [DTBook.Lang.DepMeta](lean/DepMeta.html) · [All Lean sources](lean/index.html)
 
 # 8.1 Choosing a Derivation
 %%%
@@ -174,6 +185,12 @@ The test compares de Bruijn trees. Once their level numbers, constructor choices
 _In the identical-tree case_, equality of Lean data lets us replace the second input by the first in the goal. Refl proves conversion at the common tree. In the remaining case there are two reduction runs. For a run starting at $`A`, maintain that its result $`a` comes with $`A\equiv a`. If there is no next step, use Refl. If an equation applies at the root, such as Case-False for an eliminator on a false condition, that equation is already a `Conv` constructor. If a step occurs in a child, use its conversion in the corresponding congruence rule and Refl in the other positions. For example, an argument step $`s\equiv s'` under an application gives $`f\,s\equiv f\,s'` by the congruence for application. A step in the family of an eliminator uses the family premise of its congruence. The binder stays in the tree and the two bodies being compared are under the same binder. In either step case, compose the single-step proof with the proof for the run on the new expression. The recursive run has less fuel, even when substitution grew the expression.
 
 _At the end of two successful runs_, let the certificates be $`A\equiv a` and $`B\equiv b`. If the final trees agree, identify $`a` and $`b` by Lean's equality, reverse the second conversion and compose by Trans to obtain $`A\equiv B`. If the final trees differ, there is no success to certify. The same applies to an unfinished run. The argument gives a proof even when computation took place under binders or in a type that could not itself pass the formation check. Formation belongs to the typing rules, so Chapter 9 will have to obtain it from those rules.
+
+:::disclosure
+Lean 4 formalization · `Dep.Check.compare_sound`
+
+The companion module `DTBook.Demo.Ch08` defines `whnf`, `compare`, and the certificate soundness lemma `compare_sound`. [View full proof](lean/Ch08.html#compare_sound).
+:::
 
 # 8.6 Fuel and Three Answers
 %%%

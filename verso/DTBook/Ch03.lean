@@ -1,4 +1,5 @@
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Lang.SimpleMeta
 import DTBook.Demo.Ch03
 open Verso.Genre Manual
@@ -10,6 +11,16 @@ tag := "ch03"
 file := "chapter-03"
 number := false
 %%%
+
+:::chapterGuide
+*In this chapter.* Prove canonical forms, progress, and preservation so closed well-typed terms never reach a stuck term, and prove normalization by a logical relation.
+
+*Prerequisites.* Chapter 2 (functions, simultaneous substitution, and simple typing).
+
+*Next.* Chapter 4 opens Part 2 with unified syntax, universes, and computation inside types.
+:::
+
+*Lean 4* · [DTBook.Demo.Ch03](lean/Ch03.html) (canonical forms, safety, normalization) · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) · [All Lean sources](lean/index.html)
 
 Chapters 1 and 2 built an executor for a small language and gave it the typing judgment $`\Gamma\vdash t:A`. The two judgments have lived side by side, and nothing has said what one promises about the other. If the rules of Chapters 1 and 2 are an idealized executor, the theorems of this chapter are its warranty: the executor does not stop dead partway through a closed program that the type checker accepted. The warranty is two theorems, progress and preservation, and their corollary, type safety. The proofs follow Benjamin Pierce's _Types and Programming Languages_ (TAPL): [§8.3 “Safety = Progress + Preservation”](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf), p. 95, names the method, §9.3 “Properties of Typing”, p. 104, carries it to the simply typed λ-calculus under call by value, and Chapter 12, p. 149, is the source of Section 3.8. Section 3.6 teaches the Lean that the proofs need; _The Hitchhiker's Guide to Logical Verification_ treats related material in Sections 6.7 and 9.6.
 
@@ -638,6 +649,12 @@ example : Halts flipLet := normalize flipLet_typed
 
 end Simple
 ```
+
+:::disclosure
+Lean 4 formalization · `Simple.normalize`
+
+The companion module `DTBook.Demo.Ch03` formalizes the logical relation `Good`, the fundamental theorem `fundamental`, and normalization `normalize`. [View full proof](lean/Ch03.html#normalize).
+:::
 
 The last example is Example 3.2 once more: we ran $`\mathsf{flipLet}` by hand, and the theorem says that it halts without running it. The theorem gives no bound on the number of steps, and the value reached may be an abstraction. The definition of $`\mathrm{Good}` rests on the two fixed constructors of the simple types and on a domain and a codomain that are smaller than the arrow. In Part 2 the codomain of a function type is fixed by conversion and by substituting the argument, so normalization there needs a separate argument, which this book does not give (Chapter 5, Section 5.10).
 

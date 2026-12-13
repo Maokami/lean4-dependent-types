@@ -1,4 +1,5 @@
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Lang.Simple
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -9,6 +10,16 @@ tag := "ch01"
 file := "chapter-01"
 number := false
 %%%
+
+:::chapterGuide
+*In this chapter.* Define one-step evaluation for Boolean circuits as an inductive relation, read derivation trees by hand, and prove determinism in Lean.
+
+*Prerequisites.* Ability to read a short typed functional program; Lean is introduced from scratch here.
+
+*Next.* Chapter 2 adds λ-abstractions, de Bruijn substitution, and simple typing rules.
+:::
+
+*Lean 4* · [DTBook.Lang.Simple](lean/Simple.html) (syntax and one-step rules) · [All Lean sources](lean/index.html)
 
 # 1.1 Circuits That Read Signals
 %%%

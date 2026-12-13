@@ -1,6 +1,7 @@
--- English SHA-256: 4821a1333c8e11a8ba9664e67f47c30125faebba510cac8ca9ceb226d6e36b35
+-- English SHA-256: 7bbd816d44411e12a64e24946874d8054f7ed96a7bfabcd7c63387de00a8e6a4
 -- Terminology SHA-256: ecc13e23d70ef75ed209b83f2d84b4f0fe69c74b15192c4ef5729874a8b6f7f6
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Translations.Ch05
 import DTBook.Lang.DepMeta
 import DTBook.Demo.Ch07
@@ -13,6 +14,16 @@ tag := "ch07"
 file := "chapter-07"
 number := false
 %%%
+
+:::chapterGuide
+*이 장에서.* 동일성 타입, 반사성, 수송을 정의하고, 네 가지 같음을 구분하며, 수송이 반사성을 따라 계산되는 이유를 살핀다.
+
+*선수 지식.* 4–6장(변환, 의존 함수, 의존 쌍).
+
+*이어지는 내용.* 8장에서는 2부의 선언적 규칙을 양방향 타입 검사기로 바꾼다.
+:::
+
+*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (동일성과 수송 규칙) · [DTBook.Demo.Ch07](lean/Ch07.html) · [전체 Lean 소스](lean/index.html)
 
 # 7.1 같은 모드, 다른 이름
 %%%

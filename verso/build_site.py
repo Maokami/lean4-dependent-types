@@ -9,6 +9,9 @@ from tempfile import TemporaryDirectory
 
 from editions import render, titles, update_pages, write_first_edition_notices
 from korean_site import publish
+from lean_playground import enhance_lean_playground
+from lean_sources import write_lean_sources
+from polish import polish_page
 from study import finish_chapters
 from translation import CHAPTERS
 from workbook import write_starters
@@ -105,7 +108,18 @@ def build(partial=False):
         update_pages(stage)
         publish(stage, out)
         finish_chapters(stage, titles(), commit)
+        for page in [stage / "index.html", stage / "ko/index.html", *stage.glob("*/index.html"), *stage.glob("ko/*/index.html")]:
+            if not page.is_file():
+                continue
+            rel = page.relative_to(stage)
+            if rel.parts[0] == "lean" or re.fullmatch(r"chapter-\d\d", page.parent.name):
+                continue
+            text = page.read_text(encoding="utf-8")
+            if "<main" in text:
+                page.write_text(polish_page(text, is_chapter=False), encoding="utf-8")
         write_starters(stage)
+        write_lean_sources(stage, root=ROOT)
+        enhance_lean_playground(stage)
         copy_licenses(stage)
         write_first_edition_notices(stage)
         (stage / "release.json").write_text(
@@ -115,7 +129,7 @@ def build(partial=False):
         for page in stage.rglob("*.html"):
             html = page.read_text(encoding="utf-8")
             relative = page.relative_to(stage)
-            if "</main>" in html and relative.parts[0] != "lean":
+            if "</main>" in html and (relative.parts[0] != "lean" or relative.as_posix() == "lean/index.html"):
                 language = "ko" if relative.parts[0] == "ko" else "en"
                 head, tail = html.rsplit("</main>", 1)
                 # Verso pages carry <base href> pointing at the site root.

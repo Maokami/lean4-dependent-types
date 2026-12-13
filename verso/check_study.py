@@ -7,6 +7,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from editions import FIRST_EDITION, FIRST_EDITION_MOVED, titles
+from lean_playground import lean_module_paths, playground_config, playground_link
+from polish import check_redundant_lean_labels
 from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
 from translation import publishable, state
 from workbook import live_project, present, starter
@@ -63,6 +65,12 @@ def check_chapter(i, page, ko, served_revision):
     # reader.js opens such a link at the chapter top with a first-edition notice.
     assert not FIRST_EDITION_ID.search(page), (i, FIRST_EDITION_ID.search(page)[0])
     assert not any(f'id="{old}"' in page for old in FIRST_EDITION_LINKS.get(i, [])), i
+    redundant = check_redundant_lean_labels(page)
+    assert not redundant, (i, "redundant Lean label", redundant)
+    assert 'href="static/textbook-ui.css"' in page, i
+    assert page.index('href="static/reader.css"') < page.index('href="static/textbook-ui.css"'), i
+    assert 'class="chapter-guide"' in page, (i, ko, "missing chapter-guide")
+    assert 'class="lean-meta"' in page, (i, ko, "missing lean-meta")
     assert page.count('class="passage-picker"') == 1 and page.count('id="study-together"') == 1, i
     assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons">'), i
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-chapter"] == f"{i:02}", i
@@ -161,9 +169,11 @@ def main():
             published = (ROOT / f"lean/chapter-{i:02}.lean").read_text()
             assert published == starter(i), (i, "published starter is out of date")
     for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js",
-                  "reader.js", "reader.css", "korean-search.js"):
+                  "reader.js", "reader.css", "korean-search.js", "textbook-ui.css",
+                  "lean-playground.css", "lean-playground.js"):
         assert (ROOT / "static" / asset).is_file(), asset
     assert (ROOT / "lean/index.html").is_file()
+    check_lean_sources_and_playground(ROOT, names)
     # Licences travel with the published site, its pages and every standalone starter.
     for name, marker in (("LICENSE.txt", "Apache License"), ("LICENSE-CONTENT.txt", "Attribution 4.0 International")):
         assert marker in (ROOT / name).read_text(encoding="utf-8"), name
@@ -255,6 +265,54 @@ def main():
     for name in ("index.html", "ko/index.html", *(f"chapter-{n:02}/index.html" for n in names)):
         assert "maximum-scale=1" not in (ROOT / name).read_text(), name
     print("Korean search, terminology data and page metadata checked.")
+
+
+def check_lean_sources_and_playground(site, names):
+    """Verify grouped lean/index.html, 27 sheet downloads, 12 module pages, and Playground wiring."""
+    base_url, project = playground_config()
+    known = lean_module_paths()
+    index_html = (site / "lean/index.html").read_text(encoding="utf-8")
+    assert 'id="group-part-1"' in index_html and 'id="group-part-2"' in index_html and 'id="group-part-3"' in index_html
+    assert 'id="group-downloads"' in index_html
+    downloads_section = index_html.split('id="group-downloads"', 1)[1].split("</section>", 1)[0]
+    expected_sheets = [published_name(n, kind, False) for n in sheet_chapters() for kind in KINDS]
+    assert len(expected_sheets) == 27, len(expected_sheets)
+    for rel in expected_sheets:
+        assert f'href="{rel}"' in downloads_section, rel
+        assert (site / "lean" / rel).is_file(), rel
+    for n in sheet_chapters():
+        for kind in KINDS:
+            assert (site / "lean" / published_name(n, kind, True)).is_file(), (n, kind)
+    stems = sorted({Path(p).stem for p in known.values()})
+    assert len(stems) == 12, stems
+    for stem in stems:
+        mod_page = site / "lean" / f"{stem}.html"
+        assert mod_page.is_file(), mod_page
+        mod_html = mod_page.read_text(encoding="utf-8")
+        assert 'class="lean-toolbar"' in mod_html, stem
+        assert 'src="../static/lean-playground.js"' in mod_html, stem
+        assert (f'data-lean-module="{stem}"' in index_html), stem
+        if base_url:
+            expected_pg = playground_link(base_url, project, stem, known)
+            assert expected_pg and f'href="{expected_pg.replace("&", "&amp;")}"' in mod_html, stem
+        else:
+            assert 'lean-playground-btn' not in mod_html, stem
+
+    if base_url:
+        proj_pg = playground_link(base_url, project)
+        assert f'href="{proj_pg}"' in index_html, proj_pg
+        assert index_html.count('class="lean-row-playground"') == len(stems)
+    else:
+        assert 'lean-playground-btn' not in index_html
+        assert 'class="lean-row-playground"' not in index_html
+
+    for rel in ("index.html", "ko/index.html"):
+        home = (site / rel).read_text(encoding="utf-8")
+        assert 'class="lean-env-banner"' in home, rel
+        assert 'href="lean/index.html"' in home, rel
+        assert 'codespaces.new/Maokami/lean4-dependent-types' in home, rel
+        assert ('lean-playground-btn' in home) == bool(base_url), (rel, base_url)
+    print(f"Lean sources ({len(stems)} modules, {len(expected_sheets)} sheet downloads) and Playground ({'on: ' + project if base_url else 'off'}) checked.")
 
 
 # Files that Verso copies into the site. Each must be covered by THIRD-PARTY-NOTICES.txt;
