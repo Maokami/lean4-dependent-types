@@ -310,9 +310,32 @@ def pull_request_number():
     return value or None
 
 
+TRUSTED_PRODUCER_EVENTS = ('push', 'schedule', 'workflow_dispatch')
+
+
+def trusted_origin(event_name, run):
+    """Whether the chain that woke this follow-up started from a trusted source.
+
+    Continuous reader feedback runs for an Issue or comment from anyone, so its
+    completion must not start verification of open automation PRs (whose success
+    wakes translation merging). Pushes, schedules and dispatches need write access;
+    a run that the repository owner started and triggered is also trusted. A PR
+    activity run names one PR that pr_event.py has checked. The run-name of
+    reader-feedback-followup.yml applies the same rule for translation-merge.yml.
+    """
+    if event_name != 'workflow_run' or run.get('path') == '.github/workflows/pr-activity.yml':
+        return True
+    if run.get('event') in TRUSTED_PRODUCER_EVENTS:
+        return True
+    owner = REPO.split('/')[0]
+    return ((run.get('actor') or {}).get('login') == owner
+            and (run.get('triggering_actor') or {}).get('login') == owner)
+
+
 def plan_followup(event_name, inputs, run, *, is_publish, revision):
     """Select proposals to notify/verify and decide whether to resume the feedback queue."""
     number = pull_request_number()
+    verify = trusted_origin(event_name, run)
     closed_recovery = event_name == 'workflow_dispatch' and bool(inputs.get('pull_request'))
     if number and not is_publish:
         proposals = [api(f'repos/{REPO}/pulls/{number}')]
@@ -341,7 +364,8 @@ def plan_followup(event_name, inputs, run, *, is_publish, revision):
         if number and decision_releases_queue(pr):
             wake_queue = True
             resume_number = str(pr['number'])
-        if not automation_author(pr) or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
+        if not verify or not automation_author(pr) or pr['state'] != 'open' or (
+                pr['head'].get('repo') or {}).get('full_name') != REPO:
             continue
         statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
         existing = next((s for s in statuses if s['context'] == CONTEXT), None)
