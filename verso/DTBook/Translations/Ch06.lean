@@ -1,6 +1,7 @@
--- English SHA-256: 52dbbe7726da5942d5912894b34b667508c919400cd9f1896217168bd15105f9
--- Terminology SHA-256: cdfdcf3dfeebd7a190ff39085689273e77dbb6a80cb895bc9b3cf98f05f32e8a
+-- English SHA-256: 6557dc1d13922000d1bc7ac7bb97109bf28e1357c26cbb6dde12a40d9837d12c
+-- Terminology SHA-256: 21833c465f0891bf305c6f5790176f67281e1a88fa5cf378eb2025081fc3ae75
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Translations.Ch05
 import DTBook.Lang.DepMeta
 import DTBook.Demo.Ch06
@@ -13,6 +14,16 @@ tag := "ch06"
 file := "chapter-06"
 number := false
 %%%
+
+:::chapterGuide
+*이 장에서.* 의존 쌍과 그 사영을 정의하고, 패킷 소비자의 타입 유도를 구하며, Lean 내장 Sigma 타입과 비교한다.
+
+*선수 지식.* 5장(의존 곱, 타입 안의 치환, 신호 판독기).
+
+*이어지는 내용.* 7장에서는 동일성 타입과 등식 증거를 따라가는 수송을 더한다.
+:::
+
+*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (`Packet`과 쌍 규칙) · [DTBook.Demo.Ch06](lean/Ch06.html) · [전체 Lean 소스](lean/index.html)
 
 의존 함수가 입력에 맞춘 결과를 돌려준다면, 의존 쌍은 그 결과를 고른 입력을 결과와 함께 보관한다. 5장의 응답 $`\mathsf{read}\ q`는 타입이 $`T(q)`이고, 호출자는 $`q`를 아는 동안에만 이 응답을 쓸 수 있다. 이 장은 모드를 응답 옆에 두어 하나의 값에 저장한다. 그 값의 타입은 모드와 그 모드의 응답을 짝지은 $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`이다. 이 장의 질문은 이렇다. 어느 호출에서 왔는지 모르는 채 패킷에서 응답을 꺼낼 때, 그 응답의 타입은 어디서 얻는가? 답은 둘째 사영의 규칙에 있다. 이 규칙은 같은 패킷의 첫째 성분으로 응답의 타입을 정한다. 이 장은 규칙을 제시하고, 패킷 소비 함수의 타입이 $`\mathsf{Packet}\to\mathsf{Bool}`임을 유도하며, 잘못 만든 사영 규칙으로 의존성이 무엇을 막는지 보인다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.3.4 “Dependent sums”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395)(395–396쪽)는 쌍을 패턴 매칭 구성으로 제거하고, 이 장의 사영은 [§6.5.8 “Σ-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312)(312쪽)의 Agda 정의를 따른다. 거기서 둘째 사영의 타입은 $`B\ (\mathsf{proj}_1\ s)`이다.
 

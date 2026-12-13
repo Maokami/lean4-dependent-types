@@ -1,5 +1,5 @@
--- English SHA-256: 0721795e14f124c38a7a950c03681007263c2972de8d6a7582713cdac191d53b
--- Terminology SHA-256: 8797a848ee513bb20e95f6572c73b87ef77f47fb38be204052cea70a61deed5e
+-- English SHA-256: 37be8673eec6b88c79e7af531645df79bb07685cf97046f1b16609b593f61112
+-- Terminology SHA-256: b577348033ed6aa81b0edb7a82cb851f5c66a5a080a0980ff020fa4fa8e6902f
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
@@ -13,6 +13,16 @@ tag := "ch04"
 file := "chapter-04"
 number := false
 %%%
+
+:::chapterGuide
+*이 장에서.* 항과 타입을 하나의 문법으로 통합하고, 우주·적형 문맥·변환을 도입하며, 1부에서의 매장을 증명한다.
+
+*선수 지식.* 1부(1–3장: 단순 타입 부여, 치환, 타입 안전성).
+
+*이어지는 내용.* 5장에서는 의존 곱과 Bool의 의존 제거자를 소개한다.
+:::
+
+*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Demo.Ch04](lean/Ch04.html) (매장) · [전체 Lean 소스](lean/index.html)
 
 실행이 프로그램을 값으로 줄인다면, 변환은 타입을 같은 타입으로 바꿔 읽는다. 이 장이 여는 2부는 결과의 타입이 입력에 따라 달라지는 프로그램에도 실행 전에 타입을 줄 수 있는지 묻는다. 1부의 조건식은 두 값 중 하나를 골랐다. 이 부에서는 조건식이 두 타입 중 하나를 고르고, 5–7장은 고른 타입의 값을 만들고, 보관하고, 옮긴다. 이 장은 항과 타입을 한 문법에 넣고, 타입을 우주로 나누고, 타입 안에서 계산이 일어나게 한다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.1.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374)는 정의상 같음이 왜 필요한지 설명하고, [§§8.1.6–8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375)은 문맥과 변환의 규칙을, [§8.2.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388)는 우주의 계층을 준다. _The Hitchhiker's Guide to Logical Verification_의 4.6절은 한 문법을 쓰는 이유를 말한다. 콜론 오른쪽의 타입도 왼쪽의 항과 같은 타입 체계로 검사해야 한다는 것이다. 같은 책의 12.1절은 Lean의 우주를 설명한다.
 
@@ -484,6 +494,12 @@ example (h : Simple.HasType Γ t A) :
 example : WF (embedCtx Γ) :=
   embedCtx_wf Γ
 ```
+
+:::disclosure
+Lean 4 형식화 · `Dep.embed_typed`
+
+동반 모듈 `DTBook.Demo.Ch04`가 매장 `embed`를 정의하고 1부의 모든 타입 유도에 대해 `embedCtx_wf`와 `embed_typed`를 증명한다. [전체 증명 보기](lean/Ch04.html#embed_typed).
+:::
 
 $`m`과 $`\mathsf{flip}`의 번역은 공유 모듈의 트리 `m`과 `flipBit`이고, 2장의 유도 $`\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}`도 번역된다.
 

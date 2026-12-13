@@ -1,4 +1,5 @@
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Lang.SimpleMeta
 import DTBook.Demo.Ch02
 open Verso.Genre Manual
@@ -10,6 +11,16 @@ tag := "ch02"
 file := "chapter-02"
 number := false
 %%%
+
+:::chapterGuide
+*In this chapter.* Extend circuits with functions, de Bruijn indices, simultaneous substitution, call-by-value β, and simple typing, and prove weakening, substitution, and determinism.
+
+*Prerequisites.* Chapter 1 (inductive step rules, inversion, and determinism).
+
+*Next.* Chapter 3 proves canonical forms, progress, preservation, and type safety.
+:::
+
+*Lean 4* · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) (renaming, weakening, substitution) · [DTBook.Demo.Ch02](lean/Ch02.html) (determinism) · [All Lean sources](lean/index.html)
 
 If the conditional of Chapter 1 is a circuit with its input wire soldered in place, a lambda leaves the input terminal open. This lets us reuse the circuit, for example with the old signal $`m`. The connection is made by substitution. Its difficult case is a wire that passes through a second function: the inner function has an input terminal of its own, and the two must stay distinct. To see both the calculation and its typing, we will run one call and build a separate derivation for it. The treatment of binding, evaluation order and simple types follows Benjamin C. Pierce's _Types and Programming Languages_ ([§§5.1, 5.3, 6.1–6.3 and 9.1–9.3](https://www.cis.upenn.edu/~bcpierce/tapl/)); we use simultaneous substitutions and leave parameter types off the term syntax. For the presentation of typing trees and individual execution steps, see _The Hitchhiker's Guide to Logical Verification_, [§1.3, pp. 6–7](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16) and [§9.5, pp. 137–138](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147).
 
@@ -456,6 +467,11 @@ example (h : Step t u) (k : Step t w) : u = w :=
   step_deterministic h k
 ```
 
+:::disclosure
+Lean 4 formalization · `Simple.step_deterministic`
+
+The companion module `DTBook.Demo.Ch02` proves `valueCannotStep` and `step_deterministic` for the shared step relation `Simple.Step`. [View full proof](lean/Ch02.html#step_deterministic).
+:::
 
 # 2.8 Capture and Boundary Cases
 %%%

@@ -1,4 +1,5 @@
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Ch05
 import DTBook.Lang.DepMeta
 import DTBook.Demo.Ch06
@@ -11,6 +12,16 @@ tag := "ch06"
 file := "chapter-06"
 number := false
 %%%
+
+:::chapterGuide
+*In this chapter.* Define dependent pairs and their projections, derive the typing of a packet consumer, and compare with Lean's built-in Sigma type.
+
+*Prerequisites.* Chapter 5 (dependent products, substitution in types, and the signal reader).
+
+*Next.* Chapter 7 adds the identity type and transport along equality evidence.
+:::
+
+*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (`Packet` and pair rules) · [DTBook.Demo.Ch06](lean/Ch06.html) · [All Lean sources](lean/index.html)
 
 If a dependent function returns an answer matched to its input, a dependent pair keeps the answer together with the input that chose it. The answer $`\mathsf{read}\ q` of Chapter 5 has the type $`T(q)`, and a caller may use it only while it still knows $`q`. This chapter stores the mode next to the answer in one value of $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`, the type of pairs of a mode and an answer of that mode, and asks the question of the chapter: when a reply is taken out of a packet without knowing which call it came from, where does its type come from? The answer is in the rule for the second projection, which types the reply by the first component of the same packet. We give the rules, derive that a packet consumer has the type $`\mathsf{Packet}\to\mathsf{Bool}`, and show with a mistaken projection rule what the dependence protects. The rules follow Samuel Mimram's _Program = Proof_, [§8.3.4 “Dependent sums”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395), pp. 395–396, whose pairs are eliminated by a pattern-matching construct; our projections follow the Agda definitions of [§6.5.8 “Σ-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312), p. 312, where the second projection has the type $`B\ (\mathsf{proj}_1\ s)`.
 

@@ -9,7 +9,7 @@ if [[ -f tests/reader-intake.test.mjs ]]; then
 fi
 python3 verso/check_translation.py
 python3 verso/translation.py
-for asset in composer reader study study-math workbook korean-search; do
+for asset in composer reader study study-math workbook korean-search lean-playground; do
   node --check "verso/static/$asset.js"
 done
 node --check tests/reader-smoke.js

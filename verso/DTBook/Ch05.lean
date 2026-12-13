@@ -12,6 +12,16 @@ file := "chapter-05"
 number := false
 %%%
 
+:::chapterGuide
+*In this chapter.* Introduce dependent products and the dependent eliminator with a motive, type the signal reader, and see how substitution reaches into types.
+
+*Prerequisites.* Chapter 4 (universes, well-formed contexts, and conversion).
+
+*Next.* Chapter 6 packages a mode together with its answer as a dependent pair.
+:::
+
+*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Lang.DepMeta](lean/DepMeta.html) (substitution) · [DTBook.Demo.Ch05](lean/Ch05.html) (counterexamples) · [All Lean sources](lean/index.html)
+
 The reader of Chapter 4 answers in one of two modes, and a caller who receives an answer must decide one thing: may the answer be called as a function? Chapter 4 wrote the type of the answer as $`T(b)`, computed from the mode $`b`; this chapter writes the type of the function that returns such answers. Chapter 4's conversion lets computation happen inside types, and the dependent product lets that computation use the function's argument. We build $`\mathsf{read}`, prove $`\Gamma\vdash\mathsf{read}\ q:T(q)` whenever $`\Gamma\vdash q:\mathsf{Bool}`, and show why the application rule must substitute the argument into the result type. The rules follow Samuel Mimram's _Program = Proof_, [§8.1.10 “Rules for Π-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377) for the product and [§8.3.6 “Booleans”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398) for the eliminator, whose rule $`\mathrm{ite}(t, x\mapsto A, u, v):A[t/x]` is the dependent eliminator of this chapter. The rules App′ and Fun′ in §4.6 of _The Hitchhiker's Guide to Logical Verification_ treat the dependent codomain in the same way, although their abstractions carry a type annotation and ours do not.
 
 # 5.1 Two Kinds of Callers

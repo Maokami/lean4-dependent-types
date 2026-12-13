@@ -1,4 +1,5 @@
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Ch05
 import DTBook.Lang.DepMeta
 import DTBook.Demo.Ch07
@@ -11,6 +12,16 @@ tag := "ch07"
 file := "chapter-07"
 number := false
 %%%
+
+:::chapterGuide
+*In this chapter.* Define the identity type, reflexivity, and transport, distinguish four kinds of sameness, and see why transport computes along reflexivity.
+
+*Prerequisites.* Chapters 4–6 (conversion, dependent functions, and dependent pairs).
+
+*Next.* Chapter 8 turns the declarative rules of Part 2 into a bidirectional type checker.
+:::
+
+*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (identity and transport rules) · [DTBook.Demo.Ch07](lean/Ch07.html) · [All Lean sources](lean/index.html)
 
 # 7.1 One Mode, Two Names
 %%%

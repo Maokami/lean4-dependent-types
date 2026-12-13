@@ -1,6 +1,7 @@
--- English SHA-256: 607dfcc0921b849ea3d7fcf4f1fef17a94ce8c430c094ff5548b87523aa2c9a9
--- Terminology SHA-256: 061303fd80ab35df88369bc175b8fdb984e18afff74ef7a94b6836cdd69cf07f
+-- English SHA-256: 3caa5ff4d39ade83a69a079dd2ec4edca7687b3fb3aca90c5654f4cae0c34d9e
+-- Terminology SHA-256: 108634a22058aa046e4aa33784bb27ca0629f5c37a5627c98d08afb16e16ed08
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Lang.SimpleMeta
 import DTBook.Demo.Ch02
 open Verso.Genre Manual
@@ -12,6 +13,16 @@ tag := "ch02"
 file := "chapter-02"
 number := false
 %%%
+
+:::chapterGuide
+*이 장에서.* 회로에 함수, de Bruijn 인덱스, 동시 치환, 값 호출 β, 단순 타입 규칙을 더하고 약화·치환 보존성·결정성을 증명한다.
+
+*선수 지식.* 1장(귀납 걸음 규칙, 역전, 결정성).
+
+*이어지는 내용.* 3장에서는 정준형, 진행, 보존, 타입 안전성을 증명한다.
+:::
+
+*Lean 4* · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) (이름 바꾸기·약화·치환) · [DTBook.Demo.Ch02](lean/Ch02.html) (결정성) · [전체 Lean 소스](lean/index.html)
 
 1장의 조건식이 입력선을 납땜해 둔 회로라면, 람다는 입력 단자를 비워 둔 회로다. 같은 회로에 여러 신호를 물릴 수 있다. 1장의 $`m`도 그중 하나다. 항을 함수의 입력 단자에 연결하는 일이 치환이다. 입력선이 안쪽 함수를 지날 때는 조심해야 한다. 안쪽 함수에도 자기 입력 단자가 있으므로 두 입력을 구별해야 한다. 이 장에서는 같은 호출을 두 관점에서 본다. 먼저 한 걸음씩 실행하고, 그 뒤에 타입 유도를 따로 그린다. 바인딩과 실행 순서, 단순 타입은 Benjamin C. Pierce의 _Types and Programming Languages_ [§§5.1, 5.3, 6.1–6.3, 9.1–9.3](https://www.cis.upenn.edu/~bcpierce/tapl/)을 따른다. 여기서는 동시 치환을 쓰고 항에는 매개변수의 타입을 적지 않는다. 타입 유도 트리와 한 걸음 실행을 제시하는 방식은 _The Hitchhiker's Guide to Logical Verification_ [§1.3, 6–7쪽](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16)과 [§9.5, 137–138쪽](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147)을 참고했다.
 
@@ -458,6 +469,11 @@ example (h : Step t u) (k : Step t w) : u = w :=
   step_deterministic h k
 ```
 
+:::disclosure
+Lean 4 형식화 · `Simple.step_deterministic`
+
+동반 모듈 `DTBook.Demo.Ch02`가 공유 걸음 관계 `Simple.Step`에 대한 `valueCannotStep`과 `step_deterministic`을 증명한다. [전체 증명 보기](lean/Ch02.html#step_deterministic).
+:::
 
 # 2.8 포획과 경계
 %%%

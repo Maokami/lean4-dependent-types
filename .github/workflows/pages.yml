@@ -29,6 +29,7 @@ jobs:
       # Empty unless the book is served elsewhere; the build then uses its lower-case default address.
       BOOK_SITE_URL: ${{ vars.BOOK_SITE_URL }}
       BOOK_REPO_PUBLIC: ${{ !github.event.repository.private }}
+      LEAN_PLAYGROUND_URL: ${{ vars.LEAN_PLAYGROUND_URL }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:

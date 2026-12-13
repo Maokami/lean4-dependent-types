@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from editions import FIRST_EDITION
+from polish import polish_page
 from review_index import chapter_reviews
 from sheets import panel as sheet_panel, sheet_chapters
 from workbook import exercise_names, dependencies, live_project
@@ -144,7 +145,8 @@ def reading_materials(page, number, ko):
         kind = kinds[label]
         if kind == 'exercises':
             body += practice(number, ko)
-        rendered.append(f'<section><details class="chapter-appendix" data-kind="{kind}">'
+        opened = ' open' if kind == 'exercises' else ''
+        rendered.append(f'<section><details class="chapter-appendix" data-kind="{kind}"{opened}>'
                         f'<summary>{heading}</summary>{body}</details></section>')
     return page[:sections[0].start()] + '\n'.join(rendered) + page[sections[-1].end():]
 
@@ -235,4 +237,4 @@ def finish_chapters(site, names, revision=None):
             path.with_name('reader-location.json').write_text(
                 json.dumps({'revision': revision, 'anchors': locations.anchors}) + '\n', encoding='utf-8')
             panel = chapter_tools(number, title, revision, reviews, ko, intake, discussions)
-            path.write_text(page[:i] + panel + page[i:])
+            path.write_text(polish_page(page[:i] + panel + page[i:], is_chapter=True), encoding='utf-8')

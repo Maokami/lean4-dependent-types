@@ -1,6 +1,7 @@
--- English SHA-256: 5a25777e16787284d234cfeef85032fce2971a888e087b02ed005fbff381765c
+-- English SHA-256: a7ec3235a2819a23f85862faf197346c273ea42e3c54a2b2dbc1d304116fb325
 -- Terminology SHA-256: 44ca145132736cf81c592bb08e0d0019fce0d4615513429d48e71b8616ba2701
 import VersoManual
+import DTBook.Disclosure
 import DTBook.Lang.Simple
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
@@ -11,6 +12,16 @@ tag := "ch01"
 file := "chapter-01"
 number := false
 %%%
+
+:::chapterGuide
+*이 장에서.* 불 회로의 한 걸음 평가를 귀납 관계로 정의하고, 유도 트리를 손으로 읽으며, Lean에서 결정성을 증명한다.
+
+*선수 지식.* 짧은 타입 있는 함수형 프로그램을 읽을 수 있으면 충분하며, Lean은 이 장에서 처음부터 소개한다.
+
+*이어지는 내용.* 2장에서는 λ 추상화, de Bruijn 치환, 단순 타입 규칙을 더한다.
+:::
+
+*Lean 4* · [DTBook.Lang.Simple](lean/Simple.html) (문법과 한 걸음 규칙) · [전체 Lean 소스](lean/index.html)
 
 # 1.1 신호를 읽는 회로
 %%%
