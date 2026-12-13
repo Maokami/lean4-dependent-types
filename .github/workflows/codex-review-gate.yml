@@ -6,6 +6,8 @@ on:
     types: [created, edited]
   pull_request_review:
     types: [submitted, edited, dismissed]
+  schedule:
+    - cron: '7,37 * * * *'
   workflow_dispatch:
     inputs:
       pr:
@@ -20,7 +22,10 @@ permissions: {}
 
 jobs:
   identify:
+    # Fork review events have read-only tokens. The default-branch schedule
+    # refreshes every open fork PR, even if the review did not add a PR comment.
     if: >-
+      github.event_name == 'schedule' ||
       (github.event.pull_request && github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request) ||
       (github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch) ||
@@ -35,9 +40,10 @@ jobs:
     permissions:
       pull-requests: read
     outputs:
-      number: ${{ steps.pr.outputs.number }}
+      numbers: ${{ steps.pr.outputs.numbers }}
     steps:
       - id: pr
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || inputs.pr }}
@@ -45,22 +51,30 @@ jobs:
           FORK_REPO_OWNER: ${{ github.event.workflow_run.head_repository.owner.login }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
-          # Fork PR runs have read-only tokens. Use the existing PR activity
-          # signal and look up the fork branch in the base repository.
-          if [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+          numbers='[]'
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            numbers=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" |
+              python3 -c 'import json, sys; print(json.dumps([pr["number"] for page in json.load(sys.stdin) for pr in page], separators=(",", ":")))')
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_run ]]; then
+            # The existing PR activity signal handles fork lifecycle events.
             PR_NUMBER=$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/pulls" \
               -f state=open -f base=main -f per_page=100 -f head="$FORK_REPO_OWNER:$HEAD_BRANCH" \
               --jq ".[] | select(.head.repo.id == $FORK_REPO_ID) | .number")
           fi
-          if [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
-            echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" != schedule && "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            numbers="[$PR_NUMBER]"
           fi
+          printf 'numbers=%s\n' "$numbers" >> "$GITHUB_OUTPUT"
 
   publish:
     needs: identify
-    if: needs.identify.outputs.number != ''
+    if: needs.identify.outputs.numbers != '' && needs.identify.outputs.numbers != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        number: ${{ fromJSON(needs.identify.outputs.numbers) }}
     concurrency:
-      group: codex-review-gate-${{ needs.identify.outputs.number }}
+      group: codex-review-gate-${{ matrix.number }}
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -72,7 +86,7 @@ jobs:
       - name: Publish Codex review
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ needs.identify.outputs.number }}
+          PR_NUMBER: ${{ matrix.number }}
         run: |
           python3 - <<'PY'
           import json
@@ -81,9 +95,26 @@ jobs:
           import subprocess
 
           CODEX_LOGIN = 'chatgpt-codex-connector'
+          CONTEXT = 'Codex review'
           TEXTBOOK_BOT = re.compile(r'maokami-[a-z0-9-]+-textbook\[bot\]')
           MARKER = '<!-- codex-review-state:v1'
           STATE = re.compile(re.escape(MARKER) + r'\s+(.*?)\s*-->', re.DOTALL)
+          COMMENTS = """
+          query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) {
+            repository(owner: $owner, name: $repo) {
+              pullRequest(number: $pr) {
+                comments(first: 100, after: $endCursor) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes {
+                    author { __typename login }
+                    editor { __typename login }
+                    updatedAt lastEditedAt body
+                  }
+                }
+              }
+            }
+          }
+          """
           THREADS = """
           query($owner: String!, $repo: String!, $pr: Int!, $endCursor: String) {
             repository(owner: $owner, name: $repo) {
@@ -113,15 +144,15 @@ jobs:
               ]
 
 
-          def review_threads(repo, number):
+          def pull_nodes(repo, number, query, connection):
               owner, name = repo.split('/')
               pages = api(
-                  'graphql', '--paginate', '--slurp', '-f', f'query={THREADS}',
+                  'graphql', '--paginate', '--slurp', '-f', f'query={query}',
                   '-f', f'owner={owner}', '-f', f'repo={name}', '-F', f'pr={number}',
               )
               return [
-                  thread for page in pages
-                  for thread in page['data']['repository']['pullRequest']['reviewThreads']['nodes']
+                  node for page in pages
+                  for node in page['data']['repository']['pullRequest'][connection]['nodes']
               ]
 
 
@@ -137,8 +168,13 @@ jobs:
           def latest_state(comments):
               summaries = [comment for comment in comments if MARKER in (comment.get('body') or '')]
               if summaries:
-                  body = max(summaries, key=lambda comment: (comment['updated_at'], comment['id']))['body']
-                  marker = STATE.search(body)
+                  latest = max(
+                      reversed(summaries), key=lambda comment: (comment['updatedAt'], comment['lastEditedAt'] or ''),
+                  )
+                  # Reject a foreign edit without falling back to an older successful summary.
+                  if latest['editor'] is not None and not is_graphql_codex(latest['editor']):
+                      return None
+                  marker = STATE.search(latest['body'])
                   if marker:
                       try:
                           return json.loads(marker[1])['code_review']
@@ -150,7 +186,7 @@ jobs:
           def evaluate(pr, comments, reviews, threads):
               if pr['draft']:
                   return 'pending', 'Pull request is a draft'
-              codex_comments = [comment for comment in comments if is_rest_codex(comment['user'])]
+              codex_comments = [comment for comment in comments if is_graphql_codex(comment['author'])]
               codex_threads = [
                   thread for thread in threads
                   if any(is_graphql_codex(comment['author']) for comment in thread['comments']['nodes'])
@@ -180,7 +216,7 @@ jobs:
               return 'pending', 'Waiting for Codex review of this commit'
 
 
-          def publish(repo, number):
+          def publish(repo, number, *, scheduled=False):
               path = f'repos/{repo}/pulls/{number}'
               pr = api(path)
               if pr['state'] != 'open':
@@ -188,18 +224,26 @@ jobs:
               head = pr['head']['sha']
 
               def post(result):
+                  if scheduled:
+                      pages = api(f'repos/{repo}/commits/{head}/status?per_page=100', '--paginate', '--slurp')
+                      current = next((
+                          (status['state'], status['description'])
+                          for page in pages for status in page['statuses'] if status['context'] == CONTEXT
+                      ), None)
+                      if current == result:
+                          return
                   latest = api(path)
                   if latest['state'] == 'open' and latest['head']['sha'] == head and latest['draft'] == pr['draft']:
                       state, description = result
                       api(
                           f'repos/{repo}/statuses/{head}', '--method', 'POST',
-                          '-f', 'context=Codex review', '-f', f'state={state}', '-f', f'description={description}',
+                          '-f', f'context={CONTEXT}', '-f', f'state={state}', '-f', f'description={description}',
                       )
 
               try:
                   result = evaluate(pr, [], [], []) if pr['draft'] else evaluate(
-                      pr, rest_pages(f'repos/{repo}/issues/{number}/comments'),
-                      rest_pages(f'{path}/reviews'), review_threads(repo, number),
+                      pr, pull_nodes(repo, number, COMMENTS, 'comments'),
+                      rest_pages(f'{path}/reviews'), pull_nodes(repo, number, THREADS, 'reviewThreads'),
                   )
               except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
                   post(('pending', 'Unable to verify Codex review'))
@@ -208,5 +252,8 @@ jobs:
 
 
           if __name__ == '__main__':
-              publish(os.environ['GITHUB_REPOSITORY'], int(os.environ['PR_NUMBER']))
+              publish(
+                  os.environ['GITHUB_REPOSITORY'], int(os.environ['PR_NUMBER']),
+                  scheduled=os.environ['GITHUB_EVENT_NAME'] == 'schedule',
+              )
           PY

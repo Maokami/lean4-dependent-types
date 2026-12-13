@@ -17,7 +17,7 @@ GATE: dict[str, Any] = {}
 exec(compile(SOURCE, '<codex-review-gate>', 'exec'), GATE)  # noqa: S102
 EVALUATE = GATE['evaluate']
 CODEX = {'login': 'chatgpt-codex-connector[bot]', 'type': 'Bot'}
-CODEX_THREAD_AUTHOR = {'login': 'chatgpt-codex-connector', '__typename': 'Bot'}
+CODEX_GRAPHQL_ACTOR = {'login': 'chatgpt-codex-connector', '__typename': 'Bot'}
 HUMAN = {'login': 'reader', 'type': 'User'}
 ACTIONS = {'login': 'github-actions[bot]', 'type': 'Bot'}
 TEXTBOOK = {'login': 'maokami-pl-textbook[bot]', 'type': 'Bot'}
@@ -29,15 +29,15 @@ def pull(*, head=HEAD, draft=False, author=HUMAN, state='open'):
     return {'draft': draft, 'head': {'sha': head}, 'user': author, 'state': state}
 
 
-def summary(*, head=HEAD, status='completed', unresolved=False, author=CODEX, id_=1):
+def summary(*, head=HEAD, status='completed', unresolved=False, author=CODEX_GRAPHQL_ACTOR, edit=None, id_=1):
     state = {'commit_sha': head, 'status': status, 'has_unresolved_findings': unresolved}
     return {
         'body': f'<!-- codex-review-state:v1 {json.dumps({"code_review": state})} -->',
-        'user': author, 'updated_at': '2026-12-13T12:00:00Z', 'id': id_,
+        'author': author, 'editor': edit, 'lastEditedAt': None, 'updatedAt': f'2026-12-13T12:00:{id_:02d}Z',
     }
 
 
-def thread(*, resolved=False, outdated=False, author=CODEX_THREAD_AUTHOR):
+def thread(*, resolved=False, outdated=False, author=CODEX_GRAPHQL_ACTOR):
     return {
         'isResolved': resolved, 'isOutdated': outdated,
         'comments': {'nodes': [{'author': author}]},
@@ -52,6 +52,9 @@ class CodexReviewGateTests(unittest.TestCase):
         })
         self.assertEqual(set(events['issue_comment']['types']), {'created', 'edited'})
         self.assertEqual(set(events['pull_request_review']['types']), {'submitted', 'edited', 'dismissed'})
+        self.assertEqual(events['schedule'], [{'cron': '7,37 * * * *'}])
+        self.assertIn('github.event_name == \'schedule\'', CONFIG['jobs']['identify']['if'])
+        self.assertIn('matrix.number', CONFIG['jobs']['publish']['concurrency']['group'])
         self.assertIn('pr', events['workflow_dispatch']['inputs'])
         self.assertEqual(events['workflow_run']['workflows'], ['PR activity'])
         self.assertNotIn('pull_request_target', events)
@@ -67,11 +70,11 @@ class CodexReviewGateTests(unittest.TestCase):
         }
         """
         for event, number, fork_prs, expected in [
-            ('issue_comment', '5', '', 'number=5\n'),
-            ('workflow_dispatch', '5.5', '', ''),
-            ('workflow_run', '', '5', 'number=5\n'),
-            ('workflow_run', '', '', ''),
-            ('workflow_run', '', '5\n6', ''),
+            ('issue_comment', '5', '', 'numbers=[5]\n'),
+            ('workflow_dispatch', '5.5', '', 'numbers=[]\n'),
+            ('workflow_run', '', '5', 'numbers=[5]\n'),
+            ('workflow_run', '', '', 'numbers=[]\n'),
+            ('workflow_run', '', '5\n6', 'numbers=[]\n'),
         ]:
             with self.subTest(event=event, number=number, fork_prs=fork_prs), tempfile.TemporaryDirectory() as work:
                 output = Path(work) / 'output'
@@ -85,18 +88,46 @@ class CodexReviewGateTests(unittest.TestCase):
                 )
                 self.assertEqual(output.read_text() if output.exists() else '', expected)
 
+    def test_scheduled_identify_lists_all_open_pull_requests_across_pages(self):
+        identify = CONFIG['jobs']['identify']['steps'][0]['run']
+        mock_gh = """gh() {
+          [[ "$*" == *'--paginate --slurp'* && "$*" == *'pulls?state=open&per_page=100'* ]] || return 1
+          printf '%s\\n' "$OPEN_PRS"
+        }
+        """
+        for pages, expected in [
+            ('[[{"number":5}],[{"number":6,"head":{"repo":{"fork":true}}}]]', 'numbers=[5,6]\n'),
+            ('[[]]', 'numbers=[]\n'),
+        ]:
+            with self.subTest(pages=pages), tempfile.TemporaryDirectory() as work:
+                output = Path(work) / 'output'
+                subprocess.run(
+                    ['bash', '-eo', 'pipefail', '-c', mock_gh + identify], check=True,
+                    env={
+                        **os.environ, 'GITHUB_EVENT_NAME': 'schedule', 'GITHUB_OUTPUT': str(output),
+                        'GITHUB_REPOSITORY': 'owner/book', 'PR_NUMBER': '', 'OPEN_PRS': pages,
+                    },
+                )
+                self.assertEqual(output.read_text() if output.exists() else '', expected)
+
     def test_review_status(self):
         malformed = {**summary(id_=2), 'body': '<!-- codex-review-state:v1 { -->'}
         incomplete = {**summary(id_=2), 'body': '<!-- codex-review-state:v1'}
         cases = [
             ('draft takes precedence', pull(draft=True), [summary(unresolved=True)], [], [thread()], 'pending'),
             ('current completion', pull(), [summary()], [], [], 'success'),
+            ('edited by Codex', pull(), [summary(edit=CODEX_GRAPHQL_ACTOR)], [], [], 'success'),
+            ('edited by human', pull(), [summary(edit={'__typename': 'User', 'login': 'reader'})], [], [], 'pending'),
+            ('edit must not restore old completion', pull(), [
+                summary(), summary(id_=2, edit={**CODEX_GRAPHQL_ACTOR, '__typename': 'User'}),
+            ], [], [], 'pending'),
+            ('other bot editor', pull(), [summary(edit={'__typename': 'Bot', 'login': 'another-bot'})], [], [], 'pending'),
             ('obsolete marker', pull(), [summary(head=STALE)], [], [], 'pending'),
             ('unresolved findings from an older review', pull(), [summary(head=STALE, unresolved=True)], [], [], 'failure'),
             ('review in progress', pull(), [summary(status='in_progress')], [], [], 'pending'),
             ('wrong finding type', pull(), [summary(unresolved=0)], [], [], 'pending'),
             ('current findings', pull(), [summary(unresolved=True)], [], [], 'failure'),
-            ('manual lookalike', pull(), [summary(author=HUMAN)], [], [], 'pending'),
+            ('manual lookalike', pull(), [summary(author={'__typename': 'User', 'login': 'reader'})], [], [], 'pending'),
             ('latest marker controls', pull(), [summary(id_=2, unresolved=True), summary()], [], [], 'failure'),
             ('latest malformed marker', pull(), [summary(), malformed], [], [], 'pending'),
             ('latest incomplete marker', pull(), [summary(), incomplete], [], [], 'pending'),
@@ -106,11 +137,14 @@ class CodexReviewGateTests(unittest.TestCase):
             ('resolved Codex thread', pull(), [summary()], [], [thread(resolved=True)], 'success'),
             ('human thread', pull(), [summary()], [], [thread(author={'login': 'reader', '__typename': 'User'})], 'success'),
             ('matching login but not a bot', pull(), [summary()], [],
-             [thread(author={**CODEX_THREAD_AUTHOR, '__typename': 'User'})], 'success'),
+             [thread(author={**CODEX_GRAPHQL_ACTOR, '__typename': 'User'})], 'success'),
             ('deleted thread author', pull(), [summary()], [], [thread(author=None)], 'success'),
             ('no activity', pull(), [], [], [], 'pending'),
             ('actions bot', pull(author=ACTIONS), [], [], [], 'success'),
-            ('textbook bot', pull(author=TEXTBOOK), [summary(author=HUMAN)], [], [], 'success'),
+            ('textbook bot', pull(author=TEXTBOOK), [summary(author={'__typename': 'User', 'login': 'reader'})], [], [], 'success'),
+            ('textbook bot with foreign-edited Codex comment', pull(author=TEXTBOOK), [
+                summary(edit={'__typename': 'User', 'login': 'reader'}),
+            ], [], [], 'pending'),
             ('similarly named bot', pull(author={'login': 'other-pl-textbook[bot]', 'type': 'Bot'}), [], [], [], 'pending'),
             ('different author type', pull(author={**TEXTBOOK, 'type': 'User'}), [], [], [], 'pending'),
             ('bot with stale summary', pull(author=TEXTBOOK), [summary(head=STALE)], [], [], 'pending'),
@@ -129,7 +163,6 @@ class CodexReviewGateTests(unittest.TestCase):
     def test_publish_reads_paginated_api_and_posts_to_live_head(self):
         repo, number = 'owner/book', 5
         path = f'repos/{repo}/pulls/{number}'
-        comments = f'repos/{repo}/issues/{number}/comments?per_page=100'
         reviews = f'{path}/reviews?per_page=100'
         status = f'repos/{repo}/statuses/{HEAD}'
 
@@ -139,17 +172,22 @@ class CodexReviewGateTests(unittest.TestCase):
             endpoint, *flags = args[2:]
             if endpoint == path:
                 return json.dumps(pull())
-            if endpoint in (comments, reviews):
+            if endpoint == reviews:
                 self.assertEqual(flags, ['--paginate', '--slurp'])
-                return json.dumps([[], [summary()]] if endpoint == comments else [[]])
+                return json.dumps([[]])
             if endpoint == 'graphql':
                 self.assertEqual(flags[:2], ['--paginate', '--slurp'])
                 self.assertIn('$endCursor', flags[3])
-                self.assertIn('author { login __typename }', flags[3])
                 self.assertEqual(flags[-2:], ['-F', 'pr=5'])
+                if 'comments(first: 100, after:' in flags[3]:
+                    self.assertIn('editor { __typename login }', flags[3])
+                    connection, pages = 'comments', [[], [summary()]]
+                else:
+                    self.assertIn('author { login __typename }', flags[3])
+                    connection, pages = 'reviewThreads', [[thread(outdated=True)], [thread()]]
                 return json.dumps([
-                    {'data': {'repository': {'pullRequest': {'reviewThreads': {'nodes': nodes}}}}}
-                    for nodes in [[thread(outdated=True)], [thread()]]
+                    {'data': {'repository': {'pullRequest': {connection: {'nodes': nodes}}}}}
+                    for nodes in pages
                 ])
             self.assertEqual(endpoint, status)
             self.assertEqual(flags, [
@@ -161,6 +199,36 @@ class CodexReviewGateTests(unittest.TestCase):
         with patch.object(subprocess, 'check_output', side_effect=check_output) as command:
             GATE['publish'](repo, number)
         self.assertEqual(command.call_count, 6)
+
+    def test_scheduled_publish_refreshes_fork_threads_and_skips_identical_statuses(self):
+        repo, number = 'owner/book', 6
+        pr = pull()
+        pr['head']['repo'] = {'full_name': 'reader/book', 'fork': True}
+        published: list[dict[str, str]] = []
+        threads: list[dict[str, Any]] = []
+
+        def api(endpoint, *args):
+            if endpoint == f'repos/{repo}/pulls/{number}':
+                return pr
+            if endpoint == f'repos/{repo}/pulls/{number}/reviews?per_page=100':
+                return [[]]
+            if endpoint == f'repos/{repo}/commits/{HEAD}/status?per_page=100':
+                self.assertEqual(args, ('--paginate', '--slurp'))
+                return [{'statuses': [{'context': 'Other check', 'state': 'failure'}]}, {'statuses': published[-1:]}]
+            self.assertEqual(endpoint, f'repos/{repo}/statuses/{HEAD}')
+            self.assertEqual(args[:2], ('--method', 'POST'))
+            published.append(dict(flag.split('=', 1) for flag in args[3::2]))
+            return {}
+
+        def pull_nodes(_repo, _number, _query, connection):
+            return [summary()] if connection == 'comments' else threads
+
+        with patch.dict(GATE, api=api, pull_nodes=pull_nodes):
+            for resolved in (False, False, True, True, False):
+                threads[:] = [thread(resolved=resolved)]
+                GATE['publish'](repo, number, scheduled=True)
+
+        self.assertEqual([status['state'] for status in published], ['failure', 'success', 'failure'])
 
     def test_no_write_when_pr_closed_or_snapshot_changes(self):
         for initial, latest in [
