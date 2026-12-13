@@ -1,4 +1,4 @@
--- English SHA-256: 1304e8638da9df4f18df09c8eaf7dcf206b377742283ea1ec08281c611f3e708
+-- English SHA-256: 37be8673eec6b88c79e7af531645df79bb07685cf97046f1b16609b593f61112
 -- Terminology SHA-256: b577348033ed6aa81b0edb7a82cb851f5c66a5a080a0980ff020fa4fa8e6902f
 import VersoManual
 import DTBook.Disclosure
@@ -22,7 +22,7 @@ number := false
 *이어지는 내용.* 5장에서는 의존 곱과 Bool의 의존 제거자를 소개한다.
 :::
 
-*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (의존 문법과 규칙) · [DTBook.Lang.DepMeta](lean/DepMeta.html) · [DTBook.Demo.Ch04](lean/Ch04.html) (매장) · [전체 Lean 소스](lean/index.html)
+*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Demo.Ch04](lean/Ch04.html) (매장) · [전체 Lean 소스](lean/index.html)
 
 실행이 프로그램을 값으로 줄인다면, 변환은 타입을 같은 타입으로 바꿔 읽는다. 이 장이 여는 2부는 결과의 타입이 입력에 따라 달라지는 프로그램에도 실행 전에 타입을 줄 수 있는지 묻는다. 1부의 조건식은 두 값 중 하나를 골랐다. 이 부에서는 조건식이 두 타입 중 하나를 고르고, 5–7장은 고른 타입의 값을 만들고, 보관하고, 옮긴다. 이 장은 항과 타입을 한 문법에 넣고, 타입을 우주로 나누고, 타입 안에서 계산이 일어나게 한다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.1.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374)는 정의상 같음이 왜 필요한지 설명하고, [§§8.1.6–8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375)은 문맥과 변환의 규칙을, [§8.2.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388)는 우주의 계층을 준다. _The Hitchhiker's Guide to Logical Verification_의 4.6절은 한 문법을 쓰는 이유를 말한다. 콜론 오른쪽의 타입도 왼쪽의 항과 같은 타입 체계로 검사해야 한다는 것이다. 같은 책의 12.1절은 Lean의 우주를 설명한다.
 

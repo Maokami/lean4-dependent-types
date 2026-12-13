@@ -6,6 +6,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "verso"))
+import check_study
 import lean_playground
 import lean_sources
 import polish
@@ -116,6 +117,88 @@ class UiPlaygroundIntegrationTests(unittest.TestCase):
                     self.assertNotIn('lean-card-actions', ch2_html)
                     self.assertNotIn('lean-playground-btn', home_en)
                     self.assertNotIn('lean-playground-btn', home_ko)
+
+    def test_check_lean_formalization_cards_end_to_end_and_mutations(self):
+        for playground_url in ("", "https://plbook-lean.duckdns.org"):
+            with self.subTest(playground_url=playground_url), TemporaryDirectory() as tmp:
+                site = Path(tmp)
+                ch2_raw = (
+                    '<!doctype html><html lang="en"><head></head><body><main>'
+                    '<details class="reading-detail">'
+                    '<summary>Lean 4 formalization · <code>Simple.step_deterministic</code></summary>'
+                    '<p>Proof. <a href="lean/Ch02.html#step_deterministic">View full proof</a>.</p>'
+                    '</details></main></body></html>'
+                )
+                ch2_ko_raw = (
+                    '<!doctype html><html lang="ko"><head></head><body><main>'
+                    '<details class="reading-detail">'
+                    '<summary>Lean 4 형식화 · <code>Simple.step_deterministic</code></summary>'
+                    '<p>증명. <a href="lean/Ch02.html#step_deterministic">전체 증명 보기</a>.</p>'
+                    '</details></main></body></html>'
+                )
+                (site / "chapter-02").mkdir()
+                (site / "ko/chapter-02").mkdir(parents=True)
+                (site / "chapter-02/index.html").write_text(polish.polish_page(ch2_raw, is_chapter=True), encoding="utf-8")
+                (site / "ko/chapter-02/index.html").write_text(polish.polish_page(ch2_ko_raw, is_chapter=True), encoding="utf-8")
+
+                workbook.write_starters(site)
+                lean_sources.write_lean_sources(site)
+                with patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": playground_url}, clear=False):
+                    lean_playground.enhance_lean_playground(site)
+                    en_html = (site / "chapter-02/index.html").read_text(encoding="utf-8")
+                    ko_html = (site / "ko/chapter-02/index.html").read_text(encoding="utf-8")
+                    check_study.check_lean_formalization_cards(2, en_html, False, site=site)
+                    check_study.check_lean_formalization_cards(2, ko_html, True, site=site)
+
+                    # Removing data-detail-kind="lean" must fail in both modes.
+                    with self.assertRaises(AssertionError):
+                        check_study.check_lean_formalization_cards(
+                            2, en_html.replace(' data-detail-kind="lean"', "", 1), False, site=site
+                        )
+
+                    # Opening a Lean card by default must fail.
+                    with self.assertRaises(AssertionError):
+                        check_study.check_lean_formalization_cards(
+                            2, en_html.replace('<details class="reading-detail"', '<details open class="reading-detail"', 1),
+                            False, site=site,
+                        )
+
+                    # Pointing to a nonexistent declaration anchor must fail.
+                    with self.assertRaises(AssertionError):
+                        check_study.check_lean_formalization_cards(
+                            2, en_html.replace("#step_deterministic", "#nonexistent_decl", 1), False, site=site
+                        )
+
+                    if playground_url:
+                        # Removing the Playground action bar must fail when active.
+                        stripped = en_html.split('<div class="lean-card-actions">', 1)[0] + "</details></main></body></html>"
+                        with self.assertRaises(AssertionError):
+                            check_study.check_lean_formalization_cards(2, stripped, False, site=site)
+
+                        # Wrong project in fragment must fail independent decoding.
+                        with self.assertRaises(AssertionError):
+                            check_study.check_lean_formalization_cards(
+                                2, en_html.replace("#project=DTBook", "#project=PLBook", 1), False, site=site
+                            )
+
+                        # Wrong file path in raw URL must fail independent decoding.
+                        with self.assertRaises(AssertionError):
+                            check_study.check_lean_formalization_cards(
+                                2, en_html.replace("Demo%2FCh02.lean", "Demo%2FCh03.lean", 1), False, site=site
+                            )
+                    else:
+                        # Injecting a Playground link when disabled must fail.
+                        with self.assertRaises(AssertionError):
+                            check_study.check_lean_formalization_cards(
+                                2,
+                                en_html.replace(
+                                    "</details>",
+                                    '<a class="lean-playground-btn" href="https://plbook-lean.duckdns.org/#project=DTBook">Run</a></details>',
+                                    1,
+                                ),
+                                False,
+                                site=site,
+                            )
 
 
 if __name__ == "__main__":

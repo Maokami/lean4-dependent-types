@@ -4,10 +4,10 @@ import re
 import struct
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 from editions import FIRST_EDITION, FIRST_EDITION_MOVED, titles
-from lean_playground import lean_module_paths, playground_config, playground_link
+from lean_playground import lean_module_paths, playground_config
 from polish import check_redundant_lean_labels
 from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
 from translation import publishable, state
@@ -15,6 +15,18 @@ from workbook import live_project, present, starter
 from sheets import KINDS, published_name, sheet_chapters, standalone
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
+BOOK_DIR = Path(__file__).resolve().parent / "DTBook"
+EXPECTED_PROJECT = "DTBook"
+EXPECTED_RAW_PREFIX = "/Maokami/lean4-dependent-types/main/verso/DTBook/"
+EXPECTED_LEAN_CARDS = {
+    2: (("Ch02", "step_deterministic"),),
+    3: (("Ch03", "normalize"),),
+    4: (("Ch04", "embed_typed"),),
+    8: (("Ch08", "compare_sound"),),
+    9: (("Ch09", "core_sound"),),
+}
+PROOF_HREF_RE = re.compile(r"^lean/([A-Za-z0-9_.-]+)\.html#([^#]+)$")
+DECL_SPAN_ID_RE = re.compile(r'<span id="([^"]+)">')
 
 
 # First-edition addresses that the second edition must not resolve (PR #58 review): the 1st edition's
@@ -56,6 +68,127 @@ def parsed(page):
     return chapter
 
 
+class LeanCardParser(HTMLParser):
+    """Extract every <details class="reading-detail"> card, its attributes, summary text, and links."""
+
+    def __init__(self):
+        super().__init__()
+        self.cards = []
+        self._stack = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "details":
+            classes = set((a.get("class") or "").split())
+            card = None
+            if "reading-detail" in classes:
+                card = {
+                    "attrs": a,
+                    "classes": classes,
+                    "summary": [],
+                    "in_summary": False,
+                    "links": [],
+                    "has_card_actions": False,
+                }
+                self.cards.append(card)
+            self._stack.append(card)
+            return
+        active = self._stack[-1] if self._stack else None
+        if active is None:
+            return
+        if tag == "summary":
+            active["in_summary"] = True
+        elif tag == "div" and "lean-card-actions" in (a.get("class") or "").split():
+            active["has_card_actions"] = True
+        elif tag == "a" and "href" in a:
+            active["links"].append((a["href"] or "", set((a.get("class") or "").split())))
+
+    def handle_endtag(self, tag):
+        if tag == "summary" and self._stack and self._stack[-1] is not None:
+            self._stack[-1]["in_summary"] = False
+        elif tag == "details" and self._stack:
+            self._stack.pop()
+
+    def handle_data(self, data):
+        if self._stack and self._stack[-1] is not None and self._stack[-1]["in_summary"]:
+            self._stack[-1]["summary"].append(data)
+
+
+def parse_playground_fragment(href, expected_base):
+    """Independently decode a lean4web Playground URL without calling lean_playground.playground_link."""
+    parts = urlsplit(href)
+    origin_path = f"{parts.scheme}://{parts.netloc}{parts.path}".rstrip("/")
+    assert origin_path == expected_base.rstrip("/"), (href, expected_base)
+    assert not parts.query, (href, "unexpected query string")
+    assert parts.fragment, (href, "missing fragment")
+    params = {}
+    for item in parts.fragment.split("&"):
+        assert "=" in item, (href, item)
+        key, value = item.split("=", 1)
+        decoded_key = unquote(key)
+        assert decoded_key not in params, (href, "duplicate fragment parameter", decoded_key)
+        params[decoded_key] = unquote(value)
+    return params
+
+
+def assert_playground_module_url(href, expected_base, expected_project, relpath):
+    """Verify a decoded Playground URL selects expected_project and raw GitHub path for relpath."""
+    params = parse_playground_fragment(href, expected_base)
+    assert params.get("project") == expected_project, (href, params, expected_project)
+    assert "url" in params and "code" not in params, (href, params)
+    raw = urlsplit(params["url"])
+    assert raw.scheme == "https" and raw.netloc == "raw.githubusercontent.com", (href, raw)
+    assert raw.path == EXPECTED_RAW_PREFIX + relpath, (href, raw.path, relpath)
+    assert (BOOK_DIR / relpath).is_file(), (relpath, "missing source file under verso/DTBook")
+
+
+def check_lean_formalization_cards(i, page, ko, site=None):
+    """Verify chapter data-detail-kind='lean' cards: collapsed, single valid proof anchor, and Playground URL."""
+    site = Path(site) if site is not None else ROOT
+    base_url, project = playground_config()
+    assert project == EXPECTED_PROJECT, (project, EXPECTED_PROJECT)
+    known = lean_module_paths()
+
+    parser = LeanCardParser()
+    parser.feed(page)
+    for card in parser.cards:
+        summary_text = "".join(card["summary"]).strip()
+        if re.match(r"^Lean 4 (?:formalization|형식화)\b", summary_text):
+            assert card["attrs"].get("data-detail-kind") == "lean", (i, ko, summary_text, "unclassified Lean card")
+
+    lean_cards = [c for c in parser.cards if c["attrs"].get("data-detail-kind") == "lean"]
+    expected = EXPECTED_LEAN_CARDS.get(i, ())
+    assert len(lean_cards) == len(expected), (i, ko, f"expected {len(expected)} Lean card(s), found {len(lean_cards)}")
+
+    for card, (expected_mod, expected_decl) in zip(lean_cards, expected):
+        assert "open" not in card["attrs"], (i, ko, expected_mod, "Lean card must be collapsed by default")
+        proof_links = [href for href, _ in card["links"] if PROOF_HREF_RE.fullmatch(href)]
+        assert len(proof_links) == 1, (i, ko, expected_mod, "expected exactly 1 proof link", proof_links)
+        match = PROOF_HREF_RE.fullmatch(proof_links[0])
+        mod_name, decl_name = match.group(1), match.group(2)
+        assert (mod_name, decl_name) == (expected_mod, expected_decl), (i, ko, (mod_name, decl_name), (expected_mod, expected_decl))
+
+        mod_html_path = site / "lean" / f"{mod_name}.html"
+        assert mod_html_path.is_file(), (i, ko, mod_html_path)
+        mod_html = mod_html_path.read_text(encoding="utf-8")
+        decl_ids = DECL_SPAN_ID_RE.findall(mod_html)
+        assert decl_ids.count(decl_name) == 1, (i, ko, mod_name, decl_name, "missing or duplicate declaration id")
+
+        pg_links = [
+            href for href, classes in card["links"]
+            if "lean-playground-btn" in classes or "#project=" in href or (base_url and href.startswith(base_url))
+        ]
+        if base_url:
+            assert card["has_card_actions"], (i, ko, expected_mod, "missing .lean-card-actions")
+            assert len(pg_links) == 1, (i, ko, expected_mod, "expected exactly 1 Playground link", pg_links)
+            relpath = known.get(mod_name)
+            assert relpath, (i, ko, mod_name, "unknown module path")
+            assert_playground_module_url(pg_links[0], base_url, project, relpath)
+        else:
+            assert not card["has_card_actions"], (i, ko, expected_mod, "unexpected .lean-card-actions when disabled")
+            assert len(pg_links) == 0, (i, ko, expected_mod, "unexpected Playground link when disabled", pg_links)
+
+
 def check_chapter(i, page, ko, served_revision):
     chapter = parsed(page)
     assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), i
@@ -71,6 +204,7 @@ def check_chapter(i, page, ko, served_revision):
     assert page.index('href="static/reader.css"') < page.index('href="static/textbook-ui.css"'), i
     assert 'class="chapter-guide"' in page, (i, ko, "missing chapter-guide")
     assert 'class="lean-meta"' in page, (i, ko, "missing lean-meta")
+    check_lean_formalization_cards(i, page, ko, site=ROOT)
     assert page.count('class="passage-picker"') == 1 and page.count('id="study-together"') == 1, i
     assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons">'), i
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-chapter"] == f"{i:02}", i
@@ -292,16 +426,26 @@ def check_lean_sources_and_playground(site, names):
         assert 'class="lean-toolbar"' in mod_html, stem
         assert 'src="../static/lean-playground.js"' in mod_html, stem
         assert (f'data-lean-module="{stem}"' in index_html), stem
+        mod_pg_links = re.findall(r'<a[^>]*class="[^"]*\blean-playground-btn\b[^"]*"[^>]*href="([^"]+)"', mod_html)
         if base_url:
-            expected_pg = playground_link(base_url, project, stem, known)
-            assert expected_pg and f'href="{expected_pg.replace("&", "&amp;")}"' in mod_html, stem
+            assert len(mod_pg_links) == 1, (stem, mod_pg_links)
+            assert_playground_module_url(mod_pg_links[0].replace("&amp;", "&"), base_url, project, known[stem])
         else:
-            assert 'lean-playground-btn' not in mod_html, stem
+            assert not mod_pg_links and 'lean-playground-btn' not in mod_html, stem
 
     if base_url:
-        proj_pg = playground_link(base_url, project)
-        assert f'href="{proj_pg}"' in index_html, proj_pg
-        assert index_html.count('class="lean-row-playground"') == len(stems)
+        idx_pg_links = re.findall(r'<a[^>]*class="[^"]*\blean-playground-btn\b[^"]*"[^>]*href="([^"]+)"', index_html)
+        assert len(idx_pg_links) == 1, idx_pg_links
+        idx_params = parse_playground_fragment(idx_pg_links[0].replace("&amp;", "&"), base_url)
+        assert idx_params == {"project": EXPECTED_PROJECT}, idx_params
+        row_matches = re.findall(
+            r'<li class="lean-module-row" data-lean-module="([A-Za-z0-9_.-]+)">.*?<a class="lean-row-playground" href="([^"]+)"',
+            index_html,
+            re.S,
+        )
+        assert len(row_matches) == len(stems), len(row_matches)
+        for mod_name, href in row_matches:
+            assert_playground_module_url(href.replace("&amp;", "&"), base_url, project, known[mod_name])
     else:
         assert 'lean-playground-btn' not in index_html
         assert 'class="lean-row-playground"' not in index_html

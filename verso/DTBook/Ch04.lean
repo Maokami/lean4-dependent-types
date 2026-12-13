@@ -20,7 +20,7 @@ number := false
 *Next.* Chapter 5 introduces dependent products and the dependent eliminator of Bool.
 :::
 
-*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (dependent syntax and rules) · [DTBook.Lang.DepMeta](lean/DepMeta.html) · [DTBook.Demo.Ch04](lean/Ch04.html) (embedding) · [All Lean sources](lean/index.html)
+*Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Demo.Ch04](lean/Ch04.html) (embedding) · [All Lean sources](lean/index.html)
 
 If execution reduces a program to a value, conversion reads a type as the same type in another form. This chapter opens Part 2, which asks whether a program whose result type depends on its input can still be given a type before it runs. The conditional of Part 1 chose between two values; in this part a conditional chooses between two types, and Chapters 5–7 build a value of the chosen type, store it and move it. Here we put terms and types in one grammar, sort types into universes and let computation happen inside types. The rules follow Samuel Mimram's _Program = Proof_: [§8.1.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374) motivates definitional equality, [§§8.1.6–8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375) give the rules for contexts and conversion, and [§8.2.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388) the hierarchy of universes. Section 4.6 of _The Hitchhiker's Guide to Logical Verification_ states the point behind the single grammar: the types to the right of a colon must be checked by the same type system as the terms to its left. Its Section 12.1 describes Lean's universes.
 
