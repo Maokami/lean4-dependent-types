@@ -277,6 +277,7 @@ def plan(errors=None):
             bots.append(pr)
             if not pr.get('draft', True) and trusted_translation(pr):
                 candidates.append(pr)
+    # Verification recovery wakes merging when it succeeds; see merge_wakeup().
     if bots and merge_wakeup():
         with isolate('Verification history', errors):
             if needs_followup(bots, history(FOLLOWUP, start), now, head['sha'], errors):

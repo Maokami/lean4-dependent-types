@@ -16,7 +16,7 @@ class ReconcileTests(unittest.TestCase):
         closed = patch.object(reconcile, 'closed_proposals', return_value=())
         closed.start()
         self.addCleanup(closed.stop)
-        # The hourly schedule may request merge recovery; see MergeWakeupTests.
+        # The hourly schedule may request merge recovery; see MergeWakeupTests and test_merge_wakeup.py.
         wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
         wakeup.start()
         self.addCleanup(wakeup.stop)
@@ -338,9 +338,13 @@ class ClosedRecoveryTests(unittest.TestCase):
                         (self.proposal(10, 30, head={'ref': 'fix', 'repo': {'full_name': 'reader/fork'}}), 'reader/fork:fix'),
                         (self.proposal(11, 30, head={'ref': 'gone', 'repo': None}), '#11')]:
             self.assertEqual(reconcile.pr_head(pr), key)
-        # The queue dispatch keeps the group until the new run is listed.
-        script = followup['jobs']['resume_queue']['steps'][0]['run']
-        self.assertLess(script.index('/dispatches'), script.index('/runs?per_page=1'))
+        # Issue #75: one job per PR rechecks and dispatches; a commit-status receipt,
+        # not run listing, stops a second POST (see test_feedback_events.py).
+        job = followup['jobs']['resume_queue']
+        self.assertEqual(job['concurrency']['group'], 'reader-feedback-resume-queue-pr-${{ needs.plan.outputs.number }}')
+        self.assertEqual(job['concurrency']['cancel-in-progress'], 'false')
+        self.assertEqual(job['permissions']['statuses'], 'write')
+        self.assertEqual(job['steps'][-1]['run'], 'python3 scripts/feedback_actions.py --resume-queue')
 
 
 class MergeWakeupTests(unittest.TestCase):
