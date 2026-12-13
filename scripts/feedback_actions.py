@@ -4,13 +4,17 @@ import os
 import base64
 import re
 import subprocess
+import sys
+import time
 import hashlib
 from collections import defaultdict
 from translation_intake import trusted_translation
 from reader_feedback import automation_author, api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
+BASE = 'main'
 CONTEXT = 'Textbook verification'
 QUEUE = 'reader-feedback.lock.yml'
+QUEUE_RECEIPT_CONTEXT = 'Reader feedback queue'
 CLOSE_LABEL = 'close after publication'
 CLOSES_MANAGED = '<!-- reader-closes:managed -->'
 CLOSES_START = '<!-- reader-closes:start -->'
@@ -157,14 +161,136 @@ def close_published_issue(pr, number, records):
                    text=True, check=True, capture_output=True)
 
 
+def queue_receipt_description(closed_at, run_id=None, *, state='success'):
+    if state == 'pending':
+        return f'Resuming after {closed_at}'
+    if state == 'error':
+        return f'Dispatch rejected for {closed_at}'
+    base = f'Resumed after {closed_at}'
+    return f'{base} (run {run_id})' if run_id is not None else base
+
+
+def has_queue_receipt(pr):
+    """Whether an in-flight or completed dispatch receipt exists for this closing."""
+    sha = (pr.get('head') or {}).get('sha')
+    closed_at = pr.get('closed_at')
+    if not sha or not closed_at:
+        return False
+    statuses = api(f'repos/{REPO}/commits/{sha}/status').get('statuses') or []
+    pending_desc = queue_receipt_description(closed_at, state='pending')
+    done_prefix = queue_receipt_description(closed_at, state='success')
+    for s in statuses:
+        if s.get('context') != QUEUE_RECEIPT_CONTEXT:
+            continue
+        state = s.get('state')
+        desc = s.get('description') or ''
+        if state == 'pending' and desc == pending_desc:
+            return True
+        if state == 'success' and (desc == done_prefix or desc.startswith(done_prefix + ' (')):
+            return True
+    return False
+
+
+def record_queue_receipt(pr, details=None, *, state='success'):
+    """Record a durable commit status for a queue dispatch attempt of this closing."""
+    sha = (pr.get('head') or {}).get('sha')
+    if not sha:
+        return
+    details = details if isinstance(details, dict) else {}
+    run_id = details.get('workflow_run_id') if state == 'success' else None
+    target_url = details.get('html_url') if state == 'success' else None
+    if not target_url and os.environ.get('GITHUB_RUN_ID'):
+        target_url = f'https://github.com/{REPO}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'
+    payload = {
+        'state': state,
+        'context': QUEUE_RECEIPT_CONTEXT,
+        'description': queue_receipt_description(pr['closed_at'], run_id, state=state),
+    }
+    if target_url:
+        payload['target_url'] = target_url
+    api(f'repos/{REPO}/statuses/{sha}', payload)
+
+
+def definite_dispatch_rejection(exc):
+    """True only when GitHub explicitly rejected the dispatch POST (HTTP 4xx)."""
+    if not isinstance(exc, subprocess.CalledProcessError):
+        return False
+    text = f'{exc.stderr or ""}\n{exc.output or ""}'
+    return bool(re.search(r'\bHTTP 4\d\d\b', text))
+
+
+def queue_run_after_close(pr):
+    """Whether a queue-eligible Continuous reader feedback run started after the PR closed.
+
+    Unrelated PR issue_comment runs are rejected by reader_feedback intake and do not count;
+    only workflow_dispatch and schedule runs on BASE of REPO inspect the full queue.
+    """
+    for event in ('workflow_dispatch', 'schedule'):
+        runs = api(
+            f'repos/{REPO}/actions/workflows/{QUEUE}/runs'
+            f'?event={event}&created=%3E%3D{pr["closed_at"]}&per_page=10'
+        ).get('workflow_runs') or []
+        if any(
+            r.get('event') == event
+            and r.get('head_branch') == BASE
+            and (r.get('head_repository') or {}).get('full_name') == REPO
+            and (r.get('status') != 'completed' or r.get('conclusion') == 'success')
+            for r in runs
+        ):
+            return True
+    return False
+
+
 def decision_releases_queue(pr):
-    """A closed same-repository proposal resumes the queue once, from current state."""
+    """A closed bot proposal of this repository resumes the feedback queue once.
+
+    The decision comes from the pull request's current state, not from an event
+    action: several signals for the same PR resume the queue only until a
+    dispatch receipt is recorded for that closing or a queue-eligible Continuous
+    reader feedback run (workflow_dispatch or schedule) starts after the PR closed.
+    """
     if not (trusted_proposal(pr) and pr.get('state') == 'closed' and pr.get('closed_at')
-            and pr.get('base', {}).get('ref') == 'main'
+            and pr.get('base', {}).get('ref') == BASE
             and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO):
         return False
-    runs = api(f'repos/{REPO}/actions/workflows/{QUEUE}/runs?per_page=1')['workflow_runs']
-    return not any(run['created_at'] >= pr['closed_at'] for run in runs)
+    if has_queue_receipt(pr):
+        return False
+    return not queue_run_after_close(pr)
+
+
+def resume_queue(number, *, sleep=time.sleep, attempts=18):
+    """Dispatch Continuous reader feedback once for a closed bot proposal.
+
+    Runs in a job serialized per PR (reader-feedback-resume-queue-pr-N): rechecks
+    before dispatching, writes a pending commit-status marker before POST so an
+    uncertain failure or post-accept receipt write error never causes a second POST,
+    clears the marker only on a definite HTTP 4xx dispatch rejection, and promotes
+    the marker to success once POST is accepted.
+    """
+    pr = api(f'repos/{REPO}/pulls/{number}')
+    if not decision_releases_queue(pr):
+        print(f'PR #{number}: the queue already resumed after it closed, or it is not a closed bot proposal.')
+        return False
+    record_queue_receipt(pr, state='pending')
+    try:
+        details = api(f'repos/{REPO}/actions/workflows/{QUEUE}/dispatches',
+                      {'ref': BASE, 'return_run_details': True})
+    except Exception as exc:
+        if definite_dispatch_rejection(exc):
+            record_queue_receipt(pr, state='error')
+        raise
+    run_id = details.get('workflow_run_id') if isinstance(details, dict) else None
+    record_queue_receipt(pr, details, state='success')
+    if run_id is not None:
+        print(f'PR #{number}: resumed the reader feedback queue (run {run_id}).')
+        return True
+    for _ in range(attempts):
+        sleep(10)
+        if queue_run_after_close(pr):
+            print(f'PR #{number}: resumed the reader feedback queue.')
+            return True
+    print(f'PR #{number}: dispatch accepted and receipt recorded; run listing is delayed.')
+    return True
 
 
 def reopened_since(pr, existing):
@@ -182,6 +308,81 @@ def pull_request_number():
     if value and not re.fullmatch('[1-9][0-9]*', value):
         raise ValueError('PR_NUMBER must be a pull request number')
     return value or None
+
+
+TRUSTED_PRODUCER_EVENTS = ('push', 'schedule', 'workflow_dispatch')
+
+
+def trusted_origin(event_name, run):
+    """Whether the chain that woke this follow-up started from a trusted source.
+
+    Continuous reader feedback runs for an Issue or comment from anyone, so its
+    completion must not start verification of open automation PRs (whose success
+    wakes translation merging). Pushes, schedules and dispatches need write access;
+    a run that the repository owner started and triggered is also trusted. A PR
+    activity run names one PR that pr_event.py has checked. The run-name of
+    reader-feedback-followup.yml applies the same rule for translation-merge.yml.
+    """
+    if event_name != 'workflow_run' or run.get('path') == '.github/workflows/pr-activity.yml':
+        return True
+    if run.get('event') in TRUSTED_PRODUCER_EVENTS:
+        return True
+    owner = REPO.split('/')[0]
+    return ((run.get('actor') or {}).get('login') == owner
+            and (run.get('triggering_actor') or {}).get('login') == owner)
+
+
+def plan_followup(event_name, inputs, run, *, is_publish, revision):
+    """Select proposals to notify/verify and decide whether to resume the feedback queue."""
+    number = pull_request_number()
+    verify = trusted_origin(event_name, run)
+    closed_recovery = event_name == 'workflow_dispatch' and bool(inputs.get('pull_request'))
+    if number and not is_publish:
+        proposals = [api(f'repos/{REPO}/pulls/{number}')]
+    else:
+        proposals = pages(f'repos/{REPO}/pulls?state={"closed" if is_publish else "open"}')
+    selected = []
+    wake_queue = False
+    resume_number = ''
+    for pr in proposals:
+        translation = trusted_translation(pr)
+        if not (trusted_proposal(pr) or translation) or pr['base']['ref'] != BASE:
+            continue
+        if closed_recovery and pr.get('state') != 'closed':
+            continue
+        if is_publish:
+            if translation or not pr.get('merged_at') or (event_name == 'workflow_run' and (
+                    run.get('head_branch') != BASE or run.get('event') not in ('push', 'workflow_dispatch', 'schedule'))):
+                continue
+            comparison = api(f'repos/{REPO}/compare/{pr["merge_commit_sha"]}...{revision}')
+            if comparison['status'] not in ('ahead', 'identical'):
+                continue
+            notify(pr, published=True, revision=revision)
+            continue
+        if not translation:
+            notify(pr)
+        if number and decision_releases_queue(pr):
+            wake_queue = True
+            resume_number = str(pr['number'])
+        if not verify or not automation_author(pr) or pr['state'] != 'open' or (
+                pr['head'].get('repo') or {}).get('full_name') != REPO:
+            continue
+        statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
+        existing = next((s for s in statuses if s['context'] == CONTEXT), None)
+        retry = ((event_name == 'workflow_dispatch' and inputs.get('retry_failed', 'true') == 'true')
+                 or (number is not None and reopened_since(pr, existing)))
+        if not needs_book_check(existing, retry=retry):
+            continue
+        selected.append({'number': pr['number'], 'sha': pr['head']['sha'], 'base': pr['base']['sha']})
+        api(f'repos/{REPO}/statuses/{pr["head"]["sha"]}', {'state': 'pending', 'context': CONTEXT,
+            'description': 'Building the proposed textbook revision',
+            'target_url': f'https://github.com/{REPO}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'})
+    return {
+        'matrix': json.dumps({'include': selected}),
+        'has_prs': str(bool(selected)).lower(),
+        'wake_queue': str(wake_queue).lower(),
+        'number': resume_number if wake_queue else '',
+    }
 
 
 def needs_book_check(existing, *, retry=False):
@@ -371,46 +572,24 @@ def main():
         if not re.fullmatch('[0-9a-f]{40}', revision) or revision != published_head():
             raise ValueError('Requested revision is not the current successful Pages deployment')
         is_publish = True
-    number = pull_request_number()
-    if number and not is_publish:
-        proposals = [api(f'repos/{REPO}/pulls/{number}')]
-    else:
-        proposals = pages(f'repos/{REPO}/pulls?state={"closed" if is_publish else "open"}')
-    selected = []
-    wake_queue = False
-    for pr in proposals:
-        translation = trusted_translation(pr)
-        if not (trusted_proposal(pr) or translation) or pr['base']['ref'] != 'main':
-            continue
-        if is_publish:
-            if translation or not pr.get('merged_at') or (event_name == 'workflow_run' and (
-                    run.get('head_branch') != 'main' or run.get('event') not in ('push', 'workflow_dispatch', 'schedule'))):
-                continue
-            comparison = api(f'repos/{REPO}/compare/{pr["merge_commit_sha"]}...{revision}')
-            if comparison['status'] not in ('ahead', 'identical'):
-                continue
-            notify(pr, published=True, revision=revision)
-            continue
-        if not translation:
-            notify(pr)
-        wake_queue = wake_queue or decision_releases_queue(pr)
-        if not automation_author(pr) or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
-            continue
-        statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
-        existing = next((s for s in statuses if s['context'] == CONTEXT), None)
-        retry = ((event_name == 'workflow_dispatch' and inputs.get('retry_failed', 'true') == 'true')
-                 or (number is not None and reopened_since(pr, existing)))
-        if not needs_book_check(existing, retry=retry):
-            continue
-        selected.append({'number': pr['number'], 'sha': pr['head']['sha'], 'base': pr['base']['sha']})
-        api(f'repos/{REPO}/statuses/{pr["head"]["sha"]}', {'state': 'pending', 'context': CONTEXT,
-            'description': 'Building the proposed textbook revision',
-            'target_url': f'https://github.com/{REPO}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'})
+    outputs = plan_followup(event_name, inputs, run, is_publish=is_publish, revision=revision)
     with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
-        out.write('matrix=' + json.dumps({'include': selected}) + '\n')
-        out.write('has_prs=' + str(bool(selected)).lower() + '\n')
-        out.write('wake_queue=' + str(wake_queue).lower() + '\n')
+        for key, value in outputs.items():
+            out.write(f'{key}={value}\n')
+
+
+def cli(argv=None):
+    args = sys.argv[1:] if argv is None else list(argv)
+    if args == ['--resume-queue']:
+        number = pull_request_number()
+        if not number:
+            raise ValueError('PR_NUMBER is required for --resume-queue')
+        resume_queue(number)
+        return
+    if args:
+        raise ValueError(f'Unknown arguments: {args}')
+    main()
 
 
 if __name__ == '__main__':
-    main()
+    cli()

@@ -43,7 +43,6 @@ class MaintenanceStatusTests(unittest.TestCase):
         self.assertTrue(status.qualifies('workflow_run', {'workflow_run': run}))
         run['head_repository']['full_name'] = 'outsider/fork'
         self.assertFalse(status.qualifies('workflow_run', {'workflow_run': run}))
-        # PR activity from any head repository refreshes the API-only dashboard.
         activity = {'name': 'PR activity', 'path': '.github/workflows/pr-activity.yml', 'event': 'pull_request',
                     'head_repository': {'full_name': 'outsider/fork'}}
         self.assertTrue(status.qualifies('workflow_run', {'workflow_run': activity}))

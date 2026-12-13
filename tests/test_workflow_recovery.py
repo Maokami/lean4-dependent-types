@@ -59,7 +59,7 @@ class AppTokenTests(unittest.TestCase):
         closed = patch.object(reconcile, 'closed_proposals', return_value=())
         closed.start()
         self.addCleanup(closed.stop)
-        # The hourly schedule may request merge recovery (test_automation_reconcile.MergeWakeupTests).
+        # The hourly schedule may request merge recovery; see test_merge_wakeup.py.
         wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
         wakeup.start()
         self.addCleanup(wakeup.stop)
@@ -132,7 +132,8 @@ class AppTokenTests(unittest.TestCase):
                     self.assertEqual(data['state'], 'pending')
                 with self.subTest(login=login, running=running), TemporaryDirectory() as tmp:
                     event, out = Path(tmp)/'event', Path(tmp)/'out'
-                    event.write_text(json.dumps({'workflow_run': {'name': 'PR activity', 'path': '.github/workflows/pr-activity.yml'}}))
+                    event.write_text(json.dumps({'workflow_run': {'name': 'PR activity', 'path': '.github/workflows/pr-activity.yml',
+                                                                  'event': 'pull_request', 'head_sha': 'head'}}))
                     with patch.object(feedback, 'notify'), patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_run', GITHUB_EVENT_PATH=str(event),
                                     GITHUB_OUTPUT=str(out), GITHUB_RUN_ID='123', PR_NUMBER='9'), patch.object(feedback, 'api', side_effect=api) as calls:
                         feedback.main()
@@ -207,8 +208,6 @@ class AppTokenTests(unittest.TestCase):
         self.assertIn(f'`{APP}`', (ROOT / 'docs/feedback-maintenance.ko.md').read_text())
         expr = workflow('translation-review.yml')['jobs']['notify']['if']
         self.assertIn(f"(github.event.pull_request.user.login == '{ACTIONS}' || github.event.pull_request.user.login == '{APP}')", expr)
-        # Without pull_request_target, merge and plan read the PR author from the API
-        # (merge_translation.py, feedback_actions.py), never from an event payload.
         for file, job in [('translation-merge.yml', 'merge'), (reconcile.FOLLOWUP, 'plan')]:
             self.assertNotIn('github.event.pull_request', workflow(file)['jobs'][job]['if'])
         for file in (reconcile.TRANSLATE, 'reader-feedback.lock.yml'):
@@ -235,7 +234,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
         closed = patch.object(reconcile, 'closed_proposals', return_value=())
         closed.start()
         self.addCleanup(closed.stop)
-        # The hourly schedule may request merge recovery (test_automation_reconcile.MergeWakeupTests).
+        # The hourly schedule may request merge recovery; see test_merge_wakeup.py.
         wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
         wakeup.start()
         self.addCleanup(wakeup.stop)
@@ -320,8 +319,10 @@ class WorkflowRecoveryTests(unittest.TestCase):
         self.assertEqual(job.get('needs'), 'status')
         self.assertIn("github.actor == 'github-actions[bot]'", job['if'])
         self.assertEqual(job['permissions'], {'actions': 'write'})
-        self.assertIn('always()', job['if'])
+        self.assertIn('!cancelled()', job['if'])
         self.assertIn("needs.status.result == 'success'", job['if'])
+        self.assertIn("needs.status.outputs.verified == 'true'", job['if'])
+        self.assertIn('!github.event.inputs.pull_request', job['if'])
         self.assertIn('workflow_dispatch', workflow('translation-merge.yml')['on'])
         with TemporaryDirectory() as tmp:
             gh = Path(tmp, 'gh')
@@ -477,7 +478,6 @@ class WorkflowRecoveryTests(unittest.TestCase):
                 self.assertEqual(reconcile.needs_translation(head, [], [run]), expected)
 
     def test_followup_history_reads_only_base_branch_runs(self):
-        # PR follow-ups now run from workflow_run or dispatch on the base branch.
         run = {'head_branch': reconcile.BASE, 'head_repository': {'full_name': reconcile.REPO}, 'event': 'workflow_run'}
         for other in (dict(run, head_branch='proposal'), dict(run, head_branch='proposal', event='pull_request_target')):
             with patch.object(reconcile, 'api', return_value={'workflow_runs': [other, run]}):

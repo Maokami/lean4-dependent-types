@@ -42,7 +42,6 @@ class MaintenanceTests(unittest.TestCase):
         self.assertTrue(m.qualifies('workflow_run', {'workflow_run': run}, 99))
         followup = run | {'name': 'Reader feedback checks and decisions', 'event': 'workflow_run'}
         self.assertTrue(m.qualifies('workflow_run', {'workflow_run': followup | {'display_title': 'Reader feedback checks and decisions'}}, 99))
-        # Each PR activity follow-up would otherwise wake triage; its own schedule covers PR changes.
         for title in (f'PR activity ({m.REPO}) - Proposal', 'PR activity (reader/fork) - Proposal'):
             self.assertFalse(m.qualifies('workflow_run', {'workflow_run': followup | {'display_title': title}}, 99))
         for key, value in [('name', 'Continuous issue and PR triage'), ('conclusion', 'failure'),
