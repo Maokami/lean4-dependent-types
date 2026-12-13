@@ -25,6 +25,7 @@ REPO = feedback.REPO
 OWNER = REPO.split('/')[0]
 DEFAULT = 'Reader feedback checks and decisions'
 PUBLIC = 'Reader feedback notices (public event)'
+FOLLOWUP = '.github/workflows/reader-feedback-followup.yml'
 
 
 def workflow(name):
@@ -173,7 +174,9 @@ class PublicOriginWorkflowTests(unittest.TestCase):
         return evaluate(unwrap(workflow('reader-feedback-followup.yml')['run-name']), context)
 
     def merge_gate(self, title):
-        followup = {'name': DEFAULT, 'path': '.github/workflows/reader-feedback-followup.yml', 'event': 'workflow_run',
+        # A completed run's workflow_run.name carries its run-name, like display_title
+        # (DT run 49091911774); only path names the workflow file.
+        followup = {'name': title, 'path': FOLLOWUP, 'event': 'workflow_run',
                     'conclusion': 'success', 'head_repository': {'full_name': REPO}, 'display_title': title}
         context = {'github': {'event_name': 'workflow_run', 'ref': 'refs/heads/main', 'repository': REPO,
                               'event': {'workflow_run': followup}}, 'needs': {}}
@@ -191,6 +194,9 @@ class PublicOriginWorkflowTests(unittest.TestCase):
         self.assertEqual(self.title(pr), 'PR activity (reader/fork) - run')
         self.assertFalse(self.merge_gate('PR activity (reader/fork) - run'))
         self.assertTrue(self.merge_gate(f'PR activity ({REPO}) - run'))
+        self.assertTrue(self.merge_gate('Recover missing textbook verification'))
+        # A closed-PR recovery may stem from a fork; its title must not pass either.
+        self.assertFalse(self.merge_gate('Recover PR #9 follow-up'))
 
     def test_public_producer_gets_a_title_that_cannot_wake_merging(self):
         for label, run in PUBLIC_RUNS.items():
@@ -203,6 +209,48 @@ class PublicOriginWorkflowTests(unittest.TestCase):
             with self.subTest(label):
                 self.assertEqual(self.title(run), DEFAULT)
                 self.assertTrue(self.merge_gate(DEFAULT))
+
+
+class TriageGroupTests(unittest.TestCase):
+    """The finished PR activity follow-up must not replace a queued App triage dispatch."""
+
+    def group(self, source, event_name, **github):
+        context = {'github': {'event_name': event_name, 'repository': REPO, 'run_id': '900', 'actor': OWNER,
+                              'event': {}} | github}
+        return evaluate(unwrap(source), context)
+
+    def sources(self):
+        lock = workflow('maintenance-triage.lock.yml')['concurrency']['group']
+        text = (ROOT / '.github/workflows/maintenance-triage.md').read_text()
+        front = yaml.load(text.split('---')[1], Loader=yaml.BaseLoader)
+        self.assertEqual(front['concurrency']['group'], lock)
+        return {'lock': lock, 'md': front['concurrency']['group']}
+
+    def followup_run(self, title, **change):
+        # Real payload shape (DT run 49091911774): name equals display_title.
+        return {'name': title, 'display_title': title, 'path': FOLLOWUP, 'event': 'workflow_run',
+                'conclusion': 'success', 'head_branch': 'main', 'head_repository': {'full_name': REPO}} | change
+
+    def test_followup_runs_are_isolated_and_dispatch_keeps_the_shared_group(self):
+        activity = f'PR activity ({REPO}) - Apply textbook-template v0.4.1 PR follow-up fixes'
+        cases = [
+            ('PR activity follow-up', 'workflow_run', self.followup_run(activity), 'maintenance-triage-ignored-900'),
+            ('fork PR activity follow-up', 'workflow_run', self.followup_run('PR activity (reader/fork) - x'),
+             'maintenance-triage-ignored-900'),
+            ('failed follow-up', 'workflow_run', self.followup_run(DEFAULT, conclusion='failure'), 'maintenance-triage-ignored-900'),
+            ('other repository head', 'workflow_run', self.followup_run(DEFAULT, head_repository={'full_name': 'reader/fork'}),
+             'maintenance-triage-ignored-900'),
+            ('default follow-up', 'workflow_run', self.followup_run(DEFAULT), 'maintenance-triage'),
+            ('publication', 'workflow_run', self.followup_run('Publish textbook', path='.github/workflows/pages.yml', event='push'),
+             'maintenance-triage'),
+        ]
+        for name, source in self.sources().items():
+            for label, event_name, run, expected in cases:
+                with self.subTest(source=name, case=label):
+                    self.assertEqual(self.group(source, event_name, event={'workflow_run': run}), expected)
+            with self.subTest(source=name, case='App dispatch'):
+                self.assertEqual(self.group(source, 'workflow_dispatch', actor='maokami-pl-textbook[bot]'),
+                                 'maintenance-triage')
 
 
 class PublicOriginPlanTests(unittest.TestCase):
