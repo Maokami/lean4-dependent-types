@@ -29,18 +29,32 @@ def pull(*, head=HEAD, draft=False, author=HUMAN, state='open'):
     return {'draft': draft, 'head': {'sha': head}, 'user': author, 'state': state}
 
 
-def summary(*, head=HEAD, status='completed', unresolved=False, author=CODEX_GRAPHQL_ACTOR, edit=None, id_=1):
-    state = {'commit_sha': head, 'status': status, 'has_unresolved_findings': unresolved}
+def summary(*, head=HEAD, status='completed', findings=False, unresolved=False,
+            author=CODEX_GRAPHQL_ACTOR, edit=None, id_=1):
+    state = {
+        'commit_sha': head, 'status': status, 'has_any_findings': findings,
+        'has_unresolved_findings': unresolved,
+    }
     return {
         'body': f'<!-- codex-review-state:v1 {json.dumps({"code_review": state})} -->',
         'author': author, 'editor': edit, 'lastEditedAt': None, 'updatedAt': f'2026-12-13T12:00:{id_:02d}Z',
     }
 
 
-def thread(*, resolved=False, outdated=False, author=CODEX_GRAPHQL_ACTOR):
+def thread(*, resolved=False, outdated=False, author=CODEX_GRAPHQL_ACTOR,
+           original=HEAD, created='2026-12-13T11:00:00Z', replies=(),
+           more_comments=False, total=None, id_='thread-1'):
+    root = {
+        'author': author, 'createdAt': created,
+        'originalCommit': {'oid': original} if original is not None else None,
+    }
+    comments = [root, *({'author': reply} for reply in replies)]
     return {
-        'isResolved': resolved, 'isOutdated': outdated,
-        'comments': {'nodes': [{'author': author}]},
+        'id': id_, 'isResolved': resolved, 'isOutdated': outdated,
+        'comments': {
+            'nodes': comments, 'totalCount': total if total is not None else len(comments),
+            'commentPage': {'hasNextPage': more_comments},
+        },
     }
 
 
@@ -59,6 +73,7 @@ class CodexReviewGateTests(unittest.TestCase):
         self.assertEqual(events['workflow_run']['workflows'], ['PR activity'])
         self.assertNotIn('pull_request_target', events)
         self.assertEqual(CONFIG['permissions'], {})
+        self.assertEqual(CONFIG['jobs']['publish']['permissions']['pull-requests'], 'write')
         for job in CONFIG['jobs'].values():
             self.assertTrue(all('uses' not in step for step in job['steps']))
 
@@ -184,6 +199,10 @@ class CodexReviewGateTests(unittest.TestCase):
                     connection, pages = 'comments', [[], [summary()]]
                 else:
                     self.assertIn('author { login __typename }', flags[3])
+                    self.assertIn('comments(first: 20)', flags[3])
+                    self.assertIn('originalCommit { oid }', flags[3])
+                    self.assertIn('totalCount', flags[3])
+                    self.assertIn('commentPage: pageInfo { hasNextPage }', flags[3])
                     connection, pages = 'reviewThreads', [[thread(outdated=True)], [thread()]]
                 return json.dumps([
                     {'data': {'repository': {'pullRequest': {connection: {'nodes': nodes}}}}}
@@ -242,6 +261,94 @@ class CodexReviewGateTests(unittest.TestCase):
                 GATE['publish']('owner/book', 5)
                 count = 1 if initial['state'] == 'closed' else 2
                 self.assertEqual(api.call_args_list, [call('repos/owner/book/pulls/5')] * count)
+
+    def test_publish_resolves_only_old_codex_only_threads_after_a_clean_review(self):
+        for label, comment, evidence, expected, mutations in [
+            ('eligible', summary(), thread(original=STALE), 'success', ['thread-1']),
+            ('Codex reply', summary(), thread(original=STALE, replies=(CODEX_GRAPHQL_ACTOR,)), 'success', ['thread-1']),
+            ('current commit', summary(), thread(), 'failure', []),
+            ('human reply', summary(), thread(original=STALE, replies=({'__typename': 'User', 'login': 'reader'},)), 'failure', []),
+            ('old summary', summary(head=STALE), thread(original=STALE), 'failure', []),
+            ('unresolved findings', summary(unresolved=True), thread(original=STALE), 'failure', []),
+            ('any findings', summary(findings=True), thread(original=STALE), 'failure', []),
+            ('unknown finding status', summary(findings=None), thread(original=STALE), 'failure', []),
+            ('incomplete review', summary(status='in_progress'), thread(original=STALE), 'failure', []),
+            ('foreign editor', summary(edit={'__typename': 'User', 'login': 'reader'}), thread(original=STALE), 'failure', []),
+            ('missing commit', summary(), thread(original=None), 'failure', []),
+            ('empty commit', summary(), thread(original=''), 'failure', []),
+            ('empty timestamp', summary(), thread(original=STALE, created=None), 'failure', []),
+            ('bad timestamp', summary(), thread(original=STALE, created='bad timestamp'), 'failure', []),
+            ('same timestamp', summary(), thread(original=STALE, created='2026-12-13T12:00:01Z'), 'failure', []),
+            ('new finding', summary(), thread(original=STALE, created='2026-12-13T13:00:00Z'), 'failure', []),
+            ('more replies', summary(), thread(original=STALE, more_comments=True), 'failure', []),
+            ('incomplete replies', summary(), thread(original=STALE, total=2), 'failure', []),
+            ('outdated', summary(), thread(original=STALE, outdated=True), 'success', []),
+            ('resolved', summary(), thread(original=STALE, resolved=True), 'success', []),
+        ]:
+            with self.subTest(label=label):
+                self.assert_auto_resolution(comment, [evidence], expected, mutations)
+
+    def test_permission_failure_and_unconfirmed_resolution_remain_blocking(self):
+        for result in [
+            subprocess.CalledProcessError(1, 'gh', stderr='HTTP 403'),
+            {'data': {'resolveReviewThread': {'thread': {'isResolved': False}}}},
+            {'data': {'resolveReviewThread': {'thread': None}}},
+        ]:
+            with self.subTest(result=result):
+                self.assert_auto_resolution(summary(), [thread(original=STALE)], 'failure', ['thread-1'], result=result)
+
+    def test_partial_resolution_preserves_failure_when_a_current_thread_remains(self):
+        self.assert_auto_resolution(
+            summary(), [thread(original=STALE), thread(id_='thread-2')], 'failure', ['thread-1'],
+        )
+
+    def test_all_eligible_threads_resolve_before_posting_success(self):
+        self.assert_auto_resolution(
+            summary(), [thread(original=STALE), thread(id_='thread-2', original=STALE)],
+            'success', ['thread-1', 'thread-2'],
+        )
+
+    def test_codex_reply_does_not_auto_resolve_a_human_thread(self):
+        evidence = thread(
+            original=STALE, author={'__typename': 'User', 'login': 'reader'}, replies=(CODEX_GRAPHQL_ACTOR,),
+        )
+        self.assert_auto_resolution(summary(), [evidence], 'success', [])
+
+    def test_changed_pull_request_is_not_mutated_or_posted(self):
+        for latest in [pull(head=STALE), pull(draft=True), pull(state='closed')]:
+            with self.subTest(latest=latest):
+                self.assert_auto_resolution(
+                    summary(), [thread(original=STALE)], None, [], snapshots=[pull(), latest],
+                )
+
+    def assert_auto_resolution(self, comment, threads, status, mutations, *, result=True, snapshots=None):
+        snapshots = snapshots or [pull()]
+        actual_mutations = []
+        actual_statuses = []
+
+        def api(endpoint, *args):
+            if endpoint == 'repos/owner/book/pulls/5':
+                return snapshots.pop(0) if len(snapshots) > 1 else snapshots[0]
+            if endpoint == 'repos/owner/book/pulls/5/reviews?per_page=100':
+                return [[]]
+            if endpoint == 'graphql':
+                self.assertIn('resolveReviewThread(input: {threadId: $id})', args[1])
+                actual_mutations.append(args[3].removeprefix('id='))
+                if isinstance(result, Exception):
+                    raise result
+                return {'data': {'resolveReviewThread': {'thread': {'isResolved': True}}}} if result is True else result
+            self.assertEqual(endpoint, f'repos/owner/book/statuses/{HEAD}')
+            self.assertEqual(actual_mutations, mutations)
+            actual_statuses.append(dict(flag.split('=', 1) for flag in args[3::2])['state'])
+            return {}
+
+        def pull_nodes(_repo, _number, _query, connection):
+            return [comment] if connection == 'comments' else threads
+
+        with patch.dict(GATE, api=api, pull_nodes=pull_nodes):
+            GATE['publish']('owner/book', 5)
+        self.assertEqual(actual_mutations, mutations)
+        self.assertEqual(actual_statuses, [] if status is None else [status])
 
     def test_draft_and_api_error_publish_pending(self):
         error = subprocess.CalledProcessError(1, 'gh')

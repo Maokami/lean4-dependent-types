@@ -79,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      pull-requests: read
+      pull-requests: write
       issues: read
       statuses: write
     steps:
@@ -93,6 +93,7 @@ jobs:
           import os
           import re
           import subprocess
+          from datetime import datetime
 
           CODEX_LOGIN = 'chatgpt-codex-connector'
           CONTEXT = 'Codex review'
@@ -122,12 +123,21 @@ jobs:
                 reviewThreads(first: 100, after: $endCursor) {
                   pageInfo { hasNextPage endCursor }
                   nodes {
-                    isResolved isOutdated
-                    comments(first: 1) { nodes { author { login __typename } } }
+                    id isResolved isOutdated
+                    comments(first: 20) {
+                      totalCount
+                      commentPage: pageInfo { hasNextPage }
+                      nodes { author { login __typename } createdAt originalCommit { oid } }
+                    }
                   }
                 }
               }
             }
+          }
+          """
+          RESOLVE_THREAD = """
+          mutation($id: ID!) {
+            resolveReviewThread(input: {threadId: $id}) { thread { isResolved } }
           }
           """
 
@@ -166,21 +176,77 @@ jobs:
 
 
           def latest_state(comments):
-              summaries = [comment for comment in comments if MARKER in (comment.get('body') or '')]
+              summaries = [
+                  comment for comment in comments
+                  if is_graphql_codex(comment['author']) and MARKER in (comment.get('body') or '')
+              ]
               if summaries:
                   latest = max(
                       reversed(summaries), key=lambda comment: (comment['updatedAt'], comment['lastEditedAt'] or ''),
                   )
                   # Reject a foreign edit without falling back to an older successful summary.
                   if latest['editor'] is not None and not is_graphql_codex(latest['editor']):
-                      return None
+                      return None, None
                   marker = STATE.search(latest['body'])
                   if marker:
                       try:
-                          return json.loads(marker[1])['code_review']
+                          return json.loads(marker[1])['code_review'], latest['updatedAt']
                       except (ValueError, KeyError, TypeError):
                           pass
-              return None
+              return None, None
+
+
+          def predates_review(created, reviewed):
+              if not isinstance(created, str) or not isinstance(reviewed, str):
+                  return False
+              try:
+                  return (
+                      datetime.fromisoformat(created.replace('Z', '+00:00'))
+                      < datetime.fromisoformat(reviewed.replace('Z', '+00:00'))
+                  )
+              except (ValueError, TypeError):
+                  return False
+
+
+          def can_resolve(thread, head, reviewed):
+              if thread['isResolved'] is not False or thread['isOutdated'] is not False:
+                  return False
+              comments = thread['comments']
+              nodes = comments['nodes']
+              # The nested pageInfo is aliased in the query so gh paginates threads.
+              if not nodes or comments['totalCount'] != len(nodes) or comments['commentPage']['hasNextPage'] is not False:
+                  return False
+              root = nodes[0]
+              original = (root.get('originalCommit') or {}).get('oid')
+              return (
+                  isinstance(original, str) and bool(original) and original != head
+                  and predates_review(root.get('createdAt'), reviewed)
+                  and all(is_graphql_codex(comment['author']) for comment in nodes)
+              )
+
+
+          def resolve_old_threads(head, comments, threads, is_current):
+              state, reviewed = latest_state(comments)
+              if not (
+                  isinstance(state, dict) and state.get('commit_sha') == head
+                  and state.get('status') == 'completed'
+                  and state.get('has_any_findings') is False
+                  and state.get('has_unresolved_findings') is False
+              ):
+                  return
+              for thread in threads:
+                  if not can_resolve(thread, head, reviewed):
+                      continue
+                  if not is_current():
+                      return
+                  try:
+                      response = api('graphql', '-f', f'query={RESOLVE_THREAD}', '-f', f'id={thread["id"]}')
+                      if response['data']['resolveReviewThread']['thread']['isResolved'] is True:
+                          thread['isResolved'] = True
+                          continue
+                  except (subprocess.CalledProcessError, KeyError, TypeError, ValueError):
+                      pass
+                  print('::warning::Could not confirm automatic Codex thread resolution.')
 
 
           def evaluate(pr, comments, reviews, threads):
@@ -189,11 +255,11 @@ jobs:
               codex_comments = [comment for comment in comments if is_graphql_codex(comment['author'])]
               codex_threads = [
                   thread for thread in threads
-                  if any(is_graphql_codex(comment['author']) for comment in thread['comments']['nodes'])
+                  if any(is_graphql_codex(comment['author']) for comment in thread['comments']['nodes'][:1])
               ]
               if any(not thread['isResolved'] and not thread['isOutdated'] for thread in codex_threads):
                   return 'failure', 'Codex review has unresolved threads'
-              state = latest_state(codex_comments)
+              state, _ = latest_state(codex_comments)
               if isinstance(state, dict):
                   if state.get('has_unresolved_findings') is True:
                       return 'failure', 'Codex review has unresolved findings. Request @codex review.'
@@ -223,6 +289,10 @@ jobs:
                   return
               head = pr['head']['sha']
 
+              def is_current():
+                  latest = api(path)
+                  return latest['state'] == 'open' and latest['head']['sha'] == head and latest['draft'] == pr['draft']
+
               def post(result):
                   if scheduled:
                       pages = api(f'repos/{repo}/commits/{head}/status?per_page=100', '--paginate', '--slurp')
@@ -232,8 +302,7 @@ jobs:
                       ), None)
                       if current == result:
                           return
-                  latest = api(path)
-                  if latest['state'] == 'open' and latest['head']['sha'] == head and latest['draft'] == pr['draft']:
+                  if is_current():
                       state, description = result
                       api(
                           f'repos/{repo}/statuses/{head}', '--method', 'POST',
@@ -241,10 +310,14 @@ jobs:
                       )
 
               try:
-                  result = evaluate(pr, [], [], []) if pr['draft'] else evaluate(
-                      pr, pull_nodes(repo, number, COMMENTS, 'comments'),
-                      rest_pages(f'{path}/reviews'), pull_nodes(repo, number, THREADS, 'reviewThreads'),
-                  )
+                  if pr['draft']:
+                      result = evaluate(pr, [], [], [])
+                  else:
+                      comments = pull_nodes(repo, number, COMMENTS, 'comments')
+                      reviews = rest_pages(f'{path}/reviews')
+                      threads = pull_nodes(repo, number, THREADS, 'reviewThreads')
+                      resolve_old_threads(head, comments, threads, is_current)
+                      result = evaluate(pr, comments, reviews, threads)
               except (subprocess.CalledProcessError, ValueError, KeyError, TypeError):
                   post(('pending', 'Unable to verify Codex review'))
                   raise
