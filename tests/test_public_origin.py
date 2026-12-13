@@ -237,6 +237,7 @@ class TriageGroupTests(unittest.TestCase):
             ('PR activity follow-up', 'workflow_run', self.followup_run(activity), 'maintenance-triage-ignored-900'),
             ('fork PR activity follow-up', 'workflow_run', self.followup_run('PR activity (reader/fork) - x'),
              'maintenance-triage-ignored-900'),
+            ('public-event follow-up', 'workflow_run', self.followup_run(PUBLIC), 'maintenance-triage-ignored-900'),
             ('failed follow-up', 'workflow_run', self.followup_run(DEFAULT, conclusion='failure'), 'maintenance-triage-ignored-900'),
             ('other repository head', 'workflow_run', self.followup_run(DEFAULT, head_repository={'full_name': 'reader/fork'}),
              'maintenance-triage-ignored-900'),
