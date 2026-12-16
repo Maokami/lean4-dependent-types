@@ -52,7 +52,7 @@ and use Theorem 2.3. Why would a proof that only handles the body `#0` hide the 
 theorem beta_preserves (h : HasType Γ (.app (.lam b) v) B) :
     HasType Γ (inst b v) B := sorry
 
-/-! ## Homework 3.11 (Deepening: why "halts" is not enough)
+/-! ## Homework 3.11 (optional) (Deepening: why "halts" is not enough)
 
 The attempt to prove weak normalization by induction on the typing derivation with the property
 "halts" fails at App. The failure is real: in the untyped syntax of Part 1 there is a term that
@@ -71,7 +71,7 @@ theorem omega_only_step (h : Step omegaTm u) : u = omegaTm := sorry
 
 theorem omega_diverges : ¬ Halts omegaTm := sorry
 
-/-! ## Homework 3.12 (Deepening: good terms)
+/-! ## Homework 3.12 (optional) (Deepening: good terms)
 
 Compute with the logical relation of Section 3.8. Show that `flip` is good at `Bool → Bool`:
 it halts, because it is a value, and it maps every good value of type `Bool` to a good term. Show

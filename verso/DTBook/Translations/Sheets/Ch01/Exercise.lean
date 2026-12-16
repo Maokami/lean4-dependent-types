@@ -5,7 +5,8 @@ import DTBook.Translations.Ch01
 
 조건식의 한 걸음에 대한 거꾸로 가는 증명, 손 계산, 역전을 연습한다. 각 `sorry`를 증명으로
 바꾼다. 장의 정의 `nestedIf`, `reducedIf`, `IfStep`, 정리 `stepNested`, `stepReduced`,
-`IfStep.lit_no_step`, `ifStep_deterministic`, 그리고 1.7절의 `@[simp]` 보조정리를 쓸 수 있다.
+`IfStep.lit_no_step`, `ifStep_deterministic`을 쓸 수 있다.
+1.5–1.7절의 걸음 규칙과 역전을 직접 적용한다.
 -/
 
 namespace Simple

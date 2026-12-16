@@ -1,4 +1,4 @@
--- English SHA-256: a7ec3235a2819a23f85862faf197346c273ea42e3c54a2b2dbc1d304116fb325
+-- English SHA-256: a9e4856ae19b90a1fe07c558225e258b1f1960d6cf27e16823dac11325cabfd2
 -- Terminology SHA-256: 44ca145132736cf81c592bb08e0d0019fce0d4615513429d48e71b8616ba2701
 import VersoManual
 import DTBook.Disclosure
@@ -23,13 +23,15 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Simple](lean/Simple.html) (문법과 한 걸음 규칙) · [전체 Lean 소스](lean/index.html)
 
-# 1.1 신호를 읽는 회로
+신호 판독기의 다음 걸음은 무엇으로 정해질까? 불 스위치 둘을 이으면 바깥 스위치는 안쪽 스위치가 갈래를 고를 때까지 기다린다. 회로를 손으로 실행하고 Lean에서 첫 목표를 읽은 뒤, 같은 회로에서 출발한 두 유도가 같은 다음 항을 준다는 것을 증명한다.
+
+# 1.1 불 회로: 리터럴과 조건식
 %%%
 tag := "ch01-v2-s1"
 number := false
 %%%
 
-신호 판독기는 배선이 식으로 주어진 장치다. 1부는 타입 검사를 통과한 프로그램이 실행 중에 막히지 않는지를 묻는다. 이 질문을 하려면 먼저 ‘실행’이 무엇인지 정확히 말해야 한다. 이 장과 다음 두 장의 규칙은 판독기의 이상화된 실행기다. 계산이 한 걸음 가면 무엇이 일어나는지를 규칙으로 정해 두면, 디버거로 실행을 살피듯 규칙을 읽으며 회로가 한 걸음씩 어떻게 달라지는지 추적할 수 있다. 이 장은 가장 작은 회로, 곧 두 리터럴과 두 갈래 스위치로 만든 회로를 다룬다. 2장과 3장에서 함수를 더하고 1부의 질문으로 돌아온다. 서술은 Benjamin Pierce의 _Types and Programming Languages_ 3장을 따른다. [§3.5 “Evaluation”, Figure 3-1](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)이 세 규칙을, 정리 3.5.4가 그 결정성을 준다. 귀납 술어와 작은 걸음 의미론은 _The Hitchhiker's Guide to Logical Verification_의 §6.3과 §§9.5–9.6을 따른다.
+첫 신호 판독기는 입력선과 두 불 갈래가 있는 식으로 나타낸다.
 
 장치에는 입력선과 회로가 있다. 입력선은 신호를 싣고, 회로는 장치가 무엇을 출력할지 정한다. 신호를 있는 그대로 적은 $`\mathsf{true}`나 $`\mathsf{false}`를 *리터럴*이라 한다. 회로는 두 갈래 스위치 $`\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e`다. 제어선 $`c`가 $`\mathsf{true}`를 실으면 출력은 $`t`에 연결되고, $`\mathsf{false}`를 실으면 $`e`에 연결된다. 제어선 자리에는 아직 값이 정해지지 않은 스위치가 올 수도 있다. 이 책의 입력선은 $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`이고, 처음 다룰 회로는 여기에 인버터를 단 $`\mathsf{if}\ m\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`이다.
 
@@ -45,7 +47,7 @@ tag := "ch01-v2-s2"
 number := false
 %%%
 
-1부의 항은 리터럴, 조건식, 변수, 추상화, 적용으로 만든다. 모듈 `DTBook.Lang.Simple`이 이 항들을 1–3장을 위해 한 번 선언해 두며, 선언은 §1.4에서 보인다. 이 장은 앞의 두 형태만 쓴다.
+1부의 항은 리터럴, 조건식, 변수, 추상화, 적용으로 만든다. 모듈 `DTBook.Lang.Simple`이 이 항들을 1–3장을 위해 한 번 선언해 두며, 선언은 §1.5에서 보인다. 이 장은 앞의 두 형태만 쓴다.
 
 $$`t\ ::=\ \mathsf{true}\ \mid\ \mathsf{false}\ \mid\ \mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`
 
@@ -65,7 +67,7 @@ If-True와 If-False는 계산 규칙이다. 제어선이 리터럴을 싣고 있
 
 If-Cond를 보는 다른 방법이 있다. 회로에는 무언가 일어날 수 있는 자리가 많은데, 규칙은 그중 다음 계산이 일어나는 한 자리를 가리킨다. 조건이 리터럴은 아니지만 한 걸음 갈 수 있는 동안 If-Cond는 그 조건 자리를 가리키고, 전제가 그 자리에서 일어나는 일을 말한다. 조건이 리터럴이 되면 가리키는 곳이 스위치 자체에 닿아 If-True나 If-False가 동작한다. 가지를 가리키는 규칙은 없다. 그래서 이 조각에서는 다음 걸음이 정해진다. 가리키는 자리가 많아야 하나이고, 그 자리에 맞는 규칙도 많아야 하나다.
 
-규칙이 말하지 않는 것도 말하는 것만큼 중요하다. 리터럴을 위한 규칙은 없고 가지 안으로 들어가는 규칙도 없다. 그래서 고르지 않은 가지는 아무리 이상해 보여도 계산되지 않는다. 또 $`\to_v`는 함수가 아니라 관계다. 결정성이 증명해야 하는 성질임은 §1.6에서, 적용되는 규칙이 없을 때 무슨 일이 생기는지는 §1.8에서 본다.
+규칙이 말하지 않는 것도 말하는 것만큼 중요하다. 리터럴을 위한 규칙은 없고 가지 안으로 들어가는 규칙도 없다. 그래서 고르지 않은 가지는 아무리 이상해 보여도 계산되지 않는다. 또 $`\to_v`는 함수가 아니라 관계다. 결정성이 증명해야 하는 성질임은 §1.7에서, 적용되는 규칙이 없을 때 무슨 일이 생기는지는 §1.8에서 본다.
 
 # 1.3 손으로 따라간 두 걸음
 %%%
@@ -93,7 +95,37 @@ $$`\dfrac{}{t_1\ \to_v\ \mathsf{false}}\;\textsf{If-True}`
 
 유도는 증거다. 그 트리는 판단을 증명하며, 세 규칙을 아는 사람이면 누구나 한 줄씩 확인할 수 있다. 다음으로 이런 증명을 Lean에서 만든다.
 
-# 1.4 규칙을 Lean의 귀납 술어로
+# 1.4 Lean 첫걸음: 명제는 타입
+%%%
+tag := "ch01-v2-s10"
+number := false
+%%%
+
+함의 `A → B`는 함수 타입이다. `A`의 증명을 받아 `B`의 증명을 돌려준다. `Prop`의 명제는 그 명제를 증명하는 값의 타입이다. `a : A`, `f : A → B`, `g : B → C`가 있으면 먼저 `f a : B`를 만들고 여기에 `g`를 적용한다.
+
+```lean
+example {A B C : Prop}
+    (g : B → C) (f : A → B) (a : A) : C :=
+  g (f a)
+
+example {A B C : Prop} : (B → C) → (A → B) → A → C := by
+  intro g f a
+  apply g
+  apply f
+  exact a
+```
+
+전술 증명에서 `by`는 목표를 보여 준다. `⊢` 위에는 현재 문맥이 있다. `intro g f a` 뒤에는 가정 셋이 문맥에 있고 목표는 `⊢ C`다. `g`를 적용하면 `⊢ B`가, `f`를 적용하면 `⊢ A`가 남는다. `a`의 타입이 `A`이므로 `exact a`로 마지막 목표를 닫는다. 첫 연습의 `sorry`는 아직 채우지 않은 증명을 표시한다.
+
+`g a`라고 써 보자. Lean은 인자 `a`의 타입이 `A`인데 `g`는 `B`를 요구한다고 알려 준다. 인자를 `f a`로 바꾸면 된다.
+
+```lean -keep +error
+example {A B C : Prop}
+    (g : B → C) (f : A → B) (a : A) : C :=
+  g a
+```
+
+# 1.5 규칙을 Lean의 귀납 술어로
 %%%
 tag := "ch01-v2-s4"
 number := false
@@ -154,7 +186,7 @@ theorem stepNested : IfStep nestedIf reducedIf := sorry
 
 이 책의 시트에 있는 문제는 모두 이 모양이다. `sorry`로 끝나는 진술을 증명으로 바꾸면 된다.
 
-# 1.5 뒤로 가는 증명
+# 1.6 뒤로 가는 증명
 %%%
 tag := "ch01-v2-s5"
 number := false
@@ -175,22 +207,6 @@ theorem stepReduced : IfStep reducedIf (Tm.lit false) := by
 
 같은 유도를 항 하나로 쓰면 `IfStep.iteCond IfStep.iteFalse`다. 규칙은 전제의 유도를 받아 결론의 유도를 돌려주는 함수다. 스크립트와 항은 같은 값을 만들고 Lean은 같은 규칙으로 그것을 검사하므로, 전술이 믿음을 더하지는 않는다. 전술 증명은 목표를 보면서 항을 구성하는 방법이다.
 
-항과 스크립트의 차이는 순수하게 논리적인 진술에서도 나타난다. 함의 `A → B`는 `A`의 증명을 `B`의 증명으로 보내는 함수이고, 함의의 사슬에서 화살표는 그런 함수의 인자를 늘어놓은 것이다. `B`가 `C`를 함의하고, `A`가 `B`를 함의하고, `A`가 성립한다고 하자. 항으로는 `f`를 적용한 결과에 `g`를 적용한다. 스크립트로는 `C`에서 거꾸로 간다.
-
-```lean
-example {A B C : Prop}
-    (g : B → C) (f : A → B) (a : A) : C :=
-  g (f a)
-
-example {A B C : Prop} : (B → C) → (A → B) → A → C := by
-  intro g f a
-  apply g
-  apply f
-  exact a
-```
-
-중괄호는 `A`, `B`, `C`를 암시적으로 만들어 Lean이 추론하게 한다. 항에서는 인자가 `g`, `f`, `a` 순서로 오지만 쓰이는 순서는 `a`, `f`, `g`다. 스크립트에서 `intro g f a`는 가정 셋을 문맥으로 옮기고 목표 `C`를 남긴다. `apply g`는 목표를 `B`로, `apply f`는 `A`로 바꾸고, `exact a`가 그것을 닫는다. 앞에서 `apply IfStep.iteCond`가 한 일이 이것이다. 전제가 있는 생성자는 함수이고, 그것을 목표에 거꾸로 적용하면 전제가 새 목표로 남는다.
-
 거꾸로 가는 증명으로 어떤 일이 불가능하다는 것도 보일 수 있다. 리터럴에서 나가는 걸음이 있다면 세 규칙 중 하나로 끝나야 하는데, 어느 규칙이든 출발점이 조건식이다.
 
 *보조정리 1.2 (리터럴은 걸음이 없다).* 모든 불 값 $`b`와 모든 항 $`u`에 대해, 리터럴 $`b`에서 나가는 걸음 $`b\to_v u`의 유도는 없다.
@@ -205,7 +221,7 @@ theorem IfStep.lit_no_step : ¬ IfStep (Tm.lit b) u := by
 
 부정 `¬ P`는 `P → False`를 뜻한다. 그래서 `intro h`는 유도 `h : IfStep (Tm.lit b) u`를 가정하고 목표 `False`를 남긴다. 전술 `cases h`가 *역전*이다. `IfStep`의 생성자 중 `h`를 만들 수 있었던 것을 하나씩 살펴 그 결론을 `h`의 인덱스와 맞춰 보고, 맞는 생성자마다 경우를 하나 남긴다. 세 결론은 모두 `Tm.ite`로 시작하고 `h`의 출발점은 `Tm.lit`으로 시작하며, 서로 다른 생성자는 서로 다른 항을 주므로 맞는 경우가 없다. 그래서 `cases`가 목표를 닫는다. 역전은 ‘규칙에 닫힌 가장 작은 관계’라는 정의의 내용 그 자체다. 모든 유도는 규칙 중 하나로 끝난다.
 
-`lit_no_step`의 증명은 `intro h` 다음에 `exact nomatch h`를 쓰는 식으로도 적을 수 있다. `nomatch h`는 경우가 하나도 없는 경우 나누기다. §1.4의 두 사실은 거짓인 등식에서 목표를 닫는 데도 쓰이며, 이것이 `contradiction`의 일이다. 두 트리는 서로 다른 생성자로 시작할 때 다르고, 같은 생성자로 시작해도 인자가 다르면 다르다.
+`lit_no_step`의 증명은 `intro h` 다음에 `exact nomatch h`를 쓰는 식으로도 적을 수 있다. `nomatch h`는 경우가 하나도 없는 경우 나누기다. §1.5의 두 사실은 거짓인 등식에서 목표를 닫는 데도 쓰이며, 이것이 `contradiction`의 일이다. 두 트리는 서로 다른 생성자로 시작할 때 다르고, 같은 생성자로 시작해도 인자가 다르면 다르다.
 
 ```lean
 example : Tm.lit true ≠ Tm.lit false := by
@@ -219,7 +235,7 @@ example : Tm.lit true ≠ Tm.ite m m m := by
 
 두 예에서 `intro h`는 등식을 가정한다. `a ≠ b`는 `a = b → False`를 뜻하기 때문이다. `contradiction`은 성립할 수 없는 가정을 찾는다. 첫째 예에서는 두 트리가 같은 생성자 `Tm.lit`으로 시작하고, 그 인자를 비교하면 `true = false`가 된다. 둘째 예에서는 서로 다른 생성자로 시작한다. 이 전술은 `P`와 `¬ P`가 함께 가정에 있을 때도 목표를 닫는다.
 
-# 1.6 결정성
+# 1.7 결정성
 %%%
 tag := "ch01-v2-s6"
 number := false
@@ -305,110 +321,16 @@ theorem ifStep_deterministic {t u v : Tm}
 
 헤더에서 중괄호 `{t u v : Tm}`는 암시적 인자를 선언하고, `(hu : …)`와 `(hv : …)`는 두 유도다. 증명에서 가리킬 수 있도록 이름을 붙였다. 전술 `induction hu generalizing v with`는 `hu`에 대한 귀납을 시작한다. 절 `generalizing v`는 먼저 `v`와 그것을 언급하는 모든 가정, 여기서는 `hv`를 목표 안으로 되돌려 놓는다. 그래서 귀납가정 `ih`는 ‘모든 `v`에 대해 `c`에서 `v`로 가는 걸음은 `c'`에 닿는다’는 뜻이 된다. `with` 뒤에는 생성자마다 대안이 하나씩 오고, 그 생성자가 묶는 인자의 이름이 이어진다. `iteCond h ih`에서 `h`는 전제이고 `ih`는 그 귀납가정이다. 각 대안에서 `cases hv with`가 둘째 유도를 역전하며, 일어날 수 없는 대안은 적지 않는다. 항 `absurd h IfStep.lit_no_step`은 유도 `h`와 그런 유도가 있을 수 없다는 증명을 합쳐 어떤 목표든 증명한다. 보조정리 1.2를 쓰는 자리다. 마지막 경우의 목표는 `Tm.ite c' t e = Tm.ite c'' t e`이고 `ih k : c' = c''`이다. 전술 `cases ih k`는 이 등식으로 한쪽을 다른 쪽으로 바꾸고, 남은 것은 `rfl`이 증명한다.
 
-# 1.7 역전 규칙과 simp
-%%%
-tag := "ch01-v2-s7"
-number := false
-%%%
+`generalizing v`를 빼고 둘째 유도를 역전하면 If-Cond 경우에 다음 가정과 목표가 남는다. 화면에 나온 이름은 짧게 적었다.
 
-§1.5와 §1.6의 경우 나누기는 Lean에 맡길 수 있다. *역전 보조정리*는 어떤 모양의 결론으로 끝날 수 있는 유도를 동치 하나로 말해 준다. 전술 `simp`는 더 적용할 수 없을 때까지 목표를 등식과 동치로 다시 쓰고, `@[simp]`를 붙인 보조정리는 그 기본 집합에 들어간다. 알맞은 역전 보조정리에 이 표시를 붙여 두면, `simp`는 구체적인 회로의 걸음을 그 전제나 간단한 등식으로 바꾼다.
-
-```lean
-@[simp] theorem IfStep.lit_iff :
-    IfStep (Tm.lit b) u ↔ False := by
-  apply Iff.intro
-  · intro h
-    exact absurd h IfStep.lit_no_step
-  · intro h
-    cases h
-
-@[simp] theorem IfStep.true_iff :
-    IfStep (Tm.ite (Tm.lit true) t e) u ↔ u = t := by
-  apply Iff.intro
-  · intro h
-    cases h with
-    | iteTrue => rfl
-    | iteCond h' => exact absurd h' IfStep.lit_no_step
-  · intro h
-    cases h
-    exact IfStep.iteTrue
-
-@[simp] theorem IfStep.false_iff :
-    IfStep (Tm.ite (Tm.lit false) t e) u ↔ u = e := by
-  apply Iff.intro
-  · intro h
-    cases h with
-    | iteFalse => rfl
-    | iteCond h' => exact absurd h' IfStep.lit_no_step
-  · intro h
-    cases h
-    exact IfStep.iteFalse
-
-@[simp] theorem IfStep.cond_iff :
-    IfStep (Tm.ite c t e) (Tm.ite c' t e) ↔
-      IfStep c c' := by
-  apply Iff.intro
-  · intro h
-    cases h with
-    | iteCond h' => exact h'
-  · intro h
-    exact IfStep.iteCond h
-
-@[simp] theorem IfStep.nested_lit_iff :
-    IfStep (Tm.ite (Tm.ite a b c) t e) (Tm.lit d) ↔
-      False := by
-  apply Iff.intro
-  · intro h
-    cases h
-  · intro h
-    cases h
+```
+h  : IfStep c c₁
+k  : IfStep c c₂
+ih : IfStep c (Tm.ite c₂ t e) → c₁ = Tm.ite c₂ t e
+⊢ Tm.ite c₁ t e = Tm.ite c₂ t e
 ```
 
-다섯 보조정리는 차례로 이렇게 말한다. 리터럴에서는 걸음이 없다. 조건이 $`\mathsf{true}`인 조건식은 then 가지로 가고 다른 곳으로는 가지 않는다. $`\mathsf{false}`와 else 가지도 마찬가지다. 두 가지를 그대로 두는 걸음은 조건의 걸음에서 온다. 조건이 조건식인 조건식은 리터럴로 가지 않는다. 둘째와 셋째는 각자의 모양에서 정리 1.3을 이미 담고 있다. 증명마다 방향이 둘이다. 전술 `apply Iff.intro`는 방향마다 목표를 하나씩 남기고, 글머리 `·`는 그 아래 들여쓴 블록이 닫을 때까지 남은 첫 목표에 집중한다. `true_iff`의 둘째 방향은 `h : u = t`를 가정하고 `cases h`로 `u`를 `t`로 바꾼다. 그러면 목표가 공리가 된다.
-
-이 보조정리들이 있으면, `simp`는 등록한 좌변에 맞는 목표를 만났을 때 결론을 그 전제나 더 간단한 등식으로 바꾼다. §1.5에서 `apply`가 한 일과 같다. 회로는 펼쳐 적는다. `nestedIf`와 `reducedIf`는 정의이므로, 보조정리가 그 트리와 맞으려면 먼저 정의를 펼쳐야 한다. `simp`에게 펼치게 하는 방법은 2장에서 배운다.
-
-```lean
-example : IfStep
-    (Tm.ite
-      (Tm.ite (Tm.lit false) (Tm.lit false) (Tm.lit true))
-      (Tm.lit false) (Tm.lit true))
-    (Tm.ite (Tm.lit true) (Tm.lit false)
-      (Tm.lit true)) := by
-  simp
-
-example : ¬ IfStep
-    (Tm.ite (Tm.lit true) (Tm.lit false) (Tm.lit true))
-    (Tm.lit true) := by
-  simp
-
-example : ¬ IfStep
-    (Tm.ite
-      (Tm.ite (Tm.lit false) (Tm.lit false) (Tm.lit true))
-      (Tm.lit false) (Tm.lit true))
-    (Tm.lit false) := by
-  simp
-```
-
-첫 예에서 `cond_iff`는 `m`을 펼쳐 적은 상태에서 목표를 `IfStep m (Tm.lit true)`로 바꾸고, `false_iff`는 그것을 `Tm.lit true = Tm.lit true`로 바꾸며, `simp`는 이 등식을 반사성으로 닫는다. 둘째 예에서 `true_iff`는 `Tm.lit true = Tm.lit false`를 주는데, `Tm.lit`의 인자를 비교하면 `true = false`가 되어 거짓이다. 셋째 예에서 `nested_lit_iff`는 목표를 `¬ False`로 다시 쓴다. 경우 나누기를 손으로 쓸 필요가 없다.
-
-펼침은 어디서 멈출까? 맞는 보조정리가 없는 곳에서 멈춘다. 조건이 모르는 항 `c`, 곧 메타언어의 변수라면 다섯 보조정리 어느 것도 좌변이 목표와 맞지 않아 `simp`가 할 수 있는 일이 없다.
-
-```lean -keep +error
-example (c t e : Tm) : IfStep (Tm.ite c t e) e := by
-  simp
-```
-
-‘`simp` made no progress’라는 오류는 옳은 답이다. `c`의 모양을 모르면 어느 선택 규칙을 쓸지 정할 수 없고, 이 정보만으로는 목표를 증명할 수도 없다. 조건이 $`\mathsf{true}`이면 If-True가 `t`를 고르고, 이때는 `t`와 `e`가 같을 때에만 목표가 성립한다. 아래 `hc`처럼 조건이 $`\mathsf{false}`임을 알면 If-False를 쓸 수 있다. 전술 `cases hc`가 `c`를 `Tm.lit false`로 바꾸면 `simp`가 `false_iff`를 쓸 수 있다.
-
-```lean
-example (c t e : Tm) (hc : c = Tm.lit false) :
-    IfStep (Tm.ite c t e) e := by
-  cases hc
-  simp
-```
-
-이 도구에는 주의할 점이 셋 있다. `@[simp]`를 붙인 보조정리는 가정이 아니라 증명한 것이어야 한다. 증명하지 않은 다시 쓰기는 이후의 모든 `simp` 증명을 그 보조정리만큼 못 믿게 만든다. simp 보조정리는 더 단순한 쪽으로 다시 써야 한다. 위의 보조정리는 모두 걸음을 그 부분에 대한 진술이나 등식으로 바꾸므로 `simp`가 구체적인 회로에서 끝난다. 반면 새로 생긴 목표에 같은 규칙이 다시 맞는 보조정리는, `simp`가 한도에 걸릴 때까지 되풀이될 수 있다. 목표를 닫으면 증명항이 남지만 스크립트에는 어떤 생성자를 썼는지 드러나지 않는다. 그래서 걸음 하나를 이해하려면 §1.5의 명시적 증명이 낫다.
+Lean은 `ih k`를 거부한다. `k`는 조건만 줄이는데 `ih`가 요구하는 고정 목표는 조건식 전체다. `generalizing v`를 쓰면 귀납가정의 목표를 `c₂`로 정할 수 있다.
 
 # 1.8 막힌 항과 다음 장
 %%%
@@ -476,7 +398,7 @@ end Simple
 
 이 장에서는 증명한 것보다 더 많은 것이 참이다. 리터럴과 조건식으로 만든 회로는 리터럴이거나 한 걸음 가고, 이런 회로에서 출발하는 걸음의 열은 모두 유한하다. 걸음마다 회로가 엄격히 작아지기 때문이다. 두 주장 모두 회로의 구조에 대한 귀납이면 충분하며, 앞의 것은 3장 진행 정리에서 함수가 없는 부분이다. 함수가 있으면 둘째 주장은 더 이상 참이 아니다. 2장의 규칙에서는 항 $`(\lambda x.\,x\ x)\ (\lambda x.\,x\ x)`가 한 걸음에 자기 자신이 되고, 이것이 끝없이 되풀이된다. 타입 검사기는 이런 항을 막지만, 타입이 맞는 모든 닫힌 항이 값에 이른다는 것을 증명하려면 구조적 귀납법으로는 부족하다. §3.8의 심화에서는 타입에 대한 재귀로 귀납가정을 강화하는 논리 관계로 이 문제를 푼다. 다음 장에서는 함수를 더하고, 인자를 대입할 때 그 안의 자유 변수가 다른 함수에 묶이지 않게 하는 법을 배운다.
 
-# 1.9 이 장에서 새로 나온 Lean 구성 요소
+# 1.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%
 tag := "ch01-v2-s9"
 number := false
@@ -492,15 +414,15 @@ number := false
 *
   * `inductive T where | c …`
   * 생성자를 나열해 타입을 선언한다. 이 타입의 값은 생성자가 만드는 트리뿐이다.
-  * 1.4
+  * 1.5
 *
   * `inductive P : A → B → Prop where`
   * 규칙으로 술어를 선언한다. 생성자는 규칙, 인자는 전제, 증명은 유도다.
-  * 1.4
+  * 1.5
 *
   * `def`, `theorem`, `example`
   * 항에 이름을 붙인다. 진술을 세우고 증명한다. 이름 없이 같은 일을 한다.
-  * 1.4
+  * 1.5
 *
   * `sorry`
   * 자리표시 증명이며 Lean이 경고를 낸다. 시트의 진술이 이것으로 끝난다.
@@ -508,39 +430,33 @@ number := false
 *
   * `rfl`
   * 정의를 펼친 뒤 양변이 같은 등식을 증명한다.
-  * 1.4
+  * 1.5
 *
   * `by`
   * 전술 증명을 시작한다. Lean은 전술마다 목표를 보여 준다.
-  * 1.5
+  * 1.4
 *
   * `intro`, `apply`, `exact`
   * 가정을 문맥으로 옮긴다. 목표를 규칙의 전제로 바꾼다. 항으로 목표를 닫는다.
-  * 1.5
+  * 1.4
 *
   * `cases h`, `cases h with | c x => …`
   * 역전. `h`를 만들 수 있는 생성자마다 경우가 하나다. 등식에도 쓸 수 있다.
-  * 1.5
+  * 1.6
 *
   * `contradiction`, `nomatch h`
   * 거짓인 등식이나 `P`와 `¬ P`에서 목표를 닫는다. 경우가 없는 경우 나누기다.
-  * 1.5
+  * 1.6
 *
   * `induction h generalizing v with`
   * 유도에 대한 규칙 귀납. 먼저 `v`와 그것을 언급하는 가정을 일반화한다.
-  * 1.6
+  * 1.7
 *
   * 헤더의 `{x : A}`와 `(h : P)`
   * 암시적 인자와 명시적 인자. 묶이지 않은 소문자 이름은 암시적 인자가 된다.
-  * 1.6
-*
-  * `simp`, `@[simp]`
-  * 등식과 동치로 다시 쓴다. 증명한 보조정리를 기본 집합에 넣는다.
-  * 1.7
-*
-  * `·`
-  * 남은 첫 목표에 집중한다. 그 아래 블록이 목표를 닫아야 한다.
   * 1.7
 :::
 
 이 장의 연습 시트, 과제 시트와 그 해답은 별도의 Lean 파일이며, 장 아래의 패널에서 볼 수 있다.
+
+서술은 Benjamin Pierce의 _Types and Programming Languages_ 3장을 따른다. [§3.5 “Evaluation”, Figure 3-1](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)이 세 규칙을, 정리 3.5.4가 그 결정성을 준다. 귀납 술어와 작은 걸음 의미론은 _The Hitchhiker's Guide to Logical Verification_의 §6.3과 §§9.5–9.6을 따른다.

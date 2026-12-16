@@ -21,13 +21,15 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Simple](lean/Simple.html) (syntax and one-step rules) · [All Lean sources](lean/index.html)
 
-# 1.1 Circuits That Read Signals
+What determines the next step of a signal reader? When two Boolean switches are wired together, the outer switch waits for the inner one to choose a branch. We will run the circuit by hand, read our first Lean goal, and prove that two derivations from the same circuit give the same next term.
+
+# 1.1 Boolean Circuits: Literals and Conditionals
 %%%
 tag := "ch01-v2-s1"
 number := false
 %%%
 
-A signal reader is a device whose wiring is an expression. Part 1 asks whether a program that passes the type checker can still get stuck while it runs, and to ask it we need a precise meaning for “runs”. The rules of this chapter and of the next two are an idealized executor of the reader: they say what one step of computation does, so that we can follow a circuit step by step, as a debugger follows a program. This chapter treats the smallest circuits, built from the two literals and the two-way switch; Chapters 2 and 3 add functions and return to the question of Part 1. The presentation follows Benjamin Pierce's _Types and Programming Languages_, Chapter 3, where [§3.5 “Evaluation”, Figure 3-1](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) gives the three rules and Theorem 3.5.4 their determinacy, and _The Hitchhiker's Guide to Logical Verification_, §6.3 and §§9.5–9.6.
+We model the first signal reader as an expression with an input line and two Boolean branches.
 
 The device has an input line and a circuit. The input line carries a signal, and the circuit decides what the device outputs. A signal written as it is, $`\mathsf{true}` or $`\mathsf{false}`, is a *literal*. A circuit is a two-way switch $`\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e`: when the control wire $`c` carries $`\mathsf{true}` the output is wired to $`t`, and when it carries $`\mathsf{false}` the output is wired to $`e`. The control wire may itself be a switch that has not settled. The input line of this book is $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, and the first circuit we study connects it to an inverter, $`\mathsf{if}\ m\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`.
 
@@ -43,7 +45,7 @@ tag := "ch01-v2-s2"
 number := false
 %%%
 
-The terms of Part 1 are built from literals, conditionals, variables, abstractions and applications. The module `DTBook.Lang.Simple` declares them once for Chapters 1–3, and §1.4 shows the declaration. This chapter uses only the first two forms:
+The terms of Part 1 are built from literals, conditionals, variables, abstractions and applications. The module `DTBook.Lang.Simple` declares them once for Chapters 1–3, and §1.5 shows the declaration. This chapter uses only the first two forms:
 
 $$`t\ ::=\ \mathsf{true}\ \mid\ \mathsf{false}\ \mid\ \mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`
 
@@ -63,7 +65,7 @@ If-True and If-False are the computation rules. The control wire carries a liter
 
 There is another way to see If-Cond. A circuit has many places where something could happen, and the rules point at the one place where the next computation takes place. While the condition is not a literal but can take a step, If-Cond points into it, and its premise says what happens there. When the condition is a literal, the pointer has arrived at the switch, and If-True or If-False fires. No rule points into a branch. So in this fragment the next step is determined: at most one place is pointed at, and at most one rule applies there.
 
-What the rules leave out matters as much as what they say. There is no rule for a literal, and none that enters a branch, so a branch that is not chosen is never computed. And $`\to_v` is a relation, not a function: §1.6 shows that its determinism must be proved, and §1.8 what happens when no rule applies.
+What the rules leave out matters as much as what they say. There is no rule for a literal, and none that enters a branch, so a branch that is not chosen is never computed. And $`\to_v` is a relation, not a function: §1.7 shows that its determinism must be proved, and §1.8 what happens when no rule applies.
 
 # 1.3 Two Steps by Hand
 %%%
@@ -91,7 +93,37 @@ $$`\dfrac{}{t_1\ \to_v\ \mathsf{false}}\;\textsf{If-True}`
 
 A derivation is evidence: its tree proves the judgment, and anyone who knows the three rules can check it line by line. Next we build such proofs in Lean.
 
-# 1.4 Rules as an Inductive Predicate
+# 1.4 First Proofs: Propositions as Types
+%%%
+tag := "ch01-v2-s10"
+number := false
+%%%
+
+An implication `A → B` is a function type: given a proof of `A`, it returns a proof of `B`. A proposition in `Prop` serves as the type of its proofs, and a proof is a value of that type. If `a : A`, `f : A → B`, and `g : B → C`, first form `f a : B`, then apply `g`.
+
+```lean
+example {A B C : Prop}
+    (g : B → C) (f : A → B) (a : A) : C :=
+  g (f a)
+
+example {A B C : Prop} : (B → C) → (A → B) → A → C := by
+  intro g f a
+  apply g
+  apply f
+  exact a
+```
+
+In a tactic proof, `by` opens the goal view. The lines above `⊢` are the local context. After `intro g f a` they list the three assumptions, and `⊢ C` is the goal. Applying `g` leaves `⊢ B`, and applying `f` leaves `⊢ A`. The term `a` has type `A`, so `exact a` closes the last goal. In the first exercise, a `sorry` marks a proof you still need to supply.
+
+Try `g a`. Lean points to the argument `a`: its type is `A`, but `g` expects `B`. Replace it with `f a`.
+
+```lean -keep +error
+example {A B C : Prop}
+    (g : B → C) (f : A → B) (a : A) : C :=
+  g a
+```
+
+# 1.5 Rules as an Inductive Predicate
 %%%
 tag := "ch01-v2-s4"
 number := false
@@ -152,7 +184,7 @@ theorem stepNested : IfStep nestedIf reducedIf := sorry
 
 Every problem of the sheets of this book has this shape: a statement ending in `sorry`, which you replace by a proof.
 
-# 1.5 Proving Backward
+# 1.6 Proving Backward
 %%%
 tag := "ch01-v2-s5"
 number := false
@@ -173,22 +205,6 @@ At the start, the goal of `stepNested` is `IfStep nestedIf reducedIf`. To match 
 
 The same derivation as one term is `IfStep.iteCond IfStep.iteFalse`: a rule is a function from derivations of its premises to a derivation of its conclusion. The script and the term build the same value, and Lean checks it by the same rules, so tactics add no trust: a tactic proof constructs a term while we look at the goal.
 
-The difference between a term and a script appears in a purely logical statement too. An implication `A → B` is a function from proofs of `A` to proofs of `B`, and the arrows of a chain are the arguments of such a function. Suppose that `B` implies `C`, that `A` implies `B`, and that `A` holds. As a term, the proof applies `g` to the result of applying `f`. As a script, it works backward from `C`:
-
-```lean
-example {A B C : Prop}
-    (g : B → C) (f : A → B) (a : A) : C :=
-  g (f a)
-
-example {A B C : Prop} : (B → C) → (A → B) → A → C := by
-  intro g f a
-  apply g
-  apply f
-  exact a
-```
-
-The braces make `A`, `B` and `C` implicit, so Lean infers them. In the term, the arguments arrive in the order `g`, `f`, `a` but are used in the order `a`, `f`, `g`. In the script, `intro g f a` moves the three hypotheses into the context and leaves the goal `C`; `apply g` turns it into `B`; `apply f` turns it into `A`; and `exact a` closes it. This is what `apply IfStep.iteCond` did above: a constructor with a premise is a function, and applying it backward to a goal leaves its premise as the new goal.
-
 Working backward also proves that something is impossible. A step from a literal would have to end with one of the three rules, and each rule has a conditional as its source.
 
 *Lemma 1.2 (Literals do not step).* For every Boolean $`b` and every term $`u`, there is no derivation of $`b\to_v u`, where $`b` is the literal.
@@ -203,7 +219,7 @@ theorem IfStep.lit_no_step : ¬ IfStep (Tm.lit b) u := by
 
 A negation `¬ P` means `P → False`, so `intro h` assumes a derivation `h : IfStep (Tm.lit b) u` and leaves the goal `False`. The tactic `cases h` is *inversion*: it considers each constructor of `IfStep` that could have built `h`, unifies its conclusion with the indices of `h`, and keeps a case for each one that fits. The three conclusions begin with `Tm.ite`, the source of `h` begins with `Tm.lit`, and different constructors give different terms, so no case fits and `cases` closes the goal. Inversion is the content of “least relation closed under the rules”: every derivation ends with one of the rules.
 
-The proof of `lit_no_step` can also be written as `intro h` followed by `exact nomatch h`, where `nomatch h` is a case analysis with no cases. The two facts of §1.4 also close a goal from a false equation, which is the job of `contradiction`: two trees differ when they begin with different constructors, and also when they begin with the same constructor with different arguments:
+The proof of `lit_no_step` can also be written as `intro h` followed by `exact nomatch h`, where `nomatch h` is a case analysis with no cases. The two facts of §1.5 also close a goal from a false equation, which is the job of `contradiction`: two trees differ when they begin with different constructors, and also when they begin with the same constructor with different arguments:
 
 ```lean
 example : Tm.lit true ≠ Tm.lit false := by
@@ -217,7 +233,7 @@ example : Tm.lit true ≠ Tm.ite m m m := by
 
 In both examples `intro h` assumes the equation, since `a ≠ b` means `a = b → False`, and `contradiction` finds a hypothesis that cannot hold. In the first, the trees begin with the same constructor `Tm.lit`, and comparing its arguments gives `true = false`. In the second, they begin with different constructors. The tactic also closes a goal from hypotheses `P` and `¬ P`.
 
-# 1.6 Determinism
+# 1.7 Determinism
 %%%
 tag := "ch01-v2-s6"
 number := false
@@ -303,110 +319,16 @@ theorem ifStep_deterministic {t u v : Tm}
 
 In the header, the braces `{t u v : Tm}` declare implicit arguments, and `(hu : …)` and `(hv : …)` are the two derivations, named so that the proof can refer to them. The tactic `induction hu generalizing v with` starts an induction on `hu`. The clause `generalizing v` first moves `v` and every hypothesis that mentions it, here `hv`, back into the goal, so that the induction hypothesis `ih` says “for every `v`, every step from `c` to `v` ends at `c'`”. After `with` there is one alternative per constructor, followed by the names of the arguments it binds: in `iteCond h ih`, `h` is the premise and `ih` its induction hypothesis. In each alternative `cases hv with` inverts the second derivation, and impossible alternatives are not listed. The term `absurd h IfStep.lit_no_step` turns a derivation `h` and a proof that it cannot exist into a proof of any goal; it is Lemma 1.2 in use. In the closing case the goal is `Tm.ite c' t e = Tm.ite c'' t e` and `ih k : c' = c''`; the tactic `cases ih k` uses the equation to replace one side by the other, and `rfl` proves what remains.
 
-# 1.7 Inversion Lemmas and simp
-%%%
-tag := "ch01-v2-s7"
-number := false
-%%%
+Without `generalizing v`, the If-Cond branch gets the following hypotheses after inversion of the second derivation. The names here are shortened from the displayed goal:
 
-The case analysis of §1.5 and §1.6 can be handed to Lean. An *inversion lemma* says, in one equivalence, which derivations can end a given shape of conclusion. The tactic `simp` rewrites a goal with equations and equivalences until none applies, and a lemma marked `@[simp]` joins its default set. If we mark the right inversion lemmas, `simp` rewrites a step of a concrete circuit into its premise or into a simple equation.
-
-```lean
-@[simp] theorem IfStep.lit_iff :
-    IfStep (Tm.lit b) u ↔ False := by
-  apply Iff.intro
-  · intro h
-    exact absurd h IfStep.lit_no_step
-  · intro h
-    cases h
-
-@[simp] theorem IfStep.true_iff :
-    IfStep (Tm.ite (Tm.lit true) t e) u ↔ u = t := by
-  apply Iff.intro
-  · intro h
-    cases h with
-    | iteTrue => rfl
-    | iteCond h' => exact absurd h' IfStep.lit_no_step
-  · intro h
-    cases h
-    exact IfStep.iteTrue
-
-@[simp] theorem IfStep.false_iff :
-    IfStep (Tm.ite (Tm.lit false) t e) u ↔ u = e := by
-  apply Iff.intro
-  · intro h
-    cases h with
-    | iteFalse => rfl
-    | iteCond h' => exact absurd h' IfStep.lit_no_step
-  · intro h
-    cases h
-    exact IfStep.iteFalse
-
-@[simp] theorem IfStep.cond_iff :
-    IfStep (Tm.ite c t e) (Tm.ite c' t e) ↔
-      IfStep c c' := by
-  apply Iff.intro
-  · intro h
-    cases h with
-    | iteCond h' => exact h'
-  · intro h
-    exact IfStep.iteCond h
-
-@[simp] theorem IfStep.nested_lit_iff :
-    IfStep (Tm.ite (Tm.ite a b c) t e) (Tm.lit d) ↔
-      False := by
-  apply Iff.intro
-  · intro h
-    cases h
-  · intro h
-    cases h
+```
+h  : IfStep c c₁
+k  : IfStep c c₂
+ih : IfStep c (Tm.ite c₂ t e) → c₁ = Tm.ite c₂ t e
+⊢ Tm.ite c₁ t e = Tm.ite c₂ t e
 ```
 
-The five lemmas say, in order: a literal has no step; a conditional whose condition is $`\mathsf{true}` steps to its then-branch and to nothing else; the same for $`\mathsf{false}` and the else-branch; a step that keeps both branches comes from a step of the condition; and a conditional whose condition is a conditional does not step to a literal. The second and third carry Theorem 1.3 for their shape. Each proof has two directions: `apply Iff.intro` leaves one goal for each, and the bullet `·` focuses on the first remaining goal until the indented block under it has closed it. In `true_iff` the second direction assumes `h : u = t` and replaces `u` by `t` with `cases h`, after which the goal is the axiom.
-
-With these lemmas, when `simp` meets a goal that matches a registered left side, it replaces the conclusion by its premise or by a simpler equation, as `apply` did in §1.5. We write the circuits out in full. The names `nestedIf` and `reducedIf` are definitions, and the lemmas can match their trees only after the definitions are unfolded; Chapter 2 shows how to ask `simp` to do that.
-
-```lean
-example : IfStep
-    (Tm.ite
-      (Tm.ite (Tm.lit false) (Tm.lit false) (Tm.lit true))
-      (Tm.lit false) (Tm.lit true))
-    (Tm.ite (Tm.lit true) (Tm.lit false)
-      (Tm.lit true)) := by
-  simp
-
-example : ¬ IfStep
-    (Tm.ite (Tm.lit true) (Tm.lit false) (Tm.lit true))
-    (Tm.lit true) := by
-  simp
-
-example : ¬ IfStep
-    (Tm.ite
-      (Tm.ite (Tm.lit false) (Tm.lit false) (Tm.lit true))
-      (Tm.lit false) (Tm.lit true))
-    (Tm.lit false) := by
-  simp
-```
-
-In the first example, `cond_iff` turns the goal into `IfStep m (Tm.lit true)`, with `m` written out, `false_iff` turns it into `Tm.lit true = Tm.lit true`, and `simp` closes that equation by reflexivity. In the second, `true_iff` gives `Tm.lit true = Tm.lit false`; comparing the arguments of `Tm.lit` turns it into `true = false`, which is false. In the third, `nested_lit_iff` rewrites the goal to `¬ False`. No case analysis is written by hand.
-
-Where does the unfolding stop? Only where no lemma matches. If the condition is an unknown term `c`, a variable of the metalanguage, none of the five lemmas has a left side that matches the goal, and `simp` can do nothing:
-
-```lean -keep +error
-example (c t e : Tm) : IfStep (Tm.ite c t e) e := by
-  simp
-```
-
-The error is “`simp` made no progress”, and it is the right answer. Without the shape of `c` we cannot tell which selection rule would apply, and the goal is not provable from this information alone. If the condition is $`\mathsf{true}`, If-True selects `t`, and then the goal holds only when `t` and `e` are equal. If we know that the condition is $`\mathsf{false}`, as `hc` says below, If-False applies. The tactic `cases hc` replaces `c` by `Tm.lit false`, and then `simp` can use `false_iff`:
-
-```lean
-example (c t e : Tm) (hc : c = Tm.lit false) :
-    IfStep (Tm.ite c t e) e := by
-  cases hc
-  simp
-```
-
-Three cautions go with this tool. A lemma marked `@[simp]` must be proved, not assumed: an unproved rewrite makes every later `simp` proof as unreliable as the lemma. A simp lemma should rewrite toward something simpler. Each lemma above turns a step into a statement about its parts or into an equation, so `simp` terminates on concrete circuits, whereas a lemma whose new goal matches the same rule again can repeat until `simp` reaches its limit. And a closed goal leaves a proof term, but the script does not show which constructors it used, so to understand a single step we prefer the explicit proofs of §1.5.
+Lean rejects `ih k`: the type of `k` reduces the condition alone, but the fixed target in `ih` is the entire conditional. With `generalizing v`, we may instantiate the hypothesis at `c₂`.
 
 # 1.8 Stuck Terms and the Next Chapter
 %%%
@@ -490,15 +412,15 @@ Later chapters use these constructs without further explanation.
 *
   * `inductive T where | c …`
   * Declares a type by its constructors; its values are the trees they build.
-  * 1.4
+  * 1.5
 *
   * `inductive P : A → B → Prop where`
   * Declares a predicate by rules: constructors are rules, arguments are premises, proofs are derivations.
-  * 1.4
+  * 1.5
 *
   * `def`, `theorem`, `example`
   * Name a term; state and prove a statement; the same without a name.
-  * 1.4
+  * 1.5
 *
   * `sorry`
   * A placeholder proof; Lean reports a warning. The sheet statements end in it.
@@ -506,39 +428,33 @@ Later chapters use these constructs without further explanation.
 *
   * `rfl`
   * Proves an equation whose sides are the same after unfolding definitions.
-  * 1.4
+  * 1.5
 *
   * `by`
   * Starts a tactic proof; Lean shows the goal after each tactic.
-  * 1.5
+  * 1.4
 *
   * `intro`, `apply`, `exact`
   * Move a hypothesis into the context; replace the goal by the premises of a rule; close it with a term.
-  * 1.5
+  * 1.4
 *
   * `cases h`, `cases h with | c x => …`
   * Inversion: one case per constructor that can have built `h`. Also works on an equation.
-  * 1.5
+  * 1.6
 *
   * `contradiction`, `nomatch h`
   * Close a goal from a false equation or from `P` and `¬ P`; a case analysis with no cases.
-  * 1.5
+  * 1.6
 *
   * `induction h generalizing v with`
   * Rule induction on a derivation, generalizing `v` and the hypotheses that mention it first.
-  * 1.6
+  * 1.7
 *
   * `{x : A}` and `(h : P)` in a header
   * Implicit and explicit arguments; unbound lower-case names become implicit.
-  * 1.6
-*
-  * `simp`, `@[simp]`
-  * Rewrite with equations and equivalences; add a proved lemma to the default set.
-  * 1.7
-*
-  * `·`
-  * Focus on the first remaining goal; the block under it must close it.
   * 1.7
 :::
 
 The exercise sheet, the homework sheet and their solutions for this chapter are separate Lean files, offered in the panel below the chapter.
+
+The presentation follows Benjamin Pierce's _Types and Programming Languages_, Chapter 3, where [§3.5 “Evaluation”, Figure 3-1](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) gives the three rules and Theorem 3.5.4 their determinacy, and _The Hitchhiker's Guide to Logical Verification_, §6.3 and §§9.5–9.6.

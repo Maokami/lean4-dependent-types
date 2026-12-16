@@ -1,7 +1,8 @@
--- English SHA-256: 3caa5ff4d39ade83a69a079dd2ec4edca7687b3fb3aca90c5654f4cae0c34d9e
+-- English SHA-256: 1653ec5cab41605ca49455998fc77397c90340ef415493d4a0b44bc24e5d8674
 -- Terminology SHA-256: 108634a22058aa046e4aa33784bb27ca0629f5c37a5627c98d08afb16e16ed08
 import VersoManual
 import DTBook.Disclosure
+import DTBook.Translations.Ch01
 import DTBook.Lang.SimpleMeta
 import DTBook.Demo.Ch02
 open Verso.Genre Manual
@@ -24,7 +25,7 @@ number := false
 
 *Lean 4* · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) (이름 바꾸기·약화·치환) · [DTBook.Demo.Ch02](lean/Ch02.html) (결정성) · [전체 Lean 소스](lean/index.html)
 
-1장의 조건식이 입력선을 납땜해 둔 회로라면, 람다는 입력 단자를 비워 둔 회로다. 같은 회로에 여러 신호를 물릴 수 있다. 1장의 $`m`도 그중 하나다. 항을 함수의 입력 단자에 연결하는 일이 치환이다. 입력선이 안쪽 함수를 지날 때는 조심해야 한다. 안쪽 함수에도 자기 입력 단자가 있으므로 두 입력을 구별해야 한다. 이 장에서는 같은 호출을 두 관점에서 본다. 먼저 한 걸음씩 실행하고, 그 뒤에 타입 유도를 따로 그린다. 바인딩과 실행 순서, 단순 타입은 Benjamin C. Pierce의 _Types and Programming Languages_ [§§5.1, 5.3, 6.1–6.3, 9.1–9.3](https://www.cis.upenn.edu/~bcpierce/tapl/)을 따른다. 여기서는 동시 치환을 쓰고 항에는 매개변수의 타입을 적지 않는다. 타입 유도 트리와 한 걸음 실행을 제시하는 방식은 _The Hitchhiker's Guide to Logical Verification_ [§1.3, 6–7쪽](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16)과 [§9.5, 137–138쪽](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147)을 참고했다.
+어떤 신호를 넣어도 같은 프로그램으로 반전하려면 어떻게 해야 할까? 함수는 조건 자리에 매개변수를 두므로 호출할 때에야 신호가 정해진다. 치환으로 호출을 계산하고, 인덱스가 변수 포획을 피하는 방식을 살펴본 뒤 단순 타입을 유도한다.
 
 # 2.1 입력선에 이름 주기
 %%%
@@ -279,6 +280,16 @@ example (b : Tm) (h : sub (lift Tm.var) b = t) :
     sub σ (Tm.app f a) = Tm.app (sub σ f) (sub σ a) := rfl
 ```
 
+`simp only [subApp]`은 아래에 나오는 적용 등식만 사용한다. 치환을 적용의 두 자식으로 보내는 다시 쓰기만 확인하고 싶을 때 쓴다.
+
+```lean
+example (σ : Nat → Tm) (f a : Tm)
+    (h : Tm.app (sub σ f) (sub σ a) = t) :
+    sub σ (Tm.app f a) = t := by
+  simp only [subApp]
+  exact h
+```
+
 합성 등식은 짧게 적은 치환을 훨씬 큰 항으로 펼칠 수 있다. 두 방향을 모두 허용하면 단순화기가 처음 식으로 되돌아올 수 있다. 합성 등식은 필요한 자리에서 `rw`로 방향을 정해 쓴다.
 
 문맥은 `List Ty` 타입이다. 빈 리스트는 `[]`, 첫 항목이 `A`인 리스트는 `A :: Γ`로 적는다. `(e : T)`는 Lean에 `e`를 타입 `T`로 검사하라는 표기다. 다음 코드에서는 Here와 There를 쓰고, 더 새로운 불 타입 가정을 건너뛰어 조회하는 예도 보인다.
@@ -397,6 +408,111 @@ example :
     ⟨flipInputFirst, flipInputBeta⟩⟩
 ```
 
+## 역전 보조정리와 단순화
+%%%
+tag := "ch02-v2-s10"
+number := false
+%%%
+
+§1.6과 §1.7의 경우 나누기는 Lean에 맡길 수 있다. *역전 보조정리*는 어떤 모양의 결론으로 끝날 수 있는 유도를 동치 하나로 말해 준다. 전술 `simp`는 더 적용할 수 없을 때까지 목표를 등식과 동치로 다시 쓰고, `@[simp]`를 붙인 보조정리는 그 기본 집합에 들어간다. 알맞은 역전 보조정리에 이 표시를 붙여 두면, `simp`는 구체적인 회로의 걸음을 그 전제나 간단한 등식으로 바꾼다.
+
+```lean
+@[simp] theorem _root_.Simple.IfStep.lit_iff :
+    IfStep (Tm.lit b) u ↔ False := by
+  apply Iff.intro
+  · intro h
+    exact absurd h IfStep.lit_no_step
+  · intro h
+    cases h
+
+@[simp] theorem _root_.Simple.IfStep.true_iff :
+    IfStep (Tm.ite (Tm.lit true) t e) u ↔ u = t := by
+  apply Iff.intro
+  · intro h
+    cases h with
+    | iteTrue => rfl
+    | iteCond h' => exact absurd h' IfStep.lit_no_step
+  · intro h
+    cases h
+    exact IfStep.iteTrue
+
+@[simp] theorem _root_.Simple.IfStep.false_iff :
+    IfStep (Tm.ite (Tm.lit false) t e) u ↔ u = e := by
+  apply Iff.intro
+  · intro h
+    cases h with
+    | iteFalse => rfl
+    | iteCond h' => exact absurd h' IfStep.lit_no_step
+  · intro h
+    cases h
+    exact IfStep.iteFalse
+
+@[simp] theorem _root_.Simple.IfStep.cond_iff :
+    IfStep (Tm.ite c t e) (Tm.ite c' t e) ↔
+      IfStep c c' := by
+  apply Iff.intro
+  · intro h
+    cases h with
+    | iteCond h' => exact h'
+  · intro h
+    exact IfStep.iteCond h
+
+@[simp] theorem _root_.Simple.IfStep.nested_lit_iff :
+    IfStep (Tm.ite (Tm.ite a b c) t e) (Tm.lit d) ↔
+      False := by
+  apply Iff.intro
+  · intro h
+    cases h
+  · intro h
+    cases h
+```
+
+다섯 보조정리는 차례로 이렇게 말한다. 리터럴에서는 걸음이 없다. 조건이 $`\mathsf{true}`인 조건식은 then 가지로 가고 다른 곳으로는 가지 않는다. $`\mathsf{false}`와 else 가지도 마찬가지다. 두 가지를 그대로 두는 걸음은 조건의 걸음에서 온다. 조건이 조건식인 조건식은 리터럴로 가지 않는다. 둘째와 셋째는 각자의 모양에서 정리 1.3을 이미 담고 있다. 증명마다 방향이 둘이다. 전술 `apply Iff.intro`는 방향마다 목표를 하나씩 남기고, 글머리 `·`는 그 아래 들여쓴 블록이 닫을 때까지 남은 첫 목표에 집중한다. `true_iff`의 둘째 방향은 `h : u = t`를 가정하고 `cases h`로 `u`를 `t`로 바꾼다. 그러면 목표가 공리가 된다.
+
+이 보조정리들이 있으면, `simp`는 등록한 좌변에 맞는 목표를 만났을 때 결론을 그 전제나 더 간단한 등식으로 바꾼다. §1.6에서 `apply`가 한 일과 같다. 회로는 펼쳐 적는다. `nestedIf`와 `reducedIf`는 정의이므로, 보조정리가 그 트리와 맞으려면 먼저 정의를 펼쳐야 한다. `simp`에게 펼치게 하는 방법은 2장에서 배운다.
+
+```lean
+example : IfStep
+    (Tm.ite
+      (Tm.ite (Tm.lit false) (Tm.lit false) (Tm.lit true))
+      (Tm.lit false) (Tm.lit true))
+    (Tm.ite (Tm.lit true) (Tm.lit false)
+      (Tm.lit true)) := by
+  simp
+
+example : ¬ IfStep
+    (Tm.ite (Tm.lit true) (Tm.lit false) (Tm.lit true))
+    (Tm.lit true) := by
+  simp
+
+example : ¬ IfStep
+    (Tm.ite
+      (Tm.ite (Tm.lit false) (Tm.lit false) (Tm.lit true))
+      (Tm.lit false) (Tm.lit true))
+    (Tm.lit false) := by
+  simp
+```
+
+첫 예에서 `cond_iff`는 `m`을 펼쳐 적은 상태에서 목표를 `IfStep m (Tm.lit true)`로 바꾸고, `false_iff`는 그것을 `Tm.lit true = Tm.lit true`로 바꾸며, `simp`는 이 등식을 반사성으로 닫는다. 둘째 예에서 `true_iff`는 `Tm.lit true = Tm.lit false`를 주는데, `Tm.lit`의 인자를 비교하면 `true = false`가 되어 거짓이다. 셋째 예에서 `nested_lit_iff`는 목표를 `¬ False`로 다시 쓴다. 경우 나누기를 손으로 쓸 필요가 없다.
+
+펼침은 어디서 멈출까? 맞는 보조정리가 없는 곳에서 멈춘다. 조건이 모르는 항 `c`, 곧 메타언어의 변수라면 다섯 보조정리 어느 것도 좌변이 목표와 맞지 않아 `simp`가 할 수 있는 일이 없다.
+
+```lean -keep +error
+example (c t e : Tm) : IfStep (Tm.ite c t e) e := by
+  simp
+```
+
+‘`simp` made no progress’라는 오류는 옳은 답이다. `c`의 모양을 모르면 어느 선택 규칙을 쓸지 정할 수 없고, 이 정보만으로는 목표를 증명할 수도 없다. 조건이 $`\mathsf{true}`이면 If-True가 `t`를 고르고, 이때는 `t`와 `e`가 같을 때에만 목표가 성립한다. 아래 `hc`처럼 조건이 $`\mathsf{false}`임을 알면 If-False를 쓸 수 있다. 전술 `cases hc`가 `c`를 `Tm.lit false`로 바꾸면 `simp`가 `false_iff`를 쓸 수 있다.
+
+```lean
+example (c t e : Tm) (hc : c = Tm.lit false) :
+    IfStep (Tm.ite c t e) e := by
+  cases hc
+  simp
+```
+
+이 도구에는 주의할 점이 셋 있다. `@[simp]`를 붙인 보조정리는 가정이 아니라 증명한 것이어야 한다. 증명하지 않은 다시 쓰기는 이후의 모든 `simp` 증명을 그 보조정리만큼 못 믿게 만든다. simp 보조정리는 더 단순한 쪽으로 다시 써야 한다. 위의 보조정리는 모두 걸음을 그 부분에 대한 진술이나 등식으로 바꾸므로 `simp`가 구체적인 회로에서 끝난다. 반면 새로 생긴 목표에 같은 규칙이 다시 맞는 보조정리는, `simp`가 한도에 걸릴 때까지 되풀이될 수 있다. 목표를 닫으면 증명항이 남지만 스크립트에는 어떤 생성자를 썼는지 드러나지 않는다. 그래서 걸음 하나를 이해하려면 §1.6의 명시적 증명이 낫다.
+
 # 2.7 약화와 치환 보존
 %%%
 tag := "ch02-v2-s7"
@@ -456,7 +572,7 @@ example (ih : SubOK (B :: Δ) (lift σ) (B :: Γ) →
 
 β에 적용하려면 $`\Gamma\vdash a:B`와 $`B::\Gamma\vdash b:C`를 가정한다. $`\operatorname{single}(a)`로 늘어난 문맥에서 원래 문맥 $`\Gamma`로 돌아간다. 0번에 넣는 항의 타입은 주어진 인자 유도에서 얻는다. 오래된 자리는 $`\Gamma`의 원래 변수로 돌아가므로 원래 조회로 타입을 준다. 정리를 적용하면 $`\Gamma\vdash\operatorname{inst}(b,a):C`다. 이 치환 정리에서 인자의 타입을 줄 때에는 인자가 값일 필요가 없다. 실제 걸음을 논할 때 β 규칙에서 값 전제를 따로 받는다. 공유 메타이론에서 이 특수화의 Lean 이름은 `HasType.inst`이다.
 
-*정리 2.4 (결정성).* 공유 걸음 관계 `Simple.Step`은 결정적이다. 두 걸음 $`t\to_v u`와 $`t\to_v w`가 있으면 $`u=w`다. 정리 1.3과 같이 첫 걸음 유도에 대해 귀납한다. 두 번째 유도의 도착 항은 일반화한다. 두 유도의 출발 항이 같으므로 두 번째 유도에 쓸 수 있는 마지막 규칙도 제한된다. 보조정리 1.2에서 리터럴에는 걸음이 없음을 보았다. 여섯 규칙의 결론을 보면 람다에서 출발하는 경우도 없다. 따라서 값에는 걸음이 없다. 조건식 세 경우는 1.6절의 논증과 같다. If-Cond가 둘이면 조건에 대한 귀납가정으로 도착 조건이 같다. 선택 규칙과 If-Cond가 겹치려면 리터럴이 걸음을 밟아야 한다. 두 선택 규칙은 서로 다른 조건 리터럴을 요구하며 같은 선택 규칙끼리는 같은 가지로 간다.
+*정리 2.4 (결정성).* 공유 걸음 관계 `Simple.Step`은 결정적이다. 두 걸음 $`t\to_v u`와 $`t\to_v w`가 있으면 $`u=w`다. 정리 1.3과 같이 첫 걸음 유도에 대해 귀납한다. 두 번째 유도의 도착 항은 일반화한다. 두 유도의 출발 항이 같으므로 두 번째 유도에 쓸 수 있는 마지막 규칙도 제한된다. 보조정리 1.2에서 리터럴에는 걸음이 없음을 보았다. 여섯 규칙의 결론을 보면 람다에서 출발하는 경우도 없다. 따라서 값에는 걸음이 없다. 조건식 세 경우는 [1.7절](chapter-01/index.html#ch01-v2-s6)의 논증과 같다. If-Cond가 둘이면 조건에 대한 귀납가정으로 도착 조건이 같다. 선택 규칙과 If-Cond가 겹치려면 리터럴이 걸음을 밟아야 한다. 두 선택 규칙은 서로 다른 조건 리터럴을 요구하며 같은 선택 규칙끼리는 같은 가지로 간다.
 
 *App-Fun의 경우.* 두 번째 유도도 App-Fun이면 함수 자리의 두 걸음에 귀납가정을 쓴다. 같아진 함수 자리에 원래 인자를 놓으면 적용 전체도 같다. 두 번째 유도가 App-Arg이면 첫 유도에서 걸음을 밟은 함수가 값이어야 한다. β라면 함수가 람다이므로 역시 값이어야 한다. 둘 다 값에는 걸음이 없다는 사실에 어긋난다.
 
@@ -551,8 +667,8 @@ number := false
   * 인자 `x`와 결과 식 `e`로 Lean 함수를 만든다.
   * 2.6
 *
-  * `simp [f]`
-  * 기본 규칙에 `f`의 등식을 더해 단순화한다.
+  * `simp`, `simp [f]`, `simp only [f]`, `@[simp]`, `·`
+  * 기본 규칙으로 단순화하거나 규칙을 더하거나 고른다. 등식을 등록하거나 목표 하나에 집중할 수도 있다.
   * 2.6
 *
   * `rw [h]`, `rw [← h]`
@@ -585,3 +701,5 @@ number := false
 :::
 
 이 장의 연습 시트, 과제 시트, 해답은 별도의 Lean 파일이다. 장 아래 패널에서 내려받을 수 있다.
+
+바인딩과 실행 순서, 단순 타입은 Benjamin C. Pierce의 _Types and Programming Languages_ [§§5.1, 5.3, 6.1–6.3, 9.1–9.3](https://www.cis.upenn.edu/~bcpierce/tapl/)을 따른다. 여기서는 동시 치환을 쓰고 항에는 매개변수의 타입을 적지 않는다. 타입 유도 트리와 한 걸음 실행을 제시하는 방식은 _The Hitchhiker's Guide to Logical Verification_ [§1.3, 6–7쪽](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16)과 [§9.5, 137–138쪽](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147)을 참고했다.

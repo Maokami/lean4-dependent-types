@@ -22,13 +22,15 @@ number := false
 
 *Lean 4* · [DTBook.Demo.Ch08](lean/Ch08.html) (bidirectional checker and `compare_sound`) · [DTBook.Lang.DepMeta](lean/DepMeta.html) · [All Lean sources](lean/index.html)
 
-# 8.1 Choosing a Derivation
+How can a checker choose rules that we previously chose by hand? To apply a reply in query mode, it has to discover that the reply’s type computes to a function type. We split synthesis from checking, run both on the signal reader, and track when the computation budget matters.
+
+# 8.1 From Rules to an Algorithm
 %%%
 tag := "ch08-v2-s1"
 number := false
 %%%
 
-Part 3 asks how to turn the rules of Part 2 into a procedure that takes an expression and makes the choices we made by hand. If the typing rules are idealised inspection reports, the bidirectional checker is the program that writes those reports. For $`f\,a`, Π-Elim needs a domain and codomain that the application does not write down. Conv also leaves the choice of destination type open. We made such choices by hand for the reader in Chapter 5, the consumer in Theorem 6.3 and the transported reply in Theorem 7.3. Here we order the premises so each supplies what the next needs. The two directions and the role of annotations follow Löh, McBride and Swierstra, [§§2.3–2.4, pp. 1004–1007](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=4). The move from rules to a program guided by user annotations also has a precedent in _The Hitchhiker's Guide to Logical Verification_, §10.6, pp. 148–150, where loop invariants guide a verification condition generator.
+For an application, first obtain the function type, then use its domain to check the argument.
 
 # 8.2 Synthesis and Checking
 %%%
@@ -38,7 +40,7 @@ number := false
 
 Read $`\Gamma\vdash t\Rightarrow A` as “in context $`\Gamma`, find the type of $`t` and return $`A`.” Read $`\Gamma\vdash t\Leftarrow A` as “in context $`\Gamma`, see whether $`t` fits the given type $`A`.” The turnstile still introduces the assumptions. The arrow tells us which data the caller supplies. In synthesis the term is input and the type is output. In checking both are input and a successful answer carries no new type. The directions describe the flow of information through the checker. They leave the direction of execution entirely to the rules for $`\to_v`.
 
-Recall $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})` and $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. The reader returns true in immediate mode and the function that flips a Boolean in deferred mode. A packet stores the mode and reply. Consider $`(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf{true}`. Application associates to the left. Start at the outer application and work inward until the annotation supplies a type. Then follow the answers back out.
+Recall $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})` and $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. The reader returns true in immediate mode and the function that flips a Boolean in query mode. A packet stores the mode and reply. Consider $`(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf{true}`. Application associates to the left. Start at the outer application and work inward until the annotation supplies a type. Then follow the answers back out.
 
 :::table +header
 *
@@ -102,7 +104,7 @@ $$`\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma\vdash t\Rightarrow A\
 
 $$`\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma,z{:}\mathsf{Bool}\vdash P\,\mathsf{type}_i\quad\Gamma\vdash t\Leftarrow P[\mathsf{true}/z]\quad\Gamma\vdash e\Leftarrow P[\mathsf{false}/z]}{\Gamma\vdash\mathsf{case}\ c\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t\mid\mathsf{false}\Rightarrow e\Rightarrow P[c/z]}\ \textsf{Bool-Elim}`
 
-The two branches of the reader illustrate why checking matters here. The immediate reply is a literal and fits the family's true instance after comparison. The deferred reply is a lambda and its product type comes from exposing the family's false instance. Synthesis for the deferred reply on its own would need somebody to choose a domain. The family already makes that choice. After checking both branches, plug the actual scrutinised expression into the family, even when the expression is a variable.
+The two branches of the reader illustrate why checking matters here. The immediate reply is a literal and fits the family's true instance after comparison. The reply in query mode is a lambda and its product type comes from exposing the family's false instance. Synthesis for the deferred reply on its own would need somebody to choose a domain. The family already makes that choice. After checking both branches, plug the actual scrutinised expression into the family, even when the expression is a variable.
 
 Reflexivity checks against an identity type. Check the argument at the carrier and compare it separately with the left and right endpoints. For example, to check $`\mathsf{refl}\ \mathsf{true}` at $`\mathrm{Id}_{\mathsf{Bool}}(m,\mathsf{true})`, the left comparison takes the If-False step in $`m` and the right comparison succeeds on identical trees. Id-Refl takes both endpoints from one term. The checker compares that term with each given endpoint. It therefore asks for the premise the mistaken rule in Section 7.4 omitted.
 
@@ -192,7 +194,7 @@ Lean 4 formalization · `Dep.Check.compare_sound`
 The companion module `DTBook.Demo.Ch08` defines `whnf`, `compare`, and the certificate soundness lemma `compare_sound`. [View full proof](lean/Ch08.html#compare_sound).
 :::
 
-# 8.6 Fuel and Three Answers
+# 8.6 Fuel and the Results ok, mismatch, exhausted
 %%%
 tag := "ch08-v2-s6"
 number := false
@@ -242,7 +244,7 @@ end Dep.Check
 
 The clause `deriving DecidableEq, Repr` asks Lean to generate two implementations. `DecidableEq` provides a decision procedure for equality, and `Repr` provides a display for results. They use the corresponding operations on payloads where those are available, so printing `Result E` works because `E` derives `Repr`. It is the equality decision on `E` that lets comparison make the test `if h : a = b then … else …`. In the first branch Lean gives us `h` as a proof of equality, which can rewrite a certificate's endpoint. In the second it is evidence of inequality. Here this is equality of Lean data, distinct from the object language's `Conv`. There is no generated decision procedure for `Conv`.
 
-Fuelled structural recursion is useful when a recursive call needs an expression that is larger than its input. This book leaves decidability of conversion open. A fuel bound guarantees that the comparison procedure returns an answer even if its unbounded search would continue. Contracting β can duplicate the argument, so measuring the size of the new expression would not justify recursion. The companion's `reduce` first asks `next` for a certified step. In the `n+1` case, the recursive call takes `n` and the new expression, and its certificate is joined to the first. The following equation shows that branch. A successful step is stored as a subtype. Its first field is the reduct. Its second is the conversion to that reduct, which Lean's executable code erases.
+Fueled structural recursion is useful when a recursive call needs an expression that is larger than its input. This book leaves decidability of conversion open. A fuel bound guarantees that the comparison procedure returns an answer even if its unbounded search would continue. Contracting β can duplicate the argument, so measuring the size of the new expression would not justify recursion. The companion's `reduce` first asks `next` for a certified step. In the `n+1` case, the recursive call takes `n` and the new expression, and its certificate is joined to the first. The following equation shows that branch. A successful step is stored as a subtype. Its first field is the reduct. Its second is the conversion to that reduct, which Lean's executable code erases.
 
 ```lean -keep
 namespace Dep.Check
@@ -511,7 +513,7 @@ The following constructs support the step bound, the two directions and the disp
   * What it does
   * Section
 *
-  * Fuelled structural recursion
+  * Fueled structural recursion
   * Recurse on the predecessor of the fuel even when the syntax argument grows.
   * 8.7
 *
@@ -553,3 +555,5 @@ The following constructs support the step bound, the two directions and the disp
 :::
 
 The exercise sheet, the homework sheet and their solutions are separate Lean files in the panel below the chapter.
+
+The two directions and the role of annotations follow Löh, McBride and Swierstra, [§§2.3–2.4, pp. 1004–1007](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=4). The move from rules to a program guided by user annotations also has a precedent in _The Hitchhiker's Guide to Logical Verification_, §10.6, pp. 148–150, where loop invariants guide a verification condition generator.

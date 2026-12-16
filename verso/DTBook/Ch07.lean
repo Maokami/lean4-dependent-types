@@ -23,13 +23,15 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (identity and transport rules) · [DTBook.Demo.Ch07](lean/Ch07.html) · [All Lean sources](lean/index.html)
 
+Can a packet carry a different name for the same mode? When computation leaves the two names apart, a receiver can still be given evidence that they name the same mode. We will use that evidence to transport a reply and build a packet with the new tag.
+
 # 7.1 One Mode, Two Names
 %%%
 tag := "ch07-v2-s1"
 number := false
 %%%
 
-In Chapter 6 the reader's mode travels with its reply so the receiver knows how to use it. What happens when the receiver has another name for the same mode? Conversion recognises sameness by computation. Identity evidence is a value the receiver can use when computation leaves the two names apart. We will use that evidence to move the reply and form a packet with the new tag. For identity and transport, see the _Homotopy Type Theory_ book, [§1.12 “Identity types” and §2.3 “Type families are fibrations”](https://homotopytypetheory.org/book/).
+Computation may leave the two names apart even when the receiver has identity evidence.
 
 The reader's reply type is $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})`. Chapter 6 puts the mode and reply together in $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`. For example, $`\langle b,\mathsf{read}\ b\rangle` carries a reply at mode $`b`. If we change the tag of a stored reply $`r:T(b)` to $`c`, the second component must fit $`T(c)`. With the tag $`\mathsf{false}`, the receiver can apply the reply to $`\mathsf{true}`. That requires a function in the reply position.
 
@@ -345,7 +347,7 @@ tag := "ch07-v2-s6"
 number := false
 %%%
 
-Section 4.8 distinguished Lean's computation, Lean's equality of syntax trees, and object conversion. Now add evidence inside an object program and ask who checks each kind of sameness.
+Section 4.8 distinguished Lean's computation, Lean's equality of syntax trees, and object conversion. The table adds one row to distinguish evidence carried by the object program from those three relations.
 
 :::table +header
 *
@@ -393,7 +395,7 @@ example :
 
 In the last example the evidence is the tree `.refl (.lit true)`. The proof that types it is a Lean term built with `Has.conv`. That proof takes a conversion derivation for the two identity *types*, built from `Dep.m_conv` using congruence and symmetry. None of those auxiliary proofs becomes a child of the reflexivity tree. If the program later executes a transport, it will see just that tree or other object evidence, according to what the program received. With variable evidence $`h`, the `Has` derivation can even end in the variable rule. That is enough to run the typing proof for the packet, because Transport asks for typed evidence, whatever its origin.
 
-# 7.7 Boundary Cases
+# 7.7 Edge Cases and Limits
 %%%
 tag := "ch07-v2-s7"
 number := false
@@ -409,7 +411,7 @@ Part 2 has followed a single reply from construction to use. Theorem 5.3 lets us
 
 The exercise sheet returns to these open modes. In Exercises 7.3 and 7.4, transport a reflexivity proof and rebuild a packet at a new tag. Homework 7.5 and 7.6 build symmetry and transitivity as object terms. In Homework 7.7, type two successive moves and one move along the composed evidence, keeping the proofs and their endpoints open.
 
-# 7.8 Further Reading: Path Induction
+# 7.8 Going Further (optional): Path Induction
 %%%
 tag := "ch07-v2-s8"
 number := false
@@ -417,7 +419,7 @@ number := false
 
 The full identity eliminator, often called $`J`, permits a result type that also depends on the evidence of identity. Fix a source $`a:A` and consider a family $`C(x,p)` with $`x:A` and $`p:\mathrm{Id}_A(a,x)`. The based form of path induction says that to construct a term of $`C(b,h)` for each $`b:A` and $`h:\mathrm{Id}_A(a,b)`, it suffices to give a term $`s:C(a,\mathsf{refl}\ a)`. The resulting elimination term computes to $`s` in the reflexive case. The name *path induction* comes from the reading of $`h` as a path with a specified start and end. Based path induction fixes the source and varies the endpoint together with the path. With both endpoints fixed, the reflexive case would be well typed only if the endpoints coincide.
 
-To recover transport from that eliminator take $`C(x,p)=P(x)`, independent of $`p`. Then the base case is exactly $`r:P(a)`, and the general conclusion gives $`P(b)`. The motive in the object rule deliberately has only the argument $`x`. A motive such as $`C(x,p)=\mathrm{Id}_{\mathrm{Id}_A(a,x)}(p,p)` illustrates the additional places that a general motive can refer to. The endpoints of the outer identity type are evidence terms. This particular conclusion also has a direct proof by reflexivity, so the example illustrates the shape of a motive without asserting any separation theorem between formulations.
+To recover transport from that eliminator take $`C(x,p)=P(x)`, independent of $`p`. Then the base case is exactly $`r:P(a)`, and the general conclusion gives $`P(b)`. The family in the object rule deliberately has only the argument $`x`. A motive such as $`C(x,p)=\mathrm{Id}_{\mathrm{Id}_A(a,x)}(p,p)` illustrates the additional places that a general motive can refer to. The endpoints of the outer identity type are evidence terms. This particular conclusion also has a direct proof by reflexivity, so the example illustrates the shape of a motive without asserting any separation theorem between formulations.
 
 Lean's `Eq` is in `Prop`. By proof irrelevance, Lean treats proofs of the same proposition as definitionally equal. The object language has no corresponding conversion rule for identity evidence. Uniqueness of identity proofs, or UIP, asks whether any two inhabitants of one identity type are themselves propositionally equal. The full eliminator, its general computation rule and the consistency of the extended theory are beyond this book. For the two forms of path induction and the derivation of transport, see [§1.12 and Lemma 2.3.1 of the _Homotopy Type Theory_ book](https://homotopytypetheory.org/book/). For UIP, see [§9.1.6 “Uniqueness of identity proofs” in Mimram’s _Program = Proof_](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438).
 
@@ -459,3 +461,5 @@ number := false
 :::
 
 The exercise sheet, the homework sheet and their solutions for this chapter are separate Lean files, offered in the panel below the chapter.
+
+For identity and transport, see the _Homotopy Type Theory_ book, [§1.12 “Identity types” and §2.3 “Type families are fibrations”](https://homotopytypetheory.org/book/).

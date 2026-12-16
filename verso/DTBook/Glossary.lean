@@ -15,7 +15,7 @@ Look up a term in the part where you first met it. Each row gives the English te
 * [Part 2 · Types That Depend on Values](glossary/index.html#glossary-part-2) covers computation in types, dependent functions and pairs, and identity.
 * [Part 3 · A Type Checker](glossary/index.html#glossary-part-3) covers the checker and what its answers mean.
 
-*Spelling notes.* `constructor` is also the name of a Lean tactic; where a command is typed, keep the English spelling. A judgment is a proposition and a derivation is its evidence. When you speak of soundness or completeness, say which computation and which judgment are being connected.
+*Spelling notes.* `constructor` is also the name of a Lean tactic; where a command is typed, keep the English spelling. The signal reader (신호 판독기) returns a reply (응답). In query mode (질의 모드), that reply is a function. A judgment is a proposition and a derivation is its evidence. When you speak of soundness or completeness, say which computation and which judgment are being connected.
 
 # Part 1 · Execution and Types
 %%%
@@ -33,7 +33,7 @@ number := false
   * constructor
   * 생성자
   * An operation that builds data or evidence from its arguments. Each rule of an inductive judgment is a constructor: in Chapter 1 the three step rules for the conditional are the constructors of the step relation.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s4)
+  * Chapter 1 · [§1.5](chapter-01/index.html#ch01-v2-s4)
 *
   * inference rule
   * 추론 규칙
@@ -53,17 +53,17 @@ number := false
   * inversion
   * 역전
   * Reading a derivation backwards from its conclusion: only a rule whose conclusion matches can have been used last. Chapter 1 shows in this way that no step leaves a literal.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s5)
+  * Chapter 1 · [§1.6](chapter-01/index.html#ch01-v2-s5)
 *
   * structural induction
   * 구조적 귀납법
   * A proof by cases on the constructors in which the claim may be assumed for the immediate parts. Chapter 1 proves facts about a conditional by induction on its syntax or on the derivation of a step.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s6)
+  * Chapter 1 · [§1.7](chapter-01/index.html#ch01-v2-s6)
 *
   * induction hypothesis
   * 귀납가정
   * The claim assumed for the immediate parts in an inductive proof. In the determinism proof of Chapter 1 it is the claim for the step that the premise of the first derivation makes.
-  * Chapter 1 · [§1](chapter-01/index.html#ch01-v2-s6)
+  * Chapter 1 · [§1.7](chapter-01/index.html#ch01-v2-s6)
 *
   * structural recursion
   * 구조적 재귀
@@ -141,12 +141,12 @@ number := false
 *
   * eliminator
   * 제거자
-  * A term former that uses a value of a type by cases on how the value was built. The dependent eliminator of $`\mathsf{Bool}` chooses a branch for $`\mathsf{true}` and for $`\mathsf{false}` and gives the whole expression the type of its motive at the scrutinee.
+  * A term former that uses a value of a type by cases on how the value was built. The dependent eliminator of $`\mathsf{Bool}` chooses a branch for $`\mathsf{true}` and for $`\mathsf{false}` and gives the whole expression the type of its family at the scrutinee.
   * Chapter 5 · [§5.3](chapter-05/index.html#ch05-v2-s3)
 *
   * motive
   * 모티브
-  * The type family $`z\mapsto P(z)` written in an eliminator; it says what type each branch must have and what type the result has. Lean's `Bool.rec` takes it as the argument `motive`.
+  * Lean’s name for the type family $`z\mapsto P(z)` of an eliminator. The family fixes the type of each branch and the result. Lean's `Bool.rec` takes it as the argument `motive`.
   * Chapter 5 · [§5.3](chapter-05/index.html#ch05-v2-s3)
 *
   * dependent pair

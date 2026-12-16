@@ -19,12 +19,12 @@ shortTitle := "Dependent Types by Construction"
 tag := "dt-book"
 %%%
 
-A signal reader returns a Boolean in one mode and a function in another. Can we check a call before it runs, when the type of its answer depends on the input? We build the reader’s language in Lean and prove what a successful check tells us.
+A signal reader returns a Boolean in one mode and a function in another. Can we check a call before it runs, when the type of its reply depends on the input? We build the reader’s language in Lean and prove what a successful check tells us.
 
 :::firstExercise
 *Open the sheet.* Install [elan](https://lean-lang.org/install/). Download `chapter-01-exercise.lean` and open it in a Lean editor or a text editor. From the download directory, run `elan run leanprover/lean4:v4.36.0 lean chapter-01-exercise.lean`. Elan can fetch the toolchain on first use.
 
-*Try Exercise 1.1.* Find `composeTerm`. Given `a : A`, `f : A → B` and `g : B → C`, what argument does `g` need? Follow [Section 1.5](chapter-01/index.html#ch01-v2-s5), replace that declaration’s `sorry` with a proof term, and run the command again.
+*Try Exercise 1.1.* Find `composeTerm`. Given `a : A`, `f : A → B` and `g : B → C`, what argument does `g` need? Follow [Section 1.4](chapter-01/index.html#ch01-v2-s10), replace that declaration’s `sorry` with a proof term, and run the command again.
 
 *Read the result.* Lean should stop warning that `composeTerm` uses `sorry`. The other unfinished proofs still warn. For a deliberate error, try `g a`. Lean reports that `a` has type `A` where `g` expects `B`. Put your proof back.
 :::

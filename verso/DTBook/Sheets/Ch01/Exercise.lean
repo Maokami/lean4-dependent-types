@@ -5,8 +5,8 @@ import DTBook.Ch01
 
 Backward proofs, hand computation and inversion for one step of a conditional. Replace each
 `sorry` by a proof. The definitions `nestedIf`, `reducedIf` and `IfStep`, the theorems
-`stepNested`, `stepReduced`, `IfStep.lit_no_step` and `ifStep_deterministic` of the chapter,
-and the `@[simp]` lemmas of Section 1.7 are available.
+`stepNested`, `stepReduced`, `IfStep.lit_no_step` and `ifStep_deterministic` of the chapter are available.
+Use the explicit step rules and inversion from Sections 1.5–1.7.
 -/
 
 namespace Simple

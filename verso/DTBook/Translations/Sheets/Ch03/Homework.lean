@@ -39,7 +39,7 @@ theorem letSeq_preserves (hv : HasType Γ v A) (hb : HasType (A :: Γ) b B)
 theorem beta_preserves (h : HasType Γ (.app (.lam b) v) B) :
     HasType Γ (inst b v) B := sorry
 
-/-! ## 과제 3.11 (심화: “멈춘다”만으로는 부족한 이유)
+/-! ## 과제 3.11 (선택) (심화: “멈춘다”만으로는 부족한 이유)
 
 “멈춘다”를 성질로 삼아 타입 유도에 대한 귀납으로 약한 정규화를 증명하려는 시도는 App에서 실패한다. 이 실패는 실제다. 1부의 타입 없는 구문에는 함수가 값이고 인자도 값인데 멈추지 않는 항이 있다. `omegaTm`을 `(λx. x x) (λx. x x)`라 하자. 이 항이 자기 자신으로만 걸음을 가고 멈추지 않음을 보여라. 힌트: 3.6절처럼 `Steps omegaTm u`에서 바로 귀납하지 말라. 출발점을 변수 `a`로 두고 가정 `a = omegaTm`을 단 `Steps a w`에 대한 진술을 증명하라. 정리 3.9를 이 항에 적용할 수 없는 이유는 무엇인가? -/
 
@@ -52,7 +52,7 @@ theorem omega_only_step (h : Step omegaTm u) : u = omegaTm := sorry
 
 theorem omega_diverges : ¬ Halts omegaTm := sorry
 
-/-! ## 과제 3.12 (심화: 좋은 항)
+/-! ## 과제 3.12 (선택) (심화: 좋은 항)
 
 3.8절의 논리 관계로 계산해 보자. `flip`이 `Bool → Bool`에서 좋음을 보여라. `flip`은 값이므로 멈추고, `Bool`에서 좋은 값마다 좋은 항으로 보낸다. 열린 항 `#0`은 `Bool`에서 좋지 않음을 보여라. 각 증명은 정의의 어느 절을 쓰는가? 첫째 증명에서는 왜 인자가 도달하는 리터럴에 대해 경우를 나눠야 하는가? -/
 

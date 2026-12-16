@@ -151,7 +151,7 @@ theorem beta_preserves (h : HasType Γ (.app (.lam b) v) B) :
     cases hf with
     | lam hb => exact ha.inst hb
 
-/-! ## Homework 3.11 -/
+/-! ## Homework 3.11 (optional) -/
 
 def omegaTm : Tm :=
   .app (.lam (.app (.var 0) (.var 0))) (.lam (.app (.var 0) (.var 0)))
@@ -185,7 +185,7 @@ theorem omega_diverges : ¬ Halts omegaTm := by
   subst_vars
   cases hv
 
-/-! ## Homework 3.12 -/
+/-! ## Homework 3.12 (optional) -/
 
 -- The first clause: `flip` is a value, so it halts by the empty path. The second clause: a good
 -- argument reaches a literal `b`; the application reaches `flip b` by lifting that path, and one
