@@ -1,4 +1,4 @@
--- English SHA-256: 418fd48a265a17792abe336cf3703e401ea920259d5dfa08e9b8028457f97579
+-- English SHA-256: 96e94c5e0b36001a2e8a1c456963954f7a84a9a4d73f890d8c15b56d4bdb9dcf
 -- Terminology SHA-256: 108634a22058aa046e4aa33784bb27ca0629f5c37a5627c98d08afb16e16ed08
 import VersoManual
 import DTBook.Disclosure
@@ -417,7 +417,7 @@ number := false
 §1.6과 §1.7의 경우 나누기는 Lean에 맡길 수 있다. *역전 보조정리*는 어떤 모양의 결론으로 끝날 수 있는 유도를 동치 하나로 말해 준다. 전술 `simp`는 더 적용할 수 없을 때까지 목표를 등식과 동치로 다시 쓰고, `@[simp]`를 붙인 보조정리는 그 기본 집합에 들어간다. 알맞은 역전 보조정리에 이 표시를 붙여 두면, `simp`는 구체적인 회로의 걸음을 그 전제나 간단한 등식으로 바꾼다.
 
 ```lean
-@[simp] theorem IfStep.lit_iff :
+@[simp] theorem _root_.Simple.IfStep.lit_iff :
     IfStep (Tm.lit b) u ↔ False := by
   apply Iff.intro
   · intro h
@@ -425,7 +425,7 @@ number := false
   · intro h
     cases h
 
-@[simp] theorem IfStep.true_iff :
+@[simp] theorem _root_.Simple.IfStep.true_iff :
     IfStep (Tm.ite (Tm.lit true) t e) u ↔ u = t := by
   apply Iff.intro
   · intro h
@@ -436,7 +436,7 @@ number := false
     cases h
     exact IfStep.iteTrue
 
-@[simp] theorem IfStep.false_iff :
+@[simp] theorem _root_.Simple.IfStep.false_iff :
     IfStep (Tm.ite (Tm.lit false) t e) u ↔ u = e := by
   apply Iff.intro
   · intro h
@@ -447,7 +447,7 @@ number := false
     cases h
     exact IfStep.iteFalse
 
-@[simp] theorem IfStep.cond_iff :
+@[simp] theorem _root_.Simple.IfStep.cond_iff :
     IfStep (Tm.ite c t e) (Tm.ite c' t e) ↔
       IfStep c c' := by
   apply Iff.intro
@@ -457,7 +457,7 @@ number := false
   · intro h
     exact IfStep.iteCond h
 
-@[simp] theorem IfStep.nested_lit_iff :
+@[simp] theorem _root_.Simple.IfStep.nested_lit_iff :
     IfStep (Tm.ite (Tm.ite a b c) t e) (Tm.lit d) ↔
       False := by
   apply Iff.intro

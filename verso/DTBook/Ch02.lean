@@ -415,7 +415,7 @@ number := false
 The case analysis of §1.6 and §1.7 can be handed to Lean. An *inversion lemma* says, in one equivalence, which derivations can end a given shape of conclusion. The tactic `simp` rewrites a goal with equations and equivalences until none applies, and a lemma marked `@[simp]` joins its default set. If we mark the right inversion lemmas, `simp` rewrites a step of a concrete circuit into its premise or into a simple equation.
 
 ```lean
-@[simp] theorem IfStep.lit_iff :
+@[simp] theorem _root_.Simple.IfStep.lit_iff :
     IfStep (Tm.lit b) u ↔ False := by
   apply Iff.intro
   · intro h
@@ -423,7 +423,7 @@ The case analysis of §1.6 and §1.7 can be handed to Lean. An *inversion lemma*
   · intro h
     cases h
 
-@[simp] theorem IfStep.true_iff :
+@[simp] theorem _root_.Simple.IfStep.true_iff :
     IfStep (Tm.ite (Tm.lit true) t e) u ↔ u = t := by
   apply Iff.intro
   · intro h
@@ -434,7 +434,7 @@ The case analysis of §1.6 and §1.7 can be handed to Lean. An *inversion lemma*
     cases h
     exact IfStep.iteTrue
 
-@[simp] theorem IfStep.false_iff :
+@[simp] theorem _root_.Simple.IfStep.false_iff :
     IfStep (Tm.ite (Tm.lit false) t e) u ↔ u = e := by
   apply Iff.intro
   · intro h
@@ -445,7 +445,7 @@ The case analysis of §1.6 and §1.7 can be handed to Lean. An *inversion lemma*
     cases h
     exact IfStep.iteFalse
 
-@[simp] theorem IfStep.cond_iff :
+@[simp] theorem _root_.Simple.IfStep.cond_iff :
     IfStep (Tm.ite c t e) (Tm.ite c' t e) ↔
       IfStep c c' := by
   apply Iff.intro
@@ -455,7 +455,7 @@ The case analysis of §1.6 and §1.7 can be handed to Lean. An *inversion lemma*
   · intro h
     exact IfStep.iteCond h
 
-@[simp] theorem IfStep.nested_lit_iff :
+@[simp] theorem _root_.Simple.IfStep.nested_lit_iff :
     IfStep (Tm.ite (Tm.ite a b c) t e) (Tm.lit d) ↔
       False := by
   apply Iff.intro
