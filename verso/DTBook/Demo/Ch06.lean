@@ -57,6 +57,16 @@ inductive HasBadSnd : List E → E → E → Prop where
       HasBadSnd Γ (.ann t A) A
   | conv : HasBadSnd Γ t A → Conv A B →
       HasBadSnd Γ B (.univ i) → HasBadSnd Γ t B
+  | nat : HasBadSnd Γ .nat (.univ 0)
+  | zero : HasBadSnd Γ .zero .nat
+  | succ : HasBadSnd Γ n .nat → HasBadSnd Γ (.succ n) .nat
+  | natrec : HasBadSnd (.nat :: Γ) P (.univ i) → HasBadSnd Γ z (inst P .zero) →
+      HasBadSnd (P :: .nat :: Γ) s (stepTy P) → HasBadSnd Γ n .nat →
+      HasBadSnd Γ (.natrec P z s n) (inst P n)
+  | unit : HasBadSnd Γ .unit (.univ 0)
+  | tt : HasBadSnd Γ .tt .unit
+  | empty : HasBadSnd Γ .empty (.univ 0)
+  | absurd : HasBadSnd Γ A (.univ i) → HasBadSnd Γ e .empty → HasBadSnd Γ (.absurd A e) A
 
 theorem ofHas (h : Has Γ t A) : HasBadSnd Γ t A := by
   induction h with
@@ -79,6 +89,14 @@ theorem ofHas (h : Has Γ t A) : HasBadSnd Γ t A := by
   | transport _ _ _ ihP ihh ihr => exact .transport ihP ihh ihr
   | ann _ _ ihA iht => exact .ann ihA iht
   | conv _ hc _ iht ihB => exact .conv iht hc ihB
+  | nat => exact .nat
+  | zero => exact .zero
+  | succ _ ih => exact .succ ih
+  | natrec _ _ _ _ ihP ihz ihs ihn => exact .natrec ihP ihz ihs ihn
+  | unit => exact .unit
+  | tt => exact .tt
+  | empty => exact .empty
+  | absurd _ _ ihA ihe => exact .absurd ihA ihe
 
 end BadSnd
 

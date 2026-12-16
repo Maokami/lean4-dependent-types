@@ -57,6 +57,16 @@ inductive HasBadApp : List E → E → E → Prop where
       HasBadApp Γ (.ann t A) A
   | conv : HasBadApp Γ t A → Conv A B →
       HasBadApp Γ B (.univ i) → HasBadApp Γ t B
+  | nat : HasBadApp Γ .nat (.univ 0)
+  | zero : HasBadApp Γ .zero .nat
+  | succ : HasBadApp Γ n .nat → HasBadApp Γ (.succ n) .nat
+  | natrec : HasBadApp (.nat :: Γ) P (.univ i) → HasBadApp Γ z (inst P .zero) →
+      HasBadApp (P :: .nat :: Γ) s (stepTy P) → HasBadApp Γ n .nat →
+      HasBadApp Γ (.natrec P z s n) (inst P n)
+  | unit : HasBadApp Γ .unit (.univ 0)
+  | tt : HasBadApp Γ .tt .unit
+  | empty : HasBadApp Γ .empty (.univ 0)
+  | absurd : HasBadApp Γ A (.univ i) → HasBadApp Γ e .empty → HasBadApp Γ (.absurd A e) A
 
 theorem ofHas (h : Has Γ t A) : HasBadApp Γ t A := by
   induction h with
@@ -79,6 +89,14 @@ theorem ofHas (h : Has Γ t A) : HasBadApp Γ t A := by
   | transport _ _ _ ihP ihh ihr => exact .transport ihP ihh ihr
   | ann _ _ ihA iht => exact .ann ihA iht
   | conv _ hc _ iht ihB => exact .conv iht hc ihB
+  | nat => exact .nat
+  | zero => exact .zero
+  | succ _ ih => exact .succ ih
+  | natrec _ _ _ _ ihP ihz ihs ihn => exact .natrec ihP ihz ihs ihn
+  | unit => exact .unit
+  | tt => exact .tt
+  | empty => exact .empty
+  | absurd _ _ ihA ihe => exact .absurd ihA ihe
 
 end BadApp
 

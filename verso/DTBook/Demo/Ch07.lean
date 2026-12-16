@@ -47,6 +47,16 @@ inductive HasBadRefl : List E → E → E → Prop where
       HasBadRefl Γ (.ann t A) A
   | conv : HasBadRefl Γ t A → Conv A B →
       HasBadRefl Γ B (.univ i) → HasBadRefl Γ t B
+  | nat : HasBadRefl Γ .nat (.univ 0)
+  | zero : HasBadRefl Γ .zero .nat
+  | succ : HasBadRefl Γ n .nat → HasBadRefl Γ (.succ n) .nat
+  | natrec : HasBadRefl (.nat :: Γ) P (.univ i) → HasBadRefl Γ z (inst P .zero) →
+      HasBadRefl (P :: .nat :: Γ) s (stepTy P) → HasBadRefl Γ n .nat →
+      HasBadRefl Γ (.natrec P z s n) (inst P n)
+  | unit : HasBadRefl Γ .unit (.univ 0)
+  | tt : HasBadRefl Γ .tt .unit
+  | empty : HasBadRefl Γ .empty (.univ 0)
+  | absurd : HasBadRefl Γ A (.univ i) → HasBadRefl Γ e .empty → HasBadRefl Γ (.absurd A e) A
 
 theorem ofHas (h : Has Γ t A) : HasBadRefl Γ t A := by
   induction h with
@@ -69,6 +79,14 @@ theorem ofHas (h : Has Γ t A) : HasBadRefl Γ t A := by
   | transport _ _ _ ihP ihh ihr => exact .transport ihP ihh ihr
   | ann _ _ ihA iht => exact .ann ihA iht
   | conv _ hc _ iht ihB => exact .conv iht hc ihB
+  | nat => exact .nat
+  | zero => exact .zero
+  | succ _ ih => exact .succ ih
+  | natrec _ _ _ _ ihP ihz ihs ihn => exact .natrec ihP ihz ihs ihn
+  | unit => exact .unit
+  | tt => exact .tt
+  | empty => exact .empty
+  | absurd _ _ ihA ihe => exact .absurd ihA ihe
 
 -- The reduct of the counterexample has application at its head, so no value rule applies.
 theorem stuck_not_value : ¬ Value (.app (.lit true) (.lit true)) := by
