@@ -63,7 +63,9 @@ class TranslationTests(unittest.TestCase):
     def test_stale_edition_preserves_inbound_url_without_presenting_old_text(self):
         with TemporaryDirectory() as tmp:
             site = Path(tmp)
-            (site / 'index.html').write_text('<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div></main>')
+            (site / 'index.html').write_text(
+                '<main><div class="titlepage"><h1>Book</h1><p>Preface</p>'
+                '<p>Install</p><p>Edit</p><p>Check</p></div></main>')
             for n in translation.CHAPTERS:
                 dest = site / f'chapter-{n:02}' / 'index.html'
                 dest.parent.mkdir()
@@ -79,6 +81,9 @@ class TranslationTests(unittest.TestCase):
             self.assertIn('location.hash', outdated)
             self.assertFalse((site / 'ko/chapter-02/index.html').exists())
             self.assertIn('ko/index.html#ch02', (site / 'chapter-02/index.html').read_text())
+            home = (site / 'ko/index.html').read_text()
+            self.assertIn('href="chapter-01/index.html">1장 영어 원문 읽기</a>', home)
+            self.assertIn('href="lean/ko/chapter-01-exercise.lean" download', home)
 
     def test_result_number_may_take_a_korean_particle(self):
         translation.check_pair('*Lemma 18.1 and Corollary 18.2.* Proved.', '*보조정리 18.1과 따름정리 18.2.* 증명했다.')

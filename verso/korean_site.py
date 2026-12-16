@@ -5,6 +5,8 @@ import re
 import subprocess
 
 from editions import book_titles, chapter_label, course_nav, reader_buttons, render, titles, units
+from lean_playground import add_sheet_actions, playground_config
+from sheets import published_name
 from translation import ROOT, chapter_paths, publishable, state, terms, verify
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
@@ -87,6 +89,33 @@ def format_home_title(page, korean=False):
     return page[:start] + page[start:end].replace(escape(title), heading, 1) + page[end:]
 
 
+def format_first_exercise(page, korean=False, first_translated=True):
+    """Put the opening instructions and their actions together on the title page."""
+    start = page.index('<div class="titlepage">')
+    lead, install, _, diagnostics = (match for _, match in zip(range(4), BLOCK.finditer(page, start)))
+    language = 'ko/' if korean else ''
+    chapter = language if first_translated else ''
+    heading = '처음 10분' if korean else 'Your first ten minutes'
+    read = '1장부터 읽기' if korean else 'Read Chapter 1'
+    if korean and not first_translated:
+        read = '1장 영어 원문 읽기'
+    download = '첫 연습 시트 받기' if korean else 'Download the first exercise'
+    sheet = published_name(1, 'Exercise', korean)
+    start_box = (
+        f'<section class="sheet-panel" id="first-exercise" aria-labelledby="first-exercise-title">'
+        f'<h2 id="first-exercise-title">{heading}</h2>'
+        f'<div class="first-exercise-actions"><a href="{chapter}chapter-01/index.html">{read}</a>'
+        f'<a href="lean/{sheet}" download data-sheet="exercise">{download}</a></div>'
+        f'{page[install.start():diagnostics.end()]}</section>'
+    )
+    page = page[:lead.end()] + start_box + page[diagnostics.end():]
+    base_url, project = playground_config()
+    if base_url:
+        from study import site_url
+        page = add_sheet_actions(page, base_url, project, site_url())
+    return page
+
+
 def localized_home(english, names, rows, available):
     title, _, tag = book_titles()
     page = korean_shell(english, './', '../')
@@ -97,10 +126,10 @@ def localized_home(english, names, rows, available):
     preface = (ROOT / 'DTBook/Translations/home.html').read_text()
     paragraphs = iter(range(1, len(re.findall(r'<p>', preface)) + 1))
     preface = re.sub(r'<p>', lambda _: f'<p id="preface-{next(paragraphs)}">', preface)
+    preface = re.sub(r'href="ko/(chapter-(\d\d)/)', lambda m: m[0] if int(m[2]) in available
+                     else f'href="{m[1]}', preface)
     page = page[:start] + preface + page[end:]
-    note = ('<h2>차례</h2><p>영어 원문과 대조를 마친 장은 한국어로, 번역 대기 중인 장은 영어로 열린다. '
-            '<a href="ko/terms.json">용어 데이터와 출처 (JSON)</a></p>')
-    page = re.sub(r'<h2>\s*Contents</h2>', note, page, count=1)
+    page = re.sub(r'<h2>\s*Contents</h2>', '<h2>차례</h2>', page, count=1)
     groups = list(units(names))
     page = re.sub(r'<div class="course-toc">.*?</div>',
                   lambda match: course_nav(groups, names, None, '<details' in match[0], korean_rows=rows),
@@ -198,5 +227,8 @@ def publish(site, work):
             snippet = ' '.join(unescape(re.sub(r'<[^>]+>', '', block['body'])).split())
             search.append(['서문', f'ko/index.html#{anchor[1]}', snippet])
     (out / 'search-passages.json').write_text(json.dumps(search, ensure_ascii=False))
-    (out / 'index.html').write_text(edition_link(format_home_title(index_page, korean=True), 'index.html', 'English', 'en'))
-    home.write_text(edition_link(format_home_title(english), 'ko/index.html', '한국어', 'ko'))
+    korean_home = format_first_exercise(format_home_title(index_page, korean=True), korean=True,
+                                       first_translated=1 in available)
+    (out / 'index.html').write_text(edition_link(korean_home, 'index.html', 'English', 'en'))
+    english_home = format_first_exercise(format_home_title(english))
+    home.write_text(edition_link(english_home, 'ko/index.html', '한국어', 'ko'))
