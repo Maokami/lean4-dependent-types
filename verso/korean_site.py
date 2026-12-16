@@ -1,26 +1,14 @@
 """Render synchronized Verso manuscripts with the same passage addresses in both editions."""
-from functools import lru_cache
 from html import escape, unescape
 import json
 import re
 import subprocess
 
-from editions import chapter_label, course_nav, reader_buttons, render, titles, units
+from editions import book_titles, chapter_label, course_nav, reader_buttons, render, titles, units
 from translation import ROOT, chapter_paths, publishable, state, terms, verify
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
 HEADING = re.compile(r'<h[123](?: id="[^"]*")?>\s*(.*?)<span class="permalink-widget', re.S)
-DOC = re.compile(r'^#doc \(Manual\) "([^"]+)" =>\n%%%\n(.*?)\n%%%', re.M | re.S)
-
-
-@lru_cache(maxsize=None)
-def book_titles(korean=False):
-    """(title, short title, root tag) of an edition, read from its root manuscript."""
-    source = (ROOT / ('DTBook/Korean.lean' if korean else 'DTBook.lean')).read_text()
-    title, meta = DOC.search(source).groups()
-    short = re.search(r'^shortTitle := "([^"]+)"$', meta, re.M)
-    tag = re.search(r'^tag := "([^"]+)"$', meta, re.M)[1]
-    return title, short[1] if short else title, tag
 
 
 def manuscript(page):
@@ -87,6 +75,16 @@ def edition_link(page, target, label, lang):
     start = page.index('<main')
     end = page.index('</h1>', start) + len('</h1>')
     return page[:end] + switch + page[end:]
+
+
+def format_home_title(page, korean=False):
+    """Separate the subtitle on the title page while keeping the full document title."""
+    title, short, _ = book_titles(korean)
+    subtitle = title.removeprefix(short + ': ')
+    heading = f'{escape(short)}: <span class="book-subtitle">{escape(subtitle)}</span>'
+    start = page.index('<div class="titlepage">')
+    end = page.index('</h1>', start)
+    return page[:start] + page[start:end].replace(escape(title), heading, 1) + page[end:]
 
 
 def localized_home(english, names, rows, available):
@@ -200,5 +198,5 @@ def publish(site, work):
             snippet = ' '.join(unescape(re.sub(r'<[^>]+>', '', block['body'])).split())
             search.append(['서문', f'ko/index.html#{anchor[1]}', snippet])
     (out / 'search-passages.json').write_text(json.dumps(search, ensure_ascii=False))
-    (out / 'index.html').write_text(edition_link(index_page, 'index.html', 'English', 'en'))
-    home.write_text(edition_link(english, 'ko/index.html', '한국어', 'ko'))
+    (out / 'index.html').write_text(edition_link(format_home_title(index_page, korean=True), 'index.html', 'English', 'en'))
+    home.write_text(edition_link(format_home_title(english), 'ko/index.html', '한국어', 'ko'))

@@ -6,7 +6,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from editions import FIRST_EDITION, FIRST_EDITION_MOVED, titles
+from editions import FIRST_EDITION, FIRST_EDITION_MOVED, book_titles, titles
 from lean_playground import lean_module_paths, playground_config
 from polish import check_redundant_lean_labels
 from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
@@ -322,13 +322,22 @@ def main():
         if "<main" in html and page.parent.name != "lean":
             assert html.count('class="license-notice"') == 1 and 'href="LICENSE.txt"' in html, page
     check_third_party(ROOT)
-    # Addresses of first-edition chapters without a second-edition page lead to the chapter that took over.
+    # A retired chapter address offers a same-language link to related material.
     for n, (_, _, moved) in FIRST_EDITION_MOVED.items():
-        assert n not in names, n
+        if n in names:
+            continue
         for prefix in ("", "ko/"):
-            notice = (ROOT / f"{prefix}chapter-{n:02}/index.html").read_text(encoding="utf-8")
-            assert f'href="../{"../ko/" if prefix else ""}chapter-{moved:02}/index.html"' in notice, (prefix, n)
-            assert "<main" not in notice and "blob/3ffd306" in notice, (prefix, n)
+            relative = f"{prefix}chapter-{n:02}/index.html"
+            notice = (ROOT / relative).read_text(encoding="utf-8")
+            assert f'id="moved" href="../chapter-{moved:02}/index.html"' in notice, relative
+            assert (ROOT / prefix / f"chapter-{moved:02}/index.html").is_file(), relative
+            lang = "ko" if prefix else "en"
+            assert f'<html lang="{lang}">' in notice, relative
+            assert '<meta name="robots" content="noindex">' in notice, relative
+            assert "<main" not in notice and f"blob/{FIRST_EDITION}/" in notice, relative
+    search_files = (ROOT / "-verso-search").glob("searchIndex*.js")
+    for path in [*search_files, ROOT / "ko/search-passages.json"]:
+        assert not re.search(r'chapter-(?:1[2-9]|2[01])/', path.read_text(encoding="utf-8")), path
     mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
     print(f"{len(names)} chapters checked, with reader tools ({mode}), sheet panels and first-edition address handling.")
 
@@ -372,6 +381,9 @@ def main():
     # Both language choices should open the same book UI, including when the sidebar is collapsed.
     for relative, alternate in [("index.html", "ko/index.html"), ("ko/index.html", "index.html")]:
         home = (ROOT / relative).read_text()
+        title, _, _ = book_titles(korean=relative.startswith("ko/"))
+        assert f"<title>{title}</title>" in home, relative
+        assert 'class="book-subtitle"' in home, relative
         for element in ("<header>", 'id="toggle-toc"', 'class="split-toc book"', 'class="titlepage"',
                         'class="prev-next-buttons"', 'href="book.css"', 'class="edition-switch"',
                         'class="course-toc"'):

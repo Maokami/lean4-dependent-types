@@ -1,7 +1,7 @@
 /-
-Shared running language of Part 1 (new edition). Owned by the lead author.
+Shared running language of Part 1. Owned by the lead author.
 
-Chapters 1–3 display and explain these declarations; they live here so that both editions and
+Chapters 1–3 display and explain these declarations; they live here so that both language versions and
 every chapter of Part 1 share one definition. Chapter 1 uses only literals and conditionals
 (and defines its own three-rule step relation for them); Chapter 2 adds variables, abstraction,
 application, simple types and call-by-value β; Chapter 3 adds finite executions and safety.

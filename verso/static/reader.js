@@ -67,13 +67,11 @@ if (location.protocol === 'file:') {
       notice.setAttribute('role', 'status');
       const link = document.createElement('a');
       link.href = source;
-      link.textContent = korean ? '저장소의 1판 원고' : 'the first edition\'s text';
+      link.textContent = korean ? '이 링크가 가리키던 원고' : 'the original text';
       if (korean) {
-        notice.append('1판 문단 링크라서 이 장의 처음으로 열었습니다. 2판의 같은 번호 장은 다른 내용을 다룹니다. 1판의 이 장은 ',
-                      link, '에서 읽을 수 있습니다.');
+        notice.append('이 문단 링크가 가리키던 내용은 ', link, '에서 읽을 수 있습니다.');
       } else {
-        notice.append('This link points into the first edition. The second edition\'s chapter with this number ' +
-                      'covers different material, so the link opens the chapter. Read ', link, ' in the repository.');
+        notice.append('For the passage this link once pointed to, see ', link, ' in the repository.');
       }
       const switcher = heading.nextElementSibling?.matches('.edition-switch') ? heading.nextElementSibling : heading;
       switcher.after(notice);

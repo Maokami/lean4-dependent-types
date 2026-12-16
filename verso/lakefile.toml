@@ -9,7 +9,7 @@ rev = "v4.36.0"
 [[lean_lib]]
 name = "DTBook"
 
-# Exercise, homework and solution sheets of the new edition's chapters (see sheets.py).
+# Exercise, homework and solution sheets for the chapters (see sheets.py).
 [[lean_lib]]
 name = "DTSheets"
 globs = ["DTBook.Sheets.+", "DTBook.Translations.Sheets.+"]

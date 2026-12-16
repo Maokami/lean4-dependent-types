@@ -21,6 +21,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from editions import book_titles
 from translation import CHAPTERS
 
 ROOT = Path(__file__).resolve().parent
@@ -109,7 +110,6 @@ def dependencies(number, folder=BOOK):
 
 # Starters are code from the book: they carry the Apache-2.0 notice when downloaded alone.
 STARTER_LICENSE = ('-- SPDX-License-Identifier: Apache-2.0\n'
-                   '-- Part of “Dependent Types by Construction: Building a Verified Type Checker in Lean 4”.\n'
                    '-- Code is licensed under the Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0\n'
                    '-- (copy: ../LICENSE.txt).\n'
                    '-- The book text is CC BY 4.0. Details: https://github.com/Maokami/lean4-dependent-types#기여와-라이선스')
@@ -118,6 +118,7 @@ STARTER_LICENSE = ('-- SPDX-License-Identifier: Apache-2.0\n'
 def starter(number, folder=BOOK):
     chapter = parse(number, folder)
     parts = [f'{STARTER_LICENSE}\n'
+             f'-- {book_titles()[0]}\n'
              f'-- Lean workbook · Chapter {number}: {chapter.title}\n'
              f'-- Generated from verso/DTBook/Ch{number:02}.lean for {toolchain()}.\n'
              '-- Replace each `sorry` after the Exercises marker with a proof.']
@@ -169,7 +170,7 @@ def exercise_names(number, folder=BOOK):
 
 def present():
     """Chapters with an exercise section and a starter. Chapters that keep their problems in
-    separate sheets (sheets.py) have none; in this edition that is every chapter."""
+    separate sheets (sheets.py) have none."""
     from sheets import sheet_chapters
     return [n for n in CHAPTERS if (BOOK / f'Ch{n:02}.lean').exists() and n not in sheet_chapters()]
 

@@ -1,5 +1,5 @@
 /-
-Metatheory of the Part 1 running language (new edition). Owned by the lead author.
+Metatheory of the Part 1 running language. Owned by the lead author.
 
 Renaming (weakening) and Theorem 2.3, the simultaneous substitution that preserves types.
 Chapter 2 states the theorem and proves it by cases in prose; this file is the companion

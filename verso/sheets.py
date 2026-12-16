@@ -1,4 +1,4 @@
-"""Exercise and homework sheets kept in separate Lean files, as in the new edition's chapters.
+"""Exercise and homework sheets kept in separate Lean files.
 
 A chapter with a directory DTBook/Sheets/ChNN/ has no exercise sections in its text. Instead it
 has three Lean modules, each importing the chapter:
@@ -25,6 +25,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+from editions import book_titles
 from translation import CHAPTERS
 
 ROOT = Path(__file__).resolve().parent
@@ -83,6 +84,7 @@ def standalone(n, kind, ko=False):
     chapter = parse(n, folder)
     notice = STARTER_LICENSE.replace('../LICENSE.txt', '../../LICENSE.txt') if ko else STARTER_LICENSE
     parts = [f'{notice}\n'
+             f'-- {book_titles(ko)[0]}\n'
              f'-- {LABELS[ko][kind]} · {chapter.title}\n'
              f'-- Generated from verso/DTBook/{"Translations/" if ko else ""}Sheets/Ch{n:02}/{kind}.lean '
              f'for {toolchain()}.']

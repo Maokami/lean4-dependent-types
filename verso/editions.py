@@ -42,6 +42,19 @@ KOREAN_REFERENCES = {'glossary': '영한 용어집', 'sources': '원서와 이�
 assert [n for first, last, *_ in PARTS for n in range(first, last + 1)] == list(CHAPTERS)
 
 
+DOC = re.compile(r'^#doc \(Manual\) "([^"]+)" =>\n%%%\n(.*?)\n%%%', re.M | re.S)
+
+
+@lru_cache(maxsize=None)
+def book_titles(korean=False):
+    """(title, short title, root tag) of an edition, read from its root manuscript."""
+    source = (ROOT / ('DTBook/Korean.lean' if korean else 'DTBook.lean')).read_text()
+    title, meta = DOC.search(source).groups()
+    short = re.search(r'^shortTitle := "([^"]+)"$', meta, re.M)
+    tag = re.search(r'^tag := "([^"]+)"$', meta, re.M)[1]
+    return title, short[1] if short else title, tag
+
+
 def render(main, output, modules=None):
     """Run a Verso entry point in the interpreter, with Markdown support loaded from its library."""
     native = subprocess.check_output(['lake', 'query', 'MD4Lean:shared'], cwd=ROOT, text=True).strip().splitlines()[-1]
@@ -183,35 +196,37 @@ def update_pages(site):
         p.write_text(s.replace('<html>', '<html lang="en">', 1))
 
 
-def first_edition_notice(n, ko=False):
-    """The page left at a first-edition chapter address that the second edition does not use."""
+def legacy_chapter_notice(n, ko=False):
+    """Help readers follow a chapter link that predates the current contents."""
     en_title, ko_title, moved = FIRST_EDITION_MOVED[n]
-    old = f'https://github.com/Maokami/lean4-dependent-types/blob/{FIRST_EDITION}/verso/DTBook/' + \
-        ('Translations/' if ko else '') + f'Ch{n:02}.lean'
-    new = titles()[moved] if not ko else None
-    up = '../../' if ko else '../'
+    source = (f'https://github.com/Maokami/lean4-dependent-types/blob/{FIRST_EDITION}/verso/DTBook/'
+              + ('Translations/' if ko else '') + f'Ch{n:02}.lean')
+    target = f'../{chapter_link(moved)}'
     if ko:
-        body = (f'<h1>1판 {n}장은 2판으로 바뀌었습니다</h1>'
-                f'<p>2판은 1판 {n}장 「{html.escape(ko_title)}」의 내용을 다시 짜거나 덜어 냈습니다. '
-                f'관련 내용은 2판 <a id="moved" href="{up}ko/{chapter_link(moved)}">{moved}장</a>에서 읽을 수 있습니다. '
-                f'1판 원고는 <a href="{old}">저장소의 1판 소스</a>에서 읽을 수 있습니다.</p>'
-                f'<p><a href="{up}ko/index.html">한국어판 목차</a></p>')
-        title = f'1판 {n}장'
+        title = f'{n}장 링크 안내'
+        body = (f'<p>이 링크는 「{html.escape(ko_title)}」를 가리킵니다. '
+                f'관련 내용은 교재의 <a id="moved" href="{target}">{moved}장</a>에서 읽을 수 있습니다. '
+                f'<a href="{source}">이 링크가 가리키던 원고</a>도 저장소에서 읽을 수 있습니다.</p>'
+                '<p><a href="../index.html">한국어 목차</a></p>')
     else:
-        body = (f'<h1>Chapter {n} of the first edition was replaced</h1>'
-                f'<p>The second edition reorganised or dropped the material of the first edition\'s Chapter {n}, '
-                f'“{html.escape(en_title)}”. Read <a id="moved" href="{up}{chapter_link(moved)}">Chapter {moved}, '
-                f'“{html.escape(new)}”</a>, for the related material. The first edition\'s text remains in <a href="{old}">the repository\'s '
-                f'first-edition source</a>.</p><p><a href="{up}index.html">Table of contents</a></p>')
-        title = f'First edition, Chapter {n}'
-    return ('<!doctype html><html lang="' + ('ko' if ko else 'en') + '"><meta charset="utf-8">'
+        title = f'Chapter {n} link guide'
+        new = titles()[moved]
+        body = (f'<p>This link points to “{html.escape(en_title)}”. For related material, read '
+                f'<a id="moved" href="{target}">Chapter {moved}, “{html.escape(new)}”</a>. '
+                f'You can also <a href="{source}">read the original text</a> in the repository.</p>'
+                '<p><a href="../index.html">Table of contents</a></p>')
+    lang = 'ko' if ko else 'en'
+    return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{title}</title>{body}</html>\n')
+            '<meta name="robots" content="noindex">'
+            f'<title>{title}</title></head><body><h1>{title}</h1>{body}</body></html>\n')
 
 
-def write_first_edition_notices(site):
+def write_legacy_chapter_notices(site):
     for n in FIRST_EDITION_MOVED:
         for ko in (False, True):
             path = site / ('ko' if ko else '') / f'chapter-{n:02}' / 'index.html'
+            if path.exists():
+                continue
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(first_edition_notice(n, ko), encoding='utf-8')
+            path.write_text(legacy_chapter_notice(n, ko), encoding='utf-8')

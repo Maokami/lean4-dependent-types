@@ -119,22 +119,24 @@ class PartialPreviewTests(unittest.TestCase):
             self.assertIn("+DTBook.Ch09", run.call_args_list[0].args[0])
 
 
-class FirstEditionNoticeTests(unittest.TestCase):
+class LegacyChapterNoticeTests(unittest.TestCase):
     def test_removed_chapter_addresses_name_the_chapter_that_took_over(self):
         import editions
         with TemporaryDirectory() as directory:
             site = Path(directory)
-            editions.write_first_edition_notices(site)
+            editions.write_legacy_chapter_notices(site)
             self.assertEqual(sorted(int(p.parent.name[-2:]) for p in site.glob("chapter-*/index.html")),
                              list(range(10, 22)))
             english = (site / "chapter-19/index.html").read_text()
             korean = (site / "ko/chapter-19/index.html").read_text()
             self.assertIn('href="../chapter-08/index.html"', english)
-            self.assertIn('href="../../ko/chapter-08/index.html"', korean)
+            self.assertIn('id="moved" href="../chapter-08/index.html"', korean)
             for page in (english, korean):
                 self.assertIn("blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/", page)
+                self.assertIn('<meta name="robots" content="noindex">', page)
                 self.assertNotIn("<main", page)
-        # The second edition reuses the addresses of Chapters 1-9 and keeps no notice there.
+                self.assertNotRegex(page, r"(?i)first edition|second edition|1판|2판")
+        # The manuscript uses the addresses of Chapters 1-9 and keeps no notice there.
         self.assertTrue(set(editions.FIRST_EDITION_MOVED).isdisjoint(editions.CHAPTERS))
 
 

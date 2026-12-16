@@ -1,5 +1,5 @@
 /-
-Metatheory of the shared running language (new edition). Owned by the lead author.
+Metatheory of the shared running language. Owned by the lead author.
 
 Renaming and substitution laws, conversion under substitution, and the two structural
 lemmas of the typing judgment: renaming (weakening) and substitution. Chapter 5 cites the
