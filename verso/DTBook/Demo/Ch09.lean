@@ -139,6 +139,23 @@ theorem core_sound (n : Nat) : CoreSound n := by
           exact .transport (ihClassify hP) (.conv (ihInfer hq) hI (ihClassify hhead))
             (ihCheck hr).2
         · cases h
+      | nat => injection h with h; subst h; exact .nat
+      | zero => injection h with h; subst h; exact .zero
+      | unit => injection h with h; subst h; exact .unit
+      | tt => injection h with h; subst h; exact .tt
+      | empty => injection h with h; subst h; exact .empty
+      | succ k =>
+        simp only [inferCore, bind_eq_ok, pure_eq_ok] at h
+        obtain ⟨⟨⟩, hk, rfl⟩ := h
+        exact .succ (ihCheck hk).2
+      | natrec P z s k =>
+        simp only [inferCore, bind_eq_ok, pure_eq_ok] at h
+        obtain ⟨⟨⟩, hk, i, hP, ⟨⟩, hz, ⟨⟩, hs, rfl⟩ := h
+        exact .natrec (ihClassify hP) (ihCheck hz).2 (ihCheck hs).2 (ihCheck hk).2
+      | absurd T e =>
+        simp only [inferCore, bind_eq_ok, pure_eq_ok] at h
+        obtain ⟨i, hT, ⟨⟩, he, rfl⟩ := h
+        exact .absurd (ihClassify hT) (ihCheck he).2
       | lam b => cases h
       | pair a b => cases h
       | refl a => cases h
@@ -351,6 +368,21 @@ theorem inferCore_typed {n : Nat} {Γ : List E} {t A : E} (hΓ : WF Γ)
         obtain ⟨i, hhead, j, hP, -, -, rfl⟩ := h
         exact ⟨j, (classify_identity hhead).inst_type ((core_sound n).2.2 hP)⟩
       · cases h
+    | nat | unit | empty => injection h with h; subst h; exact ⟨_, .univ⟩
+    | zero => injection h with h; subst h; exact ⟨_, .nat⟩
+    | tt => injection h with h; subst h; exact ⟨_, .unit⟩
+    | succ k =>
+      simp only [inferCore, bind_eq_ok, pure_eq_ok] at h
+      obtain ⟨-, -, rfl⟩ := h
+      exact ⟨_, .nat⟩
+    | natrec P z s k =>
+      simp only [inferCore, bind_eq_ok, pure_eq_ok] at h
+      obtain ⟨⟨⟩, hk, i, hP, -, -, -, -, rfl⟩ := h
+      exact ⟨i, ((core_sound n).2.1 hk).2.inst_type ((core_sound n).2.2 hP)⟩
+    | absurd T e =>
+      simp only [inferCore, bind_eq_ok, pure_eq_ok] at h
+      obtain ⟨i, hT, -, -, rfl⟩ := h
+      exact ⟨i, (core_sound n).2.2 hT⟩
     | lam b => cases h
     | pair a b => cases h
     | refl a => cases h

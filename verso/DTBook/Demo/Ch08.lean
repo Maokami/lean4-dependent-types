@@ -102,7 +102,32 @@ def next (deep : Bool) (t : E) : Option {u // Conv t u} :=
   | .refl a =>
       if deep then (next deep a).map (fun ⟨a', ha⟩ => ⟨.refl a', .reflCong ha⟩)
       else none
-  | .var _ | .univ _ | .bool | .lit _ => none
+  | .succ n =>
+      if deep then (next deep n).map (fun ⟨n', hn⟩ => ⟨.succ n', .succ hn⟩)
+      else none
+  | .natrec _ z _ .zero => some ⟨z, .natrecZero⟩
+  -- Conversion can unfold at any successor. Execution first needs a value.
+  | .natrec P z s (.succ n) => some ⟨inst2 s n (.natrec P z s n), .natrecSucc⟩
+  | .natrec P z s n =>
+      match next deep n with
+      | some ⟨n', hn⟩ => some ⟨.natrec P z s n', .natrec .refl .refl .refl hn⟩
+      | none =>
+          if deep then
+            match next deep P with
+            | some ⟨P', hP⟩ => some ⟨.natrec P' z s n, .natrec hP .refl .refl .refl⟩
+            | none =>
+                match next deep z with
+                | some ⟨z', hz⟩ => some ⟨.natrec P z' s n, .natrec .refl hz .refl .refl⟩
+                | none => (next deep s).map (fun ⟨s', hs⟩ =>
+                    ⟨.natrec P z s' n, .natrec .refl .refl hs .refl⟩)
+          else none
+  | .absurd A e =>
+      match next deep e with
+      | some ⟨e', he⟩ => some ⟨.absurd A e', .absurd .refl he⟩
+      | none =>
+          if deep then (next deep A).map (fun ⟨A', hA⟩ => ⟨.absurd A' e, .absurd hA .refl⟩)
+          else none
+  | .var _ | .univ _ | .bool | .lit _ | .nat | .zero | .unit | .tt | .empty => none
 
 /-- Compose at most `fuel` steps, then test whether the selected traversal has stopped. -/
 def reduce (deep : Bool) (fuel : Nat) (t : E) : Result {u // Conv t u} :=
@@ -212,6 +237,22 @@ def inferCore (fuel : Nat) (Γ : List E) (t : E) : Result E :=
             let _ ← checkCore n Γ r (inst P a)
             pure (inst P b)
         | _ => .mismatch
+    | .nat | .unit | .empty => .ok (.univ 0)
+    | .zero => .ok .nat
+    | .tt => .ok .unit
+    | .succ k => do
+        let _ ← checkCore n Γ k .nat
+        pure .nat
+    | .natrec P z s k => do
+        let _ ← checkCore n Γ k .nat
+        let _ ← classify n (.nat :: Γ) P
+        let _ ← checkCore n Γ z (inst P .zero)
+        let _ ← checkCore n (P :: .nat :: Γ) s (stepTy P)
+        pure (inst P k)
+    | .absurd A e => do
+        let _ ← classify n Γ A
+        let _ ← checkCore n Γ e .empty
+        pure A
     | .lam _ | .pair _ _ | .refl _ => .mismatch
 
 /-- Check the expected type's formation before using it. -/
