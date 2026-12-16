@@ -22,7 +22,7 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Demo.Ch04](lean/Ch04.html) (embedding) · [All Lean sources](lean/index.html)
 
-If execution reduces a program to a value, conversion reads a type as the same type in another form. This chapter opens Part 2, which asks whether a program whose result type depends on its input can still be given a type before it runs. The conditional of Part 1 chose between two values; in this part a conditional chooses between two types, and Chapters 5–7 build a value of the chosen type, store it and move it. Here we put terms and types in one grammar, sort types into universes and let computation happen inside types. The rules follow Samuel Mimram's _Program = Proof_: [§8.1.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374) motivates definitional equality, [§§8.1.6–8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375) give the rules for contexts and conversion, and [§8.2.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388) the hierarchy of universes. Section 4.6 of _The Hitchhiker's Guide to Logical Verification_ states the point behind the single grammar: the types to the right of a colon must be checked by the same type system as the terms to its left. Its Section 12.1 describes Lean's universes.
+Can the signal reader choose the type of its reply by computing the input mode? Its two replies are a Boolean and a function. We put types and terms in one syntax, classify types by universes, and use conversion to compare the resulting types.
 
 # 4.1 Two Branches, Two Types
 %%%
@@ -30,13 +30,13 @@ tag := "ch04-v2-s1"
 number := false
 %%%
 
-The reader answers in one of two modes. In immediate mode it returns the Boolean $`\mathsf{true}`; in query mode it returns the function $`\mathsf{flip}`, which the caller applies to a further signal. The natural program is $`\lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip}`, and Section 3.7 explained why Part 1 rejects it: the conditional rule asks for both branches at one type, and $`\mathsf{Bool}` is not $`\mathsf{Bool}\to\mathsf{Bool}`.
+The signal reader has two modes. In immediate mode it returns the Boolean $`\mathsf{true}`; in query mode it returns the function $`\mathsf{flip}`, which the caller applies to a further signal. The natural program is $`\lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip}`, and Section 3.7 explained why Part 1 rejects it: the conditional rule asks for both branches at one type, and $`\mathsf{Bool}` is not $`\mathsf{Bool}\to\mathsf{Bool}`.
 
 What the caller needs is a type that depends on the mode. Write it as a conditional:
 
 $$`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})`
 
-For the mode $`\mathsf{true}` this should be $`\mathsf{Bool}`, for $`\mathsf{false}` it should be $`\mathsf{Bool}\to\mathsf{Bool}`, and for a mode that is still a variable it should stay $`T(b)`. The chapter's question is whether this expression can be a type: can we write down the type of the reader's answer before we know the mode?
+For the mode $`\mathsf{true}` this should be $`\mathsf{Bool}`, for $`\mathsf{false}` it should be $`\mathsf{Bool}\to\mathsf{Bool}`, and for a mode that is still a variable it should stay $`T(b)`. The chapter's question is whether this expression can be a type: can we write down the type of the signal reader's reply before we know the mode?
 
 Three things stand in the way. In Part 1 terms and types live in two grammars, so a conditional cannot have types as branches; Section 4.2 merges the grammars. Once types are terms we must say which terms are types, since $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}` should not be one; Section 4.3 introduces universes and a judgment for contexts that make sense. And $`T(\mathsf{true})` is not literally $`\mathsf{Bool}` but a conditional that computes to it; Section 4.4 lets typing see through such computation by a relation called *conversion*. No answer of type $`T(b)` is built yet; Section 4.9 shows what blocks it, and Chapter 5 removes the block.
 
@@ -226,13 +226,13 @@ example : Steps (E.app flipBit m) (E.lit false) :=
 
 The second block is Chapter 2's $`\mathsf{flip}\ m\to_v\mathsf{flip}\ \mathsf{true}\to_v\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{false}`, unchanged in the new grammar.
 
-# 4.5 Deriving the Type of an Answer
+# 4.5 Deriving the Type of a Reply
 %%%
 tag := "ch04-v2-s5"
 number := false
 %%%
 
-*Theorem 4.3 (The family of answer types).* Let $`\Gamma` be well formed. If $`\Gamma\vdash b:\mathsf{Bool}`, then $`\Gamma\vdash T(b):\mathsf{U}_0`. Moreover $`T(\mathsf{true})\equiv\mathsf{Bool}` and $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`.
+*Theorem 4.3 (The family of reply types).* Let $`\Gamma` be well formed. If $`\Gamma\vdash b:\mathsf{Bool}`, then $`\Gamma\vdash T(b):\mathsf{U}_0`. Moreover $`T(\mathsf{true})\equiv\mathsf{Bool}` and $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`.
 
 *Proof.* Formation is one use of the If rule with $`A=\mathsf{U}_0`. Its premises are the hypothesis $`\Gamma\vdash b:\mathsf{Bool}`, $`\Gamma\vdash\mathsf{Bool}:\mathsf{U}_0` by Bool-Form, and $`\Gamma\vdash\mathsf{Bool}\to\mathsf{Bool}:\mathsf{U}_0` by Π-Form from Bool-Form in $`\Gamma` and in $`\Gamma,x{:}\mathsf{Bool}`, at level $`\max(0,0)=0`. The conversions are If-True and If-False. $`\square`
 
@@ -240,7 +240,7 @@ The instance that answers the chapter's question has a variable as the mode. The
 
 $$`\dfrac{\dfrac{}{b{:}\mathsf{Bool}\vdash b:\mathsf{Bool}}\;\textsf{Var}\qquad\dfrac{}{b{:}\mathsf{Bool}\vdash\mathsf{Bool}:\mathsf{U}_0}\;\textsf{Bool-Form}\qquad\dfrac{b{:}\mathsf{Bool}\vdash\mathsf{Bool}:\mathsf{U}_0\qquad b{:}\mathsf{Bool},x{:}\mathsf{Bool}\vdash\mathsf{Bool}:\mathsf{U}_0}{b{:}\mathsf{Bool}\vdash\mathsf{Bool}\to\mathsf{Bool}:\mathsf{U}_{\max(0,0)}}\;\Pi\textsf{-Form}}{b{:}\mathsf{Bool}\vdash T(b):\mathsf{U}_0}\;\textsf{If}`
 
-Nothing is known about $`b`, and still $`T(b)` is a type of level $`0`. By WF-Ext the context $`b{:}\mathsf{Bool},\ r{:}T(b)` is now well formed, and it is the context in which Chapter 5 checks the reader's answer.
+Nothing is known about $`b`, and still $`T(b)` is a type of level $`0`. By WF-Ext the context $`b{:}\mathsf{Bool},\ r{:}T(b)` is now well formed, and it is the context in which Chapter 5 checks the signal reader's reply.
 
 The second derivation gives a known term a type that is a conditional: $`\vdash\mathsf{true}:T(\mathsf{true})`. The If rule cannot help, because $`\mathsf{true}` is not a conditional. The Lit rule gives $`\mathsf{true}:\mathsf{Bool}`, and Conv moves it, with premise (2) the equation If-True read backwards by Sym and premise (3) the formation part of Theorem 4.3:
 
@@ -420,7 +420,7 @@ example : Type 1 := Bool
 
 Lean reports that `Bool` has type `Type` where `Type 1` is expected; `ULift` moves a small type up explicitly. Unlike ours, Lean's levels may be variables, and its `Prop` is impredicative: `∀ p : Prop, p → p` is itself a proposition (Section 12.2 of _The Hitchhiker's Guide_).
 
-# 4.7 Part 1 Revisited
+# 4.7 Embedding Part 1 into Part 2
 %%%
 tag := "ch04-v2-s7"
 number := false
@@ -449,7 +449,7 @@ example (Γ : List Simple.Ty) : embedCtx Γ = Γ.map embedTy :=
 
 *Theorem 4.4 (Embedding).* If $`\Gamma\vdash t:A` in Part 1, then $`\ulcorner\Gamma\urcorner\vdash\ulcorner t\urcorner:\ulcorner A\urcorner` in Part 2. The arrow is translated as $`\ulcorner A\to B\urcorner=\mathsf{arr}\ \ulcorner A\urcorner\ \ulcorner B\urcorner`.
 
-The care is in the arrow. Translating it as a product of the same two trees, without raising the codomain's indices, works for Part 1 only because simple types have no variables. Take the context $`x{:}\mathsf{Bool}` and the type $`T(x)\to T(x)` of a function from answers of mode $`x` to answers of the same mode, Chapter 5's post-processor $`\mathsf{post}`. With $`x=\#0` the naive tree is $`\Pi(T(\#0)).\,T(\#0)`. In the codomain, however, $`\#0` is the answer that the product binds, and $`x` has become $`\#1`. The codomain now uses the answer as a condition, and its formation breaks: the variable rule gives the answer the type $`T(\#1)`, and the If rule needs a $`\mathsf{Bool}`. The correct translation is $`\Pi(T(\#0)).\,T(\#1)`, which is what `arr` produces:
+The care is in the arrow. Translating it as a product of the same two trees, without raising the codomain's indices, works for Part 1 only because simple types have no variables. Take the context $`x{:}\mathsf{Bool}` and the type $`T(x)\to T(x)` of a function from replies in mode $`x` to replies in the same mode, Chapter 5's post-processor $`\mathsf{post}`. With $`x=\#0` the naive tree is $`\Pi(T(\#0)).\,T(\#0)`. In the codomain, however, $`\#0` is the reply that the product binds, and $`x` has become $`\#1`. The codomain now uses the reply as a condition, and its formation breaks: the variable rule gives the reply the type $`T(\#1)`, and the If rule needs a $`\mathsf{Bool}`. The correct translation is $`\Pi(T(\#0)).\,T(\#1)`, which is what `arr` produces:
 
 ```lean
 example : arr (T (E.var 0)) (T (E.var 0)) =
@@ -470,7 +470,7 @@ example :
   rfl
 ```
 
-The second example is the obstacle: in the codomain's context, `#0` has the type $`T(\#1)`. No rule gives it $`\mathsf{Bool}`; that no chain of conversions does either is the negative fact $`T(\#1)\not\equiv\mathsf{Bool}`, out of scope as Section 4.9 explains. The third example derives the correct type. The last shows what the naive tree means once the mode is known: substituting $`\mathsf{true}` for $`x` gives $`\Pi r{:}T(\mathsf{true}).\,T(r)`, a function whose result type depends on the answer it receives. That is not $`T(\mathsf{true})\to T(\mathsf{true})`: where the mistake type-checks, it means something else.
+The second example is the obstacle: in the codomain's context, `#0` has the type $`T(\#1)`. No rule gives it $`\mathsf{Bool}`; that no chain of conversions does either is the negative fact $`T(\#1)\not\equiv\mathsf{Bool}`, out of scope as Section 4.9 explains. The third example derives the correct type. The last shows what the naive tree means once the mode is known: substituting $`\mathsf{true}` for $`x` gives $`\Pi r{:}T(\mathsf{true}).\,T(r)`, a function whose result type depends on the reply it receives. That is not $`T(\mathsf{true})\to T(\mathsf{true})`: where the mistake type-checks, it means something else.
 
 *Proof.* By induction on the derivation of $`\Gamma\vdash t:A`. Two facts about translated types, both by induction on the simple type, are used throughout. A translated type is closed, so raising does not change it, $`{\uparrow}\ulcorner A\urcorner=\ulcorner A\urcorner`, and $`\ulcorner A\to B\urcorner=\Pi x{:}\ulcorner A\urcorner.\,\ulcorner B\urcorner`. And a translated type is a type of level $`0` in every context: $`\mathsf{Bool}` by Bool-Form, an arrow by Π-Form at level $`\max(0,0)=0`.
 
@@ -528,7 +528,7 @@ This chapter has used three relations that deserve the word “equal”.
 
 *Conversion.* $`T(\mathsf{true})\equiv\mathsf{Bool}`, in Lean `Conv (T (E.lit true)) E.bool`, is a judgment of the object language, and it holds by If-True. Nobody computes it for us: we build a derivation and Lean checks that it is made of constructors of `Conv`. The relation means exactly what Definition 4.2 allows; for instance it has no η rule relating $`\lambda x.\,f\,x` and $`f`.
 
-*Definitional equality in Lean.* When Lean accepts `rfl` as a proof of the proposition `a = b`, or a term of type `A` where `B` is expected, it has judged the two sides definitionally equal: they compute to the same term by Lean's own rules of unfolding definitions, β-reduction and matching on constructors. This relation belongs to Lean, and Lean's type checker decides it without a derivation from us. It is why `inst (T (E.var 0)) m = T m` held by `rfl` in Section 4.2.
+*Definitional equality in Lean.* When Lean accepts `rfl` as a proof of the proposition `a = b`, or a term of type `A` where `B` is expected, it has judged the two sides definitionally equal: they compute to the same term by Lean's own rules of unfolding definitions, β-reduction and matching on constructors. This relation belongs to Lean, and Lean's type checker checks it with its own algorithm, without a derivation from us. It is why `inst (T (E.var 0)) m = T m` held by `rfl` in Section 4.2.
 
 The command `#reduce e` computes `e` as far as Lean's definitional equality allows and prints the result. On our `T` it unfolds the Lean function and stops at the object-language conditional:
 
@@ -603,13 +603,13 @@ Neither carries over. Definition 4.2 has no η rule and no rule of proof irrelev
 
 Chapter 7 adds a fourth: an object-language term $`h:\mathrm{Id}_A(a,b)`, evidence of an equation that a program can receive, pass on and use.
 
-# 4.9 Limits and Edge Cases
+# 4.9 Edge Cases and Limits
 %%%
 tag := "ch04-v2-s9"
 number := false
 %%%
 
-The chapter has a type for the reader's answer but no reader. $`\lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip}` still fails, and conversion does not rescue it, because the If rule gives both branches one type $`A`:
+The chapter has a type for the signal reader's reply but has yet to implement the device. $`\lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip}` still fails, and conversion does not rescue it, because the If rule gives both branches one type $`A`:
 
 ```lean
 namespace Dep
@@ -655,7 +655,7 @@ A comparison confined to the outermost position stops at both products and sees 
 *
   * $`(\ast,\ast)`
   * from terms to terms
-  * $`\mathsf{Nat}\to\mathsf{Bool}`
+  * $`\mathsf{Bool}\to\mathsf{Bool}`
 *
   * $`(\square,\ast)`
   * from types to terms
@@ -667,7 +667,7 @@ A comparison confined to the outermost position stops at both products and sees 
 *
   * $`(\ast,\square)`
   * from terms to types
-  * $`\mathsf{Nat}\to\ast`
+  * $`\mathsf{Bool}\to\ast`
 :::
 
 Our Π-Form takes the maximum of both levels, and the domain $`\mathsf{U}_0` lives in $`\mathsf{U}_1`, so the same type lands one level up:
@@ -735,3 +735,5 @@ Later chapters use these constructs without further explanation.
 :::
 
 The exercise sheet, the homework sheet and their solutions for this chapter are separate Lean files, offered in the panel below the chapter.
+
+The rules follow Samuel Mimram's _Program = Proof_: [§8.1.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374) motivates definitional equality, [§§8.1.6–8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375) give the rules for contexts and conversion, and [§8.2.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388) the hierarchy of universes. Section 4.6 of _The Hitchhiker's Guide to Logical Verification_ states the point behind the single grammar: the types to the right of a colon must be checked by the same type system as the terms to its left. Its Section 12.1 describes Lean's universes.

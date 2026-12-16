@@ -1,4 +1,4 @@
--- English SHA-256: 6557dc1d13922000d1bc7ac7bb97109bf28e1357c26cbb6dde12a40d9837d12c
+-- English SHA-256: 9ddd316e339c5cced2d7437cc4cdf796e1d10359c29f03e3e568de9b51835191
 -- Terminology SHA-256: 21833c465f0891bf305c6f5790176f67281e1a88fa5cf378eb2025081fc3ae75
 import VersoManual
 import DTBook.Disclosure
@@ -25,7 +25,7 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (`Packet`과 쌍 규칙) · [DTBook.Demo.Ch06](lean/Ch06.html) · [전체 Lean 소스](lean/index.html)
 
-의존 함수가 입력에 맞춘 결과를 돌려준다면, 의존 쌍은 그 결과를 고른 입력을 결과와 함께 보관한다. 5장의 응답 $`\mathsf{read}\ q`는 타입이 $`T(q)`이고, 호출자는 $`q`를 아는 동안에만 이 응답을 쓸 수 있다. 이 장은 모드를 응답 옆에 두어 하나의 값에 저장한다. 그 값의 타입은 모드와 그 모드의 응답을 짝지은 $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`이다. 이 장의 질문은 이렇다. 어느 호출에서 왔는지 모르는 채 패킷에서 응답을 꺼낼 때, 그 응답의 타입은 어디서 얻는가? 답은 둘째 사영의 규칙에 있다. 이 규칙은 같은 패킷의 첫째 성분으로 응답의 타입을 정한다. 이 장은 규칙을 제시하고, 패킷 소비 함수의 타입이 $`\mathsf{Packet}\to\mathsf{Bool}`임을 유도하며, 잘못 만든 사영 규칙으로 의존성이 무엇을 막는지 보인다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.3.4 “Dependent sums”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395)(395–396쪽)는 쌍을 패턴 매칭 구성으로 제거하고, 이 장의 사영은 [§6.5.8 “Σ-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312)(312쪽)의 Agda 정의를 따른다. 거기서 둘째 사영의 타입은 $`B\ (\mathsf{proj}_1\ s)`이다.
+저장된 응답을 꺼냈을 때 타입은 어디서 얻을까? 패킷이 원래 모드와 응답을 함께 담으므로 첫째 사영을 보면 둘째 사영을 어떻게 읽을지 알 수 있다. 두 사영을 이용해 불 값을 내는 소비자의 타입을 유도한다.
 
 # 6.1 모드를 잃은 응답
 %%%
@@ -438,7 +438,7 @@ end LeanPairs
 
 `Fin 3`의 원소는 셋이므로 `Fin n`은 인덱스를 타입 속 길이로 묶는다. 의존 쌍은 모드가 둘이든 길이가 얼마든 같은 구성이다. 달라지는 것은 소비 함수에 필요한 경우의 수다. 6.3절의 소비 함수는 두 태그에 가지가 하나씩이고, `lastOf`는 무한한 태그를 `0`과 `n + 1` 두 경우로 다룬다.
 
-# 6.8 경계 사례
+# 6.8 경계 사례와 한계
 %%%
 tag := "ch06-v2-s8"
 number := false
@@ -471,7 +471,7 @@ end Dep
 
 이 장 밖의 문제가 몇 가지 있다. 이 장은 Σ의 제거를 사영으로 잡으므로 $`\mathsf{snd}\ p`의 타입이 $`p` 전체를 언급한다. Mimram의 §8.3.4는 쌍을 패턴 매칭으로 제거한다. 모티브가 쌍에 의존할 수 있는 구성 $`\mathsf{unpair}`를 쓰고, 유일성 규칙으로 η 규칙을 더한다. 사영은 그 제거자로 정의할 수 있지만, 제거자를 사영으로 정의하려면 η 규칙이 필요하다. 이 책은 어느 쪽도 전개하지 않는다. 더 큰 체계에서의 의존 합은 Aspinall과 Hofmann의 §2.5 “Dependent Sum Types”(61쪽)가 다룬다. 이 절은 _Advanced Topics in Types and Programming Languages_(MIT Press, 2005)의 “Dependent Types” 장에 있다. 올바른 규칙이 실행과 타입을 함께 지킨다는 것도 증명하지 않는다. 그것은 5.10절이 열어 둔 안전성 정리이고, Pair-L이 거기에 더하는 것이 6.6절의 변환 $`T(m)\equiv T(\mathsf{true})`이다.
 
-# 6.9 이 장에서 새로 나온 Lean 구성 요소
+# 6.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%
 tag := "ch06-v2-s9"
 number := false
@@ -511,3 +511,5 @@ number := false
 :::
 
 이 장의 연습 시트, 과제 시트와 그 해답은 별도의 Lean 파일이며, 장 아래의 패널에서 볼 수 있다.
+
+규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.3.4 “Dependent sums”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395)(395–396쪽)는 쌍을 패턴 매칭 구성으로 제거하고, 이 장의 사영은 [§6.5.8 “Σ-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312)(312쪽)의 Agda 정의를 따른다. 거기서 둘째 사영의 타입은 $`B\ (\mathsf{proj}_1\ s)`이다.

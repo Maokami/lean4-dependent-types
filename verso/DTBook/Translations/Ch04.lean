@@ -1,4 +1,4 @@
--- English SHA-256: bad428a7fe575c9ffae8d5b43d76cb37d68073c328ace88109b39d3f2ded054f
+-- English SHA-256: ecd58835baa65511d3076b7f441ba449ce9adce314b77e821408c59e9ff1fb88
 -- Terminology SHA-256: b577348033ed6aa81b0edb7a82cb851f5c66a5a080a0980ff020fa4fa8e6902f
 import VersoManual
 import DTBook.Disclosure
@@ -24,7 +24,7 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Demo.Ch04](lean/Ch04.html) (매장) · [전체 Lean 소스](lean/index.html)
 
-실행이 프로그램을 값으로 줄인다면, 변환은 타입을 같은 타입으로 바꿔 읽는다. 이 장이 여는 2부는 결과의 타입이 입력에 따라 달라지는 프로그램에도 실행 전에 타입을 줄 수 있는지 묻는다. 1부의 조건식은 두 값 중 하나를 골랐다. 이 부에서는 조건식이 두 타입 중 하나를 고르고, 5–7장은 고른 타입의 값을 만들고, 보관하고, 옮긴다. 이 장은 항과 타입을 한 문법에 넣고, 타입을 우주로 나누고, 타입 안에서 계산이 일어나게 한다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.1.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374)는 정의상 같음이 왜 필요한지 설명하고, [§§8.1.6–8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375)은 문맥과 변환의 규칙을, [§8.2.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388)는 우주의 계층을 준다. _The Hitchhiker's Guide to Logical Verification_의 4.6절은 한 문법을 쓰는 이유를 말한다. 콜론 오른쪽의 타입도 왼쪽의 항과 같은 타입 체계로 검사해야 한다는 것이다. 같은 책의 12.1절은 Lean의 우주를 설명한다.
+신호 판독기는 입력 모드를 계산해 응답의 타입을 고를 수 있을까? 두 모드의 응답은 불 값과 함수다. 항과 타입을 한 문법에 넣고 우주로 타입을 분류한 뒤, 변환으로 계산 전후의 타입을 비교한다.
 
 # 4.1 두 가지, 두 타입
 %%%
@@ -422,7 +422,7 @@ example : Type 1 := Bool
 
 Lean은 `Type 1`을 기대한 자리에 타입이 `Type`인 `Bool`이 왔다고 보고한다. 작은 타입은 `ULift`가 명시적으로 올린다. 이 책의 언어와 달리 Lean의 레벨은 변수일 수 있고, Lean의 `Prop`은 비술어적이다. `∀ p : Prop, p → p` 자신이 명제다(_The Hitchhiker's Guide_ 12.2절).
 
-# 4.7 1부 다시 보기
+# 4.7 1부를 2부에 매장하기
 %%%
 tag := "ch04-v2-s7"
 number := false
@@ -530,7 +530,7 @@ number := false
 
 *변환.* $`T(\mathsf{true})\equiv\mathsf{Bool}`, Lean으로는 `Conv (T (E.lit true)) E.bool`는 대상 언어의 판단이고 If-True로 성립한다. 아무도 대신 계산해 주지 않는다. 우리가 유도를 만들면 Lean은 그것이 `Conv`의 생성자로 이루어졌는지 검사한다. 이 관계는 정의 4.2가 허용하는 것만 뜻한다. 예를 들어 $`\lambda x.\,f\,x`와 $`f`를 잇는 η 규칙은 없다.
 
-*Lean의 정의상 같음.* Lean이 명제 `a = b`의 증명으로 `rfl`을 받아들이거나 `B`를 기대한 자리에서 `A` 타입의 항을 받아들였다면, 두 쪽을 정의상 같다고 판단한 것이다. 정의 펼치기, β 축약, 생성자에 맞춘 경우 고르기라는 Lean의 규칙으로 두 쪽이 같은 항이 된다. 이 관계는 Lean의 것이고, Lean의 타입 검사기가 우리 유도 없이 판정한다. 4.2절에서 `inst (T (E.var 0)) m = T m`이 `rfl`로 성립한 것도 이 때문이다.
+*Lean의 정의상 같음.* Lean이 명제 `a = b`의 증명으로 `rfl`을 받아들이거나 `B`를 기대한 자리에서 `A` 타입의 항을 받아들였다면, 두 쪽을 정의상 같다고 판단한 것이다. 정의 펼치기, β 축약, 생성자에 맞춘 경우 고르기라는 Lean의 규칙으로 두 쪽이 같은 항이 된다. 이 관계는 Lean의 것이고, Lean의 타입 검사기가 별도의 유도를 입력받지 않고 자체 알고리즘으로 검사한다. 4.2절에서 `inst (T (E.var 0)) m = T m`이 `rfl`로 성립한 것도 이 때문이다.
 
 명령 `#reduce e`는 Lean의 정의상 같음이 허용하는 데까지 `e`를 계산해 결과를 출력한다. 이 책의 `T`에 쓰면 Lean 함수를 펼친 뒤 대상 언어의 조건식에서 멈춘다.
 
@@ -605,7 +605,7 @@ example (p q : 2 + 2 = 4) : p = q := rfl
 
 7장은 네 번째를 더한다. 대상 언어의 항 $`h:\mathrm{Id}_A(a,b)`이다. 프로그램이 받고, 넘기고, 쓸 수 있는 등식의 증거다.
 
-# 4.9 한계와 경계 사례
+# 4.9 경계 사례와 한계
 %%%
 tag := "ch04-v2-s9"
 number := false
@@ -657,7 +657,7 @@ example : Conv (E.pi (T (E.lit true)) E.bool)
 *
   * $`(\ast,\ast)`
   * 항에서 항으로
-  * $`\mathsf{Nat}\to\mathsf{Bool}`
+  * $`\mathsf{Bool}\to\mathsf{Bool}`
 *
   * $`(\square,\ast)`
   * 타입에서 항으로
@@ -669,7 +669,7 @@ example : Conv (E.pi (T (E.lit true)) E.bool)
 *
   * $`(\ast,\square)`
   * 항에서 타입으로
-  * $`\mathsf{Nat}\to\ast`
+  * $`\mathsf{Bool}\to\ast`
 :::
 
 이 책의 Π-Form은 두 레벨의 최댓값을 택하는데 정의역 $`\mathsf{U}_0`이 $`\mathsf{U}_1`에 있으므로, 같은 타입이 한 레벨 위에 놓인다.
@@ -693,7 +693,7 @@ end Dep
 
 과제 4.7에서는 실행에 대해 우주를 구분한다. 우주에서 시작하는 실행 걸음은 없으므로 유한 번 실행해서 도달할 수 있는 식은 그 우주뿐이다. 두 우주의 실행 결과가 같다면 레벨도 같아야 한다. 변환에서는 계산 등식을 거꾸로 쓰거나 식 안쪽에 적용할 수 있다. 우주도 그 우주로 줄어드는 조건식과 변환 관계에 있으므로, 실행에 대한 논증만으로는 변환 아래에서 우주를 구분할 수 없다.
 
-# 4.10 이 장에서 새로 나온 Lean 구성 요소
+# 4.10 이 장에서 새로 소개한 Lean 구성 요소
 %%%
 tag := "ch04-v2-s10"
 number := false
@@ -737,3 +737,5 @@ number := false
 :::
 
 이 장의 연습 시트, 과제 시트와 그 해답은 별도의 Lean 파일이며, 장 아래의 패널에서 볼 수 있다.
+
+규칙은 Samuel Mimram의 _Program = Proof_를 따른다. [§8.1.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=374)는 정의상 같음이 왜 필요한지 설명하고, [§§8.1.6–8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375)은 문맥과 변환의 규칙을, [§8.2.4](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=388)는 우주의 계층을 준다. _The Hitchhiker's Guide to Logical Verification_의 4.6절은 한 문법을 쓰는 이유를 말한다. 콜론 오른쪽의 타입도 왼쪽의 항과 같은 타입 체계로 검사해야 한다는 것이다. 같은 책의 12.1절은 Lean의 우주를 설명한다.

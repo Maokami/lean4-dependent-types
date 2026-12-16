@@ -22,7 +22,7 @@ number := false
 
 *Lean 4* · [DTBook.Demo.Ch03](lean/Ch03.html) (canonical forms, safety, normalization) · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) · [All Lean sources](lean/index.html)
 
-Chapters 1 and 2 built an executor for a small language and gave it the typing judgment $`\Gamma\vdash t:A`. The two judgments have lived side by side, and nothing has said what one promises about the other. If the rules of Chapters 1 and 2 are an idealized executor, the theorems of this chapter are its warranty: the executor does not stop dead partway through a closed program that the type checker accepted. The warranty is two theorems, progress and preservation, and their corollary, type safety. The proofs follow Benjamin Pierce's _Types and Programming Languages_ (TAPL): [§8.3 “Safety = Progress + Preservation”](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf), p. 95, names the method, §9.3 “Properties of Typing”, p. 104, carries it to the simply typed λ-calculus under call by value, and Chapter 12, p. 149, is the source of Section 3.8. Section 3.6 teaches the Lean that the proofs need; _The Hitchhiker's Guide to Logical Verification_ treats related material in Sections 6.7 and 9.6.
+Can a closed call with a type get stuck? When we run the signal inverter, each step gives a new expression whose type must still permit its use. Progress and preservation give type safety, and an optional argument shows that a closed typed term can reach a value.
 
 # 3.1 Stuck Terms
 %%%
@@ -84,7 +84,7 @@ Chapter 1 said that a term to which no rule applies has nothing left to compute.
 
 A type checker looks at a program before it runs. An execution is a path $`t_0\to_v t_1\to_v\cdots`, and the check looked at $`t_0` only. The later terms were checked by nobody, and they are not pieces of $`t_0`: β puts an argument in place of a variable, so $`t_1` can contain a term that never occurred in $`t_0`. Two questions follow: does a checked, unfinished term always have a next step, and does the next term pass the check again? The first is *progress* and the second is *preservation*. Progress (Theorem 3.2) reads: if a closed term has a type, then it is a value or it takes a step. Preservation (Theorem 3.3) reads: if a term has type $`A` in a context and takes a step, then the result also has type $`A` in that context. Types need not be unique; the claim is that the type already derived for the start survives. Together they give Corollary 3.4, *type safety*: no term reached in finitely many steps from a closed typed term is stuck. By preservation every term on the path is closed with the type of the first, and by progress a closed term with a type is not stuck. Progress asks for the empty context; preservation holds in every context.
 
-# 3.2 Local Names
+# 3.2 Local Definitions with let
 %%%
 tag := "ch03-v2-s2"
 number := false
@@ -579,7 +579,7 @@ So an execution may end at a value that still contains a redex; the body is expo
 
 *The theorem is about this fragment.* Safety was proved for the types, terms and step rules of Part 1 only. In Part 2 the type of a term can mention other terms and a step can change a type, so preservation there needs facts about conversion that this chapter did not use; Chapter 5, Section 5.10, says what is missing.
 
-# 3.8 Deepening: Does a Typed Term Reach a Value?
+# 3.8 Going Further (optional): Normalization by a Logical Relation
 %%%
 tag := "ch03-v2-s8"
 number := false
@@ -718,3 +718,5 @@ Later chapters use these constructs without further explanation.
 :::
 
 The exercise sheet, the homework sheet and their solutions for this chapter are separate Lean files, offered in the panel below the chapter.
+
+The proofs follow Benjamin Pierce's _Types and Programming Languages_ (TAPL): [§8.3 “Safety = Progress + Preservation”](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf), p. 95, names the method, §9.3 “Properties of Typing”, p. 104, carries it to the simply typed λ-calculus under call by value, and Chapter 12, p. 149, is the source of Section 3.8. Section 3.6 teaches the Lean that the proofs need; _The Hitchhiker's Guide to Logical Verification_ treats related material in Sections 6.7 and 9.6.

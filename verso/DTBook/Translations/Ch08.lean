@@ -1,4 +1,4 @@
--- English SHA-256: b25f1c596603d059f3a9c38ff5edc6db594a73bcc43d20270d6f2774ee06522f
+-- English SHA-256: 692329cf3ed106ce86b8f7d358458354930aed0766a2099fcd26702d21b432ff
 -- Terminology SHA-256: 0d1e5e60dccdc316994a9bdee6b1cf8537158eaa5ce1182b7608687c53b5f2e7
 import VersoManual
 import DTBook.Disclosure
@@ -24,13 +24,15 @@ number := false
 
 *Lean 4* · [DTBook.Demo.Ch08](lean/Ch08.html) (양방향 검사기와 `compare_sound`) · [DTBook.Lang.DepMeta](lean/DepMeta.html) · [전체 Lean 소스](lean/index.html)
 
-# 8.1 유도를 고르는 문제
+손으로 골랐던 규칙을 검사기는 어떻게 고를까? 질의 모드의 응답에 인자를 적용하려면 응답 타입이 계산을 거쳐 함수 타입이 되는지 알아야 한다. 합성과 검사를 나누고 판독기 예에서 두 절차를 따라가며 계산 예산이 필요한 자리를 찾는다.
+
+# 8.1 규칙에서 알고리즘으로
 %%%
 tag := "ch08-v2-s1"
 number := false
 %%%
 
-3부에서는 2부의 타입 규칙을 실제 검사 절차로 옮긴다. 타입 규칙이 이상화된 검사 보고서라면, 양방향 타입 검사기는 그 보고서를 실제로 쓰는 프로그램이다. $`f\,a`에 Π-Elim을 쓰려면 적용에 적혀 있지 않은 정의역과 공역을 알아야 한다. Conv의 도착 타입도 골라야 한다. 5장의 판독기, 정리 6.3의 소비자, 정리 7.3의 수송에서 이런 선택을 직접 내렸다. 이번 장에서는 앞 전제가 뒤 전제에 필요한 정보를 주도록 순서를 정한다. 두 방향을 구별하고 타입 주석으로 연결하는 방식은 Löh·McBride·Swierstra의 [§§2.3–2.4, 1004–1007쪽](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=4)을 따른다. 규칙을 적용하는 절차에 사용자가 주석으로 단서를 주는 방식은 _The Hitchhiker's Guide to Logical Verification_ §10.6, 148–150쪽에서도 볼 수 있다. 그곳에서는 반복문 불변식이 검증 조건 생성기를 이끈다.
+적용에서는 먼저 함수의 타입을 얻고 그 정의역에서 인자를 검사한다.
 
 # 8.2 합성과 검사
 %%%
@@ -40,7 +42,7 @@ number := false
 
 $`\Gamma\vdash t\Rightarrow A`는 ‘문맥 $`\Gamma`에서 $`t`의 타입을 알아내어 $`A`를 돌려준다’로 읽는다. $`\Gamma\vdash t\Leftarrow A`는 ‘문맥 $`\Gamma`에서 $`t`가 주어진 타입 $`A`에 맞는지 본다’로 읽는다. 회전문 왼쪽에는 여전히 가정을 쓴다. 화살표는 어느 정보가 주어지는지를 나타낸다. 합성에서는 항을 입력받고 타입을 내놓는다. 검사에서는 항과 타입을 모두 입력받으며, 성공하면 맞는다는 사실을 알 수 있다. 두 방향은 검사기 안에서 정보가 흐르는 방향이다. 항이 어느 방향으로 계산되는지는 $`\to_v`의 규칙이 정한다.
 
-응답 타입은 $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})`이고, 입력 신호 $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`는 참으로 계산된다. 판독기는 즉시 모드에서 참을, 지연 모드에서 불을 뒤집는 함수를 돌려준다. 패킷에는 모드와 응답을 함께 넣는다. $`(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf{true}`를 보자. 적용은 왼쪽부터 묶인다. 바깥 적용에서 시작해 주석이 타입을 알려 주는 자리까지 들어갔다가, 이번에는 답이 돌아오는 방향으로 따라간다.
+응답 타입은 $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})`이고, 입력 신호 $`m=\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`는 참으로 계산된다. 판독기는 즉시 모드에서 참을, 질의 모드에서 불을 뒤집는 함수를 돌려준다. 패킷에는 모드와 응답을 함께 넣는다. $`(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf{true}`를 보자. 적용은 왼쪽부터 묶인다. 바깥 적용에서 시작해 주석이 타입을 알려 주는 자리까지 들어갔다가, 이번에는 답이 돌아오는 방향으로 따라간다.
 
 :::table +header
 *
@@ -104,7 +106,7 @@ $$`\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma\vdash t\Rightarrow A\
 
 $$`\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma,z{:}\mathsf{Bool}\vdash P\,\mathsf{type}_i\quad\Gamma\vdash t\Leftarrow P[\mathsf{true}/z]\quad\Gamma\vdash e\Leftarrow P[\mathsf{false}/z]}{\Gamma\vdash\mathsf{case}\ c\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t\mid\mathsf{false}\Rightarrow e\Rightarrow P[c/z]}\ \textsf{Bool-Elim}`
 
-판독기의 두 가지에서 검사가 필요한 이유가 드러난다. 즉시 모드의 응답은 리터럴이다. 타입을 비교하면 가족의 참 인스턴스에 맞는다. 지연 모드의 응답은 람다다. 가족의 거짓 인스턴스를 축약하면 이 람다의 곱 타입이 드러난다. 지연 응답만 놓고 합성하려면 누군가 정의역을 골라야 한다. 이 예에서는 가족이 이미 그 선택을 해 준다. 두 가지를 모두 검사한 다음, 실제 분기 대상을 가족에 대입한다. 분기 대상이 변수여도 그대로 넣는다.
+판독기의 두 가지에서 검사가 필요한 이유가 드러난다. 즉시 모드의 응답은 리터럴이다. 타입을 비교하면 가족의 참 인스턴스에 맞는다. 질의 모드의 응답은 람다다. 가족의 거짓 인스턴스를 축약하면 이 람다의 곱 타입이 드러난다. 지연 응답만 놓고 합성하려면 누군가 정의역을 골라야 한다. 이 예에서는 가족이 이미 그 선택을 해 준다. 두 가지를 모두 검사한 다음, 실제 분기 대상을 가족에 대입한다. 분기 대상이 변수여도 그대로 넣는다.
 
 반사성 항은 동일성 타입에서 검사한다. 인자를 바탕 타입에서 검사하고 인자와 왼쪽 끝점, 인자와 오른쪽 끝점을 각각 비교한다. 예를 들어 $`\mathsf{refl}\ \mathsf{true}`를 $`\mathrm{Id}_{\mathsf{Bool}}(m,\mathsf{true})`에서 검사할 때 왼쪽 비교는 $`m`에 If-False를 적용한다. 오른쪽 비교에서는 구문 트리가 처음부터 같다. Id-Refl은 한 항에서 두 끝점을 얻는다. 검사기는 그 항을 주어진 두 끝점과 각각 비교한다. 7.4절의 잘못된 규칙이 빠뜨린 전제를 검사 규칙에서 요구하는 셈이다.
 
@@ -194,7 +196,7 @@ Lean 4 형식화 · `Dep.Check.compare_sound`
 동반 모듈 `DTBook.Demo.Ch08`이 `whnf`, `compare`, 그리고 증거 건전성 보조정리 `compare_sound`를 정의한다. [전체 증명 보기](lean/Ch08.html#compare_sound).
 :::
 
-# 8.6 예산과 세 응답
+# 8.6 연료와 세 응답 ok, mismatch, exhausted
 %%%
 tag := "ch08-v2-s6"
 number := false
@@ -555,3 +557,5 @@ number := false
 :::
 
 연습 시트와 과제 시트, 해답은 별도의 Lean 파일로 이 장 아래 패널에서 제공한다.
+
+두 방향을 구별하고 타입 주석으로 연결하는 방식은 Löh·McBride·Swierstra의 [§§2.3–2.4, 1004–1007쪽](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=4)을 따른다. 규칙을 적용하는 절차에 사용자가 주석으로 단서를 주는 방식은 _The Hitchhiker's Guide to Logical Verification_ §10.6, 148–150쪽에서도 볼 수 있다. 그곳에서는 반복문 불변식이 검증 조건 생성기를 이끈다.

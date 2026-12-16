@@ -13,28 +13,28 @@ number := false
 %%%
 
 :::chapterGuide
-*In this chapter.* Introduce dependent products and the dependent eliminator with a motive, type the signal reader, and see how substitution reaches into types.
+*In this chapter.* Introduce dependent products and the dependent eliminator with a family, type the signal reader, and see how substitution reaches into types.
 
 *Prerequisites.* Chapter 4 (universes, well-formed contexts, and conversion).
 
-*Next.* Chapter 6 packages a mode together with its answer as a dependent pair.
+*Next.* Chapter 6 packages a mode together with its reply as a dependent pair.
 :::
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Lang.DepMeta](lean/DepMeta.html) (substitution) · [DTBook.Demo.Ch05](lean/Ch05.html) (counterexamples) · [All Lean sources](lean/index.html)
 
-The reader of Chapter 4 answers in one of two modes, and a caller who receives an answer must decide one thing: may the answer be called as a function? Chapter 4 wrote the type of the answer as $`T(b)`, computed from the mode $`b`; this chapter writes the type of the function that returns such answers. Chapter 4's conversion lets computation happen inside types, and the dependent product lets that computation use the function's argument. We build $`\mathsf{read}`, prove $`\Gamma\vdash\mathsf{read}\ q:T(q)` whenever $`\Gamma\vdash q:\mathsf{Bool}`, and show why the application rule must substitute the argument into the result type. The rules follow Samuel Mimram's _Program = Proof_, [§8.1.10 “Rules for Π-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377) for the product and [§8.3.6 “Booleans”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398) for the eliminator, whose rule $`\mathrm{ite}(t, x\mapsto A, u, v):A[t/x]` is the dependent eliminator of this chapter. The rules App′ and Fun′ in §4.6 of _The Hitchhiker's Guide to Logical Verification_ treat the dependent codomain in the same way, although their abstractions carry a type annotation and ours do not.
+When is it safe to apply a reply as a function? The signal reader returns a callable reply in query mode. We give the signal reader a dependent product type, derive its typing, and substitute the argument into the result type of each call.
 
-# 5.1 Two Kinds of Callers
+# 5.1 Why the Result Type Depends on the Input
 %%%
 tag := "ch05-v2-s1"
 number := false
 %%%
 
-The reader answers in one of two modes. In immediate mode it returns the Boolean $`\mathsf{true}`; in query mode it returns the function $`\mathsf{flip}`, into which the caller feeds a further signal, as in $`(\mathsf{read}\ \mathsf{false})\ \mathsf{true}`. Each caller is right only because it knows which mode it asked for. An immediate-mode caller that applied its answer would execute $`\mathsf{true}\ \mathsf{true}`, a stuck term in the sense of Chapter 3.
+The signal reader has two modes. In immediate mode it returns the Boolean $`\mathsf{true}`; in query mode it returns the function $`\mathsf{flip}`, into which the caller feeds a further signal, as in $`(\mathsf{read}\ \mathsf{false})\ \mathsf{true}`. Each caller is right only because it knows which mode it asked for. An immediate-mode caller that applied its reply would execute $`\mathsf{true}\ \mathsf{true}`, a stuck term in the sense of Chapter 3.
 
 The obvious program, $`\lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip}`, is rejected by the conditional rule of Part 1, which asks for both branches at one type. The branches have the types $`\mathsf{Bool}` and $`\mathsf{Bool}\to\mathsf{Bool}`, and no simple type $`\mathsf{Bool}\to A` fits. A simple type contains no terms, so it cannot mention $`b` and cannot say which branch was taken. Chapter 4 has written the right result type, $`T(b)`. What is missing is a type for a function whose result type is $`T(b)` for its own argument $`b`: the dependent product $`\Pi b{:}\mathsf{Bool}.\,T(b)`.
 
-The judgment $`\Gamma\vdash f:\Pi x{:}A.\,B` reads: for every element $`a` of $`A`, applying $`f` to $`a` gives an element of $`B` with $`a` in place of $`x`. The variable $`x` is bound in $`B`; it names the argument so that the result type can mention it. For the reader: for every mode $`q`, $`\mathsf{read}\ q` is an element of $`T(q)`, which conversion turns into $`\mathsf{Bool}` for $`q=\mathsf{true}` and into $`\mathsf{Bool}\to\mathsf{Bool}` for $`q=\mathsf{false}`. The type tells each caller what it may do with the answer, provided the caller knows the mode.
+The judgment $`\Gamma\vdash f:\Pi x{:}A.\,B` reads: for every element $`a` of $`A`, applying $`f` to $`a` gives an element of $`B` with $`a` in place of $`x`. The variable $`x` is bound in $`B`; it names the argument so that the result type can mention it. For the reader: for every mode $`q`, $`\mathsf{read}\ q` is an element of $`T(q)`, which conversion turns into $`\mathsf{Bool}` for $`q=\mathsf{true}` and into $`\mathsf{Bool}\to\mathsf{Bool}` for $`q=\mathsf{false}`. The type tells each caller what it may do with the reply, provided the caller knows the mode.
 
 The term needs a conditional whose result type may depend on the condition, written $`\mathsf{case}\ q\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t\mid\mathsf{false}\Rightarrow e`. It computes like $`\mathsf{if}`, but it carries a *family* $`z.P`: the variable $`z` stands for the value of the condition, and $`P` may mention it. With the family $`z.T(z)` the reader is
 
@@ -46,7 +46,7 @@ $$`\mathsf{read}\ \mathsf{true}\ \to_v\ \mathsf{case}\ \mathsf{true}\ \mathsf{re
 
 The β step replaces the condition $`b` by $`\mathsf{true}`; the family's $`z` is a different variable and the branches are closed, so nothing else changes. The second step selects the first branch.
 
-*Example 5.2.* A caller in query mode applies the answer to the signal $`\mathsf{true}`:
+*Example 5.2.* A caller in query mode applies the reply to the signal $`\mathsf{true}`:
 
 $$`\begin{aligned}(\mathsf{read}\ \mathsf{false})\ \mathsf{true}&\to_v(\mathsf{case}\ \mathsf{false}\ \mathsf{return}\ z.T(z)\ \mathsf{of}\ \mathsf{true}\Rightarrow\mathsf{true}\mid\mathsf{false}\Rightarrow\mathsf{flip})\ \mathsf{true}\\&\to_v\mathsf{flip}\ \mathsf{true}\\&\to_v\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\\&\to_v\mathsf{false}\end{aligned}`
 
@@ -122,7 +122,7 @@ $$`\dfrac{\Gamma,b{:}\mathsf{Bool},z{:}\mathsf{Bool}\vdash T(z):\mathsf{U}_0\qqu
 
 $$`\dfrac{\dfrac{\Gamma\vdash\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_0\qquad\Gamma,b{:}\mathsf{Bool}\vdash\mathsf{body}:T(b)}{\Gamma\vdash\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b)}\;\Pi\textsf{-Intro}\qquad\Gamma\vdash q:\mathsf{Bool}}{\Gamma\vdash\mathsf{read}\ q:T(q)}\;\Pi\textsf{-Elim}`
 
-The theorem gives each caller its permission. Conversion turns $`\mathsf{read}\ \mathsf{true}:T(\mathsf{true})` into $`\mathsf{read}\ \mathsf{true}:\mathsf{Bool}`, and $`\mathsf{read}\ \mathsf{false}:T(\mathsf{false})` into $`\mathsf{read}\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}`, which Π-Elim applies to $`\mathsf{true}`. For the input line, $`T(m)\equiv T(\mathsf{true})\equiv\mathsf{Bool}` gives $`\mathsf{read}\ m` the type $`\mathsf{Bool}`. Deriving this type executes nothing; executing $`\mathsf{read}\ m` would first reduce $`m` by App-Arg (Exercise 5.1). For a variable $`c{:}\mathsf{Bool}` of the context the theorem gives $`\mathsf{read}\ c:T(c)` and no more, because neither computation equation of the conditional applies to a variable condition: the answer's type is exactly as well known as the mode.
+The theorem gives each caller its permission. Conversion turns $`\mathsf{read}\ \mathsf{true}:T(\mathsf{true})` into $`\mathsf{read}\ \mathsf{true}:\mathsf{Bool}`, and $`\mathsf{read}\ \mathsf{false}:T(\mathsf{false})` into $`\mathsf{read}\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}`, which Π-Elim applies to $`\mathsf{true}`. For the input line, $`T(m)\equiv T(\mathsf{true})\equiv\mathsf{Bool}` gives $`\mathsf{read}\ m` the type $`\mathsf{Bool}`. Deriving this type executes nothing; executing $`\mathsf{read}\ m` would first reduce $`m` by App-Arg (Exercise 5.1). For a variable $`c{:}\mathsf{Bool}` of the context the theorem gives $`\mathsf{read}\ c:T(c)` and no more, because neither computation equation of the conditional applies to a variable condition: the reply's type is exactly as well known as the mode.
 
 # 5.5 The Lean Encoding
 %%%
@@ -317,7 +317,7 @@ For a dependent product the shortcut does worse: it lets the bound variable esca
 
 $$`(\lambda c.\,\mathsf{read}\ \mathsf{true})\ \mathsf{false}\ \mathsf{true}\ \to_v\ \mathsf{read}\ \mathsf{true}\ \mathsf{true}\ \to_v\ (\mathsf{case}\ \mathsf{true}\ \mathsf{return}\ z.T(z)\ \mathsf{of}\ \mathsf{true}\Rightarrow\mathsf{true}\mid\mathsf{false}\Rightarrow\mathsf{flip})\ \mathsf{true}\ \to_v\ \mathsf{true}\ \mathsf{true}`
 
-The program ignores its mode and always answers in immediate mode, but the shortcut let its type promise query mode for $`\mathsf{false}`. The final term is not a value and no rule applies to it.
+The program ignores its mode and always gives an immediate-mode reply, but the shortcut let its type promise query mode for $`\mathsf{false}`. The final term is not a value and no rule applies to it.
 
 The shortcut is added beside Π-Elim, not in its place. Had it replaced Π-Elim, the mistake would show at once: in the empty context $`\mathsf{read}\ \mathsf{false}` would get the type $`T(\#0)`, which mentions a variable that does not exist, and $`(\mathsf{read}\ \mathsf{false})\ \mathsf{true}` would lose the type it needs. The added rule is dangerous because every correct derivation survives and only some new ones are wrong. The chapter's companion file `DTBook/Demo/Ch05.lean` defines `HasBadApp`, a copy of `Has` that keeps every rule and adds one, and proves `ofHas`, which sends each derivation of `Has` to the rule of the same name in the copy. The added rule is
 
@@ -479,13 +479,13 @@ example :
 
 In the namespace `Has` the short name `inst` would mean `Has.inst`, Lemma 5.4, so the statement writes `Dep.inst`. The equation becomes a separate goal, closed by `rfl` for concrete expressions or by a law such as `inst_ren_succ` when they contain variables, as in Section 5.9.
 
-# 5.9 Limits and Edge Cases
+# 5.9 Edge Cases and Limits
 %%%
 tag := "ch05-v2-s9"
 number := false
 %%%
 
-Theorem 5.3 also shows the chapter's limit. The type $`T(q)` of an answer mentions the mode $`q`. A component that receives only answers, such as a log of many calls, has lost $`q`, and no single type $`T(\ldots)` fits all the stored answers. Chapter 6 keeps the mode and the answer together in a dependent pair, $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`, and consumes it with a function $`\mathsf{consume}`. The remaining paragraphs test the definitions at their edges.
+Theorem 5.3 also shows the chapter's limit. The type $`T(q)` of a reply mentions the mode $`q`. A component that receives only replies, such as a log of many calls, has lost $`q`, and no single type $`T(\ldots)` fits all the stored replies. Chapter 6 keeps the mode and the reply together in a dependent pair, $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`, and consumes it with a function $`\mathsf{consume}`. The remaining paragraphs test the definitions at their edges.
 
 *A product whose variable does not occur is an arrow.* `arr A B` is the product whose codomain is `B` raised by one, and instantiating it returns `B` by the law `inst_ren_succ`, so Π-Elim specializes to the application rule of Part 1:
 
@@ -521,7 +521,7 @@ theorem elim_var_no_step :
   | elimCond h => cases h
 ```
 
-In types the situation is similar, but it must be said differently, because conversion is a symmetric and transitive relation, not a sequence of steps: neither computation equation of the conditional applies to $`T(b)` directly. A program that needs the answer as a Boolean or as a function must branch on $`b` again, and the branches of $`\mathsf{case}\ b` are checked in the original context, where $`b` is still a variable; only the instance of the family changes. A function that takes $`T(b)` as it is, such as $`\mathsf{post}` of Homework 5.6, accepts $`\mathsf{read}\ b` without branching.
+In types the situation is similar, but it must be said differently, because conversion is a symmetric and transitive relation, not a sequence of steps: neither computation equation of the conditional applies to $`T(b)` directly. A program that needs the reply as a Boolean or as a function must branch on $`b` again, and the branches of $`\mathsf{case}\ b` are checked in the original context, where $`b` is still a variable; only the instance of the family changes. A function that takes $`T(b)` as it is, such as $`\mathsf{post}` of Homework 5.6, accepts $`\mathsf{read}\ b` without branching.
 
 *Example 5.4.* Substitution under a binder raises the free indices of what it inserts. In $`B=\Pi z{:}\mathsf{U}_0.\,\#1`, the $`\#1` under $`z` is the variable that $`B[a/x]` replaces. For the argument $`\#2`, a free variable of the outer context, the same variable under $`z` is one binder further away, so $`B[\#2/x]=\Pi z{:}\mathsf{U}_0.\,\#3`:
 
@@ -620,3 +620,5 @@ Later chapters use these constructs without further explanation.
 :::
 
 The exercise sheet, the homework sheet and their solutions for this chapter are separate Lean files, offered in the panel below the chapter.
+
+The rules follow Samuel Mimram's _Program = Proof_, [§8.1.10 “Rules for Π-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377) for the product and [§8.3.6 “Booleans”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398) for the eliminator, whose rule $`\mathrm{ite}(t, x\mapsto A, u, v):A[t/x]` is the dependent eliminator of this chapter. The rules App′ and Fun′ in §4.6 of _The Hitchhiker's Guide to Logical Verification_ treat the dependent codomain in the same way, although their abstractions carry a type annotation and ours do not.

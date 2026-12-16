@@ -57,8 +57,8 @@ def module_path(name):
     return ROOT / (name.replace('.', '/') + '.lean')
 
 
-def lang_modules(n):
-    """Shared language modules that chapter n imports, with their own imports first."""
+def lang_modules(chapters):
+    """Shared language modules imported by these chapters, with their own imports first."""
     order = []
 
     def visit(name):
@@ -68,8 +68,9 @@ def lang_modules(n):
             visit(dep)
         order.append(name)
 
-    for name in LANG_IMPORT.findall((BOOK / f'Ch{n:02}.lean').read_text()):
-        visit(name)
+    for n in chapters:
+        for name in LANG_IMPORT.findall((BOOK / f'Ch{n:02}.lean').read_text()):
+            visit(name)
     return order
 
 
@@ -79,7 +80,7 @@ def without_imports(code):
 
 def standalone(n, kind, ko=False):
     # Imported here: workbook imports this module for its starters.
-    from workbook import STARTER_LICENSE, parse, plain, toolchain
+    from workbook import STARTER_LICENSE, dependencies, parse, plain, toolchain
     folder = BOOK / 'Translations' if ko else BOOK
     chapter = parse(n, folder)
     notice = STARTER_LICENSE.replace('../LICENSE.txt', '../../LICENSE.txt') if ko else STARTER_LICENSE
@@ -88,9 +89,14 @@ def standalone(n, kind, ko=False):
              f'-- {LABELS[ko][kind]} · {chapter.title}\n'
              f'-- Generated from verso/DTBook/{"Translations/" if ko else ""}Sheets/Ch{n:02}/{kind}.lean '
              f'for {toolchain()}.']
-    for name in lang_modules(n):
+    chapters = [*dependencies(n, folder), n]
+    for name in lang_modules(chapters):
         parts.append(f'\n-- Imported module: {name}\n' + without_imports(module_path(name).read_text()))
-    parts.append(f'\n-- The Lean blocks of the chapter')
+    for number in chapters[:-1]:
+        manuscript = parse(number, folder)
+        parts.append(f'\n-- The Lean blocks of Chapter {number}')
+        parts += [plain(b.code) for b in manuscript.blocks if b.kept]
+    parts.append('\n-- The Lean blocks of the chapter')
     parts += [plain(b.code) for b in chapter.blocks if b.kept]
     parts.append(f'\n-- {LABELS[ko][kind]}\n' + without_imports(sheet_path(n, kind, ko).read_text()))
     return '\n\n'.join(p for p in parts if p) + '\n'

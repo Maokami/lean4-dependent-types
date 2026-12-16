@@ -1,4 +1,4 @@
--- English SHA-256: 7ed07d1db02b453d62dd848a3a0250f1073277c5add1456cabe82306a593c1ba
+-- English SHA-256: 21f8bc2644d23f8401dbaab23735e9d54c532d793f9266cfcec93302259cdc4d
 -- Terminology SHA-256: ecc13e23d70ef75ed209b83f2d84b4f0fe69c74b15192c4ef5729874a8b6f7f6
 import VersoManual
 import DTBook.Disclosure
@@ -25,13 +25,15 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (동일성과 수송 규칙) · [DTBook.Demo.Ch07](lean/Ch07.html) · [전체 Lean 소스](lean/index.html)
 
+같은 모드를 다른 이름으로 적은 패킷을 만들 수 있을까? 두 이름을 계산만으로 잇지 못해도 받는 쪽은 두 이름이 같은 모드를 가리킨다는 증거를 받을 수 있다. 그 증거를 따라 응답을 수송해 새 태그로 패킷을 만든다.
+
 # 7.1 같은 모드, 다른 이름
 %%%
 tag := "ch07-v2-s1"
 number := false
 %%%
 
-6장에서는 판독기가 모드와 응답을 함께 보냈다. 받는 쪽은 태그를 보고 응답을 어떻게 쓸지 안다. 같은 모드를 다른 이름으로 부르면 어떻게 할까? 변환은 계산으로 같음을 알아본다. 계산으로 두 이름을 하나로 볼 수 없을 때, 프로그램은 동일성 증거를 값으로 받아 쓴다. 그 증거로 응답을 옮겨 새 태그를 단 패킷을 만들자. 동일성 타입과 수송은 _Homotopy Type Theory_의 [§1.12 ‘Identity types’와 §2.3 ‘Type families are fibrations’](https://homotopytypetheory.org/book/)를 참고했다.
+받는 쪽에 동일성 증거가 있어도 계산만으로 두 이름이 같아지지 않을 수 있다.
 
 판독기의 응답 타입은 $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mathsf{Bool}\to\mathsf{Bool})`이다. 6장에서는 모드와 응답을 $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`에 함께 담았다. 예를 들어 $`\langle b,\mathsf{read}\ b\rangle`에는 모드 $`b`의 응답이 들어 있다. 저장한 응답 $`r:T(b)`가 있을 때 태그를 $`c`로 바꾸면 둘째 성분은 $`T(c)` 타입이어야 한다. 태그가 $`\mathsf{false}`일 때는 받는 쪽에서 응답에 $`\mathsf{true}`를 적용할 수 있다. 그래서 이 경우에는 응답 자리에 함수가 필요하다.
 
@@ -395,7 +397,7 @@ example :
 
 마지막 예에서 증거는 트리 `.refl (.lit true)`다. 이 항에 타입을 주는 Lean 증명은 `Has.conv`로 만든다. 두 동일성 *타입*의 변환은 `Dep.m_conv`에 대칭과 합동을 적용해 얻는다. 그 변환을 이용해 타입을 유도해도 반사성 트리의 자식은 늘어나지 않는다. 수송을 실행할 때 프로그램이 보는 것은 인자로 받은 증거 항이다. 증거가 변수 $`h`라면 `Has` 유도는 변수 규칙으로 끝날 수 있다. 그렇게 증거의 타입을 얻어도 같은 방법으로 패킷의 타입을 유도할 수 있다.
 
-# 7.7 경계 사례
+# 7.7 경계 사례와 한계
 %%%
 tag := "ch07-v2-s7"
 number := false
@@ -411,7 +413,7 @@ number := false
 
 연습 시트에서 열린 모드로 돌아간다. 연습 7.3과 7.4에서는 반사성 증거를 수송하고 새 태그로 패킷을 다시 구성한다. 과제 7.5와 7.6에서는 대칭성과 추이성을 대상 언어의 항으로 만든다. 과제 7.7에서는 끝점과 증거를 열린 채로 두고, 두 번 옮긴 응답과 합성한 증거로 한 번 옮긴 응답 각각에 타입을 붙인다.
 
-# 7.8 심화: 경로 귀납 J
+# 7.8 더 나아가기(선택): 경로 귀납 J
 %%%
 tag := "ch07-v2-s8"
 number := false
@@ -461,3 +463,5 @@ number := false
 :::
 
 이 장의 연습 시트, 과제 시트, 해답은 서로 다른 Lean 파일이다. 장 아래 패널에서 받을 수 있다.
+
+동일성 타입과 수송은 _Homotopy Type Theory_의 [§1.12 ‘Identity types’와 §2.3 ‘Type families are fibrations’](https://homotopytypetheory.org/book/)를 참고했다.

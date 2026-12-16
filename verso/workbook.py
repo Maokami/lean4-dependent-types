@@ -29,7 +29,7 @@ BOOK = ROOT / 'DTBook'
 EXERCISES, SOLUTIONS, SOURCES = 'Exercises', 'Solutions and Further Reading', 'Sources and Formalization'
 FENCE = re.compile(r'^```lean([^\n]*)\n(.*?)^```[ \t]*$', re.M | re.S)
 HEADING = re.compile(r'^# (.+)$', re.M)
-IMPORT = re.compile(r'^import DTBook\.Ch(\d\d)[ \t]*$', re.M)
+IMPORT = re.compile(r'^import DTBook\.(?:Translations\.)?Ch(\d\d)[ \t]*$', re.M)
 DECLARATION = re.compile(
     r'^(?:@\[[^\]\n]*\][ \t]*\n?)?(?:(?:private|protected|noncomputable|partial|unsafe)[ \t]+)*'
     r'(?:theorem|lemma|def|abbrev|instance|example|structure|inductive)\b', re.M)

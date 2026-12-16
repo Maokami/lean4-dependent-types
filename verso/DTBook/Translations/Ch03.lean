@@ -1,4 +1,4 @@
--- English SHA-256: 6b33cddc7b8c251ab2208724c31775c4a98b57edf5e937ff1ae7b474a3f86d13
+-- English SHA-256: 0bdbad61044412ac50cc295356308e880135eec9382c177f8e2f5345d738d985
 -- Terminology SHA-256: d70454d202322edbd2bcee703983d3b5eec986f9b15248fba1c39c7c0faf0efc
 import VersoManual
 import DTBook.Disclosure
@@ -24,7 +24,7 @@ number := false
 
 *Lean 4* · [DTBook.Demo.Ch03](lean/Ch03.html) (정준형·안전성·정규화) · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) · [전체 Lean 소스](lean/index.html)
 
-1장과 2장은 작은 언어의 실행기를 만들고 타입 판단 $`\Gamma\vdash t:A`를 주었다. 두 판단은 지금까지 나란히 놓여 있었을 뿐, 한쪽이 다른 쪽에 무엇을 보장하는지는 말한 적이 없다. 1–2장의 규칙이 이상화된 실행기라면, 이 장의 정리는 그 실행기가 타입 검사를 통과한 닫힌 프로그램의 실행 도중에 멈추지 않는다는 보증서다. 보증의 내용은 두 정리, 곧 진행과 보존이고, 그 따름정리가 타입 안전성이다. 증명은 Benjamin Pierce의 _Types and Programming Languages_(TAPL)를 따른다. [§8.3 “Safety = Progress + Preservation”](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)(95쪽)이 방법에 이름을 붙였고, §9.3 “Properties of Typing”(104쪽)이 이를 값 호출 아래의 단순 타입 λ 계산에 옮겼으며, 12장(149쪽)이 3.8절의 출처다. 3.6절은 증명에 필요한 Lean을 가르친다. _The Hitchhiker's Guide to Logical Verification_도 6.7절과 9.6절에서 관련 내용을 다룬다.
+타입이 있는 닫힌 호출도 실행 중에 막힐 수 있을까? 신호 반전기를 한 걸음 실행하면 새 식이 나온다. 진행과 보존으로 타입 안전성을 얻고, 선택 절에서는 타입이 있는 닫힌 항이 값에 도달할 수 있음을 보인다.
 
 # 3.1 막힌 항
 %%%
@@ -86,7 +86,7 @@ theorem var_stuck : Stuck (.var 0) := by
 
 타입 검사기는 프로그램을 실행하기 전에 한 번 살펴본다. 실행은 경로 $`t_0\to_v t_1\to_v\cdots`이고, 검사가 본 것은 $`t_0`뿐이다. 뒤의 항들은 아무도 검사하지 않았고 $`t_0`의 일부도 아니다. β가 변수 자리에 인자를 넣으므로 $`t_1`에는 $`t_0`에 없던 항이 들어 있을 수 있다. 그래서 질문이 둘이다. 검사를 통과했고 끝나지 않은 항에는 언제나 다음 걸음이 있는가? 그 다음 항도 검사를 다시 통과하는가? 앞의 것이 *진행*이고 뒤의 것이 *보존*이다. 진행(정리 3.2)은 이렇게 읽는다. 닫힌 항에 타입이 있으면 그 항은 값이거나 걸음이 있다. 보존(정리 3.3)은 이렇게 읽는다. 어떤 문맥에서 타입이 $`A`인 항이 한 걸음 가면, 결과도 같은 문맥에서 타입 $`A`를 갖는다. 타입이 유일하다는 말은 아니다. 시작 항에 이미 유도한 타입이 살아남는다는 뜻이다. 둘을 합친 것이 따름정리 3.4, *타입 안전성*이다. 닫히고 타입이 있는 항에서 유한 걸음으로 도달한 어느 항도 막히지 않는다. 보존에 따라 경로 위의 모든 항은 닫혀 있고 처음 항과 같은 타입이며, 진행에 따라 타입이 있는 닫힌 항은 막히지 않는다. 진행은 빈 문맥을 요구하고, 보존은 어떤 문맥에서도 성립한다.
 
-# 3.2 지역 이름
+# 3.2 let으로 지역 정의 쓰기
 %%%
 tag := "ch03-v2-s2"
 number := false
@@ -581,7 +581,7 @@ example : Value (.lam m) ∧ ∃ u, Step m u :=
 
 *이 정리는 이 조각에 대한 것이다.* 안전성은 1부의 타입, 항, 걸음 규칙에서만 증명했다. 2부에서는 항의 타입이 다른 항을 언급할 수 있고 걸음이 타입을 바꿀 수 있어서, 보존을 증명하려면 이 장이 쓰지 않은 변환의 성질이 필요하다. 무엇이 모자란지는 5장 5.10절에 있다.
 
-# 3.8 심화: 값에 도달하는가
+# 3.8 더 나아가기(선택): 논리 관계에 의한 정규화
 %%%
 tag := "ch03-v2-s8"
 number := false
@@ -660,7 +660,7 @@ Lean 4 형식화 · `Simple.normalize`
 
 마지막 예는 예 3.2를 다시 한 번 쓴 것이다. $`\mathsf{flipLet}`은 손으로 실행해 보았고, 정리는 실행하지 않고도 이 항이 멈춘다고 말한다. 이 정리는 걸음 수의 상한을 주지 않으며, 도달하는 값은 추상화일 수 있다. $`\mathrm{Good}`의 정의는 단순 타입의 두 생성자와, 화살표보다 작은 정의역과 공역에 기대고 있다. 2부에서는 함수 타입의 공역이 변환과 인자의 대입으로 정해지므로, 거기서 정규화를 보이려면 별도의 논증이 필요하며 이 책은 이를 다루지 않는다(5장 5.10절).
 
-# 3.9 이 장에서 새로 나온 Lean 구성 요소
+# 3.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%
 tag := "ch03-v2-s9"
 number := false
@@ -720,3 +720,5 @@ number := false
 :::
 
 이 장의 연습 시트, 과제 시트와 그 해답은 별도의 Lean 파일이며, 장 아래의 패널에서 볼 수 있다.
+
+증명은 Benjamin Pierce의 _Types and Programming Languages_(TAPL)를 따른다. [§8.3 “Safety = Progress + Preservation”](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)(95쪽)이 방법에 이름을 붙였고, §9.3 “Properties of Typing”(104쪽)이 이를 값 호출 아래의 단순 타입 λ 계산에 옮겼으며, 12장(149쪽)이 3.8절의 출처다. 3.6절은 증명에 필요한 Lean을 가르친다. _The Hitchhiker's Guide to Logical Verification_도 6.7절과 9.6절에서 관련 내용을 다룬다.

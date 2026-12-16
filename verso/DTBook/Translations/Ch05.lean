@@ -1,4 +1,4 @@
--- English SHA-256: c06d171693d88f87926ec8a0d4980b032a1795839e96181438b90d67349920cb
+-- English SHA-256: b76e6caa4677ab75a9cb1349a2e037e254c2aff46e7c6a547aa82a3d269e05e8
 -- Terminology SHA-256: 3d5b5f4ea4ff6486367a725e5cbaddbe7f77d3a0160f6329f6e85ed546773aa0
 import VersoManual
 import DTBook.Disclosure
@@ -15,7 +15,7 @@ number := false
 %%%
 
 :::chapterGuide
-*이 장에서.* 의존 곱과 모티브를 갖는 의존 제거자를 도입하고, 신호 판독기에 타입을 붙이며, 치환이 타입 안까지 닿는 방식을 살펴본다.
+*이 장에서.* 의존 곱과 가족을 명시한 의존 제거자를 도입하고, 신호 판독기에 타입을 붙이며, 치환이 타입 안까지 닿는 방식을 살펴본다.
 
 *선수 지식.* 4장(우주, 적형 문맥, 변환).
 
@@ -24,9 +24,9 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Lang.DepMeta](lean/DepMeta.html) (치환) · [DTBook.Demo.Ch05](lean/Ch05.html) (반례) · [전체 Lean 소스](lean/index.html)
 
-4장의 판독기는 두 모드 중 하나로 응답한다. 응답을 받은 호출자가 정해야 할 것은 하나다. 이 응답을 함수로 호출해도 되는가? 4장은 응답의 타입을 모드 $`b`에서 계산되는 $`T(b)`로 적었다. 이 장은 그런 응답을 돌려주는 함수의 타입을 적는다. 4장의 변환은 타입 안에서도 계산이 통하게 하고, 의존 곱은 그 계산에 함수의 인자를 쓸 수 있게 한다. 이 장에서는 $`\mathsf{read}`를 만들고, $`\Gamma\vdash q:\mathsf{Bool}`이면 언제나 $`\Gamma\vdash\mathsf{read}\ q:T(q)`임을 증명한다. 그리고 적용 규칙이 왜 인자를 결과 타입에 치환해야 하는지 보인다. 규칙은 Samuel Mimram의 _Program = Proof_를 따른다. 곱은 [§8.1.10 “Rules for Π-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377)을, 제거자는 [§8.3.6 “Booleans”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398)을 따르며, 그 규칙 $`\mathrm{ite}(t, x\mapsto A, u, v):A[t/x]`가 이 장의 의존 제거자다. _The Hitchhiker's Guide to Logical Verification_ §4.6의 규칙 App′와 Fun′도 의존 공역을 같은 방식으로 다룬다. 다만 그 책의 추상화에는 타입 주석이 붙고 이 장의 추상화에는 붙지 않는다.
+응답에 인자를 적용해도 되는 때는 언제일까? 신호 판독기는 질의 모드에서 호출할 수 있는 응답을 돌려준다. 판독기에 의존 곱 타입을 부여하고 그 유도를 만든 뒤, 호출할 때 인자를 결과 타입에 치환한다.
 
-# 5.1 호출자의 두 종류
+# 5.1 결과 타입이 입력에 의존하는 이유
 %%%
 tag := "ch05-v2-s1"
 number := false
@@ -481,7 +481,7 @@ example :
 
 네임스페이스 `Has` 안에서 짧은 이름 `inst`는 보조정리 5.4의 `Has.inst`를 뜻하므로, 진술에는 `Dep.inst`를 쓴다. 등식은 별도의 목표가 되며, 구체적인 식이면 `rfl`로, 변수가 들어 있으면 5.9절처럼 `inst_ren_succ` 같은 법칙으로 닫는다.
 
-# 5.9 한계와 경계 사례
+# 5.9 경계 사례와 한계
 %%%
 tag := "ch05-v2-s9"
 number := false
@@ -578,7 +578,7 @@ end Dep
 
 곱은 타입에 대한 양화도 한다. 다형 항등 함수의 타입 $`\Pi X{:}\mathsf{U}_0.\,X\to X`는 정의역도 그 우주의 원소이므로 $`\mathsf{U}_1`에 속한다. 반면 System F의 $`\forall X.\,X\to X`는 비술어적(impredicative)이어서, 양화하는 타입들과 같은 종류의 타입이다. 비교는 Pierce의 _Types and Programming Languages_ 23장과 Aspinall·Hofmann의 “Dependent Types”(_Advanced Topics in Types and Programming Languages_)를 보라.
 
-# 5.11 이 장에서 새로 나온 Lean 구성 요소
+# 5.11 이 장에서 새로 소개한 Lean 구성 요소
 %%%
 tag := "ch05-v2-s11"
 number := false
@@ -622,3 +622,5 @@ number := false
 :::
 
 이 장의 연습 시트, 과제 시트와 그 해답은 별도의 Lean 파일이며, 장 아래의 패널에서 볼 수 있다.
+
+규칙은 Samuel Mimram의 _Program = Proof_를 따른다. 곱은 [§8.1.10 “Rules for Π-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377)을, 제거자는 [§8.3.6 “Booleans”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398)을 따르며, 그 규칙 $`\mathrm{ite}(t, x\mapsto A, u, v):A[t/x]`가 이 장의 의존 제거자다. _The Hitchhiker's Guide to Logical Verification_ §4.6의 규칙 App′와 Fun′도 의존 공역을 같은 방식으로 다룬다. 다만 그 책의 추상화에는 타입 주석이 붙고 이 장의 추상화에는 붙지 않는다.

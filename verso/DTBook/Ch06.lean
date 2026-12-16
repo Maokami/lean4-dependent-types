@@ -23,7 +23,7 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (`Packet` and pair rules) · [DTBook.Demo.Ch06](lean/Ch06.html) · [All Lean sources](lean/index.html)
 
-If a dependent function returns an answer matched to its input, a dependent pair keeps the answer together with the input that chose it. The answer $`\mathsf{read}\ q` of Chapter 5 has the type $`T(q)`, and a caller may use it only while it still knows $`q`. This chapter stores the mode next to the answer in one value of $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`, the type of pairs of a mode and an answer of that mode, and asks the question of the chapter: when a reply is taken out of a packet without knowing which call it came from, where does its type come from? The answer is in the rule for the second projection, which types the reply by the first component of the same packet. We give the rules, derive that a packet consumer has the type $`\mathsf{Packet}\to\mathsf{Bool}`, and show with a mistaken projection rule what the dependence protects. The rules follow Samuel Mimram's _Program = Proof_, [§8.3.4 “Dependent sums”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395), pp. 395–396, whose pairs are eliminated by a pattern-matching construct; our projections follow the Agda definitions of [§6.5.8 “Σ-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312), p. 312, where the second projection has the type $`B\ (\mathsf{proj}_1\ s)`.
+Where does a reply’s type come from after it has been stored? A packet keeps the original mode with the reply, so its first projection tells us how to read the second. We will derive a consumer that uses both projections to produce a Boolean.
 
 # 6.1 Replies Without Their Mode
 %%%
@@ -31,21 +31,21 @@ tag := "ch06-v2-s1"
 number := false
 %%%
 
-A caller of $`\mathsf{read}` can use the answer because it knows the mode. Suppose instead that a device stores the pair of a mode and the answer given in that mode, a packet, and a second component later takes it and produces a Boolean. The consumer must branch on the stored mode: for $`\mathsf{true}` the answer is itself a Boolean, and for $`\mathsf{false}` it is a function to which the consumer feeds the signal $`\mathsf{true}`. A product $`\mathsf{Bool}\times(\mathsf{Bool}\to\mathsf{Bool})` cannot type such pairs, because the answer of a packet with mode $`\mathsf{true}` is a Boolean, not a function: the type of the second component is a function of the first component.
+A caller of $`\mathsf{read}` can use the reply because it knows the mode. Suppose instead that a device stores the pair of a mode and the reply given in that mode, a packet, and a second component later takes it and produces a Boolean. The consumer must branch on the stored mode: for $`\mathsf{true}` the reply is itself a Boolean, and for $`\mathsf{false}` it is a function to which the consumer feeds the signal $`\mathsf{true}`. A product $`\mathsf{Bool}\times(\mathsf{Bool}\to\mathsf{Bool})` cannot type such pairs, because the reply of a packet with mode $`\mathsf{true}` is a Boolean, not a function: the type of the second component is a function of the first component.
 
 We write $`\langle a,v\rangle` for the pair of $`a` and $`v`. Taking a component out of a pair is called *projection*: $`\mathsf{fst}\ p` and $`\mathsf{snd}\ p` are the first and the second component of $`p`. The consumer is
 
 $$`\mathsf{consume}=\lambda p.\,(\mathsf{case}\ \mathsf{fst}\ p\ \mathsf{return}\ z.(T(z)\to\mathsf{Bool})\ \mathsf{of}\ \mathsf{true}\Rightarrow\lambda x.\,x\mid\mathsf{false}\Rightarrow\lambda g.\,g\ \mathsf{true})\ (\mathsf{snd}\ p)`
 
-Write $`\mathsf{sel}` for the case expression. It selects, by the stored mode $`\mathsf{fst}\ p`, a function that expects the answer of that mode, and $`\mathsf{consume}` applies it to $`\mathsf{snd}\ p`. That the term has a type is Theorem 6.3 in Section 6.4. First we run it.
+Write $`\mathsf{sel}` for the case expression. It selects, by the stored mode $`\mathsf{fst}\ p`, a function that expects the reply of that mode, and $`\mathsf{consume}` applies it to $`\mathsf{snd}\ p`. That the term has a type is Theorem 6.3 in Section 6.4. First we run it.
 
 *Example 6.1.* Execution is call by value, so the argument of $`\mathsf{consume}` is evaluated first, and in a pair the left component before the right one. For the packet $`\langle\mathsf{true},\mathsf{read}\ \mathsf{true}\rangle` the left component is a value, and the right one runs as in Example 5.1:
 
 $$`\begin{aligned}\mathsf{consume}\ \langle\mathsf{true},\mathsf{read}\ \mathsf{true}\rangle&\to_v^{2}\mathsf{consume}\ \langle\mathsf{true},\mathsf{true}\rangle\\&\to_v\mathsf{sel}[\langle\mathsf{true},\mathsf{true}\rangle/p]\ (\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle)\\&\to_v^{2}(\lambda x.\,x)\ (\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle)\\&\to_v(\lambda x.\,x)\ \mathsf{true}\\&\to_v\mathsf{true}\end{aligned}`
 
-The first two steps evaluate the answer inside the pair, and the β step puts the packet for $`p`. Then the first projection computes to $`\mathsf{true}`, the case selects its first branch, the second projection computes to $`\mathsf{true}`, and the last β step returns it.
+The first two steps evaluate the reply inside the pair, and the β step puts the packet for $`p`. Then the first projection computes to $`\mathsf{true}`, the case selects its first branch, the second projection computes to $`\mathsf{true}`, and the last β step returns it.
 
-*Example 6.2.* For the packet $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` the stored answer is the function $`\mathsf{flip}`, and the consumer feeds it the signal $`\mathsf{true}`. After the two steps that compute the answer and the β step for $`\mathsf{consume}`, the projection and the case select the second branch and the second projection returns $`\mathsf{flip}`. The last three steps are the β step of the selected function and the call of Chapter 2:
+*Example 6.2.* For the packet $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` the stored answer is the function $`\mathsf{flip}`, and the consumer feeds it the signal $`\mathsf{true}`. After the two steps that compute the reply and the β step for $`\mathsf{consume}`, the projection and the case select the second branch and the second projection returns $`\mathsf{flip}`. The last three steps are the β step of the selected function and the call of Chapter 2:
 
 $$`(\lambda g.\,g\ \mathsf{true})\ \mathsf{flip}\ \to_v\ \mathsf{flip}\ \mathsf{true}\ \to_v\ \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\ \to_v\ \mathsf{false}`
 
@@ -57,7 +57,7 @@ tag := "ch06-v2-s2"
 number := false
 %%%
 
-A *dependent pair* is an element $`\langle a,v\rangle` of the type $`\Sigma x{:}A.\,B`: its first component $`a` is an element of $`A` and its second component $`v` is an element of $`B[a/x]`. We read the type as “a pair whose first component determines the type of the second”. The variable $`x` is bound in $`B` and names the first component, as in $`\Pi x{:}A.\,B`. Where a function of $`\Pi x{:}A.\,B` returns an answer for every $`a`, a pair of $`\Sigma x{:}A.\,B` contains the answer for one $`a`, together with that $`a`. If $`x` does not occur in $`B`, nothing connects the components, and the type is the ordinary product of $`A` and $`B` (Section 6.8).
+A *dependent pair* is an element $`\langle a,v\rangle` of the type $`\Sigma x{:}A.\,B`: its first component $`a` is an element of $`A` and its second component $`v` is an element of $`B[a/x]`. We read the type as “a pair whose first component determines the type of the second”. The variable $`x` is bound in $`B` and names the first component, as in $`\Pi x{:}A.\,B`. Where a function of $`\Pi x{:}A.\,B` returns an answer for every $`a`, a pair of $`\Sigma x{:}A.\,B` contains the reply for one $`a`, together with that $`a`. If $`x` does not occur in $`B`, nothing connects the components, and the type is the ordinary product of $`A` and $`B` (Section 6.8).
 
 *Definition 6.1 (Dependent pair).* In $`\Sigma x{:}A.\,B` the variable $`x` is bound in $`B`; the pair $`\langle a,v\rangle` binds nothing and carries no annotation. The typing rules are formation and introduction:
 
@@ -103,17 +103,17 @@ number := false
 
 $$`\dfrac{\vdash\mathsf{Packet}:\mathsf{U}_0\qquad\vdash m:\mathsf{Bool}\qquad\vdash\mathsf{read}\ m:T(m)}{\vdash\langle m,\mathsf{read}\ m\rangle:\mathsf{Packet}}\;\Sigma\textsf{-Intro}`
 
-No conversion was needed. The answer was typed by the call that produced it, and Σ-Intro is the point where the answer and its mode are tied together. Its type is convertible to $`\mathsf{Bool}`, since $`T(m)\equiv T(\mathsf{true})\equiv\mathsf{Bool}`, but inside the packet it keeps the type $`T(m)`, which says which mode it belongs to.
+No conversion was needed. The reply was typed by the call that produced it, and Σ-Intro is the point where the reply and its mode are tied together. Its type is convertible to $`\mathsf{Bool}`, since $`T(m)\equiv T(\mathsf{true})\equiv\mathsf{Bool}`, but inside the packet it keeps the type $`T(m)`, which says which mode it belongs to.
 
 Why does Σ-Snd insist on the stored component? A rule that did not would be easier to state, and an author who thinks of non-dependent products might add it:
 
 $$`\dfrac{\Gamma\vdash p:\Sigma x{:}A.\,B\qquad\Gamma\vdash b:A}{\Gamma\vdash\mathsf{snd}\ p:B[b/x]}\;\textsf{Snd-Any}`
 
-In a non-dependent product, where $`B[b/x]=B`, the two rules have the same conclusion, and every derivation of the correct system is still a derivation. For a dependent family the new rule lets us choose the mode of the answer. Consider $`\langle\mathsf{true},\mathsf{true}\rangle`, a packet by Σ-Intro, since $`\mathsf{true}:T(\mathsf{true})\equiv\mathsf{Bool}`. Snd-Any with $`b=\mathsf{false}` gives $`\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle` the type $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`, so the answer may be applied to the signal $`\mathsf{true}`, and the call has the type $`\mathsf{Bool}`. Execution disagrees:
+In a non-dependent product, where $`B[b/x]=B`, the two rules have the same conclusion, and every derivation of the correct system is still a derivation. For a dependent family the new rule lets us choose the mode of the reply. Consider $`\langle\mathsf{true},\mathsf{true}\rangle`, a packet by Σ-Intro, since $`\mathsf{true}:T(\mathsf{true})\equiv\mathsf{Bool}`. Snd-Any with $`b=\mathsf{false}` gives $`\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle` the type $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`, so the reply may be applied to the signal $`\mathsf{true}`, and the call has the type $`\mathsf{Bool}`. Execution disagrees:
 
 $$`(\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle)\ \mathsf{true}\ \to_v\ \mathsf{true}\ \mathsf{true}`
 
-The term $`\mathsf{true}\ \mathsf{true}` is not a value and no rule applies, the stuck term of Chapter 3 and Section 5.7. The packet says that its answer is a Boolean, and the mistaken rule let a caller read that answer as a function.
+The term $`\mathsf{true}\ \mathsf{true}` is not a value and no rule applies, the stuck term of Chapter 3 and Section 5.7. The packet says that its reply is a Boolean, and the mistaken rule let a caller read that answer as a function.
 
 As in Section 5.7, the mistaken rule is added beside the correct one, so that every correct derivation survives: the companion file `DTBook/Demo/Ch06.lean` defines `HasBadSnd`, a copy of `Has` with the extra rule, and `ofHas` sends each derivation of `Has` to the copy. Section 6.5 derives the stuck call in it. This shows that the mistaken rule breaks the link between types and execution, not that the correct rules keep it, which would be the safety theorem of Section 5.10.
 
@@ -247,7 +247,7 @@ example : Has [] (.snd (.pair (.lit false) flipBit))
     arr_bool_typed
 ```
 
-The execution of Example 6.1 is a step sequence, as in Section 5.6 (Exercise 6.1 asks for a packet whose answer is already computed). `.pairR` lifts the call of the reader into the pair, and `.lit` proves that the left component is a value:
+The execution of Example 6.1 is a step sequence, as in Section 5.6 (Exercise 6.1 asks for a packet whose reply is already computed). `.pairR` lifts the call of the reader into the pair, and `.lit` proves that the left component is a value:
 
 ```lean -keep
 theorem consume_true :
@@ -368,7 +368,7 @@ theorem pair_step_typed :
 end Dep
 ```
 
-The consumer of $`\langle m,\mathsf{read}\ m\rangle` runs in nine steps, four in the pair and five in the consumer; $`m` is computed twice, since both components mention it (Exercise 6.1 runs a variant whose answer is already a literal).
+The consumer of $`\langle m,\mathsf{read}\ m\rangle` runs in nine steps, four in the pair and five in the consumer; $`m` is computed twice, since both components mention it (Exercise 6.1 runs a variant whose reply is already a literal).
 
 *Trap: Lean's η is not the book's η.* Section 6.5 showed that in Lean $`p=\langle p.1,p.2\rangle` holds by `rfl` for every $`p`, even for a variable. The conversion of this book has no rule that replaces $`p` itself by the rebuilt pair $`\langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle`. Its computation rules for pairs, $`\mathsf{fst}\ \langle a,b\rangle\equiv a` and $`\mathsf{snd}\ \langle a,b\rangle\equiv b`, apply only when the term is a pair. Each projection of the rebuilt pair does convert: $`\mathsf{fst}\ \langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle\equiv\mathsf{fst}\ p`, so $`T(\mathsf{fst}\ p)\equiv T(\mathsf{fst}\ \langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle)` by congruence of the conditional. What is missing is a rule for $`p` itself, so in an arbitrary type we may not replace $`p` by the rebuilt pair. Chapter 7's identity type can state the equation $`p=\langle\mathsf{fst}\ p,\mathsf{snd}\ p\rangle`; $`\mathsf{refl}\ p` does not prove it here. That no chain of conversions relates $`p` to the rebuilt pair is a statement about all derivations, which needs properties of conversion, such as confluence, that this book does not prove. Lean confirms the two positive facts and that the two syntax trees differ:
 
@@ -436,13 +436,13 @@ end LeanPairs
 
 A `Fin 3` has three elements, so `Fin n` bounds an index by the length in its type. The dependent pair is the same construct for two modes and for every length. What changes is the number of cases a consumer needs: the consumer of Section 6.3 has one branch for each of its two tags, while `lastOf` treats infinitely many tags by two cases, `0` and `n + 1`.
 
-# 6.8 Boundary Cases
+# 6.8 Edge Cases and Limits
 %%%
 tag := "ch06-v2-s8"
 number := false
 %%%
 
-The first limit is the one that motivates Chapter 7. A consumer works for a packet of any mode, but two modes that are equal under different names cannot exchange their answers. Take two Boolean variables $`b` and $`c` that we know to agree. An answer $`r:T(b)` does not have the type $`T(c)`: neither computation equation of the conditional applies to a variable, so the rules give no conversion between $`T(b)` and $`T(c)` (that none exists is a statement about all derivations, which we do not prove), and Σ-Intro cannot accept $`r` as the answer of $`\langle c,r\rangle:\mathsf{Packet}`, whereas $`\langle b,r\rangle` is fine. Moving $`r` along the equality of $`b` and $`c` needs evidence and a function that uses it, which Chapter 7 builds.
+The first limit is the one that motivates Chapter 7. A consumer works for a packet of any mode, but two modes that are equal under different names cannot exchange their replies. Take two Boolean variables $`b` and $`c` that we know to agree. An answer $`r:T(b)` does not have the type $`T(c)`: neither computation equation of the conditional applies to a variable, so the rules give no conversion between $`T(b)` and $`T(c)` (that none exists is a statement about all derivations, which we do not prove), and Σ-Intro cannot accept $`r` as the reply of $`\langle c,r\rangle:\mathsf{Packet}`, whereas $`\langle b,r\rangle` is fine. Moving $`r` along the equality of $`b` and $`c` needs evidence and a function that uses it, which Chapter 7 builds.
 
 The following cases test the definitions at their edges.
 
@@ -509,3 +509,5 @@ Later chapters use these constructs without further explanation.
 :::
 
 The exercise sheet, the homework sheet and their solutions for this chapter are separate Lean files, offered in the panel below the chapter.
+
+The rules follow Samuel Mimram's _Program = Proof_, [§8.3.4 “Dependent sums”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395), pp. 395–396, whose pairs are eliminated by a pattern-matching construct; our projections follow the Agda definitions of [§6.5.8 “Σ-types”](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312), p. 312, where the second projection has the type $`B\ (\mathsf{proj}_1\ s)`.

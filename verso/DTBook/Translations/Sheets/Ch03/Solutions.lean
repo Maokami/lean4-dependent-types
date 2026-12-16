@@ -143,7 +143,7 @@ theorem beta_preserves (h : HasType Γ (.app (.lam b) v) B) :
     cases hf with
     | lam hb => exact ha.inst hb
 
-/-! ## 과제 3.11 -/
+/-! ## 과제 3.11 (선택) -/
 
 def omegaTm : Tm :=
   .app (.lam (.app (.var 0) (.var 0))) (.lam (.app (.var 0) (.var 0)))
@@ -174,7 +174,7 @@ theorem omega_diverges : ¬ Halts omegaTm := by
   subst_vars
   cases hv
 
-/-! ## 과제 3.12 -/
+/-! ## 과제 3.12 (선택) -/
 
 -- 첫째 절: `flip`은 값이므로 빈 경로로 멈춘다. 둘째 절: 좋은 인자는 리터럴 `b`에 도달한다. 그 경로를 올리면 적용이 `flip b`에 도달하고, β 한 걸음과 조건식 한 걸음이 리터럴 `!b`를 준다.
 theorem good_flip : Good (.arr .bool .bool) flipBit := by

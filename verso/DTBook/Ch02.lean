@@ -1,5 +1,6 @@
 import VersoManual
 import DTBook.Disclosure
+import DTBook.Ch01
 import DTBook.Lang.SimpleMeta
 import DTBook.Demo.Ch02
 open Verso.Genre Manual
@@ -22,7 +23,7 @@ number := false
 
 *Lean 4* · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) (renaming, weakening, substitution) · [DTBook.Demo.Ch02](lean/Ch02.html) (determinism) · [All Lean sources](lean/index.html)
 
-If the conditional of Chapter 1 is a circuit with its input wire soldered in place, a lambda leaves the input terminal open. This lets us reuse the circuit, for example with the old signal $`m`. The connection is made by substitution. Its difficult case is a wire that passes through a second function: the inner function has an input terminal of its own, and the two must stay distinct. To see both the calculation and its typing, we will run one call and build a separate derivation for it. The treatment of binding, evaluation order and simple types follows Benjamin C. Pierce's _Types and Programming Languages_ ([§§5.1, 5.3, 6.1–6.3 and 9.1–9.3](https://www.cis.upenn.edu/~bcpierce/tapl/)); we use simultaneous substitutions and leave parameter types off the term syntax. For the presentation of typing trees and individual execution steps, see _The Hitchhiker's Guide to Logical Verification_, [§1.3, pp. 6–7](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16) and [§9.5, pp. 137–138](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147).
+How can we invert any signal with the same program? A function puts a parameter in the condition slot, so the signal arrives only at the call. We will compute the call by substitution, see how indices avoid capture, and derive its simple type.
 
 # 2.1 Giving the Input a Name
 %%%
@@ -277,6 +278,16 @@ The equation `subApp` pushes substitution on an application down to its two chil
     sub σ (Tm.app f a) = Tm.app (sub σ f) (sub σ a) := rfl
 ```
 
+`simp only [subApp]` uses the displayed application equation alone. Use it when you want to see the one rewrite that pushes substitution to the two children of an application.
+
+```lean
+example (σ : Nat → Tm) (f a : Tm)
+    (h : Tm.app (sub σ f) (sub σ a) = t) :
+    sub σ (Tm.app f a) = t := by
+  simp only [subApp]
+  exact h
+```
+
 Composition equations can expand a compact substitution into much larger terms. Allowing both orientations can send the simplifier back to the original expression. Apply such equations explicitly with `rw` when needed.
 
 A context has type `List Ty`. Write `[]` for an empty list and `A :: Γ` to put `A` at its head. The annotation `(e : T)` asks Lean to check `e` at type `T`. The following lookup instances exhibit Here and There, including a lookup past a newer Boolean.
@@ -394,6 +405,111 @@ example :
   ⟨Tm.app flipBit (Tm.lit true),
     ⟨flipInputFirst, flipInputBeta⟩⟩
 ```
+
+## Inversion Lemmas and Simplification
+%%%
+tag := "ch02-v2-s10"
+number := false
+%%%
+
+The case analysis of §1.6 and §1.7 can be handed to Lean. An *inversion lemma* says, in one equivalence, which derivations can end a given shape of conclusion. The tactic `simp` rewrites a goal with equations and equivalences until none applies, and a lemma marked `@[simp]` joins its default set. If we mark the right inversion lemmas, `simp` rewrites a step of a concrete circuit into its premise or into a simple equation.
+
+```lean
+@[simp] theorem IfStep.lit_iff :
+    IfStep (Tm.lit b) u ↔ False := by
+  apply Iff.intro
+  · intro h
+    exact absurd h IfStep.lit_no_step
+  · intro h
+    cases h
+
+@[simp] theorem IfStep.true_iff :
+    IfStep (Tm.ite (Tm.lit true) t e) u ↔ u = t := by
+  apply Iff.intro
+  · intro h
+    cases h with
+    | iteTrue => rfl
+    | iteCond h' => exact absurd h' IfStep.lit_no_step
+  · intro h
+    cases h
+    exact IfStep.iteTrue
+
+@[simp] theorem IfStep.false_iff :
+    IfStep (Tm.ite (Tm.lit false) t e) u ↔ u = e := by
+  apply Iff.intro
+  · intro h
+    cases h with
+    | iteFalse => rfl
+    | iteCond h' => exact absurd h' IfStep.lit_no_step
+  · intro h
+    cases h
+    exact IfStep.iteFalse
+
+@[simp] theorem IfStep.cond_iff :
+    IfStep (Tm.ite c t e) (Tm.ite c' t e) ↔
+      IfStep c c' := by
+  apply Iff.intro
+  · intro h
+    cases h with
+    | iteCond h' => exact h'
+  · intro h
+    exact IfStep.iteCond h
+
+@[simp] theorem IfStep.nested_lit_iff :
+    IfStep (Tm.ite (Tm.ite a b c) t e) (Tm.lit d) ↔
+      False := by
+  apply Iff.intro
+  · intro h
+    cases h
+  · intro h
+    cases h
+```
+
+The five lemmas say, in order: a literal has no step; a conditional whose condition is $`\mathsf{true}` steps to its then-branch and to nothing else; the same for $`\mathsf{false}` and the else-branch; a step that keeps both branches comes from a step of the condition; and a conditional whose condition is a conditional does not step to a literal. The second and third carry Theorem 1.3 for their shape. Each proof has two directions: `apply Iff.intro` leaves one goal for each, and the bullet `·` focuses on the first remaining goal until the indented block under it has closed it. In `true_iff` the second direction assumes `h : u = t` and replaces `u` by `t` with `cases h`, after which the goal is the axiom.
+
+With these lemmas, when `simp` meets a goal that matches a registered left side, it replaces the conclusion by its premise or by a simpler equation, as `apply` did in §1.6. We write the circuits out in full. The names `nestedIf` and `reducedIf` are definitions, and the lemmas can match their trees only after the definitions are unfolded. To work with the names, pass the definitions to `simp`, as in the substitution example above.
+
+```lean
+example : IfStep
+    (Tm.ite
+      (Tm.ite (Tm.lit false) (Tm.lit false) (Tm.lit true))
+      (Tm.lit false) (Tm.lit true))
+    (Tm.ite (Tm.lit true) (Tm.lit false)
+      (Tm.lit true)) := by
+  simp
+
+example : ¬ IfStep
+    (Tm.ite (Tm.lit true) (Tm.lit false) (Tm.lit true))
+    (Tm.lit true) := by
+  simp
+
+example : ¬ IfStep
+    (Tm.ite
+      (Tm.ite (Tm.lit false) (Tm.lit false) (Tm.lit true))
+      (Tm.lit false) (Tm.lit true))
+    (Tm.lit false) := by
+  simp
+```
+
+In the first example, `cond_iff` turns the goal into `IfStep m (Tm.lit true)`, with `m` written out, `false_iff` turns it into `Tm.lit true = Tm.lit true`, and `simp` closes that equation by reflexivity. In the second, `true_iff` gives `Tm.lit true = Tm.lit false`; comparing the arguments of `Tm.lit` turns it into `true = false`, which is false. In the third, `nested_lit_iff` rewrites the goal to `¬ False`. No case analysis is written by hand.
+
+Where does the unfolding stop? Only where no lemma matches. If the condition is an unknown term `c`, a variable of the metalanguage, none of the five lemmas has a left side that matches the goal, and `simp` can do nothing:
+
+```lean -keep +error
+example (c t e : Tm) : IfStep (Tm.ite c t e) e := by
+  simp
+```
+
+The error is “`simp` made no progress”, and it is the right answer. Without the shape of `c` we cannot tell which selection rule would apply, and the goal is not provable from this information alone. If the condition is $`\mathsf{true}`, If-True selects `t`, and then the goal holds only when `t` and `e` are equal. If we know that the condition is $`\mathsf{false}`, as `hc` says below, If-False applies. The tactic `cases hc` replaces `c` by `Tm.lit false`, and then `simp` can use `false_iff`:
+
+```lean
+example (c t e : Tm) (hc : c = Tm.lit false) :
+    IfStep (Tm.ite c t e) e := by
+  cases hc
+  simp
+```
+
+Three cautions go with this tool. A lemma marked `@[simp]` must be proved, not assumed: an unproved rewrite makes every later `simp` proof as unreliable as the lemma. A simp lemma should rewrite toward something simpler. Each lemma above turns a step into a statement about its parts or into an equation, so `simp` terminates on concrete circuits, whereas a lemma whose new goal matches the same rule again can repeat until `simp` reaches its limit. And a closed goal leaves a proof term, but the script does not show which constructors it used, so to understand a single step we prefer the explicit proofs of §1.6.
 
 # 2.7 Weakening and Type-Preserving Substitution
 %%%
@@ -549,8 +665,8 @@ Later chapters use these constructs without further explanation.
   * Constructs a Lean function with argument `x` and result expression `e`.
   * 2.6
 *
-  * `simp [f]`
-  * Simplifies with the usual rules and the equations of `f`.
+  * `simp`, `simp [f]`, `simp only [f]`, `@[simp]`, `·`
+  * Simplify with the default rules, add or select rules, register an equation, or focus one goal.
   * 2.6
 *
   * `rw [h]`, `rw [← h]`
@@ -583,3 +699,5 @@ Later chapters use these constructs without further explanation.
 :::
 
 The exercise sheet, the homework sheet and their solutions are separate Lean files, offered in the panel below the chapter.
+
+The treatment of binding, evaluation order and simple types follows Benjamin C. Pierce's _Types and Programming Languages_ ([§§5.1, 5.3, 6.1–6.3 and 9.1–9.3](https://www.cis.upenn.edu/~bcpierce/tapl/)); we use simultaneous substitutions and leave parameter types off the term syntax. For the presentation of typing trees and individual execution steps, see _The Hitchhiker's Guide to Logical Verification_, [§1.3, pp. 6–7](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=16) and [§9.5, pp. 137–138](https://classes.cs.uchicago.edu/archive/2026/spring/32001-1/docs/hitchhikers_guide_2026.pdf#page=147).

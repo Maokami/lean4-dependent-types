@@ -23,15 +23,17 @@ number := false
 
 *Lean 4* · [DTBook.Demo.Ch09](lean/Ch09.html) (`core_sound`, `infer_sound`, `check_sound`) · [DTBook.Demo.Ch08](lean/Ch08.html) · [All Lean sources](lean/index.html)
 
-# 9.1 Trusting a Yes
+What evidence does a successful check leave behind? A successful run on the annotated signal reader contains the information needed to rebuild its typing derivation. We follow the run to prove soundness, then examine why a rejected run alone does not settle whether a derivation exists.
+
+# 9.1 What Soundness Promises
 %%%
 tag := "ch09-v2-s1"
 number := false
 %%%
 
-If Chapter 8 built the checker, this chapter proves that whenever it accepts a term, the rules of Chapters 4–7 give that term the same type. The typing rules are idealised inspection reports, and the checker is the program that writes such reports; soundness says that every report the program signs could have been written by hand, one rule at a time. Theorems 9.1 and 9.2 answer Part 3's question, whether we may trust the programs that the checker accepts. The method has a precedent in _The Hitchhiker's Guide to Logical Verification_. In §10.3, p. 144, it explains what soundness of a Hoare logic with respect to the big-step semantics means: whenever a triple is derivable, every execution satisfies it. In §11.7, p. 158, it validates a denotational semantics against the big-step one. A second description of a language is trusted once it is proved to agree with the first. Löh, McBride and Swierstra, whose checker Chapter 8 followed, present their implementation “as a vehicle for explanation” and leave proofs that an implementation is correct to other work ([§6, p. 1030](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=30)). This chapter supplies that proof for our checker.
+Theorems 9.1 and 9.2 recover the derivations from successful synthesis and checking.
 
-Read soundness as “if the checker says yes, a report exists.” Its converse, *completeness*, reads “if a report exists, the checker says yes.” The two run in opposite directions between a function and a relation. Soundness starts from an answer of the function `Dep.Check.infer` and produces a derivation of the relation `Has`. Completeness would start from a derivation and predict an answer. This book proves the first direction only. Section 9.7 reads rejections, and Section 9.8 explains why completeness needs more than this book has.
+Read soundness as “if the checker says yes, a typing derivation exists.” Its converse, *completeness*, reads “if a typing derivation exists, the checker says yes.” The two run in opposite directions between a function and a relation. Soundness starts from an answer of the function `Dep.Check.infer` and produces a derivation of the relation `Has`. Completeness would start from a derivation and predict an answer. This book proves the first direction only. Section 9.7 reads rejections, and Section 9.8 explains why completeness needs more than this book has.
 
 The promised derivation has the very type the checker returned, or the very expected type the caller wrote, not merely a convertible one. It lives in the context that the caller supplied, and the theorem also certifies that this context is well formed.
 
@@ -393,7 +395,7 @@ theorem checker_accepts_part2_examples :
 end Dep.Check
 ```
 
-# 9.7 Reading a Rejection
+# 9.7 What a Rejection Tells Us
 %%%
 tag := "ch09-v2-s7"
 number := false
@@ -504,3 +506,5 @@ The following constructs take apart the answers of a function and check what a p
 :::
 
 The exercise sheet, the homework sheet and their solutions for this chapter are separate Lean files, offered in the panel below the chapter.
+
+The method has a precedent in _The Hitchhiker's Guide to Logical Verification_. In §10.3, p. 144, it explains what soundness of a Hoare logic with respect to the big-step semantics means: whenever a triple is derivable, every execution satisfies it. In §11.7, p. 158, it validates a denotational semantics against the big-step one. A second description of a language is trusted once it is proved to agree with the first. Löh, McBride and Swierstra, whose checker Chapter 8 followed, present their implementation “as a vehicle for explanation” and leave proofs that an implementation is correct to other work ([§6, p. 1030](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=30)). This chapter supplies that proof for our checker.
