@@ -406,6 +406,31 @@ The fourth rejection is $`\mathsf{U}_0:\mathsf{U}_0`. Checking synthesizes $`\ma
 
 These cases separate three questions. Did the checker accept the term? That is a computation, decided by `rfl`. Is there a derivation? A yes settles it by Theorems 9.1 and 9.2, and the first example shows that a no does not. Is there no derivation? That needs an argument about all derivations, which for this language passes through conversion as a whole. Section 8.6 warned against reading `exhausted` as `mismatch`; soundness adds that neither answer proves that a derivation does not exist.
 
+Compare the calls in this section with a failed comparison of the Boolean type and the lowest universe. Here `compare` finishes its traversals and sees different trees, so it returns `mismatch`. That observation alone leaves open whether some chain of conversions connects the inputs. In contrast, `infer` on the bare reader returns `mismatch` at the λ without needing to compare types at all. A run that returns `exhausted` reached a budget limit. For this particular reader the successful check in Section 9.6 has enough budget, but a report of exhaustion by itself gives no assurance that another run will succeed.
+
+*What the book guarantees.* The results connect the small language’s execution rules to the dependent language’s typing rules and checker. Each row points to the argument you can check.
+
+:::table +header
+*
+  * What we checked
+  * Where to check it
+*
+  * In the simple language, a closed typed term is a value or takes a step. Each step preserves its type in the same context. After any finite run from a closed typed term the result is still a value or can step.
+  * [Progress (3.2)](chapter-03/index.html#ch03-v2-s4), [preservation (3.3)](chapter-03/index.html#ch03-v2-s5), [type safety (3.4)](chapter-03/index.html#ch03-v2-s7).
+*
+  * In the simple language, a closed typed term has a finite execution to a value (weak normalization).
+  * [Corollary 3.10](chapter-03/index.html#ch03-v2-s8).
+*
+  * In the dependent language, adding a fresh assumption preserves typing with indices shifted. A well-typed substitution preserves typing, substituting in both the term and its type.
+  * [Section 5.7](chapter-05/index.html#ch05-v2-s7): `Has.weaken`, `Has.subst` and the single-substitution Lemma 5.4.
+*
+  * A successful comparison supplies a proof of conversion. Successful synthesis supplies a well-formed context and a typing derivation at the returned type. Successful checking also classifies the expected type in a universe.
+  * [Comparison (Definition 8.3)](chapter-08/index.html#ch08-v2-s5) and [Theorems 9.1 and 9.2](chapter-09/index.html#ch09-v2-s2).
+*
+  * For the dependent language, confluence, execution safety, normalization, decidability of conversion, checker completeness and consistency remain open in this book.
+  * [Section 5.10](chapter-05/index.html#ch05-v2-s10) and [Section 9.8](chapter-09/index.html#ch09-v2-s8).
+:::
+
 # 9.8 Beyond This Book: Completeness
 %%%
 tag := "ch09-v2-s8"
