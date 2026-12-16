@@ -11,7 +11,7 @@ from editions import render, titles, update_pages, write_legacy_chapter_notices
 from korean_site import publish
 from lean_playground import enhance_lean_playground
 from lean_sources import write_lean_sources
-from polish import polish_page
+from polish import apply_moved_anchors, polish_page
 from study import finish_chapters
 from translation import CHAPTERS
 from workbook import write_starters
@@ -141,6 +141,7 @@ def build(partial=False):
                 # Korean translation waiting pages omit the head tags.
                 html = html.replace("<title>", f"{meta}<title>", 1)
             page.write_text(html, encoding="utf-8")
+        apply_moved_anchors(stage, ROOT / "moved-anchors.json")
         destination = site / "html-multi"
         if destination.exists():
             destination.rename(out / "previous")
