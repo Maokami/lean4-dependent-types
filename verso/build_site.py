@@ -89,6 +89,39 @@ def partial_root(work, present):
     return work / "RenderPartial.lean"
 
 
+def apply_edition_moves(stage, mapping, untranslated):
+    if not untranslated or not mapping.exists():
+        apply_moved_anchors(stage, mapping)
+        return
+
+    def apply_one_edition(root, mapping_file, view):
+        # The managed API expects two editions. Point both paths at this edition
+        # so it supplies the same validation and writes the same script to each.
+        view.mkdir()
+        for entry in root.iterdir():
+            if entry.name != "ko":
+                (view / entry.name).symlink_to(entry.resolve())
+        (view / "ko").symlink_to(".", target_is_directory=True)
+        apply_moved_anchors(view, mapping_file)
+
+    with TemporaryDirectory(dir=stage.parent) as temporary:
+        work = Path(temporary)
+        # Validate the complete, unfiltered table in English before using it.
+        apply_one_edition(stage, mapping, work / "english")
+        unavailable = {f"chapter-{n:02}" for n in untranslated}
+        unavailable_pages = {path for chapter in unavailable
+                             for path in (f"{chapter}/", f"{chapter}/index.html")}
+        moves = json.loads(mapping.read_text(encoding="utf-8"))
+        korean_moves = {
+            chapter: {anchor: target for anchor, target in targets.items()
+                      if target.partition("#")[0] not in unavailable_pages}
+            for chapter, targets in moves.items() if chapter not in unavailable
+        }
+        korean_mapping = work / "korean-moves.json"
+        korean_mapping.write_text(json.dumps(korean_moves), encoding="utf-8")
+        apply_one_edition(stage / "ko", korean_mapping, work / "korean")
+
+
 def build(partial=False):
     commit = source_commit()
     site = ROOT / "site"
@@ -106,7 +139,7 @@ def build(partial=False):
             # Let readers zoom.
             page.write_text(page.read_text().replace(', minimum-scale=1, maximum-scale=1', ''))
         update_pages(stage)
-        publish(stage, out)
+        untranslated = publish(stage, out)
         finish_chapters(stage, titles(), commit)
         for page in [stage / "index.html", stage / "ko/index.html", *stage.glob("*/index.html"), *stage.glob("ko/*/index.html")]:
             if not page.is_file():
@@ -141,7 +174,7 @@ def build(partial=False):
                 # Korean translation waiting pages omit the head tags.
                 html = html.replace("<title>", f"{meta}<title>", 1)
             page.write_text(html, encoding="utf-8")
-        apply_moved_anchors(stage, ROOT / "moved-anchors.json")
+        apply_edition_moves(stage, ROOT / "moved-anchors.json", untranslated)
         destination = site / "html-multi"
         if destination.exists():
             destination.rename(out / "previous")

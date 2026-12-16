@@ -242,3 +242,4 @@ def publish(site, work):
     (out / 'index.html').write_text(edition_link(korean_home, 'index.html', 'English', 'en'))
     english_home = format_first_exercise(format_home_title(english))
     home.write_text(edition_link(english_home, 'ko/index.html', '한국어', 'ko'))
+    return set(states) - available

@@ -98,7 +98,7 @@ class TranslationTests(unittest.TestCase):
             with patch.object(korean_site, 'state', lambda n: 'stale' if n == 1 else 'missing'), patch.object(
                     korean_site, 'titles', return_value=names), patch.object(
                     editions, 'chapter_link', lambda n: f'chapter-{n:02}/index.html'):
-                korean_site.publish(site, site)
+                self.assertEqual(korean_site.publish(site, site), set(translation.CHAPTERS))
             outdated = (site / 'ko/chapter-01/index.html').read_text()
             self.assertIn('번역 갱신 대기', outdated)
             self.assertIn('href="../../chapter-01/index.html"', outdated)
