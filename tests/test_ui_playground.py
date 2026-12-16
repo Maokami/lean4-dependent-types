@@ -1,17 +1,41 @@
 import os
 import sys
 import unittest
+from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "verso"))
 import check_study
 import lean_playground
 import lean_sources
 import polish
+import sheets
 import study
 import workbook
+
+
+class SheetPanelRows(HTMLParser):
+    """Collect the links in each list item of a sheet panel fixture."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.rows = []
+        self.current_row = None
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "li":
+            self.current_row = []
+            self.rows.append(self.current_row)
+        elif tag == "a" and self.current_row is not None:
+            self.current_row.append(dict(attrs))
+
+    def handle_endtag(self, tag):
+        if tag == "li":
+            self.current_row = None
 
 
 class UiPlaygroundIntegrationTests(unittest.TestCase):
@@ -117,6 +141,60 @@ class UiPlaygroundIntegrationTests(unittest.TestCase):
                     self.assertNotIn('lean-card-actions', ch2_html)
                     self.assertNotIn('lean-playground-btn', home_en)
                     self.assertNotIn('lean-playground-btn', home_ko)
+
+    def test_chapter_sheets_keep_downloads_and_offer_playground_only_when_configured(self):
+        playground = "https://playground.example"
+        book_site = "https://book.example/dependent-types/"
+        kinds = ("exercise", "homework", "solutions")
+        for playground_url in ("", playground):
+            with TemporaryDirectory() as tmp:
+                site = Path(tmp)
+                chapters = []
+                for lang, prefix in (("en", ""), ("ko", "ko/")):
+                    for n in range(1, 10):
+                        chapter = site / f"{prefix}chapter-{n:02}"
+                        chapter.mkdir(parents=True)
+                        page = chapter / "index.html"
+                        page.write_text(
+                            f'<html lang="{lang}"><body><main>{sheets.panel(n, lang == "ko")}</main></body></html>',
+                            encoding="utf-8",
+                        )
+                        expected = [
+                            f"lean/{prefix}chapter-{n:02}-{kind}.lean" for kind in kinds
+                        ]
+                        for path in expected:
+                            download = site / path
+                            download.parent.mkdir(parents=True, exist_ok=True)
+                            download.write_text("#check Nat", encoding="utf-8")
+                        chapters.append((lang, n, page, expected))
+
+                with patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": playground_url, "BOOK_SITE_URL": book_site}):
+                    lean_playground.enhance_lean_playground(site)
+
+                for lang, n, page, expected in chapters:
+                    with self.subTest(lang=lang, chapter=n, playground=bool(playground_url)):
+                        rendered = page.read_text(encoding="utf-8")
+                        if not playground_url:
+                            self.assertNotIn(playground, rendered)
+                            self.assertNotIn("data-sheet-playground", rendered)
+                        rows = SheetPanelRows(rendered).rows
+                        self.assertEqual(len(rows), len(kinds))
+                        for kind, path, links in zip(kinds, expected, rows, strict=True):
+                            with self.subTest(sheet=kind):
+                                self.assertEqual(len(links), 2 if playground_url else 1)
+                                download = links[0]
+                                self.assertIn("download", download)
+                                self.assertEqual(download["data-sheet"], kind)
+                                self.assertEqual(download["href"], path)
+                                if playground_url:
+                                    action = links[1]
+                                    self.assertEqual(action["data-sheet-playground"], kind)
+                                    url = urlsplit(action["href"])
+                                    self.assertEqual(url._replace(fragment="").geturl(), playground + "/")
+                                    self.assertEqual(
+                                        parse_qs(url.fragment, strict_parsing=True),
+                                        {"project": ["DTBook"], "url": [book_site + path]},
+                                    )
 
     def test_check_lean_formalization_cards_end_to_end_and_mutations(self):
         for playground_url in ("", "https://plbook-lean.duckdns.org"):

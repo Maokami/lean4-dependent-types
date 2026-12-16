@@ -29,6 +29,12 @@ python3 check_study.py
 
 전체 한국어판만 따로 확인하려면 `lake build textbook-ko && .lake/build/bin/textbook-ko --output /tmp/ko`를 실행한다. 게시용 한국어 페이지는 `build_site.py`가 지문이 최신인 장만 골라 영어판과 같은 문단 주소로 만든다.
 
+## Codespaces
+
+기본 Learner 구성은 `learn/DTBook/Sheets/Ch01/Exercise.lean`을 열고 `learn/`에서 두 판의 시트와 필요한 Lean 모듈을 빌드한다. 한국어 시트는 같은 프로젝트의 `DTBook/Translations/Sheets/`에 있다. `learn/DTBook`은 원고와 실습의 공통 Lean 소스에 연결되므로 어느 경로에서 시트를 열어도 같은 파일을 편집한다.
+
+원고를 빌드할 때는 Codespace를 만들면서 Author 구성을 고른다. 이 구성은 `verso/DTBook.lean`을 열고 `verso/`에서 기존 원고 빌드를 실행한다. Lean 도구 체인은 두 구성에서 공유한다. Verso 의존성을 갱신할 때는 `verso/`와 `learn/`의 Lake 설정 및 잠금 파일을 함께 갱신한다.
+
 ## 관리자 설정
 
 - **Pages 배포.** `.github/workflows/pages.yml`(Publish textbook)은 `main`에 push될 때마다 사이트를 빌드·검사하고 Pages artifact를 올린다. 배포는 저장소 변수 `PAGES_ENABLED`가 `true`일 때만 실행한다. **Settings → Pages → Build and deployment → Source: GitHub Actions**를 켠 뒤 **Settings → Secrets and variables → Actions → Variables**에 `PAGES_ENABLED=true`를 추가한다. 게시 주소가 `https://maokami.github.io/lean4-dependent-types/`가 아니면 `BOOK_SITE_URL`에 끝의 `/`까지 포함한 주소를 넣는다. 문단 링크 복사와 이슈 본문의 문단 주소가 이 값을 쓴다.

@@ -3,6 +3,8 @@
   "code_owner": "@Maokami",
   "default_branch": "main",
   "lean_module": "DTBook",
+  "learner_first_sheet": "DTBook/Sheets/Ch01/Exercise.lean",
+  "learner_project": "learn",
   "profile": "verso-translated",
   "repository": "Maokami/lean4-dependent-types",
   "schema_version": 1
