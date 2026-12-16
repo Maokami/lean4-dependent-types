@@ -1,4 +1,4 @@
--- English SHA-256: 0bdbad61044412ac50cc295356308e880135eec9382c177f8e2f5345d738d985
+-- English SHA-256: d4fa7643b3c14ebd9a53fd6e70847b6625414322f690c0e60b287fa34173b8b9
 -- Terminology SHA-256: d70454d202322edbd2bcee703983d3b5eec986f9b15248fba1c39c7c0faf0efc
 import VersoManual
 import DTBook.Disclosure
@@ -515,7 +515,7 @@ Lean 판본은 3.6절의 `safety`이며 “값이거나 걸음이 있다” 대�
 
 이 따름정리는 유한 걸음으로 도달한 항이 막히지 않는다는 것만 말하며, 경로가 끝난다고는 말하지 않는다. 이 장의 조각에서는 경로가 실제로 끝나고 3.8절이 이를 보이지만 별개의 정리다. 일반 재귀가 있는 언어(TAPL §11.11)에서는 타입 안전성이 살아남고 종료는 사라진다. 잘 실행되는 프로그램이 모두 타입을 갖는다는 말도 아니다. $`\mathsf{if}\,\mathsf{true}\,\mathsf{then}\,\mathsf{true}\,\mathsf{else}\,\mathsf{flip}`은 $`\mathsf{true}`로 실행되지만 타입이 없다. If가 두 가지에 같은 타입을 요구하기 때문이다.
 
-이 요구에는 대가가 있고, 그 대가가 2부를 연다. 이 책의 장치는 두 모드 중 하나로 응답한다. 즉시 모드에서는 불 값 $`\mathsf{true}`를, 질의 모드에서는 함수 $`\mathsf{flip}`을 돌려준다. 모드 $`b`로 응답을 고르는 함수는 $`\lambda b.\,\mathsf{if}\,b\,\mathsf{then}\,\mathsf{true}\,\mathsf{else}\,\mathsf{flip}`일 것이다. 1부는 이 함수에 어떤 타입도 줄 수 없다.
+이 요구에는 대가가 있고, 그 대가가 2부를 연다. 신호 판독기에는 두 모드가 있다. 즉시 모드에서는 불 값 $`\mathsf{true}`를, 질의 모드에서는 함수 $`\mathsf{flip}`을 돌려준다. 모드 $`b`로 응답을 고르는 함수는 $`\lambda b.\,\mathsf{if}\,b\,\mathsf{then}\,\mathsf{true}\,\mathsf{else}\,\mathsf{flip}`일 것이다. 1부는 이 함수에 어떤 타입도 줄 수 없다.
 
 ```lean
 theorem reader_untypable : ¬ ∃ A, HasType []

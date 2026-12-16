@@ -15,7 +15,7 @@ Look up a term in the part where you first met it. Each row gives the English te
 * [Part 2 · Types That Depend on Values](glossary/index.html#glossary-part-2) covers computation in types, dependent functions and pairs, and identity.
 * [Part 3 · A Type Checker](glossary/index.html#glossary-part-3) covers the checker and what its answers mean.
 
-*Spelling notes.* `constructor` is also the name of a Lean tactic; where a command is typed, keep the English spelling. A judgment is a proposition and a derivation is its evidence. When you speak of soundness or completeness, say which computation and which judgment are being connected.
+*Spelling notes.* `constructor` is also the name of a Lean tactic; where a command is typed, keep the English spelling. The signal reader (신호 판독기) returns a reply (응답). In query mode (질의 모드), that reply is a function. A judgment is a proposition and a derivation is its evidence. When you speak of soundness or completeness, say which computation and which judgment are being connected.
 
 # Part 1 · Execution and Types
 %%%

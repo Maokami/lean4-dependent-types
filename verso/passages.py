@@ -82,6 +82,8 @@ PUBLISHED_PASSAGE_IDS = {
     'ch08-v2-s9-p-0ac6c13f99bf': 'ch08-v2-s9-p-d19c38d1600e',
     'ch09-v2-p-9ac36e80c60f': 'ch09-v2-s1-p-cf325c36bbce',
     'ch09-v2-s1-p-88380d81f600': 'ch09-v2-s1-p-4ed4145523fe',
+    'ch03-v2-s7-p-2280845405e1': 'ch03-v2-s7-p-69231de0b439',
+    'ch03-v2-s7-p-8f58df176987': 'ch03-v2-s7-p-da3e9b0b66b1',
 }
 
 
