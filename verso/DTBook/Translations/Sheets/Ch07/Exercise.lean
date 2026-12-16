@@ -32,4 +32,24 @@ theorem moveReply_twice_runs :
     Steps (moveReply (.lit false) (.refl (.lit false))
       (.transport (T (.var 0)) (.refl (.lit false)) flipBit)) (.pair (.lit false) flipBit) := sorry
 
+/-! ## 연습 7.3 (반사성 증거를 수송하기)
+
+열린 끝점 `b`, `c`에 대해 주어진 가족 `P(x) = Id(x,b)`와 출발점의 증거
+`refl b`를 쓴다. 두 인스턴스를 먼저 적고 Transport의 전제를 모은다.
+과제 7.5에서는 항을 직접 만들고 타입을 유도한다. -/
+
+theorem transportRefl_reverse (hb : Has Γ b .bool)
+    (hh : Has Γ h (.id .bool b c))
+    (family : Has (.bool :: Γ) (.id .bool (.var 0) (ren Nat.succ b)) (.univ 0)) :
+    Has Γ (.transport (.id .bool (.var 0) (ren Nat.succ b)) h (.refl b)) (.id .bool c b) := sorry
+
+/-! ## 연습 7.4 (패킷의 태그 바꾸기)
+
+열린 모드 `b`, `c`에 대해 저장한 응답 `r : T(b)`와 증거 `h : Id(b,c)`가 있다.
+태그가 `c`인 패킷을 Σ-Intro로 유도한다. 쌍을 만들기 전에 옮긴 응답의 타입을 적는다. -/
+
+theorem transportPacket_typed (hc : Has Γ c .bool)
+    (hh : Has Γ h (.id .bool b c)) (hr : Has Γ r (T b)) :
+    Has Γ (.pair c (.transport (T (.var 0)) h r)) Packet := sorry
+
 end Dep

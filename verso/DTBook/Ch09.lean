@@ -143,6 +143,8 @@ $$`\dfrac{\dfrac{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:T(\mathsf{false})\qqu
 
 The instance of the constant codomain $`\mathsf{Bool}` is $`\mathsf{Bool}`. This is the derivation that Section 5.4 described for the unannotated call, with the annotation rule Ann above the inner application and the conversion $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}` of Theorem 4.3 as the middle premise of Conv.
 
+Homework 8.4 adds a send form at the checker’s entry point. It delegates ordinary terms to `infer`, but sends the pair with an annotated reader directly to `check` at `Packet`. Its equations fix the returned answer for every context and budget. To turn a successful extension run into a derivation, one would then apply checking soundness to the pair. The function version used in Section 9.7 instead writes sending as an annotated lambda applied to a mode. The ordinary synthesis rule exposes and classifies the product, then checks the argument at its domain. Its soundness proof uses these results to assemble the application derivation. In both cases, the typing conclusion depends on the corresponding run succeeding.
+
 # 9.4 The Remaining Cases
 %%%
 tag := "ch09-v2-s4"
@@ -373,6 +375,24 @@ end Dep.Check
 
 The second example also recovers the well-formedness of the context: the oldest assumptions $`b` and $`c` are Booleans, the evidence type $`\mathrm{Id}_{\mathsf{Bool}}(b,c)` is classified in their context, and $`T(b)` is classified in the context that includes $`h`. Chapter 7 assumed that this context made sense, and here a single run of `context` establishes it.
 
+*Which inputs does the checker accept?* A checker that always returns `mismatch` satisfies the implications about successful runs in Theorems 9.1 and 9.2 vacuously. The following equalities show that our checker does return successes. They cover the reader at its signature, the consumer applied to a concrete packet, and the transported reply packaged at its destination. The consumer needs a type annotation to synthesize in function position. The reflexivity witness in the transport also needs an annotation so that its identity type can be synthesized.
+
+```lean -keep
+namespace Dep.Check
+
+theorem checker_accepts_part2_examples :
+    check 32 [] read readerSignature = .ok () ∧
+    infer 32 [] (.app (.ann consume (arr Packet .bool))
+      (.pair (.lit false) flipBit)) = .ok .bool ∧
+    check 32 [] (moveReply (.lit true)
+      (.ann (.refl (.lit true))
+        (.id .bool (.lit true) (.lit true)))
+      (.lit true)) Packet = .ok () :=
+  ⟨rfl, rfl, rfl⟩
+
+end Dep.Check
+```
+
 # 9.7 Reading a Rejection
 %%%
 tag := "ch09-v2-s7"
@@ -400,7 +420,7 @@ end Dep.Check
 
 The first rejection concerns a derivable judgment. Synthesis for the bare reader fails at its λ, because a λ has no synthesis rule. Corollary 9.3 nevertheless gives $`\vdash\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b)`. The `mismatch` says that synthesis was the wrong question, not that the reader has no type. The second rejection is the same check as in Corollary 9.3 with the budget $`9`, one less than the smallest that works. An `exhausted` answer says only that the run needed more steps, and Theorem 9.2 makes no claim about it.
 
-The third rejection is the program $`\mathsf{send}=\lambda b.\,\langle b,\mathsf{read}\ b\rangle` from the homework of Chapter 8, annotated with $`\Pi b{:}\mathsf{Bool}.\,\mathsf{Packet}` and applied to $`\mathsf{flip}`. The checker exposes the annotation's product and checks the argument at the domain $`\mathsf{Bool}`. The argument is a λ, and checking a λ needs a product at the head of the expected type, but $`\mathsf{Bool}` has no step and is no product. This is the failed test. The corresponding declarative claim is that $`\mathsf{send}\ \mathsf{flip}` has no type at all. The test does not prove that claim. Suppose a derivation types the application. Inverting the annotation rule and using injectivity of products under conversion, which says that convertible products have convertible domains, we would need a type for $`\mathsf{flip}` convertible to $`\mathsf{Bool}`. A derivation for a λ ends in Π-Intro followed by conversions, so that type would also be convertible to some product, and excluding $`\mathsf{Bool}` there needs confluence again, as does injectivity itself. The execution shows why we want the rejection: the annotation is erased, the outer β step gives $`\langle\mathsf{flip},\mathsf{read}\ \mathsf{flip}\rangle`, Pair-R takes the β step of $`\mathsf{read}` to a case expression on $`\mathsf{flip}`, and Case-Cond cannot step on a λ. The pair is stuck before it becomes a value. The exercise sheet checks the last two states in Lean.
+The third rejection uses the function version of sending from Section 9.3. The program $`\mathsf{send}=\lambda b.\,\langle b,\mathsf{read}\ b\rangle` is annotated with $`\Pi b{:}\mathsf{Bool}.\,\mathsf{Packet}` and applied to $`\mathsf{flip}`. The checker exposes the annotation's product and checks the argument at the domain $`\mathsf{Bool}`. The argument is a λ, and checking a λ needs a product at the head of the expected type, but $`\mathsf{Bool}` has no step and is no product. This is the failed test. The corresponding declarative claim is that $`\mathsf{send}\ \mathsf{flip}` has no type at all. The test does not prove that claim. Suppose a derivation types the application. Inverting the annotation rule and using injectivity of products under conversion, which says that convertible products have convertible domains, we would need a type for $`\mathsf{flip}` convertible to $`\mathsf{Bool}`. A derivation for a λ ends in Π-Intro followed by conversions, so that type would also be convertible to some product, and excluding $`\mathsf{Bool}` there needs confluence again, as does injectivity itself. The execution shows why we want the rejection: the annotation is erased, the outer β step gives $`\langle\mathsf{flip},\mathsf{read}\ \mathsf{flip}\rangle`, Pair-R takes the β step of $`\mathsf{read}` to a case expression on $`\mathsf{flip}`, and Case-Cond cannot step on a λ. The pair is stuck before it becomes a value. The exercise sheet checks the last two states in Lean.
 
 The fourth rejection is $`\mathsf{U}_0:\mathsf{U}_0`. Checking synthesizes $`\mathsf{U}_1` by Univ and compares it with $`\mathsf{U}_0`. Neither tree has a step and the levels differ. The declarative claim that no derivation of $`\vdash\mathsf{U}_0:\mathsf{U}_0` exists is stronger. Any derivation would end in Univ followed by conversions, so it would make $`\mathsf{U}_1` and $`\mathsf{U}_0` convertible, and the homework sheet proves that much in Lean. The last step, that distinct universes are not convertible, is once more a statement about all chains of conversions. The claim matters: Löh, McBride and Swierstra point out that their system, in which the kind of $`*` is $`*`, is unsound because Girard's paradox gives an inhabitant of any type, and that the standard fix is a hierarchy of universes ([§5, p. 1029](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=29)). Chapter 4 built that hierarchy into Univ. The checker respects it, but proving that the rules do needs the theory of Section 9.8.
 
@@ -426,6 +446,9 @@ Compare the calls in this section with a failed comparison of the Boolean type a
 *
   * A successful comparison supplies a proof of conversion. Successful synthesis supplies a well-formed context and a typing derivation at the returned type. Successful checking also classifies the expected type in a universe.
   * [Comparison (Definition 8.3)](chapter-08/index.html#ch08-v2-s5) and [Theorems 9.1 and 9.2](chapter-09/index.html#ch09-v2-s2).
+*
+  * The checker accepts particular closed inputs for the reader, packet consumer and transported reply.
+  * [Section 9.6](chapter-09/index.html#ch09-v2-s6): `checker_accepts_part2_examples`.
 *
   * For the dependent language, confluence, execution safety, normalization, decidability of conversion, checker completeness and consistency remain open in this book.
   * [Section 5.10](chapter-05/index.html#ch05-v2-s10) and [Section 9.8](chapter-09/index.html#ch09-v2-s8).

@@ -33,4 +33,25 @@ theorem moveReply_twice_runs :
     Steps (moveReply (.lit false) (.refl (.lit false))
       (.transport (T (.var 0)) (.refl (.lit false)) flipBit)) (.pair (.lit false) flipBit) := sorry
 
+/-! ## Exercise 7.3 (Transport a reflexivity proof)
+
+With open endpoints `b` and `c`, use the supplied family `P(x) = Id(x,b)`
+and the source proof `refl b`. Write the two instances before assembling
+Transport. Homework 7.5 asks you to build and type the term yourself. -/
+
+theorem transportRefl_reverse (hb : Has Γ b .bool)
+    (hh : Has Γ h (.id .bool b c))
+    (family : Has (.bool :: Γ) (.id .bool (.var 0) (ren Nat.succ b)) (.univ 0)) :
+    Has Γ (.transport (.id .bool (.var 0) (ren Nat.succ b)) h (.refl b)) (.id .bool c b) := sorry
+
+/-! ## Exercise 7.4 (Change a packet’s tag)
+
+With open modes `b` and `c`, you have a stored reply `r : T(b)` and evidence
+`h : Id(b,c)`. Build the Σ-Intro derivation of the packet with tag `c`.
+Give the type of the transported reply before forming the pair. -/
+
+theorem transportPacket_typed (hc : Has Γ c .bool)
+    (hh : Has Γ h (.id .bool b c)) (hr : Has Γ r (T b)) :
+    Has Γ (.pair c (.transport (T (.var 0)) h r)) Packet := sorry
+
 end Dep

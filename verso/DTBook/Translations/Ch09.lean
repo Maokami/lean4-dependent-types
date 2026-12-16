@@ -1,5 +1,5 @@
--- English SHA-256: 93450ff9c352c1c83e86e8d13f72b09160d89a0bfde7c557d501de646ae7e5f5
--- Terminology SHA-256: 144c581ad6e8c545c21188632b0582ff6847eba9cc1ce5a0c4de22b6a8daad5d
+-- English SHA-256: f1c5276a578c85eea88bb4d0332f00a2618d1f68fd1f2a926fe7bc0fdee5ade6
+-- Terminology SHA-256: 00d06b4955a096d5a219bf0d9d3dd954fa281aa3449868b348ebcc069e437ff5
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Demo.Ch09
@@ -144,6 +144,8 @@ $$`\dfrac{\dfrac{\Gamma\vdash f:F\qquad F\equiv\Pi x{:}A.\,B\qquad\Gamma\vdash\P
 $$`\dfrac{\dfrac{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:T(\mathsf{false})\qquad T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}\qquad\vdash\mathsf{Bool}\to\mathsf{Bool}:\mathsf{U}_0}{\vdash(\mathsf{read}:F_r)\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}}\ \textsf{Conv}\qquad\vdash\mathsf{true}:\mathsf{Bool}}{\vdash(\mathsf{read}:F_r)\ \mathsf{false}\ \mathsf{true}:\mathsf{Bool}}\ \Pi\textsf{-Elim}`
 
 상수 공역 $`\mathsf{Bool}`에 인자를 대입해도 $`\mathsf{Bool}` 그대로다. 이것은 5.4절이 주석 없는 호출에 대해 설명한 유도다. 다른 점은 안쪽 적용 위에 주석 규칙 Ann이 있고, 정리 4.3의 변환 $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`이 Conv의 가운데 전제로 들어간다는 것뿐이다.
+
+과제 8.4에서는 검사기의 진입점에 전송 구문을 추가한다. 기존 항은 `infer`에 넘기고, 전송에서 주석 붙은 판독기로 만든 쌍은 `Packet`에서 바로 `check`한다. 명세 등식으로 모든 문맥과 예산에서 반환할 답을 정한다. 확장된 검사기의 성공에서 유도를 얻으려면 쌍의 검사에 건전성 정리를 적용해야 한다. 9.7절에서 쓰는 함수 방식은 전송을 주석 붙은 λ를 모드에 적용하는 식으로 적는다. 기존 합성 규칙은 곱을 드러내고 분류한 뒤 그 정의역에서 인자를 검사한다. 건전성 증명은 그 결과들을 모아 적용 유도를 만든다. 어느 쪽에서든 유도를 얻으려면 해당 실행이 성공해야 한다.
 
 # 9.4 나머지 경우
 %%%
@@ -375,6 +377,24 @@ end Dep.Check
 
 둘째 예는 문맥의 적형성도 되찾는다. 가장 오래된 가정 $`b`와 $`c`는 불 값이고, 검사기는 증거 타입 $`\mathrm{Id}_{\mathsf{Bool}}(b,c)`를 둘의 문맥에서 분류하고, $`T(b)`를 $`h`까지 들어간 문맥에서 분류한다. 7장은 이 문맥이 말이 된다고 가정했지만, 여기서는 `context`를 한 번 실행해 그것을 확인한다.
 
+*검사기는 어떤 입력을 받아들이는가?* 언제나 `mismatch`를 돌려주는 검사기는 성공 응답이 하나도 없으므로 정리 9.1과 9.2의 함의를 자명하게 만족한다. 아래 등식들은 이 책의 검사기가 실제로 성공을 돌려주는 입력을 보여 준다. 판독기를 시그니처에서 검사하고, 소비자를 구체적인 패킷에 적용하고, 수송한 응답을 도착 모드의 패킷에 담는다. 함수 자리에 있는 소비자의 타입을 합성하려면 타입 주석이 필요하다. 수송의 반사성 증거에도 동일성 타입을 합성할 수 있도록 주석을 단다.
+
+```lean -keep
+namespace Dep.Check
+
+theorem checker_accepts_part2_examples :
+    check 32 [] read readerSignature = .ok () ∧
+    infer 32 [] (.app (.ann consume (arr Packet .bool))
+      (.pair (.lit false) flipBit)) = .ok .bool ∧
+    check 32 [] (moveReply (.lit true)
+      (.ann (.refl (.lit true))
+        (.id .bool (.lit true) (.lit true)))
+      (.lit true)) Packet = .ok () :=
+  ⟨rfl, rfl, rfl⟩
+
+end Dep.Check
+```
+
 # 9.7 거부를 읽는 법
 %%%
 tag := "ch09-v2-s7"
@@ -402,7 +422,7 @@ end Dep.Check
 
 첫째 거부는 유도할 수 있는 판단에 관한 것이다. 맨 판독기의 합성은 λ에서 실패한다. λ에는 합성 규칙이 없기 때문이다. 그런데도 따름정리 9.3은 $`\vdash\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b)`를 준다. 이 `mismatch`는 판독기에 타입이 없다는 말이 아니라, 합성이 잘못된 질문이었다는 말이다. 둘째 거부는 따름정리 9.3과 같은 검사를 예산 $`9`로, 곧 통하는 가장 작은 예산보다 하나 적게 실행한 것이다. `exhausted`는 실행에 걸음이 더 필요했다는 것만 말하며, 정리 9.2는 이에 대해 아무것도 주장하지 않는다.
 
-셋째 거부는 8장 과제의 프로그램 $`\mathsf{send}=\lambda b.\,\langle b,\mathsf{read}\ b\rangle`에 $`\Pi b{:}\mathsf{Bool}.\,\mathsf{Packet}`을 주석으로 달고 $`\mathsf{flip}`에 적용한 것이다. 검사기는 주석의 곱을 드러내고 인자를 정의역 $`\mathsf{Bool}`에서 검사한다. 인자는 λ이고, λ를 검사하려면 기대 타입의 머리에 곱이 있어야 한다. 그러나 $`\mathsf{Bool}`은 걸음도 없고 곱도 아니다. 실패한 검사가 이것이다. 이에 대응하는 선언적 주장은 $`\mathsf{send}\ \mathsf{flip}`에 아무 타입도 없다는 것이다. 이 검사는 그 주장을 증명하지 않는다. 적용에 타입을 주는 유도가 있다고 가정하자. 주석 규칙을 거꾸로 읽고, 변환 관계인 두 곱은 정의역도 변환 관계라는 곱의 단사성을 쓰면, $`\mathsf{flip}`에 $`\mathsf{Bool}`과 변환 관계인 타입이 있어야 한다. λ의 유도는 Π-Intro 뒤에 변환이 이어지는 꼴로 끝나므로, 그 타입은 어떤 곱과 변환 관계에 있게 된다. 이때 $`\mathsf{Bool}`을 배제하려면 단사성 자체와 마찬가지로 합류성이 다시 필요하다. 이 거부가 왜 바람직한지는 실행이 보여 준다. 주석이 지워지고, 바깥 β 걸음이 $`\langle\mathsf{flip},\mathsf{read}\ \mathsf{flip}\rangle`을 만들고, Pair-R 아래에서 $`\mathsf{read}`의 β 걸음이 $`\mathsf{flip}`에 대한 case 식을 만든다. 그 뒤 Case-Cond는 λ에서 걸음을 내지 못한다. 쌍은 값이 되기 전에 막힌다. 연습 시트에서 마지막 두 상태를 Lean으로 확인한다.
+셋째 거부에서는 9.3절에서 설명한 함수 방식의 전송을 쓴다. 프로그램 $`\mathsf{send}=\lambda b.\,\langle b,\mathsf{read}\ b\rangle`에 $`\Pi b{:}\mathsf{Bool}.\,\mathsf{Packet}`을 주석으로 달고 $`\mathsf{flip}`에 적용한 것이다. 검사기는 주석의 곱을 드러내고 인자를 정의역 $`\mathsf{Bool}`에서 검사한다. 인자는 λ이고, λ를 검사하려면 기대 타입의 머리에 곱이 있어야 한다. 그러나 $`\mathsf{Bool}`은 걸음도 없고 곱도 아니다. 실패한 검사가 이것이다. 이에 대응하는 선언적 주장은 $`\mathsf{send}\ \mathsf{flip}`에 아무 타입도 없다는 것이다. 이 검사는 그 주장을 증명하지 않는다. 적용에 타입을 주는 유도가 있다고 가정하자. 주석 규칙을 거꾸로 읽고, 변환 관계인 두 곱은 정의역도 변환 관계라는 곱의 단사성을 쓰면, $`\mathsf{flip}`에 $`\mathsf{Bool}`과 변환 관계인 타입이 있어야 한다. λ의 유도는 Π-Intro 뒤에 변환이 이어지는 꼴로 끝나므로, 그 타입은 어떤 곱과 변환 관계에 있게 된다. 이때 $`\mathsf{Bool}`을 배제하려면 단사성 자체와 마찬가지로 합류성이 다시 필요하다. 이 거부가 왜 바람직한지는 실행이 보여 준다. 주석이 지워지고, 바깥 β 걸음이 $`\langle\mathsf{flip},\mathsf{read}\ \mathsf{flip}\rangle`을 만들고, Pair-R 아래에서 $`\mathsf{read}`의 β 걸음이 $`\mathsf{flip}`에 대한 case 식을 만든다. 그 뒤 Case-Cond는 λ에서 걸음을 내지 못한다. 쌍은 값이 되기 전에 막힌다. 연습 시트에서 마지막 두 상태를 Lean으로 확인한다.
 
 넷째 거부는 $`\mathsf{U}_0:\mathsf{U}_0`이다. 검사는 Univ로 $`\mathsf{U}_1`을 합성해 $`\mathsf{U}_0`와 비교한다. 두 트리 모두 걸음이 없고 층이 다르다. $`\vdash\mathsf{U}_0:\mathsf{U}_0`의 유도가 없다는 선언적 주장은 이보다 강하다. 유도가 있다면 Univ 뒤에 변환이 이어지는 꼴로 끝날 것이고, 그러면 $`\mathsf{U}_1`과 $`\mathsf{U}_0`가 변환 관계에 있게 된다. 과제 시트는 여기까지를 Lean으로 증명한다. 서로 다른 우주는 변환 관계에 있지 않다는 마지막 걸음은 이번에도 모든 변환 사슬에 대한 진술이다. 이 주장은 중요하다. Löh, McBride, Swierstra는 $`*`의 종류가 $`*`인 자기들의 체계에서는 Girard의 역설로 어떤 타입에도 원소를 만들 수 있어 체계가 건전하지 않으며, 표준적인 해결책은 우주의 위계라고 지적한다([§5, p. 1029](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=29)). 4장은 그 위계를 Univ에 넣었다. 검사기는 위계를 지키지만, 규칙도 지킨다는 것을 증명하려면 9.8절의 이론이 필요하다.
 
@@ -428,6 +448,9 @@ end Dep.Check
 *
   * 비교가 성공하면 변환의 증거가 있다. 합성이 성공하면 문맥이 적합하고 반환된 타입에서 유도가 있다. 검사에 성공하면 문맥과 유도에 더해 주어진 목표 타입이 우주에 속한다는 근거가 있다.
   * [비교(정의 8.3)](chapter-08/index.html#ch08-v2-s5)와 [정리 9.1과 9.2](chapter-09/index.html#ch09-v2-s2).
+*
+  * 판독기, 패킷 소비, 수송에 관한 구체적인 닫힌 입력에서 검사기가 성공한다.
+  * [9.6절](chapter-09/index.html#ch09-v2-s6)의 `checker_accepts_part2_examples`.
 *
   * 이 책은 의존 언어의 합류성·실행 안전성·정규화와 변환의 결정 가능성, 검사기의 완전성, 일관성을 증명하지 않는다.
   * [5.10절](chapter-05/index.html#ch05-v2-s10)과 [9.8절](chapter-09/index.html#ch09-v2-s8).
