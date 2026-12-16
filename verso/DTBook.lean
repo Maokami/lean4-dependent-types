@@ -1,3 +1,4 @@
+import DTBook.Disclosure
 import DTBook.Glossary
 import DTBook.Sources
 import DTBook.Ch01
@@ -20,11 +21,13 @@ tag := "dt-book"
 
 A signal reader returns a Boolean in one mode and a function in another. Can we check a call before it runs, when the type of its answer depends on the input? We build the reader’s language in Lean and prove what a successful check tells us.
 
+:::firstExercise
 *Open the sheet.* Install [elan](https://lean-lang.org/install/). Download `chapter-01-exercise.lean` and open it in a Lean editor or a text editor. From the download directory, run `elan run leanprover/lean4:v4.36.0 lean chapter-01-exercise.lean`. Elan can fetch the toolchain on first use.
 
 *Try Exercise 1.1.* Find `composeTerm`. Given `a : A`, `f : A → B` and `g : B → C`, what argument does `g` need? Follow [Section 1.5](chapter-01/index.html#ch01-v2-s5), replace that declaration’s `sorry` with a proof term, and run the command again.
 
 *Read the result.* Lean should stop warning that `composeTerm` uses `sorry`. The other unfinished proofs still warn. For a deliberate error, try `g a`. Lean reports that `a` has type `A` where `g` expects `B`. Put your proof back.
+:::
 
 The book assumes programming experience and introduces proofs as they are needed. If Lean is new to you, start with [the two switches of Chapter 1](chapter-01/index.html#ch01-v2-s1), then read [how the rules become an inductive predicate](chapter-01/index.html#ch01-v2-s4) and [how to build a proof](chapter-01/index.html#ch01-v2-s5). If you already use Lean, [follow the two steps by hand](chapter-01/index.html#ch01-v2-s3) and skim the simple language in Chapters 1–3 before [types that compute in Chapter 4](chapter-04/index.html#ch04-v2-s1).
 

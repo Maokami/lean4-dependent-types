@@ -11,6 +11,9 @@ from translation import ROOT, chapter_paths, publishable, state, terms, verify
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
 HEADING = re.compile(r'<h[123](?: id="[^"]*")?>\s*(.*?)<span class="permalink-widget', re.S)
+FIRST_EXERCISE = re.compile(
+    r'<section class="first-exercise-instructions">'
+    r'(?P<body>(?:\s*<p\b[^>]*>(?:(?!</?section\b|</?p\b).)*</p>)+\s*)</section>', re.S)
 
 
 def manuscript(page):
@@ -92,7 +95,12 @@ def format_home_title(page, korean=False):
 def format_first_exercise(page, korean=False, first_translated=True):
     """Put the opening instructions and their actions together on the title page."""
     start = page.index('<div class="titlepage">')
-    lead, install, _, diagnostics = (match for _, match in zip(range(4), BLOCK.finditer(page, start)))
+    end = page.index('</main>', start)
+    instructions = list(FIRST_EXERCISE.finditer(page, start, end))
+    if len(instructions) != 1 or page.count('<section class="first-exercise-instructions">', start, end) != 1:
+        language = 'Korean' if korean else 'English'
+        raise ValueError(f'{language} home must contain exactly one first-exercise instruction section')
+    group = instructions[0]
     language = 'ko/' if korean else ''
     chapter = language if first_translated else ''
     heading = '처음 10분' if korean else 'Your first ten minutes'
@@ -106,9 +114,9 @@ def format_first_exercise(page, korean=False, first_translated=True):
         f'<h2 id="first-exercise-title">{heading}</h2>'
         f'<div class="first-exercise-actions"><a href="{chapter}chapter-01/index.html">{read}</a>'
         f'<a href="lean/{sheet}" download data-sheet="exercise">{download}</a></div>'
-        f'{page[install.start():diagnostics.end()]}</section>'
+        f'{group["body"]}</section>'
     )
-    page = page[:lead.end()] + start_box + page[diagnostics.end():]
+    page = page[:group.start()] + start_box + page[group.end():]
     base_url, project = playground_config()
     if base_url:
         from study import site_url
@@ -134,7 +142,9 @@ def localized_home(english, names, rows, available):
     page = re.sub(r'<div class="course-toc">.*?</div>',
                   lambda match: course_nav(groups, names, None, '<details' in match[0], korean_rows=rows),
                   page, flags=re.S)
-    page = page.replace('<h2>차례</h2>', '<section id="book-search" hidden></section><script defer src="static/korean-search.js"></script><h2>차례</h2>')
+    page = page.replace('<h2>차례</h2>', '<section id="book-search" hidden></section>'
+                        '<script defer src="static/korean-search.js"></script><h2>차례</h2>'
+                        '<p><a href="ko/terms.json">용어 데이터와 출처 (JSON)</a></p>')
     return reader_buttons(page, None, list(names)[:1], names, translated=available, ko=True)
 
 
