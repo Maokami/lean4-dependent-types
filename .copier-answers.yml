@@ -1,8 +1,10 @@
-_commit: v0.5.0
+_commit: v0.5.3
 _src_path: https://scaffold.invalid/source.git
 chapter_count: 9
 code_owner: '@Maokami'
 default_branch: main
 lean_module: DTBook
+learner_first_sheet: DTBook/Sheets/Ch01/Exercise.lean
+learner_project: learn
 profile: verso-translated
 repository: Maokami/lean4-dependent-types

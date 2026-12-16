@@ -1,15 +1,18 @@
+from html import unescape
 import os
 import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "verso"))
 import check_study
 import lean_playground
 import lean_sources
 import polish
+import sheets
 import study
 import workbook
 
@@ -117,6 +120,36 @@ class UiPlaygroundIntegrationTests(unittest.TestCase):
                     self.assertNotIn('lean-card-actions', ch2_html)
                     self.assertNotIn('lean-playground-btn', home_en)
                     self.assertNotIn('lean-playground-btn', home_ko)
+
+    def test_chapter_sheets_keep_downloads_and_offer_playground_only_when_configured(self):
+        playground = "https://playground.example"
+        book_site = "https://book.example/dependent-types/"
+        for ko in (False, True):
+            for playground_url in ("", playground):
+                with self.subTest(ko=ko, playground_url=playground_url), TemporaryDirectory() as tmp:
+                    site = Path(tmp)
+                    chapter = site / ("ko/chapter-01" if ko else "chapter-01")
+                    chapter.mkdir(parents=True)
+                    page = chapter / "index.html"
+                    page.write_text('<html><body><main>' + sheets.panel(1, ko) + '</main></body></html>')
+                    for kind in sheets.KINDS:
+                        download = site / "lean" / sheets.published_name(1, kind, ko)
+                        download.parent.mkdir(parents=True, exist_ok=True)
+                        download.write_text("#check Nat")
+                    with patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": playground_url, "BOOK_SITE_URL": book_site}):
+                        lean_playground.enhance_lean_playground(site)
+                    rendered = page.read_text()
+                    self.assertEqual(rendered.count(" download data-sheet="), 3)
+                    links = [
+                        unescape(value.split('"', 1)[0])
+                        for value in rendered.split('href="' + playground)[1:]
+                    ]
+                    expected = {book_site + "lean/" + sheets.published_name(1, kind, ko) for kind in sheets.KINDS}
+                    self.assertEqual(len(links), len(expected) if playground_url else 0)
+                    if playground_url:
+                        self.assertEqual(
+                            {parse_qs(urlsplit(link).fragment)["url"][0] for link in links}, expected
+                        )
 
     def test_check_lean_formalization_cards_end_to_end_and_mutations(self):
         for playground_url in ("", "https://plbook-lean.duckdns.org"):
