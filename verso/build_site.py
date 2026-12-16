@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from editions import render, titles, update_pages, write_first_edition_notices
+from editions import render, titles, update_pages, write_legacy_chapter_notices
 from korean_site import publish
 from lean_playground import enhance_lean_playground
 from lean_sources import write_lean_sources
@@ -121,7 +121,7 @@ def build(partial=False):
         write_lean_sources(stage, root=ROOT)
         enhance_lean_playground(stage)
         copy_licenses(stage)
-        write_first_edition_notices(stage)
+        write_legacy_chapter_notices(stage)
         (stage / "release.json").write_text(
             json.dumps({"source_commit": commit}) + "\n", encoding="utf-8"
         )

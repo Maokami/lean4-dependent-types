@@ -10,10 +10,10 @@ import DTBook.Translations.Ch07
 import DTBook.Translations.Ch08
 import DTBook.Translations.Ch09
 
--- The complete Korean edition, rendered by MainKo.lean. Its preface mirrors Translations/home.html.
+-- The complete Korean manuscript, rendered by MainKo.lean. Its preface mirrors Translations/home.html.
 open Verso.Genre Manual
 
-#doc (Manual) "만들며 배우는 의존 타입: Lean 4로 짓고 증명하는 타입 검사기" =>
+#doc (Manual) "만들며 배우는 의존 타입: 단순 타입 언어에서 검증된 타입 검사기까지" =>
 %%%
 shortTitle := "만들며 배우는 의존 타입"
 tag := "dt-book-ko"

@@ -56,21 +56,13 @@ number := false
 * *David Thrane Christiansen, “Checking Dependent Types with Normalization by Evaluation: A Tutorial”.* Chapter 8 points to [§5, pp. 21–25](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21) for comparison by normalization.
 * *Jana Dunfield and Neel Krishnaswami, “Bidirectional Typing”.* ACM Computing Surveys, 2021. Chapter 9 cites [§3.2, p. 5](https://arxiv.org/pdf/1908.05839v2#page=5) and [§4.5.3, p. 12](https://arxiv.org/pdf/1908.05839v2#page=12) on annotatability.
 
-# The first edition
-%%%
-tag := "sources-first-edition"
-number := false
-%%%
-
-This second edition replaced the book's first edition of 21 chapters in one step. Chapters 4 and 9 compare their arguments with the first edition's Chapters 12, 16, 18 and 20, and link the first edition's source at commit [3ffd306](https://github.com/Maokami/lean4-dependent-types/tree/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook). The site's addresses of the first edition's Chapters 10–21 lead to a short notice that names the chapter of this edition with the related material. Links into the first edition's Chapters 1–9 open the chapter of the same number at its top, with a notice that links the first edition's text.
-
 # Licence of this book
 %%%
 tag := "sources-licence"
 number := false
 %%%
 
-The text of this book, in English and in Korean, including the glossary and the maintainer documents in `docs/`, is licensed under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); the full text is in the repository file `LICENSE-CONTENT`. The code, including every Lean code block of the manuscript, the Lean exercise, homework and solution files that the site publishes, the Python and JavaScript tooling and the GitHub workflows, is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); the full text is in `LICENSE`. When you reuse the text, credit “Dependent Types by Construction: Building a Verified Type Checker in Lean 4” and link to the source.
+The text of this book, in English and in Korean, including the glossary and the maintainer documents in `docs/`, is licensed under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); the full text is in the repository file `LICENSE-CONTENT`. The code, including every Lean code block of the manuscript, the Lean exercise, homework and solution files that the site publishes, the Python and JavaScript tooling and the GitHub workflows, is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); the full text is in `LICENSE`. When you reuse the text, credit “Dependent Types by Construction: From a Simple Language to a Verified Type Checker in Lean 4” and link to the source.
 
 The works cited above are not part of this book and keep their own terms; the book links to them and cites chapters and pages. The third-party components listed below keep their own licences. The KaTeX fonts in the site are licensed under the SIL Open Font License 1.1 (copyright Design Science, Inc. and Khan Academy, Reserved Font Names `KaTeX_AMS`, `KaTeX_Main` and the other `KaTeX_` families); their notice and the full licence are in [OFL-1.1-KaTeX-fonts.txt](OFL-1.1-KaTeX-fonts.txt). The full copyright notices of every component, including elasticlunr.js (Copyright 2013 Oliver Nightingale, 2015 and 2017 Wei Song, 2017 Oliver Nightingale), are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which supplements the list below. That file also carries the complete W3C Software and Document License 2023, including its disclaimers, for the search box code derived from the W3C ARIA Authoring Practices combobox example.
 

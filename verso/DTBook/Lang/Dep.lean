@@ -1,11 +1,11 @@
 /-
-Shared running language of Parts 2–3 (new edition). Owned by the lead author.
+Shared running language of Parts 2–3. Owned by the lead author.
 
 Chapter 4 shows the whole grammar at once and introduces the judgments; each later chapter
 explains the rules of its own constructors: Chapter 5 the dependent product and the dependent
 eliminator of `Bool`, Chapter 6 dependent pairs, Chapter 7 the identity type and transport,
 Chapter 8 annotations. Chapters display the rules they teach; the declarations live here so
-that both editions and every chapter share one definition. A chapter that needs a different
+that both language versions and every chapter share one definition. A chapter that needs a different
 rule asks the lead author (docs/writing-plan.ko.md).
 -/
 namespace Dep

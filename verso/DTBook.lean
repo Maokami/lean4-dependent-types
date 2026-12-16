@@ -12,7 +12,7 @@ import DTBook.Ch09
 
 open Verso.Genre Manual
 
-#doc (Manual) "Dependent Types by Construction: Building a Verified Type Checker in Lean 4" =>
+#doc (Manual) "Dependent Types by Construction: From a Simple Language to a Verified Type Checker in Lean 4" =>
 %%%
 shortTitle := "Dependent Types by Construction"
 tag := "dt-book"
