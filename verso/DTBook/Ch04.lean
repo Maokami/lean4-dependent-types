@@ -641,11 +641,11 @@ example : Conv (E.pi (T (E.lit true)) E.bool)
   Conv.pi T_true Conv.refl
 ```
 
-The previous edition compared types by computing only at the outermost position, where both of these products are stuck, so it could not relate them. Congruence lets conversion reach the domain; Chapter 8's checker must find this conversion by itself.
+A comparison confined to the outermost position stops at both products and sees two different trees. The computation is in the domain of the first product, where If-True reduces the conditional to the Boolean type. Cong-Π lifts that equality to the whole product while leaving the codomain fixed. Chapter 8’s checker must find this conversion on its own.
 
 *No rule gives $`\mathsf{U}_0:\mathsf{U}_0`.* Univ gives $`\mathsf{U}_0:\mathsf{U}_1`; that no chain of conversions reaches $`\mathsf{U}_0:\mathsf{U}_0` needs $`\mathsf{U}_0\not\equiv\mathsf{U}_1`, a separation discussed below.
 
-*Two ways to classify a product.* The previous edition also presented the λ-cube, where products are formed with two sorts, $`\ast` for types and $`\square` for kinds. A rule $`(s_1,s_2)` forms $`\Pi x{:}A.\,B` from $`A:s_1` and $`B:s_2` and puts it in $`s_2`; System F has the first two rules of the table. By its rule $`(\square,\ast)`, the polymorphic identity type $`\Pi\alpha{:}\ast.\,\alpha\to\alpha` is in $`\ast`, among the types it quantifies over: it is impredicative, like Lean's `Prop`.
+*Two ways to classify a product.* Barendregt’s λ-cube classifies products by two sorts, $`\ast` for types and $`\square` for kinds. A rule $`(s_1,s_2)` forms $`\Pi x{:}A.\,B` from $`A:s_1` and $`B:s_2` and puts it in $`s_2`; System F has the first two rules of the table. By its rule $`(\square,\ast)`, the polymorphic identity type $`\Pi\alpha{:}\ast.\,\alpha\to\alpha` is in $`\ast`, among the types it quantifies over: it is impredicative, like Lean's `Prop`.
 
 :::table +header
 *
@@ -689,7 +689,7 @@ In `polyIdBody` the context is $`X{:}\mathsf{U}_0`; the domain $`X` is $`\#0`, o
 
 *Beyond this chapter.* Several facts the chapter needed are negative: $`T(\#1)\not\equiv\mathsf{Bool}` in Section 4.7, that $`\mathsf{true}` is not a type for premise (3) of Conv, and $`\mathsf{U}_i\not\equiv\mathsf{U}_{i+1}`. The standard tool is confluence (the Church–Rosser property) of the computation equations read left to right: convertible expressions compute to a common expression. A universe and $`\mathsf{Bool}` compute only to themselves and a product only to products, so convertible expressions of these forms share their outermost constructor, and two universes also their level; convertible products need not be equal trees, as the domain example shows. $`T(\#1)` and $`\mathsf{Bool}` contain nothing to compute and differ, so they could not compute to a common expression either. Confluence, usually proved by parallel reduction, is beyond this book's scope; Chapter 5 points to the literature. Chapter 8's checker works around the gap with a budget of steps and an answer “exhausted”.
 
-The previous edition proved, as its Theorem 18.7, that no universe contains itself, for a narrower relation built from deterministic head reductions, whose paths from one expression can always be compared ([Chapter 18 of the previous edition](https://github.com/Maokami/lean4-dependent-types/blob/3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db/verso/DTBook/Ch18.lean)). Conversion computes at many positions, so the argument does not transfer; the homework sheet repeats it for execution.
+Homework 4.7 asks for a separation result about execution. No execution step leaves a universe, so every finite execution from it ends at that same universe. If two universes have a common execution result, their levels must agree. Conversion also allows equations backwards and inside expressions. Even a universe can be related to a conditional that reduces to it, so the execution argument leaves separation under conversion open.
 
 # 4.10 New Lean Constructs in This Chapter
 %%%
