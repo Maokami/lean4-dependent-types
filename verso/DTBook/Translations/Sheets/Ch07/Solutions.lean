@@ -33,7 +33,38 @@ theorem moveReply_twice_runs :
   .head (.pairR .lit (.transportArg (.refl .lit) (.transportRefl .lit .lam)))
     (.head (.pairR .lit (.transportRefl .lit .lam)) .refl)
 
-/-! ## 과제 7.3 -/
+/-! ## 연습 7.3 (반사성 증거를 수송하기)
+
+열린 끝점 `b`, `c`에 대해 주어진 가족 `P(x) = Id(x,b)`와 출발점의 증거
+`refl b`를 쓴다. 두 인스턴스를 먼저 적고 Transport의 전제를 모은다.
+과제 7.5에서는 항을 직접 만들고 타입을 유도한다. -/
+
+theorem transportRefl_reverse (hb : Has Γ b .bool)
+    (hh : Has Γ h (.id .bool b c))
+    (family : Has (.bool :: Γ) (.id .bool (.var 0) (ren Nat.succ b)) (.univ 0)) :
+    Has Γ (.transport (.id .bool (.var 0) (ren Nat.succ b)) h (.refl b)) (.id .bool c b) := by
+  have source : Has Γ (.refl b) (.id .bool b (inst (ren Nat.succ b) b)) := by
+    rw [inst_ren_succ]
+    exact .refl hb
+  have moved := Has.transport family hh source
+  change Has Γ _ (.id .bool c (inst (ren Nat.succ b) c)) at moved
+  rw [inst_ren_succ] at moved
+  exact moved
+
+/-! ## 연습 7.4 (패킷의 태그 바꾸기)
+
+열린 모드 `b`, `c`에 대해 저장한 응답 `r : T(b)`와 증거 `h : Id(b,c)`가 있다.
+태그가 `c`인 패킷을 Σ-Intro로 유도한다. 쌍을 만들기 전에 옮긴 응답의 타입을 적는다. -/
+
+theorem transportPacket_typed (hc : Has Γ c .bool)
+    (hh : Has Γ h (.id .bool b c)) (hr : Has Γ r (T b)) :
+    Has Γ (.pair c (.transport (T (.var 0)) h r)) Packet := by
+  have family : Has (.bool :: Γ) (T (.var 0)) (.univ 0) := T_typed (.var .here)
+  have reply : Has Γ (.transport (T (.var 0)) h r) (T c) :=
+    .transport family hh hr
+  exact .pair Packet_typed hc reply
+
+/-! ## 과제 7.5 -/
 
 def replyIdSymm (b h : E) : E :=
   .transport (.id .bool (.var 0) (ren Nat.succ b)) h (.refl b)
@@ -53,7 +84,7 @@ theorem replyIdSymm_typed (hb : Has Γ b .bool) (hh : Has Γ h (.id .bool b c)) 
   rw [inst_ren_succ] at moved
   exact moved
 
-/-! ## 과제 7.4 -/
+/-! ## 과제 7.6 -/
 
 def replyIdTrans (b h k : E) : E :=
   .transport (.id .bool (ren Nat.succ b) (.var 0)) k h
@@ -77,4 +108,22 @@ theorem replyIdTrans_typed (hb : Has Γ b .bool) (hh : Has Γ h (.id .bool b c))
 theorem replyIdTrans_refl : Conv (replyIdTrans b h (.refl c)) h :=
   .transportRefl
 
+/-! ## 과제 7.7 (응답 수송 합성하기)
+
+`b`, `c`, `d`와 두 증거를 열린 채로 둔다. 두 번 수송한 응답과
+`replyIdTrans b h k`를 따라 한 번 수송한 응답의 타입이 각각 `T(d)`임을
+유도한다. 두 유도만으로 두 응답식 사이의 변환을 얻을 수 없는 이유를 설명한다. -/
+
+theorem replyTransport_composed (hb : Has Γ b .bool)
+    (hh : Has Γ h (.id .bool b c)) (hk : Has Γ k (.id .bool c d))
+    (hr : Has Γ r (T b)) :
+    Has Γ (.transport (T (.var 0)) k (.transport (T (.var 0)) h r)) (T d) ∧
+    Has Γ (.transport (T (.var 0)) (replyIdTrans b h k) r) (T d) := by
+  have family : Has (.bool :: Γ) (T (.var 0)) (.univ 0) := T_typed (.var .here)
+  have middle : Has Γ (.transport (T (.var 0)) h r) (T c) :=
+    .transport family hh hr
+  exact ⟨.transport family hk middle, .transport family (replyIdTrans_typed hb hh hk) hr⟩
+
+
+-- 두 결과의 타입은 같지만 열린 증거에 Transport-Refl을 적용할 수 없다.
 end Dep

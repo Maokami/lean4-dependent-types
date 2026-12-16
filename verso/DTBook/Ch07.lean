@@ -407,6 +407,8 @@ Part 2 has followed a single reply from construction to use. Theorem 5.3 lets us
 
 *The two literals.* Id-Form gives the type $`\mathrm{Id}_{\mathsf{Bool}}(\mathsf{true},\mathsf{false})`. Reflexivity cannot introduce evidence with those two literal endpoints directly. Our object language has no empty type for expressing the negation that this identity type is inhabited. The separate claim that no closed term inhabits it would need a metatheorem about all closed derivations, including application, conversion and transport. We leave that metatheorem open here. Lean can distinguish its own Boolean constructors by equality elimination. That argument concerns Lean's equality.
 
+The exercise sheet returns to these open modes. In Exercises 7.3 and 7.4, transport a reflexivity proof and rebuild a packet at a new tag. Homework 7.5 and 7.6 build symmetry and transitivity as object terms. In Homework 7.7, type two successive moves and one move along the composed evidence, keeping the proofs and their endpoints open.
+
 # 7.8 Further Reading: Path Induction
 %%%
 tag := "ch07-v2-s8"

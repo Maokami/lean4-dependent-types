@@ -33,7 +33,39 @@ theorem moveReply_twice_runs :
   .head (.pairR .lit (.transportArg (.refl .lit) (.transportRefl .lit .lam)))
     (.head (.pairR .lit (.transportRefl .lit .lam)) .refl)
 
-/-! ## Homework 7.3 -/
+/-! ## Exercise 7.3 (Transport a reflexivity proof)
+
+With open endpoints `b` and `c`, use the supplied family `P(x) = Id(x,b)`
+and the source proof `refl b`. Write the two instances before assembling
+Transport. Homework 7.5 asks you to build and type the term yourself. -/
+
+theorem transportRefl_reverse (hb : Has Γ b .bool)
+    (hh : Has Γ h (.id .bool b c))
+    (family : Has (.bool :: Γ) (.id .bool (.var 0) (ren Nat.succ b)) (.univ 0)) :
+    Has Γ (.transport (.id .bool (.var 0) (ren Nat.succ b)) h (.refl b)) (.id .bool c b) := by
+  have source : Has Γ (.refl b) (.id .bool b (inst (ren Nat.succ b) b)) := by
+    rw [inst_ren_succ]
+    exact .refl hb
+  have moved := Has.transport family hh source
+  change Has Γ _ (.id .bool c (inst (ren Nat.succ b) c)) at moved
+  rw [inst_ren_succ] at moved
+  exact moved
+
+/-! ## Exercise 7.4 (Change a packet’s tag)
+
+With open modes `b` and `c`, you have a stored reply `r : T(b)` and evidence
+`h : Id(b,c)`. Build the Σ-Intro derivation of the packet with tag `c`.
+Give the type of the transported reply before forming the pair. -/
+
+theorem transportPacket_typed (hc : Has Γ c .bool)
+    (hh : Has Γ h (.id .bool b c)) (hr : Has Γ r (T b)) :
+    Has Γ (.pair c (.transport (T (.var 0)) h r)) Packet := by
+  have family : Has (.bool :: Γ) (T (.var 0)) (.univ 0) := T_typed (.var .here)
+  have reply : Has Γ (.transport (T (.var 0)) h r) (T c) :=
+    .transport family hh hr
+  exact .pair Packet_typed hc reply
+
+/-! ## Homework 7.5 -/
 
 def replyIdSymm (b h : E) : E :=
   .transport (.id .bool (.var 0) (ren Nat.succ b)) h (.refl b)
@@ -53,7 +85,7 @@ theorem replyIdSymm_typed (hb : Has Γ b .bool) (hh : Has Γ h (.id .bool b c)) 
   rw [inst_ren_succ] at moved
   exact moved
 
-/-! ## Homework 7.4 -/
+/-! ## Homework 7.6 -/
 
 def replyIdTrans (b h k : E) : E :=
   .transport (.id .bool (ren Nat.succ b) (.var 0)) k h
@@ -77,4 +109,23 @@ theorem replyIdTrans_typed (hb : Has Γ b .bool) (hh : Has Γ h (.id .bool b c))
 theorem replyIdTrans_refl : Conv (replyIdTrans b h (.refl c)) h :=
   .transportRefl
 
+/-! ## Homework 7.7 (Compose reply transports)
+
+Keep `b`, `c`, `d` and the two proofs open. Type the reply obtained by two
+successive transports and the reply obtained by one transport along
+`replyIdTrans b h k`. In both cases give the type `T(d)`. Explain why these
+two derivations alone give no conversion between the reply expressions. -/
+
+theorem replyTransport_composed (hb : Has Γ b .bool)
+    (hh : Has Γ h (.id .bool b c)) (hk : Has Γ k (.id .bool c d))
+    (hr : Has Γ r (T b)) :
+    Has Γ (.transport (T (.var 0)) k (.transport (T (.var 0)) h r)) (T d) ∧
+    Has Γ (.transport (T (.var 0)) (replyIdTrans b h k) r) (T d) := by
+  have family : Has (.bool :: Γ) (T (.var 0)) (.univ 0) := T_typed (.var .here)
+  have middle : Has Γ (.transport (T (.var 0)) h r) (T c) :=
+    .transport family hh hr
+  exact ⟨.transport family hk middle, .transport family (replyIdTrans_typed hb hh hk) hr⟩
+
+
+-- The typings have the same type; Transport-Refl cannot erase the open evidence.
 end Dep
