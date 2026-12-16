@@ -5,7 +5,7 @@ Renaming and substitution laws, conversion under substitution, and the two struc
 lemmas of the typing judgment: renaming (weakening) and substitution. Chapter 5 cites the
 substitution lemma as Lemma 5.4 and gives its proof by cases in prose; this file is the
 companion proof, with the cases of every constructor, including the pairs, identity types and
-annotations of Chapters 6–8.
+annotations of Chapters 6–8 and the two binders of the recursion step in Chapter 10.
 -/
 import DTBook.Lang.Dep
 
@@ -13,45 +13,57 @@ namespace Dep
 
 /-! ## Renaming and substitution laws -/
 
+theorem up_congr {f g : Nat → Nat} (h : ∀ i, f i = g i) : ∀ i, up f i = up g i := by
+  intro i; cases i <;> simp [up, h]
+
+theorem lift_congr {f g : Nat → E} (h : ∀ i, f i = g i) : ∀ i, lift f i = lift g i := by
+  intro i; cases i <;> simp [lift, h]
+
 theorem ren_ext {ρ τ : Nat → Nat} (h : ∀ i, ρ i = τ i) (t : E) : ren ρ t = ren τ t := by
-  have hup : ∀ {ρ τ : Nat → Nat}, (∀ i, ρ i = τ i) → ∀ i, up ρ i = up τ i := by
-    intro ρ τ h i; cases i <;> simp [up, h]
   induction t generalizing ρ τ with
   | var i => simp [ren, h]
   | univ | bool | lit => rfl
-  | pi A B ihA ihB => simp [ren, ihA h, ihB (hup h)]
-  | lam b ih => simp [ren, ih (hup h)]
+  | pi A B ihA ihB => simp [ren, ihA h, ihB (up_congr h)]
+  | lam b ih => simp [ren, ih (up_congr h)]
   | app f a ihf iha => simp [ren, ihf h, iha h]
   | ite c t e ihc iht ihe => simp [ren, ihc h, iht h, ihe h]
-  | elim P c t e ihP ihc iht ihe => simp [ren, ihP (hup h), ihc h, iht h, ihe h]
-  | sigma A B ihA ihB => simp [ren, ihA h, ihB (hup h)]
+  | elim P c t e ihP ihc iht ihe => simp [ren, ihP (up_congr h), ihc h, iht h, ihe h]
+  | sigma A B ihA ihB => simp [ren, ihA h, ihB (up_congr h)]
   | pair a b iha ihb => simp [ren, iha h, ihb h]
   | fst p ih => simp [ren, ih h]
   | snd p ih => simp [ren, ih h]
   | id A a b ihA iha ihb => simp [ren, ihA h, iha h, ihb h]
   | refl a ih => simp [ren, ih h]
-  | transport P q r ihP ihq ihr => simp [ren, ihP (hup h), ihq h, ihr h]
+  | transport P q r ihP ihq ihr => simp [ren, ihP (up_congr h), ihq h, ihr h]
   | ann t A iht ihA => simp [ren, iht h, ihA h]
+  | nat | zero | unit | tt | empty => rfl
+  | succ n ih => simp [ren, ih h]
+  | natrec P z s n ihP ihz ihs ihn =>
+    simp [ren, ihP (up_congr h), ihz h, ihs (up_congr (up_congr h)), ihn h]
+  | absurd A e ihA ihe => simp [ren, ihA h, ihe h]
 
 theorem sub_ext {σ τ : Nat → E} (h : ∀ i, σ i = τ i) (t : E) : sub σ t = sub τ t := by
-  have hlift : ∀ {σ τ : Nat → E}, (∀ i, σ i = τ i) → ∀ i, lift σ i = lift τ i := by
-    intro σ τ h i; cases i <;> simp [lift, h]
   induction t generalizing σ τ with
   | var i => simp [sub, h]
   | univ | bool | lit => rfl
-  | pi A B ihA ihB => simp [sub, ihA h, ihB (hlift h)]
-  | lam b ih => simp [sub, ih (hlift h)]
+  | pi A B ihA ihB => simp [sub, ihA h, ihB (lift_congr h)]
+  | lam b ih => simp [sub, ih (lift_congr h)]
   | app f a ihf iha => simp [sub, ihf h, iha h]
   | ite c t e ihc iht ihe => simp [sub, ihc h, iht h, ihe h]
-  | elim P c t e ihP ihc iht ihe => simp [sub, ihP (hlift h), ihc h, iht h, ihe h]
-  | sigma A B ihA ihB => simp [sub, ihA h, ihB (hlift h)]
+  | elim P c t e ihP ihc iht ihe => simp [sub, ihP (lift_congr h), ihc h, iht h, ihe h]
+  | sigma A B ihA ihB => simp [sub, ihA h, ihB (lift_congr h)]
   | pair a b iha ihb => simp [sub, iha h, ihb h]
   | fst p ih => simp [sub, ih h]
   | snd p ih => simp [sub, ih h]
   | id A a b ihA iha ihb => simp [sub, ihA h, iha h, ihb h]
   | refl a ih => simp [sub, ih h]
-  | transport P q r ihP ihq ihr => simp [sub, ihP (hlift h), ihq h, ihr h]
+  | transport P q r ihP ihq ihr => simp [sub, ihP (lift_congr h), ihq h, ihr h]
   | ann t A iht ihA => simp [sub, iht h, ihA h]
+  | nat | zero | unit | tt | empty => rfl
+  | succ n ih => simp [sub, ih h]
+  | natrec P z s n ihP ihz ihs ihn =>
+    simp [sub, ihP (lift_congr h), ihz h, ihs (lift_congr (lift_congr h)), ihn h]
+  | absurd A e ihA ihe => simp [sub, ihA h, ihe h]
 
 theorem ren_ren (ρ τ : Nat → Nat) (t : E) : ren ρ (ren τ t) = ren (fun i => ρ (τ i)) t := by
   have hup : ∀ (ρ τ : Nat → Nat) i, up ρ (up τ i) = up (fun j => ρ (τ j)) i := by
@@ -72,6 +84,13 @@ theorem ren_ren (ρ τ : Nat → Nat) (t : E) : ren ρ (ren τ t) = ren (fun i =
   | refl a ih => simp [ren, ih]
   | transport P q r ihP ihq ihr => simp [ren, ihP, ihq, ihr, ren_ext (hup ρ τ)]
   | ann t A iht ihA => simp [ren, iht, ihA]
+  | nat | zero | unit | tt | empty => rfl
+  | succ n ih => simp [ren, ih]
+  | natrec P z s n ihP ihz ihs ihn =>
+    have h2 : ∀ i, up (up ρ) (up (up τ) i) = up (up (fun j => ρ (τ j))) i := fun i =>
+      (hup (up ρ) (up τ) i).trans (up_congr (hup ρ τ) i)
+    simp [ren, ihP, ihz, ihs, ihn, ren_ext (hup ρ τ), ren_ext h2]
+  | absurd A e ihA ihe => simp [ren, ihA, ihe]
 
 theorem sub_ren (σ : Nat → E) (ρ : Nat → Nat) (t : E) :
     sub σ (ren ρ t) = sub (fun i => σ (ρ i)) t := by
@@ -93,6 +112,13 @@ theorem sub_ren (σ : Nat → E) (ρ : Nat → Nat) (t : E) :
   | refl a ih => simp [ren, sub, ih]
   | transport P q r ihP ihq ihr => simp [ren, sub, ihP, ihq, ihr, sub_ext (hl σ ρ)]
   | ann t A iht ihA => simp [ren, sub, iht, ihA]
+  | nat | zero | unit | tt | empty => rfl
+  | succ n ih => simp [ren, sub, ih]
+  | natrec P z s n ihP ihz ihs ihn =>
+    have h2 : ∀ i, lift (lift σ) (up (up ρ) i) = lift (lift (fun j => σ (ρ j))) i := fun i =>
+      (hl (lift σ) (up ρ) i).trans (lift_congr (hl σ ρ) i)
+    simp [ren, sub, ihP, ihz, ihs, ihn, sub_ext (hl σ ρ), sub_ext h2]
+  | absurd A e ihA ihe => simp [ren, sub, ihA, ihe]
 
 /-- Passing a renaming under a binder commutes with the shift `ren Nat.succ`. -/
 theorem ren_up_succ (ρ : Nat → Nat) (t : E) :
@@ -122,6 +148,13 @@ theorem ren_sub (ρ : Nat → Nat) (σ : Nat → E) (t : E) :
   | refl a ih => simp [ren, sub, ih]
   | transport P q r ihP ihq ihr => simp [ren, sub, ihP, ihq, ihr, sub_ext (hl ρ σ)]
   | ann t A iht ihA => simp [ren, sub, iht, ihA]
+  | nat | zero | unit | tt | empty => rfl
+  | succ n ih => simp [ren, sub, ih]
+  | natrec P z s n ihP ihz ihs ihn =>
+    have h2 : ∀ i, ren (up (up ρ)) (lift (lift σ) i) = lift (lift (fun j => ren ρ (σ j))) i := fun i =>
+      (hl (up ρ) (lift σ) i).trans (lift_congr (hl ρ σ) i)
+    simp [ren, sub, ihP, ihz, ihs, ihn, sub_ext (hl ρ σ), sub_ext h2]
+  | absurd A e ihA ihe => simp [ren, sub, ihA, ihe]
 
 /-- Passing a substitution under a binder commutes with the shift `ren Nat.succ`. -/
 theorem sub_lift_succ (σ : Nat → E) (t : E) :
@@ -150,6 +183,13 @@ theorem sub_sub (σ τ : Nat → E) (t : E) :
   | refl a ih => simp [sub, ih]
   | transport P q r ihP ihq ihr => simp [sub, ihP, ihq, ihr, sub_ext (hl σ τ)]
   | ann t A iht ihA => simp [sub, iht, ihA]
+  | nat | zero | unit | tt | empty => rfl
+  | succ n ih => simp [sub, ih]
+  | natrec P z s n ihP ihz ihs ihn =>
+    have h2 : ∀ i, sub (lift (lift σ)) (lift (lift τ) i) = lift (lift (fun j => sub σ (τ j))) i :=
+      fun i => (hl (lift σ) (lift τ) i).trans (lift_congr (hl σ τ) i)
+    simp [sub, ihP, ihz, ihs, ihn, sub_ext (hl σ τ), sub_ext h2]
+  | absurd A e ihA ihe => simp [sub, ihA, ihe]
 
 theorem sub_var (t : E) : sub .var t = t := by
   have hl : ∀ i, lift .var i = E.var i := by intro i; cases i <;> rfl
@@ -169,6 +209,12 @@ theorem sub_var (t : E) : sub .var t = t := by
   | refl a ih => simp [sub, ih]
   | transport P q r ihP ihq ihr => simp [sub, ihP, ihq, ihr, sub_ext hl]
   | ann t A iht ihA => simp [sub, iht, ihA]
+  | nat | zero | unit | tt | empty => rfl
+  | succ n ih => simp [sub, ih]
+  | natrec P z s n ihP ihz ihs ihn =>
+    have h2 : ∀ i, lift (lift .var) i = E.var i := fun i => (lift_congr hl i).trans (hl i)
+    simp [sub, sub_ext hl, sub_ext h2, ihP, ihz, ihs, ihn]
+  | absurd A e ihA ihe => simp [sub, ihA, ihe]
 
 /-- Instantiating a shifted expression gives the expression back. -/
 theorem inst_ren_succ (A a : E) : inst (ren Nat.succ A) a = A := by
@@ -193,6 +239,47 @@ theorem ren_inst (ρ : Nat → Nat) (B a : E) :
     ren ρ (inst B a) = inst (ren (up ρ) B) (ren ρ a) := by
   unfold inst; rw [ren_sub, sub_ren]
   apply sub_ext; intro i; cases i <;> rfl
+
+/-- Substitution commutes with the two-variable instantiation of `natrec`'s step. -/
+theorem sub_inst2 (σ : Nat → E) (s a b : E) :
+    sub σ (inst2 s a b) = inst2 (sub (lift (lift σ)) s) (sub σ a) (sub σ b) := by
+  unfold inst2; rw [sub_sub, sub_sub]
+  apply sub_ext; intro i
+  match i with
+  | 0 => rfl
+  | 1 => rfl
+  | k+2 =>
+    show σ k = sub _ (lift (lift σ) (k+2))
+    simp only [lift]
+    rw [sub_ren, sub_ren]; exact (sub_var (σ k)).symm
+
+/-- Substitution commutes with the step type. -/
+theorem sub_stepTy (σ : Nat → E) (P : E) :
+    sub (lift (lift σ)) (stepTy P) = stepTy (sub (lift σ) P) := by
+  unfold stepTy; rw [sub_sub, sub_sub]
+  apply sub_ext; intro i
+  cases i with
+  | zero => rfl
+  | succ k =>
+    show ren Nat.succ (ren Nat.succ (σ k)) = sub _ (ren Nat.succ (σ k))
+    rw [sub_ren, ren_ren, ren_eq_sub]
+
+theorem ren_inst2 (ρ : Nat → Nat) (s a b : E) :
+    ren ρ (inst2 s a b) = inst2 (ren (up (up ρ)) s) (ren ρ a) (ren ρ b) := by
+  unfold inst2
+  rw [ren_sub, sub_ren]
+  apply sub_ext
+  intro i
+  match i with
+  | 0 | 1 | _+2 => rfl
+
+theorem ren_stepTy (ρ : Nat → Nat) (P : E) :
+    ren (up (up ρ)) (stepTy P) = stepTy (ren (up ρ) P) := by
+  unfold stepTy
+  rw [ren_sub, sub_ren]
+  apply sub_ext
+  intro i
+  cases i <;> rfl
 
 /-! ## Conversion is closed under substitution and renaming -/
 
@@ -223,6 +310,11 @@ theorem Conv.sub {σ : Nat → E} (h : Conv a b) : Conv (Dep.sub σ a) (Dep.sub 
   | reflCong _ ih => exact .reflCong ih
   | transport _ _ _ ih₁ ih₂ ih₃ => exact .transport ih₁ ih₂ ih₃
   | ann _ _ ih₁ ih₂ => exact .ann ih₁ ih₂
+  | natrecZero => exact .natrecZero
+  | natrecSucc => rw [sub_inst2]; exact .natrecSucc
+  | succ _ ih => exact .succ ih
+  | natrec _ _ _ _ ihP ihz ihs ihn => exact .natrec ihP ihz ihs ihn
+  | absurd _ _ ihA ihe => exact .absurd ihA ihe
 
 theorem Conv.ren {ρ : Nat → Nat} (h : Conv a b) : Conv (Dep.ren ρ a) (Dep.ren ρ b) := by
   rw [ren_eq_sub, ren_eq_sub]; exact h.sub
@@ -271,6 +363,20 @@ theorem Has.rename (h : Has Γ t A) (hρ : RenOK Δ ρ Γ) : Has Δ (ren ρ t) (
     exact .transport (ihP hρ.up) (ihh hρ) hr
   | ann _ _ ihA iht => exact .ann (ihA hρ) (iht hρ)
   | conv _ hc _ iht ihB => exact .conv (iht hρ) hc.ren (ihB hρ)
+  | nat => exact .nat
+  | zero => exact .zero
+  | succ _ ih => exact .succ (ih hρ)
+  | natrec _ _ _ _ ihP ihz ihs ihn =>
+    rw [ren_inst]
+    have hz := ihz hρ
+    have hs := ihs (RenOK.up (RenOK.up hρ))
+    rw [ren_inst] at hz
+    rw [ren_stepTy] at hs
+    exact .natrec (ihP hρ.up) hz hs (ihn hρ)
+  | unit => exact .unit
+  | tt => exact .tt
+  | empty => exact .empty
+  | absurd _ _ ihA ihe => exact .absurd (ihA hρ) (ihe hρ)
 
 /-- Weakening: a judgment stays valid under one more assumption, with its free indices shifted. -/
 theorem Has.weaken (h : Has Γ t A) : Has (B :: Γ) (ren Nat.succ t) (ren Nat.succ A) :=
@@ -322,6 +428,20 @@ theorem Has.subst (h : Has Γ t A) (hσ : SubOK Δ σ Γ) : Has Δ (sub σ t) (s
     exact .transport (ihP hσ.lift) (ihh hσ) hr
   | ann _ _ ihA iht => exact .ann (ihA hσ) (iht hσ)
   | conv _ hc _ iht ihB => exact .conv (iht hσ) hc.sub (ihB hσ)
+  | nat => exact .nat
+  | zero => exact .zero
+  | succ _ ih => exact .succ (ih hσ)
+  | natrec _ _ _ _ ihP ihz ihs ihn =>
+    rw [sub_inst]
+    have hz := ihz hσ
+    have hs := ihs (SubOK.lift (SubOK.lift hσ))
+    rw [sub_inst] at hz
+    rw [sub_stepTy] at hs
+    exact .natrec (ihP hσ.lift) hz hs (ihn hσ)
+  | unit => exact .unit
+  | tt => exact .tt
+  | empty => exact .empty
+  | absurd _ _ ihA ihe => exact .absurd (ihA hσ) (ihe hσ)
 
 /-- Lemma 5.4 (dependent substitution): if `a : A` and `x : A ⊢ t : B`, then `t[a/x] : B[a/x]`.
 In particular a family `x : A ⊢ B : Uⱼ` gives a type `B[a/x] : Uⱼ`. -/
@@ -335,5 +455,53 @@ theorem Has.inst (ha : Has Γ a A) (h : Has (A :: Γ) t B) : Has Γ (Dep.inst t 
 theorem Has.inst_type (ha : Has Γ a A) (h : Has (A :: Γ) B (.univ j)) :
     Has Γ (Dep.inst B a) (.univ j) :=
   ha.inst h
+
+/-- The two local assumptions of a recursion step, newest first. -/
+theorem WF.natrecStep (hΓ : WF Γ) (hP : Has (.nat :: Γ) P (.univ i)) :
+    WF (P :: .nat :: Γ) :=
+  .cons (.cons hΓ .nat) hP
+
+/-- The step checks against a type in the same universe as the motive. -/
+theorem Has.stepTy_typed (hP : Has (.nat :: Γ) P (.univ i)) :
+    Has (P :: .nat :: Γ) (stepTy P) (.univ i) := by
+  apply hP.subst
+  intro j A h
+  cases h with
+  | here => exact .succ (.var (.there .here))
+  | there h =>
+    rw [sub_ren]
+    have h' := Has.var (.there (B := P) (.there (B := .nat) h))
+    rw [ren_ren, ren_eq_sub] at h'
+    exact h'
+
+/-- Instantiating the two binders in the step type produces the motive at the successor. -/
+theorem inst2_stepTy (P n ih : E) :
+    inst2 (stepTy P) n ih = inst P (.succ n) := by
+  unfold inst2 stepTy inst
+  rw [sub_sub]
+  apply sub_ext
+  intro i
+  cases i <;> rfl
+
+/-- Substitution in a typed recursion step. The two arguments need different types. -/
+theorem Has.instantiateStep (hn : Has Γ n .nat) (hih : Has Γ ih (Dep.inst P n))
+    (hs : Has (P :: .nat :: Γ) s (stepTy P)) :
+    Has Γ (inst2 s n ih) (Dep.inst P (.succ n)) := by
+  rw [← inst2_stepTy P n ih]
+  apply hs.subst
+  intro i A h
+  cases h with
+  | here =>
+    rw [sub_ren]
+    refine Eq.mpr (congrArg (Has Γ ih) ?_) hih
+    apply sub_ext
+    intro i
+    cases i <;> rfl
+  | there h =>
+    cases h with
+    | here => exact hn
+    | there h =>
+      rw [sub_ren, sub_ren]
+      simpa only [sub_var] using Has.var h
 
 end Dep

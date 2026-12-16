@@ -1,17 +1,18 @@
 /-
-Shared running language of Parts 2–3. Owned by the lead author.
+Shared running language from Part 2 onward. Owned by the lead author.
 
-Chapter 4 shows the whole grammar at once and introduces the judgments; each later chapter
-explains the rules of its own constructors: Chapter 5 the dependent product and the dependent
-eliminator of `Bool`, Chapter 6 dependent pairs, Chapter 7 the identity type and transport,
-Chapter 8 annotations. Chapters display the rules they teach; the declarations live here so
-that both language versions and every chapter share one definition. A chapter that needs a different
-rule asks the lead author (docs/writing-plan.ko.md).
+Chapter 4 introduces the judgments. Each later chapter explains its own rules.
+Chapter 5 covers dependent products and Boolean elimination, Chapter 6 dependent pairs,
+Chapter 7 identity and transport, Chapter 8 annotations, and Chapter 10 natural numbers,
+unit and the empty type. Both editions and all chapters use the same definitions.
+A chapter that needs a different rule asks the lead author (docs/writing-plan.ko.md).
 -/
 namespace Dep
 
 /-- Terms and types in one grammar. `#i` is a de Bruijn index; `pi`, `lam` and the motive of
-`elim`, the second component of `sigma` and the family of `transport` bind one variable. -/
+`elim`, the second component of `sigma` and the family of `transport` bind one variable.
+The motive of `natrec` binds one variable and its step binds two: the predecessor at `#1` and
+the induction hypothesis at `#0`. -/
 inductive E where
   | var (i : Nat)
   | univ (level : Nat)
@@ -30,6 +31,14 @@ inductive E where
   | refl (a : E)
   | transport (family h r : E)
   | ann (t A : E)
+  | nat
+  | zero
+  | succ (n : E)
+  | natrec (motive z s n : E)
+  | unit
+  | tt
+  | empty
+  | absurd (A e : E)
   deriving DecidableEq, Repr
 
 /-- A renaming passed under one binder: index `0` is the new bound variable. -/
@@ -55,6 +64,14 @@ def ren (ρ : Nat → Nat) : E → E
   | .refl a => .refl (ren ρ a)
   | .transport P h r => .transport (ren (up ρ) P) (ren ρ h) (ren ρ r)
   | .ann t A => .ann (ren ρ t) (ren ρ A)
+  | .nat => .nat
+  | .zero => .zero
+  | .succ n => .succ (ren ρ n)
+  | .natrec P z s n => .natrec (ren (up ρ) P) (ren ρ z) (ren (up (up ρ)) s) (ren ρ n)
+  | .unit => .unit
+  | .tt => .tt
+  | .empty => .empty
+  | .absurd A e => .absurd (ren ρ A) (ren ρ e)
 
 /-- A substitution passed under one binder. -/
 def lift (σ : Nat → E) : Nat → E
@@ -79,6 +96,14 @@ def sub (σ : Nat → E) : E → E
   | .refl a => .refl (sub σ a)
   | .transport P h r => .transport (sub (lift σ) P) (sub σ h) (sub σ r)
   | .ann t A => .ann (sub σ t) (sub σ A)
+  | .nat => .nat
+  | .zero => .zero
+  | .succ n => .succ (sub σ n)
+  | .natrec P z s n => .natrec (sub (lift σ) P) (sub σ z) (sub (lift (lift σ)) s) (sub σ n)
+  | .unit => .unit
+  | .tt => .tt
+  | .empty => .empty
+  | .absurd A e => .absurd (sub σ A) (sub σ e)
 
 /-- The substitution that replaces `#0` by `a` and lowers every other index. -/
 def single (a : E) : Nat → E
@@ -87,6 +112,13 @@ def single (a : E) : Nat → E
 
 /-- `inst B a` is `B[a/x]`: the bound variable of `B` replaced by `a`. -/
 def inst (B a : E) : E := sub (single a) B
+
+/-- `inst2 s a b` is `s[a/n, b/ih]`: the step of `natrec` binds the predecessor `n` (index 1)
+and the result for it `ih` (index 0). -/
+def inst2 (s a b : E) : E := sub (fun | 0 => b | 1 => a | k+2 => .var k) s
+
+/-- The type of the step: `P[succ n/z]` read in the context `ih : P, n : Nat, Γ`. -/
+def stepTy (P : E) : E := sub (fun | 0 => .succ (.var 1) | k+1 => .var (k+2)) P
 
 /-- The non-dependent arrow `A → B`: a product whose codomain ignores the new variable. -/
 def arr (A B : E) : E := .pi A (ren Nat.succ B)
@@ -125,6 +157,12 @@ inductive Conv : E → E → Prop where
   | transport : Conv P P' → Conv h h' → Conv r r' →
       Conv (.transport P h r) (.transport P' h' r')
   | ann : Conv t t' → Conv A A' → Conv (.ann t A) (.ann t' A')
+  | natrecZero : Conv (.natrec P z s .zero) z
+  | natrecSucc : Conv (.natrec P z s (.succ n)) (inst2 s n (.natrec P z s n))
+  | succ : Conv n n' → Conv (.succ n) (.succ n')
+  | natrec : Conv P P' → Conv z z' → Conv s s' → Conv n n' →
+      Conv (.natrec P z s n) (.natrec P' z' s' n')
+  | absurd : Conv A A' → Conv e e' → Conv (.absurd A e) (.absurd A' e')
 
 /-- Typing. The judgment does not inspect the context; `WF` below says when a context is
 well formed, and the book states its theorems for well-formed contexts. -/
@@ -151,6 +189,16 @@ inductive Has : List E → E → E → Prop where
       Has Γ (.transport P h r) (inst P b)
   | ann : Has Γ A (.univ i) → Has Γ t A → Has Γ (.ann t A) A
   | conv : Has Γ t A → Conv A B → Has Γ B (.univ i) → Has Γ t B
+  | nat : Has Γ .nat (.univ 0)
+  | zero : Has Γ .zero .nat
+  | succ : Has Γ n .nat → Has Γ (.succ n) .nat
+  | natrec : Has (.nat :: Γ) P (.univ i) → Has Γ z (inst P .zero) →
+      Has (P :: .nat :: Γ) s (stepTy P) → Has Γ n .nat →
+      Has Γ (.natrec P z s n) (inst P n)
+  | unit : Has Γ .unit (.univ 0)
+  | tt : Has Γ .tt .unit
+  | empty : Has Γ .empty (.univ 0)
+  | absurd : Has Γ A (.univ i) → Has Γ e .empty → Has Γ (.absurd A e) A
 
 /-- Well-formed contexts: each type is a type in the context of the older assumptions. -/
 inductive WF : List E → Prop where
@@ -158,7 +206,8 @@ inductive WF : List E → Prop where
   | cons : WF Γ → Has Γ A (.univ i) → WF (A :: Γ)
 
 /-- Values of the call-by-value execution: literals, abstractions, type formers, pairs of
-values and reflexivity proofs of values. Type expressions are values so that a function applied
+values, reflexivity proofs of values, zero, successors of values and the unit inhabitant.
+Type expressions are values so that a function applied
 to a type argument, such as `(λX. true) Bool`, can take its β step; with literals and
 abstractions alone that closed, well-typed term would be stuck. -/
 inductive Value : E → Prop where
@@ -171,6 +220,12 @@ inductive Value : E → Prop where
   | id : Value (.id A a b)
   | pair : Value a → Value b → Value (.pair a b)
   | refl : Value a → Value (.refl a)
+  | nat : Value .nat
+  | zero : Value .zero
+  | succ : Value n → Value (.succ n)
+  | unit : Value .unit
+  | tt : Value .tt
+  | empty : Value .empty
 
 /-- One step of call-by-value execution. It never enters a motive, a family, an unselected
 branch or a type; pairs compute left to right, and an annotation is erased. -/
@@ -195,6 +250,11 @@ inductive Step : E → E → Prop where
   | transportArg : Value h → Step r r' → Step (.transport P h r) (.transport P h r')
   | transportRefl : Value a → Value r → Step (.transport P (.refl a) r) r
   | annErase : Step (.ann t A) t
+  | succArg : Step n n' → Step (.succ n) (.succ n')
+  | natrecArg : Step n n' → Step (.natrec P z s n) (.natrec P z s n')
+  | natrecZero : Step (.natrec P z s .zero) z
+  | natrecSucc : Value n → Step (.natrec P z s (.succ n)) (inst2 s n (.natrec P z s n))
+  | absurdArg : Step e e' → Step (.absurd A e) (.absurd A e')
 
 /-- Finite executions. -/
 inductive Steps : E → E → Prop where
