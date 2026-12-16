@@ -8,6 +8,10 @@
 
 [공개 교재(영어)](https://maokami.github.io/lean4-dependent-types/) · [한국어판](https://maokami.github.io/lean4-dependent-types/ko/) · [독자 이용 안내](docs/reader-guide.ko.md)
 
+[한국어 첫 실습](https://maokami.github.io/lean4-dependent-types/ko/#first-exercise) · [영어 첫 실습](https://maokami.github.io/lean4-dependent-types/#first-exercise)
+
+단순 언어의 진행·보존·타입 안전성과 타입이 있는 닫힌 항의 약정규화, 의존 언어의 약화·치환을 증명한다. 비교·합성·검사의 성공은 각각 변환이나 타입 유도를 정당화한다. 거절만으로는 유도가 있는지 결정할 수 없다. 의존 언어의 합류성·실행 안전성·정규화, 변환의 결정 가능성, 검사기의 완전성, 일관성은 증명 범위 밖이다. 각 결과의 근거와 세 응답의 뜻은 [9장 보증 지도](https://maokami.github.io/lean4-dependent-types/ko/chapter-09/#ch09-v2-s7)에서 확인할 수 있다.
+
 영어 9장을 기준으로 한국어판을 장마다 대조해 게시한다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md)
 
 읽다가 막히면 [질문하기](https://github.com/Maokami/lean4-dependent-types/discussions/categories/q-a)(Discussions Q&A)에 글을 남긴다. 장 페이지의 질문·의견 창에서도 문단을 인용해 바로 질문하거나 정정을 제안할 수 있다. [정정 제안](https://github.com/Maokami/lean4-dependent-types/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md#사람이-직접-고치는-경우)

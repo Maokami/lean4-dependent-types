@@ -60,10 +60,36 @@ class TranslationTests(unittest.TestCase):
         with patch.dict(records['inversion'], ko='새 표기'):
             self.assertEqual(initial, translation.stamps(src))
 
+    def test_first_exercise_keeps_inserted_preface_paragraph_outside(self):
+        for korean, steps in [(False, ('Install', 'Edit', 'Check')),
+                              (True, ('설치', '편집', '결과'))]:
+            with self.subTest(korean=korean), patch.object(
+                    korean_site, 'playground_config', return_value=(None, 'DTBook')):
+                extra = '<p><a href="chapter-10/">An additional introduction</a></p>'
+                following = '<p><a href="chapter-11/">Continue reading</a></p>'
+                instructions = ''.join(f'<p>{step}</p>' for step in steps)
+                group = f'<section class="first-exercise-instructions">{instructions}</section>'
+                home = f'<main><div class="titlepage"><h1>Book</h1><p>Preface</p>{extra}{group}{following}</div></main>'
+                page = korean_site.format_first_exercise(home, korean=korean)
+                before, card = page.split('id="first-exercise"', 1)
+                card, after = card.split('</section>', 1)
+                self.assertIn(extra, before)
+                self.assertNotIn(extra, card)
+                self.assertIn(following, after)
+                for step in steps:
+                    paragraph = f'<p>{step}</p>'
+                    self.assertEqual(card.count(paragraph), 1)
+                    self.assertEqual(page.count(paragraph), 1)
+                with self.assertRaisesRegex(ValueError, 'first-exercise instruction section'):
+                    korean_site.format_first_exercise(home.replace(group, ''), korean=korean)
+
     def test_stale_edition_preserves_inbound_url_without_presenting_old_text(self):
         with TemporaryDirectory() as tmp:
             site = Path(tmp)
-            (site / 'index.html').write_text('<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div></main>')
+            (site / 'index.html').write_text(
+                '<main><div class="titlepage"><h1>Book</h1><p>Preface</p>'
+                '<section class="first-exercise-instructions"><p>Install</p><p>Edit</p><p>Check</p>'
+                '</section></div><h2>Contents</h2></main>')
             for n in translation.CHAPTERS:
                 dest = site / f'chapter-{n:02}' / 'index.html'
                 dest.parent.mkdir()
@@ -79,6 +105,10 @@ class TranslationTests(unittest.TestCase):
             self.assertIn('location.hash', outdated)
             self.assertFalse((site / 'ko/chapter-02/index.html').exists())
             self.assertIn('ko/index.html#ch02', (site / 'chapter-02/index.html').read_text())
+            home = (site / 'ko/index.html').read_text()
+            self.assertIn('href="chapter-01/index.html">1장 영어 원문 읽기</a>', home)
+            self.assertIn('href="lean/ko/chapter-01-exercise.lean" download', home)
+            self.assertIn('href="ko/terms.json">용어 데이터와 출처 (JSON)</a>', home)
 
     def test_result_number_may_take_a_korean_particle(self):
         translation.check_pair('*Lemma 18.1 and Corollary 18.2.* Proved.', '*보조정리 18.1과 따름정리 18.2.* 증명했다.')

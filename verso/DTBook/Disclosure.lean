@@ -50,4 +50,18 @@ meta def chapterGuide : DirectiveExpanderOf Unit
     let args ← blocks.mapM elabBlock
     ``(Verso.Doc.Block.other Block.chapterGuide #[$[$args],*])
 
+block_extension Block.firstExercise where
+  traverse _ _ _ := pure none
+  toTeX := some fun _ render _ _ blocks => blocks.mapM render
+  toHtml :=
+    open Verso.Output.Html in
+    some fun _ render _ _ blocks => do
+      pure {{<section class="first-exercise-instructions">{{← blocks.mapM render}}</section>}}
+
+@[directive]
+meta def firstExercise : DirectiveExpanderOf Unit
+  | (), blocks => do
+    let args ← blocks.mapM elabBlock
+    ``(Verso.Doc.Block.other Block.firstExercise #[$[$args],*])
+
 end Verso.Genre.Manual

@@ -1,3 +1,4 @@
+import DTBook.Disclosure
 import DTBook.Glossary
 import DTBook.Sources
 import DTBook.Ch01
@@ -18,17 +19,23 @@ shortTitle := "Dependent Types by Construction"
 tag := "dt-book"
 %%%
 
-A program can promise a result whose type depends on its input: a reader that answers a Boolean in one mode and a function in another, or a packet that carries its own mode. This book asks how a small language can check such a program before it runs, and how a successful check can be justified by rules. We answer by building the language in Lean, stating its rules as inductive definitions and proving what the rules guarantee.
+A signal reader returns a Boolean in one mode and a function in another. Can we check a call before it runs, when the type of its answer depends on the input? We build the reader’s language in Lean and prove what a successful check tells us.
 
-The book has three parts and nine chapters, and one running example, a signal reader, grows through all of them. Part 1 (Chapters 1–3) executes and types a simple language: one-step semantics and determinism, functions and capture-avoiding substitution, and type safety. Part 2 (Chapters 4–7) lets types depend on values: computation inside types and universes, dependent functions, dependent pairs, and identity with transport. Part 3 (Chapters 8–9) turns the rules into a bidirectional checker and proves that each of its successful answers is a derivation.
+:::firstExercise
+*Open the sheet.* Install [elan](https://lean-lang.org/install/). Download `chapter-01-exercise.lean` and open it in a Lean editor or a text editor. From the download directory, run `elan run leanprover/lean4:v4.36.0 lean chapter-01-exercise.lean`. Elan can fetch the toolchain on first use.
 
-The book assumes some programming experience and no prior proofs. It introduces Lean from Chapter 1, uses only the Lean core library, and explains each Lean construct where a chapter first uses it. The main texts to read alongside are Samuel Mimram's _Program = Proof_ and _The Hitchhiker's Guide to Logical Verification_; [Sources and licences](sources/index.html) lists every work a chapter cites, with section and page links, and the terms of use. The text of this book is licensed under CC BY 4.0 and its code, including every Lean block and exercise file, under the Apache License 2.0.
+*Try Exercise 1.1.* Find `composeTerm`. Given `a : A`, `f : A → B` and `g : B → C`, what argument does `g` need? Follow [Section 1.5](chapter-01/index.html#ch01-v2-s5), replace that declaration’s `sorry` with a proof term, and run the command again.
 
-*How to read this book.* Read the chapters in order; each one builds on the definitions and results of the chapters before it. A chapter ends with *New Lean Constructs in This Chapter*, which collects the Lean features it introduced. Its exercise sheet, homework sheet and solutions are separate Lean files, offered in the panel below the chapter: the exercises practise the chapter's computations and proofs, the homework extends the language, and the solutions prove the same statements. The [glossary](glossary/index.html) gives the Korean equivalents of the technical terms.
+*Read the result.* Lean should stop warning that `composeTerm` uses `sorry`. The other unfinished proofs still warn. For a deliberate error, try `g a`. Lean reports that `a` has type `A` where `g` expects `B`. Put your proof back.
+:::
 
-To work offline, install Lean with [elan](https://lean-lang.org/install/) and use the toolchain `leanprover/lean4:v4.36.0`. Each sheet is a standalone file that already contains the definitions it needs, so `lean` can check it directly. Each statement left for you to prove is a `sorry`, so `lean` succeeds with a warning “declaration uses 'sorry'” at each of them. When no such warning remains and there is no error, the sheet is complete.
+The book assumes programming experience and introduces proofs as they are needed. If Lean is new to you, start with [the two switches of Chapter 1](chapter-01/index.html#ch01-v2-s1), then read [how the rules become an inductive predicate](chapter-01/index.html#ch01-v2-s4) and [how to build a proof](chapter-01/index.html#ch01-v2-s5). If you already use Lean, [follow the two steps by hand](chapter-01/index.html#ch01-v2-s3) and skim the simple language in Chapters 1–3 before [types that compute in Chapter 4](chapter-04/index.html#ch04-v2-s1).
 
-We begin in [Chapter 1](chapter-01/index.html) with a circuit that reads a signal, and ask why its next step is always determined.
+The same reader grows from a Boolean circuit into a function whose result type depends on its mode. We then package the mode with its reply and use equality evidence to move a reply between names for the same mode. The final chapters use the same rules to build a checker and recover derivations from its successful runs.
+
+The simple language has progress, preservation, type safety and weak normalization for closed typed terms. In the dependent language we prove weakening and substitution, and show that successful comparison, synthesis and checking justify their answers. A rejection alone leaves open whether a judgment has a derivation. The [guarantee guide](chapter-09/index.html#ch09-v2-s7) distinguishes these results from confluence, execution safety and normalization for the dependent language, decidability of conversion, checker completeness and consistency.
+
+In Codespaces the project opens the English `learn/DTBook/Sheets/Ch01/Exercise.lean`. The Korean sheet is at `learn/DTBook/Translations/Sheets/Ch01/Exercise.lean`. See [Sources and licences](sources/index.html) for the companion texts and terms of use. [Ask a question or suggest a correction from Chapter 1](chapter-01/index.html#study-together).
 
 {include 1 DTBook.Ch01}
 
