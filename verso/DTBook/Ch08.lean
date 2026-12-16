@@ -495,6 +495,8 @@ end Dep
 
 Lemma 8.4 covers comparison. The harder question is whether each successful checker response yields a derivation, including the well-formedness of the context and the classification of the checking target. Chapter 9 proves that correspondence in the success direction. Completeness and termination of an unbounded conversion procedure are outside this chapter's scope. Another design is normalization by evaluation, which computes in a semantic domain and reads values back as syntax for comparison. For a worked implementation and the role of neutral expressions in read-back, see Christiansen, [§5, pp. 21–25](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21).
 
+In Exercise 8.1, build a declarative derivation of the annotated reader call before comparing your work with the run of the checker. In Exercises 8.2 and 8.3, predict the two comparisons before running Lean. Homework 8.4 adds an outer send form that checks the expanded pair at `Packet`. Homework 8.5 applies the same contract to Boolean negation. In each homework, the general equations preserve the checker’s answers for every context and budget. The executable examples let you test the consequences of those equations on particular inputs.
+
 # 8.9 New Lean Constructs in This Chapter
 %%%
 tag := "ch08-v2-s9"
