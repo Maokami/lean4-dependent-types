@@ -45,11 +45,11 @@ $$`\begin{aligned}\mathsf{consume}\ \langle\mathsf{true},\mathsf{read}\ \mathsf{
 
 The first two steps evaluate the reply inside the pair, and the β step puts the packet for $`p`. Then the first projection computes to $`\mathsf{true}`, the case selects its first branch, the second projection computes to $`\mathsf{true}`, and the last β step returns it.
 
-*Example 6.2.* For the packet $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` the stored answer is the function $`\mathsf{flip}`, and the consumer feeds it the signal $`\mathsf{true}`. After the two steps that compute the reply and the β step for $`\mathsf{consume}`, the projection and the case select the second branch and the second projection returns $`\mathsf{flip}`. The last three steps are the β step of the selected function and the call of Chapter 2:
+*Example 6.2.* For the packet $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` the stored reply is the function $`\mathsf{flip}`, and the consumer feeds it the signal $`\mathsf{true}`. After the two steps that compute the reply and the β step for $`\mathsf{consume}`, the projection and the case select the second branch and the second projection returns $`\mathsf{flip}`. The last three steps are the β step of the selected function and the call of Chapter 2:
 
 $$`(\lambda g.\,g\ \mathsf{true})\ \mathsf{flip}\ \to_v\ \mathsf{flip}\ \mathsf{true}\ \to_v\ \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\ \to_v\ \mathsf{false}`
 
-So the call of $`\mathsf{consume}` on $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` reaches $`\mathsf{flip}\ \mathsf{true}`, that is, $`\mathsf{false}`. In both examples the stored mode told the consumer what the stored answer is.
+So the call of $`\mathsf{consume}` on $`\langle\mathsf{false},\mathsf{read}\ \mathsf{false}\rangle` reaches $`\mathsf{flip}\ \mathsf{true}`, that is, $`\mathsf{false}`. In both examples the stored mode told the consumer what the stored reply is.
 
 # 6.2 Formation and Introduction
 %%%
@@ -113,7 +113,7 @@ In a non-dependent product, where $`B[b/x]=B`, the two rules have the same concl
 
 $$`(\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle)\ \mathsf{true}\ \to_v\ \mathsf{true}\ \mathsf{true}`
 
-The term $`\mathsf{true}\ \mathsf{true}` is not a value and no rule applies, the stuck term of Chapter 3 and Section 5.7. The packet says that its reply is a Boolean, and the mistaken rule let a caller read that answer as a function.
+The term $`\mathsf{true}\ \mathsf{true}` is not a value and no rule applies, the stuck term of Chapter 3 and Section 5.7. The packet says that its reply is a Boolean, and the mistaken rule let a caller read that reply as a function.
 
 As in Section 5.7, the mistaken rule is added beside the correct one, so that every correct derivation survives: the companion file `DTBook/Demo/Ch06.lean` defines `HasBadSnd`, a copy of `Has` with the extra rule, and `ofHas` sends each derivation of `Has` to the copy. Section 6.5 derives the stuck call in it. This shows that the mistaken rule breaks the link between types and execution, not that the correct rules keep it, which would be the safety theorem of Section 5.10.
 

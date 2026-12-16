@@ -106,7 +106,7 @@ $$`\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma\vdash t\Rightarrow A\
 
 $$`\dfrac{\Gamma\vdash c\Leftarrow\mathsf{Bool}\quad\Gamma,z{:}\mathsf{Bool}\vdash P\,\mathsf{type}_i\quad\Gamma\vdash t\Leftarrow P[\mathsf{true}/z]\quad\Gamma\vdash e\Leftarrow P[\mathsf{false}/z]}{\Gamma\vdash\mathsf{case}\ c\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t\mid\mathsf{false}\Rightarrow e\Rightarrow P[c/z]}\ \textsf{Bool-Elim}`
 
-판독기의 두 가지에서 검사가 필요한 이유가 드러난다. 즉시 모드의 응답은 리터럴이다. 타입을 비교하면 가족의 참 인스턴스에 맞는다. 질의 모드의 응답은 람다다. 가족의 거짓 인스턴스를 축약하면 이 람다의 곱 타입이 드러난다. 지연 응답만 놓고 합성하려면 누군가 정의역을 골라야 한다. 이 예에서는 가족이 이미 그 선택을 해 준다. 두 가지를 모두 검사한 다음, 실제 분기 대상을 가족에 대입한다. 분기 대상이 변수여도 그대로 넣는다.
+판독기의 두 가지에서 검사가 필요한 이유가 드러난다. 즉시 모드의 응답은 리터럴이다. 타입을 비교하면 가족의 참 인스턴스에 맞는다. 질의 모드의 응답은 람다다. 가족의 거짓 인스턴스를 축약하면 이 람다의 곱 타입이 드러난다. 이 람다만 보고 타입을 합성하려면 정의역을 골라야 한다. 여기서는 가족이 정의역을 정해 준다. 두 가지를 모두 검사한 다음, 실제 분기 대상을 가족에 대입한다. 분기 대상이 변수여도 그대로 넣는다.
 
 반사성 항은 동일성 타입에서 검사한다. 인자를 바탕 타입에서 검사하고 인자와 왼쪽 끝점, 인자와 오른쪽 끝점을 각각 비교한다. 예를 들어 $`\mathsf{refl}\ \mathsf{true}`를 $`\mathrm{Id}_{\mathsf{Bool}}(m,\mathsf{true})`에서 검사할 때 왼쪽 비교는 $`m`에 If-False를 적용한다. 오른쪽 비교에서는 구문 트리가 처음부터 같다. Id-Refl은 한 항에서 두 끝점을 얻는다. 검사기는 그 항을 주어진 두 끝점과 각각 비교한다. 7.4절의 잘못된 규칙이 빠뜨린 전제를 검사 규칙에서 요구하는 셈이다.
 

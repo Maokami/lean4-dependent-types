@@ -67,7 +67,7 @@ PUBLISHED_PASSAGE_IDS = {
     'ch06-v2-s1-p-bee8cd88cd39': 'ch06-v2-s1-p-ac0eec272d6a',
     'ch06-v2-s2-p-d63c637fe4a7': 'ch06-v2-s2-p-6018da13699b',
     'ch06-v2-s4-p-0dda7391be6a': 'ch06-v2-s4-p-306a691331ad',
-    'ch06-v2-s4-p-6bf999f58397': 'ch06-v2-s4-p-b3aacd499590',
+    'ch06-v2-s4-p-cc290b4e99a9': 'ch06-v2-s4-p-b3aacd499590',
     'ch06-v2-s4-p-d2141470a6c4': 'ch06-v2-s4-p-e283dc0c63bb',
     'ch06-v2-s5-p-3ca77971e8ea': 'ch06-v2-s5-p-94b341efe852',
     'ch06-v2-s6-p-47951b606123': 'ch06-v2-s6-p-38d9c4c73f1f',
@@ -83,7 +83,8 @@ PUBLISHED_PASSAGE_IDS = {
     'ch09-v2-p-9ac36e80c60f': 'ch09-v2-s1-p-cf325c36bbce',
     'ch09-v2-s1-p-88380d81f600': 'ch09-v2-s1-p-4ed4145523fe',
     'ch03-v2-s7-p-2280845405e1': 'ch03-v2-s7-p-69231de0b439',
-    'ch03-v2-s7-p-8f58df176987': 'ch03-v2-s7-p-da3e9b0b66b1',
+    'ch03-v2-s7-p-d750b5a584a4': 'ch03-v2-s7-p-da3e9b0b66b1',
+    'ch06-v2-s1-p-3a42ed8c51ef': 'ch06-v2-s1-p-5ed26b1fce53',
 }
 
 

@@ -513,7 +513,7 @@ The Lean version is `safety` of Section 3.6, with `¬ Stuck u` for “a value or
 
 The corollary says that a term reached by finitely many steps is not stuck, and no more. It does not say that the path ends: for the fragment of this chapter it does, by Section 3.8, but that is a separate theorem, and for a language with general recursion (TAPL §11.11) type safety survives and termination does not. Nor does it say that every program that runs well has a type: $`\mathsf{if}\,\mathsf{true}\,\mathsf{then}\,\mathsf{true}\,\mathsf{else}\,\mathsf{flip}` runs to $`\mathsf{true}` and has no type, because If asks for one type for both branches.
 
-That requirement has a price, which opens Part 2. The signal reader has two modes: in immediate mode it returns the Boolean $`\mathsf{true}`, and in query mode it returns the function $`\mathsf{flip}`. A function that picks the answer by a mode $`b` would be $`\lambda b.\,\mathsf{if}\,b\,\mathsf{then}\,\mathsf{true}\,\mathsf{else}\,\mathsf{flip}`, and Part 1 cannot give it any type:
+That requirement has a price, which opens Part 2. The signal reader has two modes: in immediate mode it returns the Boolean $`\mathsf{true}`, and in query mode it returns the function $`\mathsf{flip}`. A function that picks the reply by a mode $`b` would be $`\lambda b.\,\mathsf{if}\,b\,\mathsf{then}\,\mathsf{true}\,\mathsf{else}\,\mathsf{flip}`, and Part 1 cannot give it any type:
 
 ```lean
 theorem reader_untypable : ¬ ∃ A, HasType []

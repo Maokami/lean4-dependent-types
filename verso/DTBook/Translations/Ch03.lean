@@ -1,4 +1,4 @@
--- English SHA-256: d4fa7643b3c14ebd9a53fd6e70847b6625414322f690c0e60b287fa34173b8b9
+-- English SHA-256: 00904f696e12d245115b21e40654e2a0916316c1ae853fcabb5ee402979ef726
 -- Terminology SHA-256: d70454d202322edbd2bcee703983d3b5eec986f9b15248fba1c39c7c0faf0efc
 import VersoManual
 import DTBook.Disclosure
