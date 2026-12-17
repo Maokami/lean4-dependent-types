@@ -21,6 +21,8 @@ number := false
 *Prerequisites.* [Conversion](chapter-04/index.html), [soundness](chapter-09/index.html) and [natural number elimination](chapter-10/index.html).
 :::
 
+*Lean 4* · [DTBook.Demo.Ch11](lean/Ch11.html) · [DTBook.Demo.Ch11Safety](lean/Ch11Safety.html) · [All Lean sources](lean/index.html)
+
 What stops a Boolean reply from being used as a function after its type computes? A conditional type can change its outer constructor, so inspecting the type before reducing it is insufficient. We start with two ways to reduce one term and build a common destination. That property will let us identify the shape of a value and explain why execution can proceed.
 
 # 11.1 Why Head Constructors Need a Proof

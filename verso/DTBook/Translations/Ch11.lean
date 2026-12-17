@@ -1,4 +1,4 @@
--- English SHA-256: 829cbe2d63c58051889e6043931f455a6194d9f07d1caf654864a47d07367bb7
+-- English SHA-256: 24f8fd0ee2f27615afa45e587c7c12cd93b0a914cf82f7782835aa6fa0c7f8d9
 -- Terminology SHA-256: b17c0a8a39d0766e681d63ed5b752b49cf00717e10bbff92884329ff54adf85c
 import VersoManual
 import DTBook.Disclosure
@@ -22,6 +22,8 @@ number := false
 
 *먼저 읽을 곳.* [변환](chapter-04/index.html), [건전성](chapter-09/index.html), [자연수 제거](chapter-10/index.html).
 :::
+
+*Lean 4* · [DTBook.Demo.Ch11](lean/Ch11.html) · [DTBook.Demo.Ch11Safety](lean/Ch11Safety.html) · [전체 Lean 소스](lean/index.html)
 
 타입 안에서 계산을 해도 불 응답을 함수처럼 적용할 수 없다고 어떻게 아는가? 조건식 타입은 계산하면서 바깥 생성자가 바뀔 수 있어 계산 전의 겉모양만으로는 부족하다. 먼저 한 항을 두 가지 방법으로 줄인 뒤 같은 곳에 이르게 한다. 그 성질로 값의 모양을 알아내고 실행이 어떻게 이어지는지 설명한다.
 
