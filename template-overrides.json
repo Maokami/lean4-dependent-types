@@ -2,8 +2,8 @@
   "schema_version": 1,
   "entries": {
     ".github/ISSUE_TEMPLATE/correction.md": {
-      "base_sha256": "adb2b0b69ac623cfa5fb98eac640b7a36ecbde9a36b63788f109b4a6e7a8120c",
-      "local_sha256": "5f36ffc4121a53c5c946cd1153a908b438c0e0fb3d8ca020ffa399eaaa56dee7",
+      "base_sha256": "187e1b77bc8093e61de0b1562fbfeba7acb07ae3db03be70e001e2e2f4cd7dce",
+      "local_sha256": "3aaf7fb143aab83bb774a8caf28eee363a28b8b606d190320306dd62a541031d",
       "reason": "Owner decision (PM item 135, 2026-12): show the canonical contribution terms and the third-party material notice shared with Maokami/programming-languages (inbound = outbound)."
     },
     ".github/pull_request_template.md": {
