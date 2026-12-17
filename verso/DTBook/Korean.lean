@@ -11,6 +11,7 @@ import DTBook.Translations.Ch07
 import DTBook.Translations.Ch08
 import DTBook.Translations.Ch09
 import DTBook.Translations.Ch10
+import DTBook.Translations.Ch11
 
 -- The complete Korean manuscript, rendered by MainKo.lean. Its preface mirrors Translations/home.html.
 open Verso.Genre Manual
@@ -35,7 +36,7 @@ tag := "dt-book-ko"
 
 불 회로였던 판독기를 모드에 따라 결과 타입이 달라지는 함수로 키운다. 이어 모드와 응답을 한데 담고, 동일성의 증거를 써서 같은 모드를 가리키는 두 이름 사이에서 응답을 옮긴다. 8장과 9장은 검사기를 만들고 성공 응답에서 유도를 얻는다. [10장](chapter-10/index.html)에서는 개수와 길이 색인 응답열을 다루고 귀납 증명을 만든다.
 
-단순 언어에서는 진행과 보존을 증명해 타입 안전성을 얻고, 타입이 있는 닫힌 항의 약정규화도 증명한다. 의존 언어에서는 약화와 치환을 증명하고, 비교·합성·검사의 성공을 규칙으로 정당화한다. 거절 응답만으로는 유도가 있는지 결정할 수 없다. [보증 지도](chapter-09/index.html#ch09-v2-s7)에서 이 결과와 아직 증명하지 않은 의존 언어의 합류성·실행 안전성·정규화, 변환의 결정 가능성, 검사기의 완전성, 일관성을 구분한다.
+단순 언어에서는 진행·보존·안전성과 닫힌 적형 항의 약정규화를 증명한다. [11장](chapter-11/index.html)은 의존 언어의 합류성과 실행 안전성을 증명한다. 검사에 성공한 닫힌 항은 유한한 실행 뒤 막히지 않는다. 완료된 비교는 변환 불가능성을 판정할 수 있다. [보증 지도](chapter-09/index.html#ch09-v2-s7)에서 각 근거와 의존 언어의 적형 프로그램이 종료하는지 등 남은 질문을 확인할 수 있다.
 
 Codespaces에서 열리는 첫 파일은 영어 시트 `learn/DTBook/Sheets/Ch01/Exercise.lean`이다. 한국어 시트는 `learn/DTBook/Translations/Sheets/Ch01/Exercise.lean`에서 연다. 함께 읽을 교재와 이용 조건은 [원서와 이용 조건](sources/index.html)에 있다. [1장에서 질문하거나 정정을 제안할 수 있다](chapter-01/index.html#study-together).
 
@@ -58,6 +59,8 @@ Codespaces에서 열리는 첫 파일은 영어 시트 `learn/DTBook/Sheets/Ch01
 {include 1 DTBook.Translations.Ch09}
 
 {include 1 DTBook.Translations.Ch10}
+
+{include 1 DTBook.Translations.Ch11}
 
 {include 1 DTBook.Glossary}
 

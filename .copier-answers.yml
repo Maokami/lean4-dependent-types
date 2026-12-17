@@ -1,6 +1,6 @@
 _commit: v0.6.0
 _src_path: https://scaffold.invalid/source.git
-chapter_count: 10
+chapter_count: 11
 code_owner: '@Maokami'
 default_branch: main
 lean_module: DTBook

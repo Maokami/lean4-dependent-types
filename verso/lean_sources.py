@@ -131,6 +131,10 @@ MODULE_GROUPS = (
         (
             ("Ch10", 10, "Ch. 10", "10장", "Natural number elimination, tuples and induction",
              "자연수 제거·튜플·귀납"),
+            ("Ch11Parallel", 11, "Ch. 11", "11장", "Parallel reduction and complete development", "병렬 환원과 완전 전개"),
+            ("Ch11", 11, "Ch. 11", "11장", "Confluence and constructor separation", "합류성과 생성자 분리"),
+            ("Ch11Safety", 11, "Ch. 11", "11장", "Progress, preservation, and checker safety", "진행·보존과 검사기 안전성"),
+            ("Ch11Comparison", 11, "Ch. 11", "11장", "Normal forms and comparison mismatch", "정규형과 비교 불일치"),
         ),
     ),
 )

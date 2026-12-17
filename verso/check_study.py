@@ -338,7 +338,7 @@ def main():
             assert "<main" not in notice and f"blob/{FIRST_EDITION}/" in notice, relative
     search_files = (ROOT / "-verso-search").glob("searchIndex*.js")
     for path in [*search_files, ROOT / "ko/search-passages.json"]:
-        assert not re.search(r'chapter-(?:1[1-9]|2[01])/', path.read_text(encoding="utf-8")), path
+        assert not re.search(r'chapter-(?:1[2-9]|2[01])/', path.read_text(encoding="utf-8")), path
     mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
     print(f"{len(names)} chapters checked, with reader tools ({mode}), sheet panels and first-edition address handling.")
 
@@ -424,7 +424,7 @@ def check_lean_sources_and_playground(site, names):
     assert 'id="group-downloads"' in index_html
     downloads_section = index_html.split('id="group-downloads"', 1)[1].split("</section>", 1)[0]
     expected_sheets = [published_name(n, kind, False) for n in sheet_chapters() for kind in KINDS]
-    assert len(expected_sheets) == 30, len(expected_sheets)
+    assert len(expected_sheets) == 33, len(expected_sheets)
     for rel in expected_sheets:
         assert f'href="{rel}"' in downloads_section, rel
         assert (site / "lean" / rel).is_file(), rel
@@ -434,7 +434,7 @@ def check_lean_sources_and_playground(site, names):
     stems = sorted(PUBLISHED_MODULES)
     pages = {p.stem for p in (site / "lean").glob("*.html")} - {"index"}
     assert pages == PUBLISHED_MODULES, pages ^ PUBLISHED_MODULES
-    assert len(stems) == 13, stems
+    assert len(stems) == 17, stems
     for stem in stems:
         mod_page = site / "lean" / f"{stem}.html"
         assert mod_page.is_file(), mod_page

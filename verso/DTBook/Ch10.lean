@@ -201,7 +201,7 @@ example : Dep.Check.check 17 [] zeroPlus (.pi .nat motive) =
 #check swappedStep_rejected
 ```
 
-The derivations above still leave open whether conversion is confluent and whether execution of every closed typed term makes progress and preserves typing. The checks in this chapter establish particular executions and typings and use the soundness implication for successful runs.
+[Chapter 11](chapter-11/index.html#ch11-v2-s5) proves confluence and uses it to establish progress and preservation for the dependent language. The checks in this chapter establish particular executions and typings and use the soundness implication for successful runs.
 
 # 10.10 Definitions, Theorems and New Lean Constructs
 %%%

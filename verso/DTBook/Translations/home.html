@@ -1,4 +1,4 @@
-<!-- English preface SHA-256: 575a769283b2c27a8cfb68700402474173e13fec17aba5a4b81ff735f10ff265 -->
+<!-- English preface SHA-256: 4995ff58088c513ecb82633629b98f2e14c8129840363d4214c2bc5aa1001d00 -->
   <p>신호 판독기는 한 모드에서는 불 값을 돌려주고, 다른 모드에서는 함수를 돌려준다. 응답의 타입이 입력에 따라 달라지는 호출을 실행 전에 검사할 수 있을까? Lean으로 판독기의 언어를 만들고, 검사 성공이 무엇을 보장하는지 증명한다.</p>
   <section class="first-exercise-instructions">
   <p><em>시트를 연다.</em> <a href="https://lean-lang.org/install/">elan</a>을 설치한다. <code>chapter-01-exercise.lean</code>을 내려받아 Lean 편집기나 텍스트 편집기로 연다. 내려받은 폴더에서 <code>elan run leanprover/lean4:v4.36.0 lean chapter-01-exercise.lean</code>을 실행한다. 처음 실행할 때 elan이 도구를 내려받을 수 있다.</p>
@@ -7,5 +7,5 @@
   </section>
   <p>프로그래밍 경험이 있는 독자를 대상으로 하며 증명은 필요한 자리에서 소개한다. Lean이 처음이라면 <a href="ko/chapter-01/index.html#ch01-v2-s1">1장의 스위치 두 개</a>에서 시작해 <a href="ko/chapter-01/index.html#ch01-v2-s4">규칙을 귀납 술어로 쓰는 법</a>과 <a href="ko/chapter-01/index.html#ch01-v2-s5">증명을 만드는 법</a>을 읽는다. Lean에 익숙하다면 <a href="ko/chapter-01/index.html#ch01-v2-s3">두 걸음을 손으로 계산</a>하고 1–3장의 단순 언어를 훑은 뒤 <a href="ko/chapter-04/index.html#ch04-v2-s1">4장의 계산하는 타입</a>으로 넘어간다.</p>
   <p>불 회로였던 판독기를 모드에 따라 결과 타입이 달라지는 함수로 키운다. 이어 모드와 응답을 한데 담고, 동일성의 증거를 써서 같은 모드를 가리키는 두 이름 사이에서 응답을 옮긴다. 8장과 9장은 검사기를 만들고 성공 응답에서 유도를 얻는다. <a href="ko/chapter-10/index.html">10장</a>에서는 개수와 길이 색인 응답열을 다루고 귀납 증명을 만든다.</p>
-  <p>단순 언어에서는 진행과 보존을 증명해 타입 안전성을 얻고, 타입이 있는 닫힌 항의 약정규화도 증명한다. 의존 언어에서는 약화와 치환을 증명하고, 비교·합성·검사의 성공을 규칙으로 정당화한다. 거절 응답만으로는 유도가 있는지 결정할 수 없다. <a href="ko/chapter-09/index.html#ch09-v2-s7">보증 지도</a>에서 이 결과와 아직 증명하지 않은 의존 언어의 합류성·실행 안전성·정규화, 변환의 결정 가능성, 검사기의 완전성, 일관성을 구분한다.</p>
+  <p>단순 언어에서는 진행·보존·안전성과 닫힌 적형 항의 약정규화를 증명한다. <a href="ko/chapter-11/index.html">11장</a>은 의존 언어의 합류성과 실행 안전성을 증명한다. 검사에 성공한 닫힌 항은 유한한 실행 뒤 막히지 않는다. 완료된 비교는 변환 불가능성을 판정할 수 있다. <a href="ko/chapter-09/index.html#ch09-v2-s7">보증 지도</a>에서 각 근거와 의존 언어의 적형 프로그램이 종료하는지 등 남은 질문을 확인할 수 있다.</p>
   <p>Codespaces에서 열리는 첫 파일은 영어 시트 <code>learn/DTBook/Sheets/Ch01/Exercise.lean</code>이다. 한국어 시트는 <code>learn/DTBook/Translations/Sheets/Ch01/Exercise.lean</code>에서 연다. 함께 읽을 교재와 이용 조건은 <a href="sources/index.html">원서와 이용 조건</a>에 있다. <a href="ko/chapter-01/index.html#study-together">1장에서 질문하거나 정정을 제안할 수 있다</a>.</p>

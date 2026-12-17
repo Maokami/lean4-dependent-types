@@ -1,5 +1,5 @@
--- English SHA-256: 5c1f3dcdc55fb35d7e60f3d4a33950579b7da7d337c625755f4f7cbb075a7e1d
--- Terminology SHA-256: 2a851948ef4bb72ba08ea0aa5873c35768ba886f4b0662f45681b0912b0003d4
+-- English SHA-256: edeb477fe8a04fa4065b8cc71794a7e6b7f25efd22487ffcaacc04617dc365e7
+-- Terminology SHA-256: c9842718af09f69fd4e539c0650d03308a973c84acd6f9687e25eba875589403
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Demo.Ch10
@@ -203,7 +203,7 @@ example : Dep.Check.check 17 [] zeroPlus (.pi .nat motive) =
 #check swappedStep_rejected
 ```
 
-위 유도는 변환의 합류성과 닫힌 적형 항의 실행에서 진행·보존이 성립하는지까지 결정하지 않는다. 여기서는 구체적인 실행과 타이핑을 유도하고 성공한 검사에 건전성 함의를 적용했다.
+[11장](chapter-11/index.html#ch11-v2-s5)은 합류성을 증명해 의존 언어의 진행과 보존을 얻는다. 여기서는 구체적인 실행과 타이핑을 유도하고 성공한 검사에 건전성 함의를 적용했다.
 
 # 10.10 정의와 정리, 이 장에서 새로 소개한 Lean 구성 요소
 %%%
