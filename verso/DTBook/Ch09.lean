@@ -35,7 +35,7 @@ number := false
 
 Theorems 9.1 and 9.2 recover the derivations from successful synthesis and checking.
 
-Read soundness as “if the checker says yes, a typing derivation exists.” Its converse, *completeness*, reads “if a typing derivation exists, the checker says yes.” The two run in opposite directions between a function and a relation. Soundness starts from an answer of the function `Dep.Check.infer` and produces a derivation of the relation `Has`. Completeness would start from a derivation and predict an answer. This book proves the first direction only. Section 9.7 reads rejections, and Section 9.8 explains why completeness needs more than this book has.
+Read soundness as “if the checker says yes, a typing derivation exists.” Its converse, *completeness*, reads “if a typing derivation exists, the checker says yes.” The two run in opposite directions between a function and a relation. Soundness starts from an answer of the function `Dep.Check.infer` and produces a derivation of the relation `Has`. Completeness would start from a derivation and predict an answer. This book proves soundness. Section 9.7 reads rejections, and Section 9.8 gives a counterexample to completeness on unannotated inputs.
 
 The promised derivation has the very type the checker returned, or the very expected type the caller wrote, not merely a convertible one. It lives in the context that the caller supplied, and the theorem also certifies that this context is well formed.
 
@@ -457,7 +457,7 @@ Compare the calls in this section with a failed comparison of the Boolean type a
   * The dependent language has confluent parallel paths and execution safety for closed typed terms. Successful synthesis or checking of a closed term guarantees execution safety.
   * [Confluence](chapter-11/index.html#ch11-v2-s5) and [safety after checking](chapter-11/index.html#ch11-v2-s8).
 *
-  * A comparison that returns mismatch establishes non-convertibility. Normalization of the dependent language, decidability of conversion, checker completeness and consistency remain open in this book.
+  * A comparison that returns mismatch establishes non-convertibility. The unannotated application $`(\lambda x.\,x)\ \mathsf{true}` has type $`\mathsf{Bool}`, yet synthesis and checking reject it once the budget reaches the bare lambda. This refutes completeness on unannotated inputs. The book does not prove completeness with suitable annotations and sufficient fuel, normalization of the dependent language, decidability of conversion or consistency.
   * [Comparison and limits](chapter-11/index.html#ch11-v2-s9).
 :::
 
@@ -467,7 +467,7 @@ tag := "ch09-v2-s8"
 number := false
 %%%
 
-A completeness theorem would run the other way: every derivable judgment is accepted by the checker. As stated, this is false for our checker, for a reason that has nothing to do with conversion. The term $`(\lambda x.\,x)\ \mathsf{true}` has the type $`\mathsf{Bool}` by Π-Intro and Π-Elim, but synthesis fails at the λ, just as it did for the bare reader. Checking against $`\mathsf{Bool}` fails too, at any budget large enough to reach the function, because the function position must still synthesize. Bidirectional checkers are complete only up to annotations. Dunfield and Krishnaswami call the right statement *annotatability*: every derivable judgment holds for some more annotated version of the term ([§3.2, p. 5](https://arxiv.org/pdf/1908.05839v2#page=5)), and for systems built by their recipe they prove it by induction on the declarative derivation ([§4.5.3, p. 12](https://arxiv.org/pdf/1908.05839v2#page=12)).
+A completeness theorem would run the other way: every derivable judgment is accepted by the checker. As stated, this is false for our checker, for a reason that has nothing to do with conversion. The term $`(\lambda x.\,x)\ \mathsf{true}` has the type $`\mathsf{Bool}` by Π-Intro and Π-Elim, but synthesis fails at the λ, just as it did for the bare reader. Checking against $`\mathsf{Bool}` fails too, at any budget large enough to reach the function, because the function position must still synthesize. A different completeness statement allows additional annotations and sufficient fuel. We do not prove such a statement for our checker. Dunfield and Krishnaswami call the right statement *annotatability*: every derivable judgment holds for some more annotated version of the term ([§3.2, p. 5](https://arxiv.org/pdf/1908.05839v2#page=5)), and for systems built by their recipe they prove it by induction on the declarative derivation ([§4.5.3, p. 12](https://arxiv.org/pdf/1908.05839v2#page=12)).
 
 With dependent types and conversion, suppose $`\Gamma\vdash f:F` and $`F\equiv\Pi x{:}A.\,B`. Head reduction must expose the product within the budget. [Chapter 11](chapter-11/index.html#ch11-v2-s5) proves confluence and the separations $`\mathsf{Bool}\not\equiv\mathsf{U}_0` and $`\mathsf{U}_1\not\equiv\mathsf{U}_0`. This still leaves normalization for well-typed expressions and a completeness argument for annotated inputs. In the raw syntax, self-application $`(\lambda x.\,x\,x)\,(\lambda x.\,x\,x)` reduces to itself.
 

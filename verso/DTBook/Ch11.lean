@@ -168,7 +168,7 @@ number := false
 
 *Theorem 11.4 (Preservation).* In a well-formed context a step preserves the original type. In the beta case, inversion identifies the lambda’s product type and injectivity reconciles it with the product used by the application. Convert the argument to the required domain and substitute it into the body. The two codomains remain convertible after substitution, so the result keeps the application type.
 
-For `natrecArg` the input changes from $`t` to $`u`. Its induction hypothesis supplies Nat at $`u`, so the eliminator can be typed with $`P[u]`. The original type was $`P[t]`. Every execution step gives a conversion (`Step.conv`); `Conv.inst_arg` carries its symmetry through the family. Use the original typing of $`t` to show that $`P[t]` is a type, then finish with Conv. For a successor at the root, the recursive call at the predecessor supplies the value to put into the induction-hypothesis position of the step, as Homework 11.5 asks you to prove.
+For `natrecArg` the input changes from $`t` to $`u`. Its induction hypothesis supplies Nat at $`u`, so the eliminator can be typed with $`P[u]`. The original type was $`P[t]`. Every execution step gives a conversion (`Step.conv`); `Conv.inst_arg` carries its symmetry through the family. Use the original typing of $`t` to show that $`P[t]` is a type, then finish with Conv. The root successor rule requires a value as the predecessor. It substitutes the recursive call at that predecessor for the induction-hypothesis variable, without evaluating the call first. Homework 11.5 asks you to type the resulting term.
 
 ```lean
 theorem recArgTyped (wf : WF Γ) (d : Step t u)
