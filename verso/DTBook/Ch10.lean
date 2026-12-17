@@ -29,6 +29,8 @@ number := false
 
 Chapter 6 stored a mode alongside a reply. Here the mode is fixed and the input is a count. With two Boolean replies we can store a pair whose second component holds the remaining reply and an end marker. With three replies we need one more pair. Each new count adds one layer to the same construction.
 
+Readers following the old chapter address for weakening and substitution can find that material in [Section 2.7](chapter-02/index.html#ch02-v2-s7).
+
 # 10.2 Formation and Introduction
 %%%
 tag := "ch10-v2-s2"

@@ -1,4 +1,4 @@
--- English SHA-256: 89a8488f723bbba0e10252df6825b767988659721172a54a7bea5d4d81808e79
+-- English SHA-256: 5c1f3dcdc55fb35d7e60f3d4a33950579b7da7d337c625755f4f7cbb075a7e1d
 -- Terminology SHA-256: 2a851948ef4bb72ba08ea0aa5873c35768ba886f4b0662f45681b0912b0003d4
 import VersoManual
 import DTBook.Disclosure
@@ -30,6 +30,8 @@ number := false
 %%%
 
 6장에서는 모드와 응답을 함께 저장했다. 여기서는 모드를 고정하고 개수를 입력으로 받는다. 불 응답이 두 개라면 쌍의 첫 성분에 첫 응답을, 둘째 성분에 남은 응답과 끝 표시를 넣는다. 응답이 세 개라면 같은 방식으로 쌍 한 층을 더 만든다.
+
+이 장 주소에서 약화와 치환을 찾던 독자는 [2.7절](chapter-02/index.html#ch02-v2-s7)에서 그 내용을 읽을 수 있다.
 
 # 10.2 형성과 도입
 %%%
