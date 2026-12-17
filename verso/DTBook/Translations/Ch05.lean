@@ -1,4 +1,4 @@
--- English SHA-256: b76e6caa4677ab75a9cb1349a2e037e254c2aff46e7c6a547aa82a3d269e05e8
+-- English SHA-256: af8c0c2de5e019275607a3e0c2af2715ee33e80ad8b68321cf76014e3ee7998c
 -- Terminology SHA-256: 3d5b5f4ea4ff6486367a725e5cbaddbe7f77d3a0160f6329f6e85ed546773aa0
 import VersoManual
 import DTBook.Disclosure
@@ -572,7 +572,7 @@ example : Step (.app (.lam (.lit true)) .bool) (.lit true) :=
 end Dep
 ```
 
-그래도 진행 성질에는 “타입이 곱으로 변환되는 닫힌 값은 λ 추상화다” 같은 정준형 성질이 필요하고, 이것은 $`\mathsf{Bool}\to\mathsf{Bool}\not\equiv\mathsf{Bool}` 같은 분리를 요구한다. 보존 성질은 3장을 따르고 β 경우에 보조정리 5.4를 쓰겠지만, 의무가 세 가지 더 있다. `Has.lam_inv`가 돌려주는 것은 $`x{:}A'\vdash b:B'`와 $`\Pi x{:}A'.\,B'\equiv\Pi x{:}A.\,B`뿐이다. 그래서 β 경우에는 $`A\equiv A'`와 $`B'\equiv B`, 곧 변환 아래에서 Π가 단사라는 성질과, $`x`의 타입을 변환 가능한 타입으로 바꿔도 된다는 보조정리가 필요하다. Case-Cond는 결과 타입 $`P[q/z]` 안의 조건을 바꾸므로, 실행의 한 걸음 $`q\to_v q'`가 변환 $`q\equiv q'`이라는 것과, 변환 가능한 인자를 같은 가족에 넣으면 변환 가능한 타입 $`P[q/z]\equiv P[q'/z]`가 나온다는 것이 필요하다(β를 거꾸로 쓰고, 적용의 합동을 쓰고, 다시 β를 쓴다). 단사성과 분리는 합류성(Church–Rosser 성질)에서 나온다. 변환 가능한 식은 계산하면 공통 식에 이르고, 곱은 곱으로만 계산된다. β, 조건식, 제거자에 대한 합류성은 보통 병렬 환원으로 증명한다. Masako Takahashi의 “Parallel Reductions in λ-Calculus”(_Information and Computation_, 1995)가 그 방법이다. 증명이 길어 이 책의 범위를 넘는다.
+그래도 진행 성질에는 “타입이 곱으로 변환되는 닫힌 값은 λ 추상화다” 같은 정준형 성질이 필요하고, 이것은 $`\mathsf{Bool}\to\mathsf{Bool}\not\equiv\mathsf{Bool}` 같은 분리를 요구한다. 보존 성질은 3장을 따르고 β 경우에 보조정리 5.4를 쓰겠지만, 의무가 세 가지 더 있다. `Has.lam_inv`가 돌려주는 것은 $`x{:}A'\vdash b:B'`와 $`\Pi x{:}A'.\,B'\equiv\Pi x{:}A.\,B`뿐이다. 그래서 β 경우에는 $`A\equiv A'`와 $`B'\equiv B`, 곧 변환 아래에서 Π가 단사라는 성질과, $`x`의 타입을 변환 가능한 타입으로 바꿔도 된다는 보조정리가 필요하다. Case-Cond는 결과 타입 $`P[q/z]` 안의 조건을 바꾸므로, 실행의 한 걸음 $`q\to_v q'`가 변환 $`q\equiv q'`이라는 것과, 변환 가능한 인자를 같은 가족에 넣으면 변환 가능한 타입 $`P[q/z]\equiv P[q'/z]`가 나온다는 것이 필요하다(β를 거꾸로 쓰고, 적용의 합동을 쓰고, 다시 β를 쓴다). 단사성과 분리는 합류성(Church–Rosser 성질)에서 나온다. 변환 가능한 식은 계산하면 공통 식에 이르고, 곱은 곱으로만 계산된다. β, 조건식, 제거자에 대한 합류성은 보통 병렬 환원으로 증명한다. Masako Takahashi의 “Parallel Reductions in λ-Calculus”(_Information and Computation_, 1995)가 그 방법이다. 이 언어에 대한 증명은 [11장](chapter-11/index.html#ch11-v2-s5)에 있다.
 
 3장의 안전성 정리는 1부의 단순한 조각에서만 성립한다. 4장의 매장(embedding)은 1부의 유도를 이 언어로 옮길 뿐, 이 언어에서만 타입이 붙는 $`\mathsf{read}` 같은 프로그램에 그 정리를 옮겨 주지 않는다.
 

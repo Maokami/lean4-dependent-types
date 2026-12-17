@@ -93,6 +93,10 @@ PUBLISHED_PASSAGE_IDS = {
     'ch09-v2-s8-p-bcb240adf3ec': 'ch09-v2-s8-p-35e730248c53',
     'ch09-v2-s8-p-08a65d1f4feb': 'ch09-v2-s8-p-6903acc312fd',
     'ch09-v2-s7-p-dc07fb34e71b': 'ch09-v2-s7-p-6b72a4654a9e',
+    'ch04-v2-s9-p-7927d54a2e4c': 'ch04-v2-s9-p-f8a3a50d7131',
+    'ch05-v2-s10-p-f77e4b6bf952': 'ch05-v2-s10-p-e2b93a54d686',
+    'ch09-v2-s2-p-ddced231de7d': 'ch09-v2-s2-p-e7e0caf019ee',
+    'ch10-v2-s9-p-6f6939d18d03': 'ch10-v2-s9-p-05ec02e1f86f',
 }
 
 
