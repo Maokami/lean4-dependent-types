@@ -11,6 +11,7 @@ import DTBook.Ch07
 import DTBook.Ch08
 import DTBook.Ch09
 import DTBook.Ch10
+import DTBook.Ch11
 
 open Verso.Genre Manual
 
@@ -34,7 +35,7 @@ The book assumes programming experience and introduces proofs as they are needed
 
 The same reader grows from a Boolean circuit into a function whose result type depends on its mode. We then package the mode with its reply and use equality evidence to move a reply between names for the same mode. Chapters 8 and 9 build a checker and recover derivations from its successful runs. [Chapter 10](chapter-10/index.html) adds counts, length-indexed replies and induction.
 
-The simple language has progress, preservation, type safety and weak normalization for closed typed terms. In the dependent language we prove weakening and substitution, and show that successful comparison, synthesis and checking justify their answers. A rejection alone leaves open whether a judgment has a derivation. The [guarantee guide](chapter-09/index.html#ch09-v2-s7) distinguishes these results from confluence, execution safety and normalization for the dependent language, decidability of conversion, checker completeness and consistency.
+The simple language has progress, preservation, type safety and weak normalization for closed typed terms. [Chapter 11](chapter-11/index.html) proves confluence and execution safety for the dependent language. A successful check of a closed term rules out getting stuck after any finite execution prefix. A completed comparison can establish non-convertibility. The [guarantee guide](chapter-09/index.html#ch09-v2-s7) lists the evidence and the remaining questions, including termination of well-typed dependent programs.
 
 In Codespaces the project opens the English `learn/DTBook/Sheets/Ch01/Exercise.lean`. The Korean sheet is at `learn/DTBook/Translations/Sheets/Ch01/Exercise.lean`. See [Sources and licences](sources/index.html) for the companion texts and terms of use. [Ask a question or suggest a correction from Chapter 1](chapter-01/index.html#study-together).
 
@@ -57,6 +58,8 @@ In Codespaces the project opens the English `learn/DTBook/Sheets/Ch01/Exercise.l
 {include 1 DTBook.Ch09}
 
 {include 1 DTBook.Ch10}
+
+{include 1 DTBook.Ch11}
 
 {include 1 DTBook.Glossary}
 
