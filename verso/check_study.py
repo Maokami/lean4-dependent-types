@@ -8,6 +8,7 @@ from urllib.parse import unquote, urlsplit
 
 from editions import FIRST_EDITION, FIRST_EDITION_MOVED, book_titles, titles
 from lean_playground import lean_module_paths, playground_config
+from lean_sources import PUBLISHED_MODULES
 from polish import check_redundant_lean_labels
 from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
 from translation import publishable, state
@@ -430,7 +431,9 @@ def check_lean_sources_and_playground(site, names):
     for n in sheet_chapters():
         for kind in KINDS:
             assert (site / "lean" / published_name(n, kind, True)).is_file(), (n, kind)
-    stems = sorted({Path(p).stem for p in known.values()})
+    stems = sorted(PUBLISHED_MODULES)
+    pages = {p.stem for p in (site / "lean").glob("*.html")} - {"index"}
+    assert pages == PUBLISHED_MODULES, pages ^ PUBLISHED_MODULES
     assert len(stems) == 13, stems
     for stem in stems:
         mod_page = site / "lean" / f"{stem}.html"
