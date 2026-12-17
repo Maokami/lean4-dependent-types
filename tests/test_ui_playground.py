@@ -82,7 +82,7 @@ class UiPlaygroundIntegrationTests(unittest.TestCase):
         self.assertIn('<details class="chapter-appendix" data-kind="solutions">', rendered)
         self.assertIn('<details class="chapter-appendix" data-kind="sources">', rendered)
 
-    def test_write_lean_sources_preserves_27_sheets_and_playground_modes(self):
+    def test_write_lean_sources_preserves_30_sheets_and_playground_modes(self):
         for playground_url in ("", "https://plbook-lean.duckdns.org"):
             with self.subTest(playground_url=playground_url), TemporaryDirectory() as tmp:
                 site = Path(tmp)
@@ -118,19 +118,20 @@ class UiPlaygroundIntegrationTests(unittest.TestCase):
                 index_html = (site / "lean/index.html").read_text(encoding="utf-8")
                 self.assertIn('id="group-downloads"', index_html)
                 downloads = index_html.split('id="group-downloads"', 1)[1].split("</section>", 1)[0]
-                self.assertEqual(downloads.count(" download>"), 27)
+                self.assertEqual(downloads.count(" download>"), 30)
                 self.assertIn('href="chapter-01-exercise.lean"', downloads)
-                self.assertIn('href="chapter-09-solutions.lean"', downloads)
+                self.assertIn('href="chapter-10-solutions.lean"', downloads)
                 self.assertIn('id="group-part-1"', index_html)
                 self.assertIn('id="group-part-2"', index_html)
                 self.assertIn('id="group-part-3"', index_html)
+                self.assertIn('id="group-part-4"', index_html)
 
                 ch2_html = (ch2 / "index.html").read_text(encoding="utf-8")
                 home_en = (site / "index.html").read_text(encoding="utf-8")
                 home_ko = (site / "ko/index.html").read_text(encoding="utf-8")
                 if playground_url:
                     self.assertIn('href="https://plbook-lean.duckdns.org/#project=DTBook"', index_html)
-                    self.assertEqual(index_html.count('class="lean-row-playground"'), 12)
+                    self.assertEqual(index_html.count('class="lean-row-playground"'), 13)
                     self.assertIn('class="lean-card-actions"', ch2_html)
                     self.assertIn('#project=DTBook&amp;url=', ch2_html)
                     self.assertIn('lean-playground-btn', home_en)
@@ -151,7 +152,7 @@ class UiPlaygroundIntegrationTests(unittest.TestCase):
                 site = Path(tmp)
                 chapters = []
                 for lang, prefix in (("en", ""), ("ko", "ko/")):
-                    for n in range(1, 10):
+                    for n in range(1, 11):
                         chapter = site / f"{prefix}chapter-{n:02}"
                         chapter.mkdir(parents=True)
                         page = chapter / "index.html"

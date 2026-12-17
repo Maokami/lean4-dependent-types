@@ -337,7 +337,7 @@ def main():
             assert "<main" not in notice and f"blob/{FIRST_EDITION}/" in notice, relative
     search_files = (ROOT / "-verso-search").glob("searchIndex*.js")
     for path in [*search_files, ROOT / "ko/search-passages.json"]:
-        assert not re.search(r'chapter-(?:1[2-9]|2[01])/', path.read_text(encoding="utf-8")), path
+        assert not re.search(r'chapter-(?:1[1-9]|2[01])/', path.read_text(encoding="utf-8")), path
     mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
     print(f"{len(names)} chapters checked, with reader tools ({mode}), sheet panels and first-edition address handling.")
 
