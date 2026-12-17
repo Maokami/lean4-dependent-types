@@ -1,4 +1,4 @@
--- English SHA-256: 692329cf3ed106ce86b8f7d358458354930aed0766a2099fcd26702d21b432ff
+-- English SHA-256: eef4469173167e5cca77b0c2de1c3cba85021526203798e727aa57deeb722b07
 -- Terminology SHA-256: 0d1e5e60dccdc316994a9bdee6b1cf8537158eaa5ce1182b7608687c53b5f2e7
 import VersoManual
 import DTBook.Disclosure
@@ -421,6 +421,8 @@ end Dep
 ```
 
 축약 전에 두 조건식의 생성자가 같으므로 이 경로는 `ok .bool`을 돌려준다. 위 실행 유도는 막힌 적용에서 끝난다.
+
+이 검사기의 자연수 관련 경우는 [10.7절](chapter-10/index.html#ch10-v2-s7)에서 다룬다.
 
 # 8.8 판독기 검사 따라가기
 %%%

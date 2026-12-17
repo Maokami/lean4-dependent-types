@@ -50,12 +50,12 @@ python3 scripts/setup_repository.py
 
 ## 공유 접수 Worker 의존
 
-사이트 안 접수는 PL 저장소의 공유 Worker가 받는다. 교재별 `BOOKS` 설정은 [Maokami/programming-languages#116](https://github.com/Maokami/programming-languages/pull/116)으로 병합됐고, PL `main`의 `reader-intake/worker.mjs`에 이 교재 항목이 있다. 1판 게시본에서 실제 접수가 동작함을 #67에서 확인했다(#70). 2판 교체 뒤에는 기존 항목의 `units`를 1판 범위 `/^(0[1-9]|1[0-9]|2[01])$/`에서 아래처럼 좁히고 Worker를 다시 배포한다. 이 변경은 PL 저장소 PR로 하고, 2판이 게시된 뒤에 배포한다. 먼저 배포하면 게시 중인 1판 10–21장의 접수가 거절된다.
+사이트 안 접수는 PL 저장소의 공유 Worker가 받는다. 교재별 `BOOKS` 설정은 [Maokami/programming-languages#116](https://github.com/Maokami/programming-languages/pull/116)으로 병합됐고, PL `main`의 `reader-intake/worker.mjs`에 이 교재 항목이 있다. 1판 게시본에서 실제 접수가 동작함을 #67에서 확인했다(#70). 10장 공개 전 [PL #155](https://github.com/Maokami/programming-languages/pull/155)의 01–11 범위를 병합하고 공유 Worker를 재배포한다. PL 절차에 따라 새 배포가 운영 트래픽을 받는 것을 확인한 뒤 10장 PR을 병합한다. 대기 중인 11장은 범위 안에 있어도 게시 위치 파일이 없어 접수할 수 없다.
 
 ```js
 'lean4-dependent-types': {
   repository: 'Maokami/lean4-dependent-types', site: '/lean4-dependent-types',
-  unit: 'chapter', units: /^0[1-9]$/, title: 'Chapter',
+  unit: 'chapter', units: /^(0[1-9]|1[01])$/, title: 'Chapter',
   publicIssues: true, format: 'notes', object: 'lean4-dependent-types',
 },
 ```

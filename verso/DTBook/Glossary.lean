@@ -208,3 +208,42 @@ number := false
   * For a checking algorithm, the property that every derivable judgment is accepted. The book's checker is not complete: $`(\lambda x.\,x)\ \mathsf{true}` has a derivation but is rejected at the unannotated λ. Annotatability, completeness for some more annotated term, is proved in the literature for other systems; for the book's budgeted checker with conversion, Chapter 9 leaves completeness outside the book.
   * Chapter 9 · [§9](chapter-09/index.html#ch09-v2-s8)
 :::
+
+# Part 4 · Induction and Safety
+%%%
+tag := "glossary-part-4"
+number := false
+%%%
+
+:::table +header
+*
+  * English
+  * Korean
+  * Meaning
+  * First use
+*
+  * natural number eliminator
+  * 자연수 제거자
+  * An operation with a family of result types, a base case at zero and a step that takes the predecessor and its recursive result.
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-v2-s3)
+*
+  * large elimination
+  * 큰 제거
+  * Elimination that computes a type by computing a value in a universe. The tuple example computes its type from the number of replies.
+  * Chapter 10 · [§10.4](chapter-10/index.html#ch10-v2-s4)
+*
+  * unit type
+  * 단위 타입
+  * The type with introduction rule for the unit value, which ends the tuple of replies.
+  * Chapter 10 · [§10.5](chapter-10/index.html#ch10-v2-s5)
+*
+  * empty type
+  * 빈 타입
+  * The type with no introduction rule. The eliminator gives an expression of any well-formed type from evidence of Empty.
+  * Chapter 10 · [§10.5](chapter-10/index.html#ch10-v2-s5)
+*
+  * propositions as types
+  * 명제로서의 타입
+  * Reading a type as a proposition and an inhabitant as evidence. In Chapter 10 an identity type expresses an equation and the natural number eliminator constructs evidence by induction.
+  * Chapter 1 · [§1.4](chapter-01/index.html#ch01-v2-s10)
+:::

@@ -15,13 +15,13 @@ PARTS = (
     (1, 3, '1부 · 실행과 타입', 'Part 1 · Execution and Types'),
     (4, 7, '2부 · 값에 의존하는 타입', 'Part 2 · Types That Depend on Values'),
     (8, 9, '3부 · 타입 검사기', 'Part 3 · A Type Checker'),
+    (10, 10, '4부 · 귀납과 안전성', 'Part 4 · Induction and Safety'),
 )
-# First-edition chapters 10-21 have no page in this edition. Their addresses lead to a notice that
+# First-edition chapters 11-21 have no page in this edition. Their addresses lead to a notice that
 # names the chapter that took over the material (docs/curriculum-redesign.ko.md, migration table)
 # and links the first edition's source. Chapters 1-9 are reused by the second edition.
 FIRST_EDITION = '3ffd30621a07d4f7cbfdf3cc2119e9a7057fb0db'
 FIRST_EDITION_MOVED = {
-    10: ('Weakening and Substitution', '약화와 치환', 2),
     11: ('Type Safety: Progress and Preservation', '타입 안전성: 진행과 보존', 3),
     12: ('Type Inference for Annotated Terms', '주석 있는 항의 타입 추론', 9),
     13: ('Normalization by a Logical Relation', '논리 관계에 의한 정규화', 3),

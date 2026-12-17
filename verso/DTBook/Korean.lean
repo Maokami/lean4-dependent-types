@@ -10,6 +10,7 @@ import DTBook.Translations.Ch06
 import DTBook.Translations.Ch07
 import DTBook.Translations.Ch08
 import DTBook.Translations.Ch09
+import DTBook.Translations.Ch10
 
 -- The complete Korean manuscript, rendered by MainKo.lean. Its preface mirrors Translations/home.html.
 open Verso.Genre Manual
@@ -32,7 +33,7 @@ tag := "dt-book-ko"
 
 프로그래밍 경험이 있는 독자를 대상으로 하며 증명은 필요한 자리에서 소개한다. Lean이 처음이라면 [1장의 스위치 두 개](chapter-01/index.html#ch01-v2-s1)에서 시작해 [규칙을 귀납 술어로 쓰는 법](chapter-01/index.html#ch01-v2-s4)과 [증명을 만드는 법](chapter-01/index.html#ch01-v2-s5)을 읽는다. Lean에 익숙하다면 [두 걸음을 손으로 계산](chapter-01/index.html#ch01-v2-s3)하고 1–3장의 단순 언어를 훑은 뒤 [4장의 계산하는 타입](chapter-04/index.html#ch04-v2-s1)으로 넘어간다.
 
-불 회로였던 판독기를 모드에 따라 결과 타입이 달라지는 함수로 키운다. 이어 모드와 응답을 한데 담고, 동일성의 증거를 써서 같은 모드를 가리키는 두 이름 사이에서 응답을 옮긴다. 마지막 두 장은 같은 규칙으로 검사기를 만들고 성공 응답에서 유도를 얻는다.
+불 회로였던 판독기를 모드에 따라 결과 타입이 달라지는 함수로 키운다. 이어 모드와 응답을 한데 담고, 동일성의 증거를 써서 같은 모드를 가리키는 두 이름 사이에서 응답을 옮긴다. 8장과 9장은 검사기를 만들고 성공 응답에서 유도를 얻는다. [10장](chapter-10/index.html)에서는 개수와 길이 색인 응답열을 다루고 귀납 증명을 만든다.
 
 단순 언어에서는 진행과 보존을 증명해 타입 안전성을 얻고, 타입이 있는 닫힌 항의 약정규화도 증명한다. 의존 언어에서는 약화와 치환을 증명하고, 비교·합성·검사의 성공을 규칙으로 정당화한다. 거절 응답만으로는 유도가 있는지 결정할 수 없다. [보증 지도](chapter-09/index.html#ch09-v2-s7)에서 이 결과와 아직 증명하지 않은 의존 언어의 합류성·실행 안전성·정규화, 변환의 결정 가능성, 검사기의 완전성, 일관성을 구분한다.
 
@@ -55,6 +56,8 @@ Codespaces에서 열리는 첫 파일은 영어 시트 `learn/DTBook/Sheets/Ch01
 {include 1 DTBook.Translations.Ch08}
 
 {include 1 DTBook.Translations.Ch09}
+
+{include 1 DTBook.Translations.Ch10}
 
 {include 1 DTBook.Glossary}
 

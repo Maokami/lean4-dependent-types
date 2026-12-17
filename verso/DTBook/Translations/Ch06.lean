@@ -1,4 +1,4 @@
--- English SHA-256: 71be58bd91f4c197397ea4e48bcb22473d6608e80371f4360d048a55e1d75c39
+-- English SHA-256: f82635d2b2dcda3d9dd5aaf935ea73378bda37b57373a3d5cbf9af1bd7934020
 -- Terminology SHA-256: 21833c465f0891bf305c6f5790176f67281e1a88fa5cf378eb2025081fc3ae75
 import VersoManual
 import DTBook.Disclosure
@@ -437,6 +437,8 @@ end LeanPairs
 ```
 
 `Fin 3`의 원소는 셋이므로 `Fin n`은 인덱스를 타입 속 길이로 묶는다. 의존 쌍은 모드가 둘이든 길이가 얼마든 같은 구성이다. 달라지는 것은 소비 함수에 필요한 경우의 수다. 6.3절의 소비 함수는 두 태그에 가지가 하나씩이고, `lastOf`는 무한한 태그를 `0`과 `n + 1` 두 경우로 다룬다.
+
+대상 언어의 길이 색인 타입은 [10.4절](chapter-10/index.html#ch10-v2-s4)에서 다룬다.
 
 # 6.8 경계 사례와 한계
 %%%

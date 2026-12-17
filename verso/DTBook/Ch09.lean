@@ -25,6 +25,8 @@ number := false
 
 What evidence does a successful check leave behind? A successful run on the annotated signal reader contains the information needed to rebuild its typing derivation. We follow the run to prove soundness, then examine why a rejected run alone does not settle whether a derivation exists.
 
+In [Chapter 10](chapter-10/index.html) we use the extended checker on reply sequences and induction proofs.
+
 # 9.1 What Soundness Promises
 %%%
 tag := "ch09-v2-s1"

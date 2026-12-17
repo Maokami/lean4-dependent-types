@@ -2,7 +2,7 @@
 
 [교재 첫 화면](site/html-multi/index.html) · [한국어판 번역 절차](../docs/korean-translation.ko.md) · [독자 안내](../docs/reader-guide.ko.md)
 
-영어 장 원고는 `DTBook/Ch01.lean`부터 `DTBook/Ch09.lean`까지, 한국어 원고는 `DTBook/Translations/`의 같은 이름 파일이다. 장마다 데모 `DTBook/Demo/ChNN.lean`(2–9장)과 연습·과제·해답 시트 `DTBook/Sheets/ChNN/`가 있고, 공유 언어는 `DTBook/Lang/`에 있다. [루트 문서](DTBook.lean)가 서문과 장·부록의 순서를 정하고, [한국어판 루트](DTBook/Korean.lean)가 한국어 원고 전체를 같은 순서로 묶는다. 절 태그 `chNN-v2-sK`는 `chapter-NN/index.html` 안에서 해당 절을 가리킨다. `v2`는 1판 절·문단 주소(`chNN-sK…`)와 겹치지 않게 하는 판 표시다. 부 구분(1–3, 4–7, 8–9장)은 [editions.py](editions.py)의 `PARTS`가 두 판의 차례에 적용한다.
+영어 장 원고는 `DTBook/Ch01.lean`부터 `DTBook/Ch10.lean`까지, 한국어 원고는 `DTBook/Translations/`의 같은 이름 파일이다. 장마다 데모 `DTBook/Demo/ChNN.lean`(2–10장)과 연습·과제·해답 시트 `DTBook/Sheets/ChNN/`가 있고, 공유 언어는 `DTBook/Lang/`에 있다. [루트 문서](DTBook.lean)가 서문과 장·부록의 순서를 정하고, [한국어판 루트](DTBook/Korean.lean)가 한국어 원고 전체를 같은 순서로 묶는다. 절 태그 `chNN-v2-sK`는 `chapter-NN/index.html` 안에서 해당 절을 가리킨다. `v2`는 1판 절·문단 주소(`chNN-sK…`)와 겹치지 않게 하는 판 표시다. 부 구분(1–3, 4–7, 8–9, 10장)은 [editions.py](editions.py)의 `PARTS`가 두 판의 차례에 적용한다.
 
 | 원고 | 내용 |
 |---|---|

@@ -1,4 +1,4 @@
--- English SHA-256: fbb780616876d7fbe2dd4a9faeb0bd9110714c729076f09c822f0ad3bdc02e90
+-- English SHA-256: 61a13ed239a237990245770754c54ac4f3ab83913275fa0a9cdf6e7cc3747d49
 -- Terminology SHA-256: 00d06b4955a096d5a219bf0d9d3dd954fa281aa3449868b348ebcc069e437ff5
 import VersoManual
 import DTBook.Disclosure
@@ -26,6 +26,8 @@ number := false
 *Lean 4* · [DTBook.Demo.Ch09](lean/Ch09.html) (`core_sound`, `infer_sound`, `check_sound`) · [DTBook.Demo.Ch08](lean/Ch08.html) · [전체 Lean 소스](lean/index.html)
 
 검사의 성공은 어떤 근거를 남길까? 주석을 붙인 판독기를 검사해 성공하면 타입 유도를 다시 만드는 데 필요한 정보가 남는다. 실행을 따라가며 건전성을 증명하고, 거절 응답만으로는 유도의 존재를 가릴 수 없는 이유를 살핀다.
+
+[10장](chapter-10/index.html)에서는 확장한 검사기로 응답열과 귀납 증명을 검사한다.
 
 # 9.1 건전성이 보장하는 것
 %%%

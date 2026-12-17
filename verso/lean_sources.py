@@ -124,6 +124,15 @@ MODULE_GROUPS = (
             ),
         ),
     ),
+    (
+        "part-4",
+        "Part 4 · Induction and Safety",
+        "4부 · 귀납과 안전성",
+        (
+            ("Ch10", 10, "Ch. 10", "10장", "Natural number elimination, tuples and induction",
+             "자연수 제거·튜플·귀납"),
+        ),
+    ),
 )
 
 

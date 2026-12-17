@@ -10,6 +10,7 @@ import DTBook.Ch06
 import DTBook.Ch07
 import DTBook.Ch08
 import DTBook.Ch09
+import DTBook.Ch10
 
 open Verso.Genre Manual
 
@@ -31,7 +32,7 @@ A signal reader returns a Boolean in one mode and a function in another. Can we 
 
 The book assumes programming experience and introduces proofs as they are needed. If Lean is new to you, start with [the two switches of Chapter 1](chapter-01/index.html#ch01-v2-s1), then read [how the rules become an inductive predicate](chapter-01/index.html#ch01-v2-s4) and [how to build a proof](chapter-01/index.html#ch01-v2-s5). If you already use Lean, [follow the two steps by hand](chapter-01/index.html#ch01-v2-s3) and skim the simple language in Chapters 1–3 before [types that compute in Chapter 4](chapter-04/index.html#ch04-v2-s1).
 
-The same reader grows from a Boolean circuit into a function whose result type depends on its mode. We then package the mode with its reply and use equality evidence to move a reply between names for the same mode. The final chapters use the same rules to build a checker and recover derivations from its successful runs.
+The same reader grows from a Boolean circuit into a function whose result type depends on its mode. We then package the mode with its reply and use equality evidence to move a reply between names for the same mode. Chapters 8 and 9 build a checker and recover derivations from its successful runs. [Chapter 10](chapter-10/index.html) adds counts, length-indexed replies and induction.
 
 The simple language has progress, preservation, type safety and weak normalization for closed typed terms. In the dependent language we prove weakening and substitution, and show that successful comparison, synthesis and checking justify their answers. A rejection alone leaves open whether a judgment has a derivation. The [guarantee guide](chapter-09/index.html#ch09-v2-s7) distinguishes these results from confluence, execution safety and normalization for the dependent language, decidability of conversion, checker completeness and consistency.
 
@@ -54,6 +55,8 @@ In Codespaces the project opens the English `learn/DTBook/Sheets/Ch01/Exercise.l
 {include 1 DTBook.Ch08}
 
 {include 1 DTBook.Ch09}
+
+{include 1 DTBook.Ch10}
 
 {include 1 DTBook.Glossary}
 

@@ -50,6 +50,10 @@ The language of Parts 2 and 3 has one syntactic category, *expressions*, contain
 
 $$`\begin{aligned}e\ ::=\ &\#i\mid\mathsf{U}_i\mid\mathsf{Bool}\mid\mathsf{true}\mid\mathsf{false}\mid\Pi x{:}e.\,e\mid\lambda x.\,e\mid e\ e\mid\mathsf{if}\ e\ \mathsf{then}\ e\ \mathsf{else}\ e\\&\mid\mathsf{case}\ e\ \mathsf{return}\ z.e\ \mathsf{of}\ \mathsf{true}\Rightarrow e\mid\mathsf{false}\Rightarrow e\mid\Sigma x{:}e.\,e\mid\langle e,e\rangle\mid\mathsf{fst}\ e\mid\mathsf{snd}\ e\\&\mid\mathrm{Id}_e(e,e)\mid\mathsf{refl}\ e\mid\mathsf{transport}[z.e]\ e\ e\mid(e:e)\end{aligned}`
 
+Chapter 10 adds natural numbers, Unit and Empty.
+
+$$`e\ ::=\ \cdots\mid\mathsf{Nat}\mid0\mid S e\mid\mathsf{natrec}[z.e]\ e\ (k\ r.e)\ e\mid\mathsf{Unit}\mid\mathsf{tt}\mid\mathsf{Empty}\mid\mathsf{absurd}\ e\ e`
+
 Variables are de Bruijn indices, as in Chapter 2; the names $`x` and $`z` only mark binders. The first line is this chapter's language: variables, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its literals, products, abstractions, applications and conditionals. The rest is a map: the shared module already contains the rules of every constructor, and Chapters 5–8 display each constructor's rules when they first use it; Chapter 7 writes transport as $`\mathsf{transport}[P]\ h\ r` with $`z` bound in $`P`. In Lean the grammar is `Dep.E` of `DTBook/Lang/Dep.lean`, and the blocks below list each constructor with its arity, which Lean checks:
 
 ```lean
@@ -77,6 +81,14 @@ example : E → E → E → E := E.id              -- Chapter 7
 example : E → E := E.refl
 example : E → E → E → E := E.transport
 example : E → E → E := E.ann                 -- Chapter 8
+example : E := E.nat                         -- Chapter 10
+example : E := E.zero
+example : E → E := E.succ
+example : E → E → E → E → E := E.natrec
+example : E := E.unit
+example : E := E.tt
+example : E := E.empty
+example : E → E → E := E.absurd
 ```
 
 Nothing in the grammar says that $`\mathsf{Bool}` is a type and $`\mathsf{true}` a term; both are expressions, and so is $`\mathsf{true}\ \mathsf{Bool}`. The typing judgment of Section 4.3 must rule out nonsense that the grammar admits.

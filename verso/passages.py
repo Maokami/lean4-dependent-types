@@ -85,6 +85,7 @@ PUBLISHED_PASSAGE_IDS = {
     'ch03-v2-s7-p-2280845405e1': 'ch03-v2-s7-p-69231de0b439',
     'ch03-v2-s7-p-d750b5a584a4': 'ch03-v2-s7-p-da3e9b0b66b1',
     'ch06-v2-s1-p-3a42ed8c51ef': 'ch06-v2-s1-p-5ed26b1fce53',
+    'ch07-v2-s7-p-d895ed3c5137': 'ch07-v2-s7-p-a377e41d11e0',
 }
 
 

@@ -436,6 +436,8 @@ end LeanPairs
 
 A `Fin 3` has three elements, so `Fin n` bounds an index by the length in its type. The dependent pair is the same construct for two modes and for every length. What changes is the number of cases a consumer needs: the consumer of Section 6.3 has one branch for each of its two tags, while `lastOf` treats infinitely many tags by two cases, `0` and `n + 1`.
 
+For a count-indexed type in the object language, see [Section 10.4](chapter-10/index.html#ch10-v2-s4).
+
 # 6.8 Edge Cases and Limits
 %%%
 tag := "ch06-v2-s8"
