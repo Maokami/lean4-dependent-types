@@ -1,4 +1,4 @@
--- English SHA-256: 91842c575254ddfea3011ac0806821417e5fa5ca4c5d6512bb7c0ac766cff30b
+-- English SHA-256: 535b15ceae03b45c070bfb85ed7944afd809645576dba94051c2ed7311856ed5
 -- Terminology SHA-256: efe3a837268e318432c0e500e7f89d79b8be1a4d80f450c9a111bbe6b263e0a8
 import VersoManual
 import DTBook.Disclosure
@@ -83,7 +83,12 @@ example : E → E → E → E := E.id              -- Chapter 7
 example : E → E := E.refl
 example : E → E → E → E := E.transport
 example : E → E → E := E.ann                 -- Chapter 8
-example : E := E.nat                         -- Chapter 10
+```
+
+10장에서는 같은 식 타입에 아래 생성자를 더한다.
+
+```lean -keep
+example : E := E.nat
 example : E := E.zero
 example : E → E := E.succ
 example : E → E → E → E → E := E.natrec

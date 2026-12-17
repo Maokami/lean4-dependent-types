@@ -81,7 +81,12 @@ example : E → E → E → E := E.id              -- Chapter 7
 example : E → E := E.refl
 example : E → E → E → E := E.transport
 example : E → E → E := E.ann                 -- Chapter 8
-example : E := E.nat                         -- Chapter 10
+```
+
+Chapter 10 adds the following constructors to the same expression type.
+
+```lean -keep
+example : E := E.nat
 example : E := E.zero
 example : E → E := E.succ
 example : E → E → E → E → E := E.natrec
