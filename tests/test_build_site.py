@@ -126,7 +126,7 @@ class LegacyChapterNoticeTests(unittest.TestCase):
             site = Path(directory)
             editions.write_legacy_chapter_notices(site)
             self.assertEqual(sorted(int(p.parent.name[-2:]) for p in site.glob("chapter-*/index.html")),
-                             list(range(10, 22)))
+                             list(range(11, 22)))
             english = (site / "chapter-19/index.html").read_text()
             korean = (site / "ko/chapter-19/index.html").read_text()
             self.assertIn('href="../chapter-08/index.html"', english)

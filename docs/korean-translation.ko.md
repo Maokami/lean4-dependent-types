@@ -16,7 +16,7 @@
 
 ## 2판의 장과 시트
 
-`Ch01.lean`–`Ch09.lean`은 2판 1–9장이다(2026-12에 1판 21장을 대체, [집필 진행](writing-plan.ko.md)). 각 장은 지문·단위 대응 검사를 받는다. 1판과 달리 장 끝의 세 절이 없고, 연습·과제·해답이 `verso/DTBook/Sheets/ChNN/`의 Lean 파일로 따로 있다. 한국어판은 `verso/DTBook/Translations/Sheets/ChNN/`에 같은 파일을 두고 주석만 번역한다. Lean 코드는 영어 시트와 같아야 하고, import만 `DTBook.Translations.ChNN`으로 바뀐다(`python3 verso/sheets.py --check`). 번역은 영어 문장 구조를 따르지 않고 [문체 규칙](style.ko.md)의 「한국어 번역을 다듬는 규칙」대로 다듬는다.
+`Ch01.lean`–`Ch10.lean`은 2판 1–10장이다(2026-12에 1판 21장을 대체, [집필 진행](writing-plan.ko.md)). 각 장은 지문·단위 대응 검사를 받는다. 1판과 달리 장 끝의 세 절이 없고, 연습·과제·해답이 `verso/DTBook/Sheets/ChNN/`의 Lean 파일로 따로 있다. 한국어판은 `verso/DTBook/Translations/Sheets/ChNN/`에 같은 파일을 두고 주석만 번역한다. Lean 코드는 영어 시트와 같아야 하고, import만 `DTBook.Translations.ChNN`으로 바뀐다(`python3 verso/sheets.py --check`). 번역은 영어 문장 구조를 따르지 않고 [문체 규칙](style.ko.md)의 「한국어 번역을 다듬는 규칙」대로 다듬는다.
 
 ## 용어를 정할 때
 

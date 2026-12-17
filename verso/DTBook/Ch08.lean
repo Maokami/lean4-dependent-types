@@ -420,6 +420,8 @@ end Dep
 
 The trace returns `ok .bool` because the two conditional roots match before reduction. The execution above ends at the stuck application.
 
+The natural-number cases of this same checker are detailed in [Section 10.7](chapter-10/index.html#ch10-v2-s7).
+
 # 8.8 Following the Reader Check
 %%%
 tag := "ch08-v2-s8"

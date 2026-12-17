@@ -337,7 +337,7 @@ def main():
             assert "<main" not in notice and f"blob/{FIRST_EDITION}/" in notice, relative
     search_files = (ROOT / "-verso-search").glob("searchIndex*.js")
     for path in [*search_files, ROOT / "ko/search-passages.json"]:
-        assert not re.search(r'chapter-(?:1[2-9]|2[01])/', path.read_text(encoding="utf-8")), path
+        assert not re.search(r'chapter-(?:1[1-9]|2[01])/', path.read_text(encoding="utf-8")), path
     mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
     print(f"{len(names)} chapters checked, with reader tools ({mode}), sheet panels and first-edition address handling.")
 
@@ -414,15 +414,16 @@ def main():
 
 
 def check_lean_sources_and_playground(site, names):
-    """Verify grouped lean/index.html, 27 sheet downloads, 12 module pages, and Playground wiring."""
+    """Verify the grouped index, sheet downloads, module pages, and Playground wiring."""
     base_url, project = playground_config()
     known = lean_module_paths()
     index_html = (site / "lean/index.html").read_text(encoding="utf-8")
-    assert 'id="group-part-1"' in index_html and 'id="group-part-2"' in index_html and 'id="group-part-3"' in index_html
+    for part in range(1, 5):
+        assert f'id="group-part-{part}"' in index_html, part
     assert 'id="group-downloads"' in index_html
     downloads_section = index_html.split('id="group-downloads"', 1)[1].split("</section>", 1)[0]
     expected_sheets = [published_name(n, kind, False) for n in sheet_chapters() for kind in KINDS]
-    assert len(expected_sheets) == 27, len(expected_sheets)
+    assert len(expected_sheets) == 30, len(expected_sheets)
     for rel in expected_sheets:
         assert f'href="{rel}"' in downloads_section, rel
         assert (site / "lean" / rel).is_file(), rel
@@ -430,7 +431,7 @@ def check_lean_sources_and_playground(site, names):
         for kind in KINDS:
             assert (site / "lean" / published_name(n, kind, True)).is_file(), (n, kind)
     stems = sorted({Path(p).stem for p in known.values()})
-    assert len(stems) == 12, stems
+    assert len(stems) == 13, stems
     for stem in stems:
         mod_page = site / "lean" / f"{stem}.html"
         assert mod_page.is_file(), mod_page

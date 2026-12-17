@@ -1,5 +1,5 @@
--- English SHA-256: ecd58835baa65511d3076b7f441ba449ce9adce314b77e821408c59e9ff1fb88
--- Terminology SHA-256: b577348033ed6aa81b0edb7a82cb851f5c66a5a080a0980ff020fa4fa8e6902f
+-- English SHA-256: f740888f4f756d47aebe297e5ac90dc55ee81aee5bb9acb8db2cc4d8554a2555
+-- Terminology SHA-256: efe3a837268e318432c0e500e7f89d79b8be1a4d80f450c9a111bbe6b263e0a8
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
@@ -52,7 +52,11 @@ number := false
 
 $$`\begin{aligned}e\ ::=\ &\#i\mid\mathsf{U}_i\mid\mathsf{Bool}\mid\mathsf{true}\mid\mathsf{false}\mid\Pi x{:}e.\,e\mid\lambda x.\,e\mid e\ e\mid\mathsf{if}\ e\ \mathsf{then}\ e\ \mathsf{else}\ e\\&\mid\mathsf{case}\ e\ \mathsf{return}\ z.e\ \mathsf{of}\ \mathsf{true}\Rightarrow e\mid\mathsf{false}\Rightarrow e\mid\Sigma x{:}e.\,e\mid\langle e,e\rangle\mid\mathsf{fst}\ e\mid\mathsf{snd}\ e\\&\mid\mathrm{Id}_e(e,e)\mid\mathsf{refl}\ e\mid\mathsf{transport}[z.e]\ e\ e\mid(e:e)\end{aligned}`
 
-변수는 2장처럼 de Bruijn 인덱스다. 이름 $`x`와 $`z`는 바인더의 자리만 표시한다. 첫 줄, 곧 변수, 우주 $`\mathsf{U}_i`, $`\mathsf{Bool}`과 두 리터럴, 곱, 추상화, 적용, 조건식이 이 장의 언어다. 나머지는 앞으로의 지도다. 공유 모듈에는 모든 생성자의 규칙이 이미 들어 있고, 5–8장은 각 생성자를 처음 쓸 때 그 규칙을 펼쳐 보인다. 7장은 수송을 $`\mathsf{transport}[P]\ h\ r`로 쓰고, $`z`는 $`P` 안에서 묶인다. Lean에서 이 문법은 `DTBook/Lang/Dep.lean`의 `Dep.E`다. 아래 블록은 생성자마다 인자 개수를 적고 Lean이 검사한다.
+10장에서 자연수, 단위 타입, 빈 타입을 더한다.
+
+$$`e\ ::=\ \cdots\mid\mathsf{Nat}\mid0\mid S e\mid\mathsf{natrec}[z.e]\ e\ (k\ r.e)\ e\mid\mathsf{Unit}\mid\mathsf{tt}\mid\mathsf{Empty}\mid\mathsf{absurd}\ e\ e`
+
+변수는 2장처럼 de Bruijn 인덱스다. 이름 $`x`와 $`z`는 바인더의 자리만 표시한다. 첫 줄, 곧 변수, 우주 $`\mathsf{U}_i`, $`\mathsf{Bool}`과 두 리터럴, 곱, 추상화, 적용, 조건식이 이 장의 언어다. 나머지 줄은 뒤에서 다룰 구문이다. 공유 모듈에는 모든 규칙이 들어 있다. 5–8장에서는 기존 생성자의 규칙을, 10장에서는 새 자연수·단위 타입·빈 타입 생성자의 규칙을 설명한다. 7장은 수송을 $`\mathsf{transport}[P]\ h\ r`로 쓰고, $`z`는 $`P` 안에서 묶인다. Lean에서 이 문법은 `DTBook/Lang/Dep.lean`의 `Dep.E`다. 아래 블록은 생성자마다 인자 개수를 적고 Lean이 검사한다.
 
 ```lean
 namespace Dep
@@ -79,6 +83,19 @@ example : E → E → E → E := E.id              -- Chapter 7
 example : E → E := E.refl
 example : E → E → E → E := E.transport
 example : E → E → E := E.ann                 -- Chapter 8
+```
+
+10장에서는 같은 식 타입에 아래 생성자를 더한다.
+
+```lean -keep
+example : E := E.nat
+example : E := E.zero
+example : E → E := E.succ
+example : E → E → E → E → E := E.natrec
+example : E := E.unit
+example : E := E.tt
+example : E := E.empty
+example : E → E → E := E.absurd
 ```
 
 문법은 $`\mathsf{Bool}`이 타입이고 $`\mathsf{true}`가 항이라고 말하지 않는다. 둘 다 식이고 $`\mathsf{true}\ \mathsf{Bool}`도 식이다. 이런 무의미한 식을 걸러 내는 일은 4.3절의 타입 판단이 맡는다.
