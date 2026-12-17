@@ -1,4 +1,4 @@
--- English SHA-256: 535b15ceae03b45c070bfb85ed7944afd809645576dba94051c2ed7311856ed5
+-- English SHA-256: f740888f4f756d47aebe297e5ac90dc55ee81aee5bb9acb8db2cc4d8554a2555
 -- Terminology SHA-256: efe3a837268e318432c0e500e7f89d79b8be1a4d80f450c9a111bbe6b263e0a8
 import VersoManual
 import DTBook.Disclosure
@@ -56,7 +56,7 @@ $$`\begin{aligned}e\ ::=\ &\#i\mid\mathsf{U}_i\mid\mathsf{Bool}\mid\mathsf{true}
 
 $$`e\ ::=\ \cdots\mid\mathsf{Nat}\mid0\mid S e\mid\mathsf{natrec}[z.e]\ e\ (k\ r.e)\ e\mid\mathsf{Unit}\mid\mathsf{tt}\mid\mathsf{Empty}\mid\mathsf{absurd}\ e\ e`
 
-변수는 2장처럼 de Bruijn 인덱스다. 이름 $`x`와 $`z`는 바인더의 자리만 표시한다. 첫 줄, 곧 변수, 우주 $`\mathsf{U}_i`, $`\mathsf{Bool}`과 두 리터럴, 곱, 추상화, 적용, 조건식이 이 장의 언어다. 나머지는 앞으로의 지도다. 공유 모듈에는 모든 생성자의 규칙이 이미 들어 있고, 5–8장은 각 생성자를 처음 쓸 때 그 규칙을 펼쳐 보인다. 7장은 수송을 $`\mathsf{transport}[P]\ h\ r`로 쓰고, $`z`는 $`P` 안에서 묶인다. Lean에서 이 문법은 `DTBook/Lang/Dep.lean`의 `Dep.E`다. 아래 블록은 생성자마다 인자 개수를 적고 Lean이 검사한다.
+변수는 2장처럼 de Bruijn 인덱스다. 이름 $`x`와 $`z`는 바인더의 자리만 표시한다. 첫 줄, 곧 변수, 우주 $`\mathsf{U}_i`, $`\mathsf{Bool}`과 두 리터럴, 곱, 추상화, 적용, 조건식이 이 장의 언어다. 나머지 줄은 뒤에서 다룰 구문이다. 공유 모듈에는 모든 규칙이 들어 있다. 5–8장에서는 기존 생성자의 규칙을, 10장에서는 새 자연수·단위 타입·빈 타입 생성자의 규칙을 설명한다. 7장은 수송을 $`\mathsf{transport}[P]\ h\ r`로 쓰고, $`z`는 $`P` 안에서 묶인다. Lean에서 이 문법은 `DTBook/Lang/Dep.lean`의 `Dep.E`다. 아래 블록은 생성자마다 인자 개수를 적고 Lean이 검사한다.
 
 ```lean
 namespace Dep

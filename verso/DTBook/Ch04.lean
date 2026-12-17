@@ -54,7 +54,7 @@ Chapter 10 adds natural numbers, Unit and Empty.
 
 $$`e\ ::=\ \cdots\mid\mathsf{Nat}\mid0\mid S e\mid\mathsf{natrec}[z.e]\ e\ (k\ r.e)\ e\mid\mathsf{Unit}\mid\mathsf{tt}\mid\mathsf{Empty}\mid\mathsf{absurd}\ e\ e`
 
-Variables are de Bruijn indices, as in Chapter 2; the names $`x` and $`z` only mark binders. The first line is this chapter's language: variables, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its literals, products, abstractions, applications and conditionals. The rest is a map: the shared module already contains the rules of every constructor, and Chapters 5–8 display each constructor's rules when they first use it; Chapter 7 writes transport as $`\mathsf{transport}[P]\ h\ r` with $`z` bound in $`P`. In Lean the grammar is `Dep.E` of `DTBook/Lang/Dep.lean`, and the blocks below list each constructor with its arity, which Lean checks:
+Variables are de Bruijn indices, as in Chapter 2; the names $`x` and $`z` only mark binders. The first line is this chapter's language: variables, universes $`\mathsf{U}_i`, $`\mathsf{Bool}` and its literals, products, abstractions, applications and conditionals. The remaining lines show what later chapters cover. The shared module contains all the rules. Chapters 5–8 explain the rules for the earlier constructors, and Chapter 10 explains the rules for the new natural number, Unit and Empty constructors. Chapter 7 writes transport as $`\mathsf{transport}[P]\ h\ r` with $`z` bound in $`P`. In Lean the grammar is `Dep.E` of `DTBook/Lang/Dep.lean`, and the blocks below list each constructor with its arity, which Lean checks:
 
 ```lean
 namespace Dep
