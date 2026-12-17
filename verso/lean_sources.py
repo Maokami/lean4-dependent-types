@@ -135,6 +135,9 @@ MODULE_GROUPS = (
     ),
 )
 
+# Proofs can be built and audited before their chapter appears in the book.
+PUBLISHED_MODULES = frozenset(item[0] for *_, items in MODULE_GROUPS for item in items)
+
 
 def write_lean_sources(site, root=None):
     """Render grouped lean/index.html and lean/<Module>.html while preserving sheet downloads."""
@@ -142,6 +145,7 @@ def write_lean_sources(site, root=None):
     if not book_dir.is_dir():
         return set()
     modules, titles = discover_lean_modules(book_dir)
+    modules = {name: source for name, source in modules.items() if name in PUBLISHED_MODULES}
     if not modules:
         return set()
     return write_grouped_lean_sources(

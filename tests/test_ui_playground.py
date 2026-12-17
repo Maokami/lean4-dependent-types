@@ -125,6 +125,9 @@ class UiPlaygroundIntegrationTests(unittest.TestCase):
                 self.assertIn('id="group-part-2"', index_html)
                 self.assertIn('id="group-part-3"', index_html)
                 self.assertIn('id="group-part-4"', index_html)
+                # Proof modules may land before their chapter is published.
+                self.assertNotIn('data-lean-module="Ch11', index_html)
+                self.assertEqual(list((site / "lean").glob("Ch11*.html")), [])
 
                 ch2_html = (ch2 / "index.html").read_text(encoding="utf-8")
                 home_en = (site / "index.html").read_text(encoding="utf-8")
