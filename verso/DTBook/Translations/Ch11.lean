@@ -1,5 +1,5 @@
--- English SHA-256: fa0e839cfa0e707d24111e1b191c4e9b9e73c32aafe35ef475eab9a996654045
--- Terminology SHA-256: b17c0a8a39d0766e681d63ed5b752b49cf00717e10bbff92884329ff54adf85c
+-- English SHA-256: 17b9516801592004539022f83cddffcdd0fc9c2185fdef27b7e9a962f7926cfd
+-- Terminology SHA-256: 71eab7302bf95f4cee07b676bcf0a3ff8f5ed4abdd10f84eb956ca33990efa43
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Demo.Ch10
@@ -9,7 +9,7 @@ import DTBook.Demo.Ch11Comparison
 open Verso.Genre Manual
 open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "합류성과 2부 안전성" =>
+#doc (Manual) "의존 언어의 합류성과 안전성" =>
 
 %%%
 tag := "ch11"
@@ -18,14 +18,54 @@ number := false
 %%%
 
 :::chapterGuide
-*이 장에서.* 두 환원을 합치고 공통 환원 결과로 타입의 머리를 구별한다. 검사를 통과한 닫힌 항은 유한한 실행의 어느 지점에서든 값이거나 한 걸음 더 갈 수 있음을 보인다.
+*이 장에서.* Takahashi의 병렬 환원과 완전 전개로 변환의 합류성을 증명하고, 머리 생성자 분리와 단사성을 유도하며, 전체 의존 언어의 진행과 보존을 확립해 타입 검사 성공을 실행 안전성 및 보증된 변환 불가능성과 연결한다.
 
-*먼저 읽을 곳.* [변환](chapter-04/index.html), [건전성](chapter-09/index.html), [자연수 제거](chapter-10/index.html).
+*선수 지식.* [변환](chapter-04/index.html), [검사기의 건전성](chapter-09/index.html), [자연수 제거](chapter-10/index.html).
+
+*이어지는 내용.* [영한 용어집](glossary/index.html), [원서와 라이선스](sources/index.html), [전체 Lean 4 증명 모듈](lean/index.html)에서 모든 정의와 정리를 찾아볼 수 있다.
 :::
 
-*Lean 4* · [DTBook.Demo.Ch11](lean/Ch11.html) · [DTBook.Demo.Ch11Safety](lean/Ch11Safety.html) · [전체 Lean 소스](lean/index.html)
+*Lean 4* · [DTBook.Demo.Ch11](lean/Ch11.html) · [DTBook.Demo.Ch11Safety](lean/Ch11Safety.html) · [DTBook.Demo.Ch11Comparison](lean/Ch11Comparison.html) · [전체 Lean 소스](lean/index.html)
 
-타입 안에서 계산을 해도 불 응답을 함수처럼 적용할 수 없다고 어떻게 아는가? 조건식 타입은 계산하면서 바깥 생성자가 바뀔 수 있어 계산 전의 겉모양만으로는 부족하다. 먼저 한 항을 두 가지 방법으로 줄인 뒤 같은 곳에 이르게 한다. 그 성질로 값의 모양을 알아내고 실행이 어떻게 이어지는지 설명한다.
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [병렬 환원](glossary/index.html#term-parallel-reduction)
+  * `Par t u` ($`t \Rightarrow u`)
+  * 부분항과 바인더 전반에서 드러난 축약 가능식의 임의 부분집합을 한 걸음에 줄이는 관계
+  * [§11.3](chapter-11/index.html#ch11-v2-s3)
+*
+  * [완전 전개](glossary/index.html#term-complete-development)
+  * `cd t`
+  * 다이아몬드를 한 걸음에 닫기 위해 $`t`의 드러난 모든 축약 가능식을 한꺼번에 줄이는 전역 함수
+  * [§11.4](chapter-11/index.html#ch11-v2-s4)
+*
+  * [합류성](glossary/index.html#term-confluence)
+  * `conv_iff_join`
+  * 대칭 변환 $`a \equiv b`를 공통 합류 가능성 $`a \Rightarrow^* w \Leftarrow^* b`와 동치로 묶는 Church–Rosser 정리
+  * [§11.5](chapter-11/index.html#ch11-v2-s5)
+*
+  * [단사성](glossary/index.html#term-injectivity)
+  * `Conv.pi_inj`
+  * $`\Pi x{:}A.\,B \equiv \Pi x{:}C.\,D`에서 성분 변환($`A \equiv C \land B \equiv D`)을 복원하는 합류성의 귀결
+  * [§11.5](chapter-11/index.html#ch11-v2-s5)
+*
+  * [진행](glossary/index.html#term-progress)
+  * `Dep.progress`
+  * 닫힌 잘 타입된 모든 의존 식은 이미 값이거나 값 호출 실행 걸음을 밟음
+  * [§11.6](chapter-11/index.html#ch11-v2-s6)
+*
+  * [보존](glossary/index.html#term-preservation)
+  * `Dep.preservation`
+  * 적형 문맥에서의 모든 값 호출 실행 걸음이 원래의 의존 타입을 그대로 유지함
+  * [§11.7](chapter-11/index.html#ch11-v2-s7)
+:::
+
+타입이 계산을 거친 뒤에도 불 응답이 함수처럼 잘못 적용되지 않는다고 어떻게 보장할까? $`T(b)` 같은 조건식 타입은 $`b`가 줄어들면서 바깥 생성자가 바뀌므로 축약 전에 최외곽 생성자만 비교하는 방식은 건전하지 않고, 반대로 대칭 변환 $`A \equiv B`는 등식을 *거꾸로* 읽고 임의의 우회 경로로 이어 붙이는 일을 허용한다. 4–10장에서 미루어 둔 모든 부정 명제—$`\mathsf{Bool} \not\equiv \mathsf{Bool} \to \mathsf{Bool}`, $`\mathsf{Bool} \not\equiv \mathsf{U}_0`, 변환 가능한 두 곱은 정의역과 공역도 각각 변환 가능하다는 성질—는 모두 빠진 쐐기돌 하나를 가리키고 있었다. 이 장에서 그 쐐기돌을 놓는다. 임의의 병렬 환원을 공통 환원 결과에서 합류시키고, 생성자 분리와 단사성을 끌어내며, 의존 진행과 보존을 증명하여 `check fuel [] t A = .ok ()`에서 실행 안전성에 이르는 이 책의 보증 사슬을 완성한다.
 
 # 11.1 머리 생성자를 구별하려면
 %%%
@@ -33,7 +73,9 @@ tag := "ch11-v2-s1"
 number := false
 %%%
 
-5장에서 $`T(\mathsf{true})`의 응답은 변환으로 불 타입을 얻는다. $`T(\mathsf{false})`에서는 함수 타입을 얻는다. 두 타입이 변환 가능하면 불 리터럴을 함수 자리에 넣을 수 있다. 정의 4.2의 등식은 거꾸로 읽거나 이어 붙일 수도 있다. 그런 연결이 불가능함을 보이기 위해 양 끝에서 출발하는 순방향 경로가 어디서 만나는지 살핀다.
+5장에서 즉시 모드 응답 $`T(\mathsf{true})`는 변환으로 $`\mathsf{Bool}` 타입을 얻는 반면, 질의 모드 응답 $`T(\mathsf{false})`는 $`\mathsf{Bool} \to \mathsf{Bool}` 타입을 얻는다. 만약 $`\mathsf{Bool}`과 $`\mathsf{Bool} \to \mathsf{Bool}`이 변환 가능하다면 `Has.conv`가 리터럴 $`\mathsf{true}`를 함수 자리에 놓아 실행 중에 $`\mathsf{true}\ \mathsf{true}`가 막히게 된다. 왜 $`\mathsf{Bool} \not\equiv \mathsf{Bool} \to \mathsf{Bool}`을 증명하는 일이 자명하지 않을까? `Conv`에 `Conv.symm`과 `Conv.trans`가 들어 있기 때문이다. 가상의 유도는 $`\mathsf{Bool}`을 거꾸로 부풀려 거대한 β 축약 가능식, 조건식, 사영, `natrec` 호출의 덩어리로 만든 뒤 다시 앞으로 줄여 나갈 수도 있다.
+
+이런 모든 지그재그 사슬을 한꺼번에 배제하기 위해 양방향 등식을 공통 식 $`w`에서 만나는 *순방향* 다단계 경로 $`a \Rightarrow^* w`와 $`b \Rightarrow^* w`로 바꾼다. $`a \equiv b`가 어떤 $`w`에서 $`a`와 $`b`가 합류한다는 조건과 필요충분임을 증명하고 나면, 이미 드러난 두 타입 생성자(`Bool`, `Π`, `Σ`, `Id`, `Nat`, `Unit`, `Empty`, `Uᵢ`)는 같은 머리 생성자가 아닌 한 결코 변환 가능할 수 없다. 순방향 환원은 드러난 타입 머리를 절대 바꾸지 않기 때문이다!
 
 이 장 주소에서 단순 언어의 진행과 보존을 찾던 독자는 [3.4절](chapter-03/index.html#ch03-v2-s4)과 [3.5절](chapter-03/index.html#ch03-v2-s5)에서 그 내용을 읽을 수 있다.
 
@@ -43,7 +85,9 @@ tag := "ch11-v2-s2"
 number := false
 %%%
 
-주석 붙은 영의 후속자에 앞수 제거자를 적용하자. 변환의 후속자 등식으로는 주석 붙은 앞수를 바로 얻을 수 있다. 값 호출 실행에서 후속자 안쪽은 값이어야 한다. 그래서 첫 실행 걸음은 제거자 안쪽과 후속자 안쪽의 걸음 규칙을 차례로 써서 주석을 지운다. 두 선택을 아래에서 각각 유도한다.
+왜 값 호출 실행 `Step`($`\to_v`)에 대해 직접 합류성을 증명하지 않을까? `Conv`는 `Step`이 움직이지 않는 자리—`λ`와 `Π` 바인더 아래, 열린 조건식의 가지 안쪽, 값이 아닌 인자 자리—에서도 계산하기 때문이다. 바인더가 없는 닫힌 항에서조차 변환 등식은 값 호출 실행 걸음보다 먼저 작동할 수 있다.
+
+주석 붙은 영의 후속자에 앞수 제거자를 적용한 `delayedPred = natrec[z. Nat] 0 (k r. k) (S (0 : Nat))`을 보자. `Conv`에서는 주석이 지워지기를 기다리지 않고 `Conv.natrecSucc`가 곧바로 주석 붙은 앞수 `(0 : Nat)`을 꺼낸다. 그러나 값 호출 `Step`에서는 `Step.natrecSucc`가 `S` 안쪽의 앞수가 `Value`이기를 요구하는데 `(0 : Nat)`은 값이 *아니다*! 실행은 먼저 `Step.natrecArg (Step.succArg Step.annErase)`로 안쪽 주석부터 지워야 한다.
 
 ```lean
 namespace Dep.Ch11Text
@@ -64,7 +108,7 @@ example : ¬ Step delayedPred (.ann .zero .nat) := by
   | natrecSucc v => cases v
 ```
 
-첫 등식에는 타이핑이나 값 전제가 없다. 마지막 증명은 제안한 실행 걸음을 역전한다. 가능한 뿌리 규칙은 주석 붙은 앞수가 값이기를 요구하는데, Value에는 주석 생성자가 없다.
+첫 선언에는 타이핑이나 값 전제가 필요 없다. 셋째 증명은 `Step`을 역전한다. 가능한 뿌리 규칙은 `natrecSucc v`뿐인데 `Value`에는 `E.ann` 생성자가 없으므로 `cases v`가 목표를 닫는다. 역으로 모든 실행 걸음 `Step t u`는 적법한 순방향 변환 걸음(`Step.conv`)이므로, 제약 없는 순방향 환원에 대해 합류성을 증명하면 타입 수준 계산과 실행 걸음을 모두 포괄한다.
 
 # 11.3 병렬 환원과 치환
 %%%
@@ -72,9 +116,11 @@ tag := "ch11-v2-s3"
 number := false
 %%%
 
-`Par t u`를 $`t\Rightarrow u`로 쓴다. 합동 규칙은 바인더 아래를 포함해 여러 자식을 한 유도에서 줄인다. 뿌리 규칙을 쓸 때 결과에 남는 자식도 함께 줄일 수 있다. `Par.rfl`로 각 항을 그대로 둘 수도 있다. 이 관계는 타이핑을 요구하지 않는 구문 위의 관계이며 `Par.conv`가 각 병렬 걸음을 변환으로 바꾼다.
+제약 없는 *한 걸음* 환원조차 β 걸음이 인자를 복제할 때는 한 걸음 다이아몬드 성질을 잃는다. $`a \to a'`일 때 $`(\lambda x.\,\langle x, x\rangle)\,a`의 뿌리를 줄이면 $`\langle a, a\rangle`가 되는데, 여기서 $`\langle a', a'\rangle`에 이르려면 한 걸음이 아니라 *두 걸음*이 필요하기 때문이다. Tait와 Martin-Löf는 겹치지 않는 임의 개수의 축약 가능식을 한 걸음에 동시에 줄이는 *병렬 환원* $`t \Rightarrow u`(`Par t u`)를 도입해 이 문제를 해결했다.
 
-β에서 $`b\Rightarrow bprime`와 $`a\Rightarrow aprime`를 골랐다고 하자. 이 선택과 함께 바깥 적용을 줄이면 $`bprime[aprime]`에 이른다. 뿌리만 먼저 줄인 선택과 비교하려면 $`b[a]\Rightarrow bprime[aprime]`가 필요하다. `Par.sub`의 증명은 본체의 환원과 치환이 인덱스마다 주는 환원을 따라간다. 바인더 아래에서는 새 인덱스를 그대로 두고 기존 치환값의 인덱스를 올린다. 자연수의 단계식에는 이 동작을 두 번 적용한다.
+`Par`에서는 모든 생성자가 바인더 아래를 포함해 모든 자식을 병렬로 줄이는 합동 규칙을 가지며, 모든 계산 등식은 살아남는 부분항을 병렬로 줄이면서 뿌리 축약 가능식을 수축하는 뿌리 규칙을 가진다. 모든 합동 규칙이 0개의 축약도 허용하므로 반사성 `Par.rfl`($`t \Rightarrow t`)이 모든 식에서 성립하고, `Par.conv`가 모든 병렬 걸음을 `Conv` 유도로 바꾼다.
+
+*증명 전략 (`Par.sub`).* $`b \Rightarrow b'`이고 $`a \Rightarrow a'`인 β 겹침에서, 안쪽 환원과 함께 바깥 적용을 줄이면 $`b'[a'/x]`가 나오는 반면 바깥 β만 줄이면 $`b[a/x]`가 나온다. 둘을 잇는 핵심이 병렬 치환 보조정리다. $`b \Rightarrow b'`이고 모든 인덱스 $`i`에서 $`\sigma(i) \Rightarrow \sigma'(i)`이면 $`b[\sigma] \Rightarrow b'[\sigma']`이다. $`\sigma`와 $`\sigma'`에 대해 일반화한 채 $`b \Rightarrow b'`에 대한 구조적 귀납법으로 증명한다. 바인더를 건널 때 `lift`는 `#0`을 고정하고(`#0 ⇒ #0`) 각 `σ(i) ⇒ σ'(i)`를 `ren Nat.succ`로 밀어 올린다. 2-바인더 `natrec` 단계를 건널 때는 `lift`를 두 번 적용해 `#0`(재귀 결과)과 `#1`(앞수)을 모두 보호한다.
 
 ```lean
 example (b : Par t u) (a : Par x y) :
@@ -85,7 +131,37 @@ example : lift (single .zero) 1 = .zero := rfl
 example : lift (lift (single .zero)) 1 = .var 1 := rfl
 ```
 
-두 바인더를 둔 단계에서 인덱스 1은 앞수다. 한 번만 올리면 치환이 이 묶인 앞수 자리에 영을 넣는다. 두 번 올리면 앞수 자리가 보존된다.
+2-바인더 단계에서 인덱스 `1`은 묶인 앞수 `k`를 가리킨다. 한 번만 들어 올리면 `k`가 잘못 `.zero`로 치환되며, 두 번 들어 올려야 `.var 1`이 보존된다.
+
+*표 11.1 (4부의 네 가지 환원 및 변환 관계).*
+
+:::table +header
+*
+  * 관계
+  * 표기 및 Lean 이름
+  * 방향과 범위
+  * 핵심 구조 정리
+*
+  * 값 호출 실행 걸음
+  * $`t \to_v u` (`Step t u`)
+  * 순방향, 최외곽 평가 위치, 값 전제 요구
+  * `progress` 및 `preservation`
+*
+  * 병렬 환원
+  * $`t \Rightarrow u` (`Par t u`)
+  * 순방향, 어디서나 동시 적용(바인더 아래, 열린 항 포함)
+  * `Par.triangle` ($`u \Rightarrow \mathrm{cd}(t)`)
+*
+  * 다단계 병렬 경로
+  * $`t \Rightarrow^* u` (`ParStar t u`)
+  * `Par`의 반사 추이 폐포
+  * `ParStar.confluent`
+*
+  * 정의적 변환
+  * $`a \equiv b` (`Conv a b`)
+  * 등식과 합동의 대칭 동치 폐포
+  * `conv_iff_join` ($`a \equiv b \iff \mathrm{Join}\ a\ b`)
+:::
 
 # 11.4 완전 전개와 다이아몬드
 %%%
@@ -93,7 +169,11 @@ tag := "ch11-v2-s4"
 number := false
 %%%
 
-항등 함수를 주석 붙은 영에 적용한다. 바깥 β만 줄이면 주석 붙은 영이 남고, 인자만 줄이면 영을 인자로 둔 적용이 남는다. 첫 경로에서 주석을 지우고 둘째 경로에서 β를 적용하면 둘 다 영을 얻는다. 코드에서는 두 결과에서 출발하는 걸음을 직접 만든다.
+`call = (λx. x) (0 : Nat)` 위의 구체적인 겹침을 추적해 보자. `call`에서 병렬 환원은 두 가지 서로 다른 부분 선택을 할 수 있다.
+1. `callRoot`는 바깥 β 축약 가능식만 줄이고 인자는 그대로 두어 `call ⇒ (0 : Nat)`으로 간다.
+2. `callInside`는 바깥 적용을 유지한 채 안쪽 주석을 지워 `call ⇒ (λx. x) 0`으로 간다.
+
+병렬 걸음 한 번을 더 밟으면 두 갈래가 모두 `0`에서 다시 만난다. 남은 주석을 지우면 `(0 : Nat) ⇒ 0`이 되고, β를 작동시키면 `(λx. x) 0 ⇒ 0`이 된다.
 
 ```lean
 def call : E := .app (.lam (.var 0)) (.ann .zero .nat)
@@ -111,7 +191,9 @@ example : Par (.ann .zero .nat) .zero ∧ Par onlyArg .zero :=
 example : cd call = .zero := rfl
 ```
 
-완전 전개 cd는 원래 식의 뿌리에 환원 규칙이 맞으면 그 규칙을 고르고, 규칙에 따라 자식을 전개한다. 위 겹침에서는 전개한 결과를 대입해 공통 결과를 얻는다. 일반 삼각형 정리는 한 걸음의 모든 결과가 출발 항의 cd로 병렬 환원된다고 말한다. 두 삼각형의 도착점이 같으므로 다이아몬드가 된다. 전개는 새 환원 자리를 드러내기도 한다. 가령 단계가 인덱스 0이면 후속자 뿌리를 줄인 자리에 영에 대한 재귀 호출이 남아 다시 줄일 수 있다.
+Masako Takahashi는 공통 도착점이 단순히 *존재*할 뿐 아니라 출발 식 $`t` 하나만으로 결정론적으로 계산된다는 사실을 관찰했다! $`t`에 대한 구조적 재귀로 *완전 전개* `cd t`를 정의하자. $`t`의 뿌리에 드러난 축약 가능식(`(λx. b) a`, `if true then t else e`, `fst ⟨a, b⟩`, `transport[P] (refl a) r`, `(t : A)`, 또는 `0`이나 `S k` 위의 `natrec`)이 있으면 `cd`는 부분항들의 재귀적 `cd`를 써서 그 뿌리 축약 가능식을 수축하고, 그렇지 않으면 $`t`의 자식들에 `cd`를 적용한다.
+
+*증명 전략 (`Par.triangle`과 `Par.diamond`).* 두 환원의 쌍에 대해 이차 경우 분석으로 $`\forall u\ v,\ t \Rightarrow u \to t \Rightarrow v \to \exists w,\ u \Rightarrow w \land v \Rightarrow w`를 증명하는 대신, 인자가 하나뿐인 Takahashi의 *삼각형 정리*—모든 $`t \Rightarrow u`에 대해 $`u \Rightarrow \mathrm{cd}(t)`—를 증명한다. $`t`에 대해 귀납하면서(`.app (.lam b) a` 같은 뿌리 축약 가능식은 두 층까지 살핌) `cd t`가 뿌리를 줄이고 `t ⇒ u`가 합동을 썼을 때 `Par.inst` / `Par.inst2`를 적용한다. `triangle`을 $`t \Rightarrow u`와 $`t \Rightarrow v`에 각각 한 번씩 두 번 적용하면 단일 결정론적 목표 $`w = \mathrm{cd}(t)`에서 한 걸음 다이아몬드가 닫힌다! 참고로 `cd`는 *현재 드러난* 축약 가능식만 줄이며 새로 생겨난 축약 가능식까지 미리 줄이지는 않는다.
 
 ```lean
 example : cd (.natrec .nat .zero (.var 0) (.succ .zero)) =
@@ -120,13 +202,21 @@ example : cd (.natrec .nat .zero (.var 0) (.succ .zero)) =
 example (p : Par t u) : Par u (cd t) := p.triangle
 ```
 
+:::figureDiagram "ch11-confluence-diamond"
+`call = (λx. x) (0 : Nat)` 위의 대화형 Takahashi 다이아몬드: `callRoot`, `callInside`, 그리고 `Conv ↔ Join`과 `Π` 단사성을 닫는 `cd(t)` 삼각형을 단계별로 확인하라.
+:::
+
 # 11.5 합류성, 분리, 단사성
 %%%
 tag := "ch11-v2-s5"
 number := false
 %%%
 
-*정리 11.1 (합류성).* 빈 경로를 포함한 유한 병렬 경로를 $`\Rightarrow^*`로 쓴다. 다이아몬드를 거듭 적용해 한 걸음을 한 경로 전체 건너편으로 옮긴다(`Par.strip`). 다른 경로에 대한 귀납으로 같은 출발점에서 나온 두 경로를 합친다. 이제 두 합류가 끝점 하나를 공유하면 그 끝점의 두 경로를 다시 합쳐 연결할 수 있다. 그래서 변환 유도는 합류를 주고, 공통 도착점에 이르는 두 순방향 경로는 변환도 준다.
+*정리 11.1 (합류성).* 유한 번의 병렬 환원 경로를 $`t \Rightarrow^* u`(`ParStar t u`)로 쓴다.
+1. 같은 출발점에서 나온 임의의 두 병렬 경로 $`t \Rightarrow^* u`와 $`t \Rightarrow^* v`는 $`u \Rightarrow^* w`와 $`v \Rightarrow^* w`를 만족하는 어떤 $`w`에서 만난다(`ParStar.confluent`).
+2. 두 식이 정의적으로 변환 가능하다($`a \equiv b`)는 것은 공통 병렬 환원 결과를 가진다($`\exists w,\ a \Rightarrow^* w \land b \Rightarrow^* w`, `conv_iff_join`)는 것과 필요충분이다.
+
+*증명 전략.* 한 걸음 다이아몬드를 타일처럼 이어 붙여 띠 보조정리(`Par.strip`: 한 걸음 $`t \Rightarrow u`와 경로 $`t \Rightarrow^* v`가 어떤 $`w`에서 $`u \Rightarrow^* w` 및 한 걸음 $`v \Rightarrow w`로 만남)를 얻은 뒤 첫 경로에 대해 귀납해 `ParStar.confluent`를 얻는다. 합류성 덕분에 `Join a b`($`\exists w,\ a \Rightarrow^* w \land b \Rightarrow^* w`)가 추이적(`Join.trans`)이 되므로, `Conv a b`에 대한 구조적 귀납법이 모든 계산 등식, 합동, 대칭, 추이 단계를 `Join`으로 보내고(`Conv.join`), 역방향 `Join.conv`는 두 순방향 경로를 `Conv.trans ha.conv (.symm hb.conv)`로 읽어 낸다.
 
 ```lean
 example (p : ParStar t u) (q : ParStar t v) :
@@ -136,7 +226,17 @@ example : Conv a b ↔ ∃ w, ParStar a w ∧ ParStar b w :=
   conv_iff_join
 ```
 
-*따름정리 11.2 (분리와 단사성).* 분리는 이미 드러난 타입 생성자에 적용한다. 그런 머리는 순방향 환원에서 보존된다. 불 타입과 곱 타입의 공통 도착점은 서로 다른 두 머리를 동시에 가져야 하므로 존재할 수 없다. 두 곱의 공통 도착점에서는 각 성분에 이르는 경로를 얻는다. 성분별 경로 쌍을 변환으로 읽으면 단사성이 된다. 합과 동일성 타입도 같은 방식으로 다루며 우주 층은 별도 성분 경로 없이 보존된다.
+:::disclosure
+Lean 4 형식화 · `Dep.conv_iff_join`
+
+동반 모듈 `DTBook.Demo.Ch11`이 `Par.strip`, `ParStar.confluent`, `conv_iff_join`, 머리 생성자 분리 `Conv.separation`, 그리고 생성자 단사성(`Conv.pi_inj`, `Conv.sigma_inj`, `Conv.id_inj`)을 증명한다. [전체 증명 보기](lean/Ch11.html#conv_iff_join).
+:::
+
+*따름정리 11.2 (분리와 단사성).*
+1. 서로 다른 드러난 타입 머리(`Uᵢ`, `Bool`, `Π`, `Σ`, `Id`, `Nat`, `Unit`, `Empty`)는 결코 변환 가능하지 않으며(`Conv.separation`), $`\mathsf{U}_i \equiv \mathsf{U}_j \implies i = j`이다(`Conv.univ_inj`).
+2. 성분을 지닌 타입 생성자는 변환 아래에서 단사다. $`\Pi x{:}A.\,B \equiv \Pi x{:}C.\,D \implies A \equiv C \land B \equiv D`이며(`Conv.pi_inj`), `Σ`, `Id`, `S`에 대해서도 마찬가지다.
+
+*증명 전략.* `Par`의 어느 규칙도 드러난 타입 생성자를 뿌리에서 수축하지 않으므로 `ParStar.form_eq`가 모든 순방향 경로를 따라 `Form` 태그를 보존한다. 드러난 두 타입 머리 사이에 `Conv a b`가 성립하면 `conv_iff_join`이 *두* 태그를 동시에 지닌 공통 환원 결과 `w`를 주어 태그(와 우주 층)가 일치해야 한다. 두 곱 `.pi A B`와 `.pi C D`에 대해서는 경로 역전 `ParStar.pi_inv`가 `w = .pi W₁ W₂`와 함께 `A`와 `C`를 `W₁`에서, `B`와 `D`를 `W₂`에서 합류시키는 성분 경로를 준다.
 
 ```lean
 example (h : Conv .bool (.univ i)) : False := by
@@ -152,7 +252,11 @@ tag := "ch11-v2-s6"
 number := false
 %%%
 
-*정리 11.3 (진행).* 닫힌 적형 항은 값이거나 한 걸음 실행할 수 있다. 적용에서는 함수 쪽 귀납가정을 먼저 쓴다. 함수가 값이면 인자 쪽 귀납가정을 쓴다. 둘 다 값이면 함수의 타이핑은 변환을 거쳤더라도 곱 타입을 준다. 분리에 의해 값의 원래 타입 머리도 곱이어야 한다. 정준형을 역전하면 람다이므로 β 규칙을 쓸 수 있다. 자연수 제거자도 같은 방법으로, 분기 대상이 값이 되었을 때 영 또는 값의 후속자임을 얻는다.
+머리 분리를 손에 넣었으므로, 유도가 임의 개수의 `Has.conv` 규칙으로 끝날 수 있는 의존 타입에서도 마침내 1부의 정준형을 확장할 수 있다!
+
+*정리 11.3 (진행).* 닫힌 잘 타입된 모든 식(`Has [] t A`)에 대해 `Value t`가 성립하거나 `Step t u`인 `u`가 존재한다.
+
+*증명 전략.* 먼저 `Has Γ t A`에 대한 귀납으로 `Has.value_form`을 증명한다. 임의의 값 `Value t`는 `A`와 변환 가능하고 드러난 `Form`이 `Canonical k t`(`Uᵢ`는 타입 값, `Bool`은 리터럴, `Π`는 `λ`, `Σ`는 값 쌍, `Id`는 `refl v`, `Nat`은 `0` 또는 `S v`, `Unit`은 `tt`, `Empty`는 값 *없음*)와 일치하는 자연스러운 타입 `X`를 가진다. `value_form`과 `Conv.separation`을 결합하면 `Has.canonical`이 나온다. 이어서 `Γ = []`와 함께 `Has Γ t A`에 대해 귀납해 `progress`를 증명한다. `[]`에서 변수는 불가능하고, 형성과 도입(부분항이 값으로 나아간 뒤)은 값이며, 정준 값 위의 모든 제거 구문은 계산 규칙(`Step.beta`, `Step.iteTrue`/`False`, `Step.elimTrue`/`False`, `Step.fstPair`/`sndPair`, `Step.transportRefl`, `Step.natrecZero`/`Succ`)을 작동시킨다(`Empty`에는 정준 값이 없으므로 값 위의 `absurd`는 공허하게 닫힌다!).
 
 ```lean
 example (h : Has [] t A) (v : Value t) (c : Conv A (.pi B C)) :
@@ -168,9 +272,24 @@ tag := "ch11-v2-s7"
 number := false
 %%%
 
-*정리 11.4 (보존).* 적형 문맥에서 실행 한 걸음은 원래 타입을 보존한다. β의 경우 역전으로 람다의 곱 타입을 얻고 단사성으로 적용이 쓴 곱과 대조한다. 인자를 필요한 정의역으로 변환해 몸에 대입한다. 대입 뒤에도 두 공역은 변환 가능하므로 결과는 적용의 타입을 유지한다.
+*정리 11.4 (보존).* `WF Γ`, `Has Γ t A`, `Step t u`이면 `Has Γ u A`이다.
 
-`natrecArg`에서는 입력이 $`t`에서 $`u`로 바뀐다. 귀납가정으로 $`u`에 Nat을 주므로 제거자의 결과에 $`P[u]`를 줄 수 있다. 원래 타입은 $`P[t]`였다. 실행 걸음마다 변환을 얻으며(`Step.conv`), 그 대칭을 `Conv.inst_arg`로 가족 안에 옮긴다. $`t`의 원래 타이핑으로 $`P[t]`가 타입임을 확인한 뒤 Conv로 마무리한다. 뿌리의 후속자 규칙은 앞수가 값이기를 요구한다. 앞수에서의 재귀 호출은 먼저 실행하지 않고 단계의 귀납가정 변수에 그대로 대입한다. 과제 11.5에서 이 결과 항의 타입을 유도한다.
+*증명 전략.* `Step t u`를 분석하면서 타입 유도 `Has Γ t A`에 대해 귀납하되, 1부에는 없던 세 가지 메타이론 기둥을 사용한다.
+1. *타입 적법성(`Has.valid`):* 임의의 `WF Γ`에서 `Has Γ t A`는 $`\exists i,\ \Gamma \vdash A : \mathsf{U}_i`를 함의하여, 줄어든 항의 자연스러운 타입을 원래 타입 `A`로 되돌릴 때마다(`Has.castTo`) `Has.conv`가 요구하는 우주 검증 전제를 공급한다.
+2. *β 걸음에서의 생성자 단사성:* `Step.beta`에서 `Has.lam_inv_typed`는 $`\Gamma, x{:}A' \vdash b : B'`와 함께 어떤 $`\Pi x{:}A'.\,B' \equiv \Pi x{:}A.\,B`를 준다. `Conv.pi_inj`가 이를 $`A' \equiv A`(`Has.inst` 전에 인자 $`a : A`를 $`A'`로 변환)와 $`B' \equiv B`($`B'[a/x]`를 다시 $`B[a/x]`로 변환)로 쪼갠다. 마찬가지로 `Step.fstPair`/`sndPair`는 `Conv.sigma_inj`를 쓰고, `Step.transportRefl`은 `Conv.id_inj`로 두 끝점 $`a \equiv b`를 묶어 $`P[a/x] \equiv P[b/x]`를 얻는다.
+3. *의존 인자 걸음:* 인자나 분기 대상이 한 걸음 갈 때(`appArg`, `elimCond`, `pairL`, `sndArg`, `reflArg`, `natrecArg`에서의 $`t \to_v u`), 결과 타입 자체가 $`P[t/z]`에서 $`P[u/z]`로 바뀌며 `Step.conv` + `Conv.inst_arg`가 두 타입을 이어 준다!
+
+:::annotatedFormula
+분기 대상 걸음(`natrecArg`)에 걸친 의존 타입 보존의 구조 해부
+
+$$`\dfrac{\overbrace{\Gamma \vdash \mathsf{natrec}[z.P]\ z_0\ s\ u : P[u/z]}^{\text{1. IH re-types at new scrutinee } u} \qquad \overbrace{P[u/z] \equiv P[t/z]}^{\text{2. } u \equiv t \text{ via \texttt{d.conv.symm.inst\_arg}}} \qquad \overbrace{\Gamma \vdash P[t/z] : \mathsf{U}_i}^{\text{3. validity at old } t}}{\Gamma \vdash \mathsf{natrec}[z.P]\ z_0\ s\ u : P[t/z]}\;\textsf{Conv}`
+
+* *1. 새 지표에서의 타입 부여:* 귀납가정 `preservation wf tT d`로 한 걸음 간 분기 대상이 `Has Γ u .nat`을 유지하므로, `Has.natrec`이 제거자에 타입 `inst P u`($`P[u/z]`)를 준다.
+* *2. 실행 걸음을 타입 변환으로 들어 올리기:* 모든 실행 걸음 `d : Step t u`는 `d.conv : Conv t u`를 함의하며, 이를 뒤집어 `P`에 인스턴스화하면(`d.conv.symm.inst_arg P`) `Conv (inst P u) (inst P t)`를 얻는다.
+* *3. 원래 지표에서의 우주 검증:* `tT.inst_type p`가 *원래* 타입 `inst P t`($`P[t/z]`)가 여전히 `Uᵢ`에 속함을 보증해 `Has.conv`를 완성한다.
+:::
+
+`natrecArg`에 대해 아래 Lean 유도는 그 `Has.conv` 다리의 세 전제를 명시적으로 보여 준다. `natrecSucc`에서는 `Has.succ_inv`로 앞수를 역전한 뒤 계산하지 않은 재귀 호출과 함께 `Has.instantiateStep`으로 대입한다.
 
 ```lean
 theorem recArgTyped (wf : WF Γ) (d : Step t u)
@@ -183,7 +302,30 @@ theorem recArgTyped (wf : WF Γ) (d : Step t u)
     (d.conv.symm.inst_arg _) (tT.inst_type p)
 ```
 
-이 Lean 예는 분기 대상의 Nat 타입을 유지하기 위해 보존 정리를 썼다. 귀납 증명 안에서는 더 작은 그 걸음에 대한 귀납가정이 이 전제를 준다. 반사성에서 수송하는 경우에는 동일성 타입의 단사성이 필요하다. 실제 반사성의 두 끝점은 같으므로, 기대한 양 끝점을 같은 가족에 넣은 타입을 변환으로 이을 수 있다.
+*표 11.2 (3장의 단순 타입 안전성 vs 11장의 의존 타입 안전성).*
+
+:::table +header
+*
+  * 증명 의무
+  * 단순 타입 언어(3장)
+  * 의존 타입 언어(11장)
+*
+  * `λ` 및 값에 대한 역전
+  * `HasType`에 대한 직접 한 단계 `cases`
+  * 뒤따르는 `Has.conv`에 걸친 귀납(`lam_inv_typed`, `value_form`)
+*
+  * `Bool`과 `→`/`Π`의 분리
+  * 구문 부등식 `Ty.bool ≠ Ty.arr A B`
+  * 합류성 + 머리 불변성(`conv_iff_join`, `Conv.separation`)
+*
+  * `λ`와 `app` 정의역 대조
+  * `HasType.app`에서의 구문 일치
+  * 곱 단사성 `Conv.pi_inj` + 인자 `Has.conv`
+*
+  * 인자 걸음 `a →ᵥ a'`
+  * 바깥 적용 타입 `B`가 `a`를 언급하지 않음
+  * `Step.conv` + `Conv.inst_arg` + `Has.valid`로 `B[a'/x] ≡ B[a/x]` 연결
+:::
 
 # 11.8 검사 성공에서 실행 안전성으로
 %%%
@@ -191,7 +333,11 @@ tag := "ch11-v2-s8"
 number := false
 %%%
 
-*따름정리 11.5 (검사 성공 뒤의 안전성).* 먼저 9장의 건전성으로 타이핑 유도를 얻는다. 빈 적형 문맥에서 시작해 유한 실행 경로를 따라 보존을 적용한 뒤, 도달한 항에 진행을 쓴다. 빈 경로도 가능하고 어느 유한한 지점에서도 같은 결론을 얻는다. 실행 걸음 수의 상한은 가정하지 않는다.
+이제 2부, 3부, 4부를 하나의 종단간 정리로 묶을 수 있다. 실행 가능한 양방향 검사기가 닫힌 프로그램을 받아들이기만 하면, 그 프로그램은 임의의 유한 번 값 호출 실행 걸음 뒤에도 결코 막히지 않는다!
+
+*따름정리 11.5 (검사 성공 뒤의 안전성).* `infer fuel [] t = .ok A` 또는 `check fuel [] t A = .ok ()`이고 `Steps t u`가 `t`에서 출발하는 임의의 유한 실행 경로이면 `Value u ∨ ∃ w, Step u w`이다.
+
+*증명 전략.* 9장의 건전성(`infer_sound` 또는 `check_sound`)을 적용해 선언적 유도 `Has [] t A`를 복원한다. 적형 빈 문맥 `WF.nil`에서 유한 경로 `Steps t u`를 따라 정리 11.4(`Steps.preservation`)를 접어 올려 `Has [] u A`를 얻은 뒤 `u`에서 정리 11.3(`progress`)을 적용한다. `fuel`은 정적 타입 검사만 제한할 뿐, 실행 안전성은 걸음 수 상한이 없는 임의 길이의 유한 실행 `Steps t u` 전체에서 성립한다!
 
 ```lean
 theorem annotatedDoublePath :
@@ -205,7 +351,13 @@ example (h : check fuel [] t A = .ok ()) (run : Steps t u) :
     Value u ∨ ∃ w, Step u w := check_safe h run
 ```
 
-적형 문맥의 자유 변수는 타입 합성에 성공해도 실행 걸음이 없을 수 있다. 그래서 공개 검사기의 안전성 정리에는 빈 문맥이 들어간다. 보존 보조정리는 임의의 적형 문맥을 받는다.
+:::disclosure
+Lean 4 형식화 · `Dep.Check.check_safe`
+
+동반 모듈 `DTBook.Demo.Ch11Safety`가 `Has.valid`, `progress`, `preservation`, `safety`, 그리고 종단간 검사기 따름정리 `infer_safe`와 `check_safe`를 증명한다. [전체 증명 보기](lean/Ch11Safety.html#Check.check_safe).
+:::
+
+비어 있지 않은 적형 문맥의 열린 변수는 타입 합성에 성공하더라도 다음 실행 걸음이 없을 수 있다. 그래서 `infer_safe`와 `check_safe`는 빈 문맥 `[]`을 지정하는 반면, `preservation` 자체는 모든 적형 문맥 `WF Γ`에서 성립한다.
 
 # 11.9 비교와 실행이 멈췄을 때 알 수 있는 것
 %%%
@@ -213,9 +365,15 @@ tag := "ch11-v2-s9"
 number := false
 %%%
 
-머리 탐색은 람다에서 멈춘다. 깊은 탐색은 람다 아래의 주석도 지울 수 있지만 실행은 몸으로 들어가지 않는다. 깊은 탐색에서 next가 none을 돌려주는 것은 구문이 정규형이라는 조건과 동치다. 변환 가능한 두 깊은 정규형의 공통 환원 결과는 각 정규형 자체일 수밖에 없다. 따라서 완료된 비교는 실제로 변환이 불가능함을 보고할 수 있다.
+합류성은 마지막 수확 하나를 더 안겨 준다. 9장에서 건전성은 검사기가 `.mismatch`를 돌려줄 때 아무 말도 하지 않았다. 이제 `compare fuel A B`가 깊은 축약을 마치고 `.mismatch`를 보고할 때마다 두 식이 *증명 가능하게 변환 불가능*(`¬ Conv A B`)함을 보일 수 있다!
 
-*정리 11.6 (비교 불일치).* compare가 불일치를 돌려주면 두 식은 변환 가능하지 않다. 소진이 아닌 응답을 얻은 경우에는 변환 불가능성에서 불일치도 따라온다. 한도 영에서 참·거짓의 응답 타입은 비교 한도를 소진한다. 한도 하나에서는 비교가 끝나고 다른 정규형이 나온다. 안쪽을 줄일 수 있는 람다와 전개 결과를 비교해도 한도 영에서는 소진될 수 있다. 구문이 같은 두 입력은 한도 영에서도 바로 같다고 답한다.
+머리 탐색 `whnf`는 `λ`에서 멈추는 반면, 깊은 탐색(`reduce true`)은 바인더 아래로 계속 들어가 안쪽 주석까지 지운다. `next true r = none`이면 식 `r`은 구문 술어 `Normal r`(트리 어디에도 축약 가능식이 없음)을 만족한다. `Normal.par_eq`에 의해 정규형 식은 `Par`에서 자기 자신으로만 줄어들므로, `conv_iff_join`에 의해 변환 가능한 두 정규형은 *구문적으로 완전히 같은 트리*여야 한다(`Normal.unique`)!
+
+*정리 11.6 (비교 불일치).* `compare fuel A B = .mismatch`이면 `¬ Conv A B`이다. 역으로 `compare fuel A B`가 `.exhausted`를 돌려주지 않을 때는 `¬ Conv A B`가 `compare fuel A B = .mismatch`를 함의한다.
+
+*증명 전략.* `compare`를 펼치면 `.mismatch`는 `reduce true fuel A`와 `reduce true fuel B`가 모두 `.ok ⟨a, ha⟩`와 `.ok ⟨b, hb⟩`로 성공하고 `a ≠ b`일 때만 반환된다. `reduce_outcome`에 의해 `a`와 `b`는 모두 `Normal`이다. 만약 `Conv A B`가 성립한다면 `ha.symm` 및 `hb`와의 추이성으로 `Conv a b`가 되어 `Normal.unique`가 `a = b`를 강제하므로 모순이다!
+
+예산 `0`에서는 `T true`와 `T false`를 비교할 때 어느 조건식도 줄이기 전에 소진되지만, 예산 `1`에서는 둘 다 정규형 `Bool`과 `Bool → Bool`로 줄어들어 `compare 1`이 `¬ Conv (T (.lit true)) (T (.lit false))`를 보증한다.
 
 ```lean
 example : compare 0 (T (.lit true)) (T (.lit false)) =
@@ -238,15 +396,33 @@ example : Has [] bareCall .bool :=
 example (n : Nat) : infer (n + 2) [] bareCall = .mismatch := rfl
 ```
 
-주석 없는 호출에는 선언적 타입이 있지만 합성은 함수 자리의 주석 없는 람다에서 시작할 수 없다. 그러므로 검사기 전체의 불일치는 타입 둘의 비교 외에도 합성 규칙의 부재에서 나올 수 있다. 비교나 검사에서 소진된 것만으로 변환이나 타이핑의 성립 여부를 정할 수 없다. 선택 과제 11.7은 reduce에 관한 더 좁은 명제를 증명한다. 한 번 성공했다면 한도를 하나 늘려도 같은 답을 얻는다. 지금까지 소진만 나온 계산에 필요한 한도를 주는 정리는 아니다.
+:::disclosure
+Lean 4 형식화 · `Dep.Check.compare_mismatch_correct`
 
-진행과 보존은 실행이 계속 걸음을 갈 수 있게 한다. 모든 적형 항이 종료함까지 증명하지는 않는다. 특히 빈 타입의 닫힌 항이 주어진다면 값에는 이르지 못한다. 빈 타입의 닫힌 항이 아예 없음을 보이려면 더 필요하다. 이 책에서 얻은 보증은 검사 성공에서 타이핑 유도를 얻고, 닫힌 프로그램이 유한한 실행 지점에서 막히는 경우를 배제한다는 것이다.
+동반 모듈 `DTBook.Demo.Ch11Comparison`이 깊은 정규형의 유일성(`Normal.unique`)을 특징짓고 `compare_mismatch_correct : compare fuel A B = .mismatch → ¬ Conv A B`를 증명한다. [전체 증명 보기](lean/Ch11Comparison.html#compare_mismatch_correct).
+:::
+
+`.mismatch`의 두 출처를 분명히 구별하자. `compare`가 돌려주는 `.mismatch`는 `Conv A B`를 반증하는 반면, `bareCall = (λx. x) true`에서 `infer`가 돌려주는 `.mismatch`는 `Has [] bareCall .bool`이 유도 가능한데도 맨 람다에 합성 규칙이 없기 때문에 발생한다. 어느 절차에서든 소진(`.exhausted`)은 변환도 타이핑도 판가름하지 못한다. 선택 과제 11.7은 `reduce`가 한 번 성공한 뒤에는 연료를 늘려도 결과가 보존된다는 단조성(`reduce deep n t = .ok r → reduce deep (n + 1) t = .ok r`)을 증명하며, 임의 항에서의 종료를 주장하지는 않는다.
+
+마찬가지로 진행과 보존은 실행이 결코 막히지 않는다는 *부분* 안전성을 보장할 뿐, 정규화나 논리적 무모순성(`Empty`에 닫힌 항이 존재하지 않음)까지 증명하지는 않는다. `empty_never_value`를 보면 닫힌 항 `Has [] t .empty`가 존재할 경우 값에 절대 도달할 수 없어 영원히 걸음을 밟아야 함을 알 수 있다. 우주 전반의 의존 논리 관계(가약 후보) 등으로 의존 언어의 정규화를 증명하면 `Empty`의 닫힌 원소를 배제하고 연료 없이 `Conv`를 결정할 수 있다.
 
 ```lean
 end Dep.Ch11Text
 ```
 
-이 책은 입력에 따라 타입이 달라지는 프로그램을 실행 전에 검사하는 문제에서 출발했다. 불 회로에서 시작해 모드와 응답을 묶고, 그 응답을 옮기고 세는 규칙을 만들었다. 이제 검사에 성공한 닫힌 프로그램은 유한한 실행 뒤에도 막히지 않는다고 말할 수 있다. 이 결론은 검사가 허용하는 입력의 범위와 종료 문제를 구별해 준다.
+::::proofExercise
+*칠판 연습 11.1 (`conv_iff_join`으로부터 `Bool ≢ Πx:A. B` 증명하기).* `conv_iff_join : Conv a b ↔ ∃ w, ParStar a w ∧ ParStar b w`와 한 걸음 머리 보존(`Par .bool u → u = .bool` 및 `Par (.pi A B) u → ∃ A' B', u = .pi A' B'`)만을 사용하여 $`\mathsf{Bool} \not\equiv \Pi x{:}A.\,B`의 완결된 칠판 증명을 작성하라.
+
+:::disclosure
+증명 개요
+
+1. 유한 경로 `ParStar t w`에 대한 귀납으로 두 불변식을 보인다. `.bool`에서 출발하는 유일한 `Par` 생성자는 `Par.bool`이므로 `ParStar .bool w`이면 `w = .bool`이고, `.pi _ _`에서 출발하는 유일한 `Par` 생성자는 `Par.pi`이므로 `ParStar (.pi A B) w`이면 `∃ C D, w = .pi C D`이다.
+2. 귀류법으로 `Conv .bool (.pi A B)`가 성립한다고 가정하자. `conv_iff_join`에 의해 `ParStar .bool w`와 `ParStar (.pi A B) w`를 동시에 만족하는 공통 식 `w`가 존재한다.
+3. 1단계에 의해 `w = .bool`이면서 동시에 `w = .pi C D`여야 하므로 `Dep.E`에서 `.bool = .pi C D`가 되는데, `E.bool`과 `E.pi`는 서로 다른 생성자이므로 모순이다!
+:::
+::::
+
+이 책은 결과 타입이 실행 시점의 값에 의존하는 프로그램을 실행 전에 검사할 수 있는지 묻는 질문에서 출발했다. 두 줄짜리 불 회로에서 시작해 우주를 가로질러 계산하는 타입, 의존 함수(`Π`), 의존 패킷(`Σ`), 동일성 수송(`Id`), 길이 색인 튜플과 귀납(`natrec`), 연료 기반 양방향 검사기(`infer`/`check`), 그 건전성 증명, 그리고 마침내 합류성과 의존 실행 안전성까지 쌓아 올렸다. 이 사슬의 모든 정리는 외부 공리나 `sorry` 없이 Lean 4로 기계화되어 있다.
 
 # 11.10 정의와 정리, Lean에서 찾을 곳
 %%%
@@ -254,6 +430,29 @@ tag := "ch11-v2-s10"
 number := false
 %%%
 
-증명 모듈에서 Par와 ParStar는 환원을, Step과 Steps는 실행을 나타낸다. 삼각형과 경로 정리에서 분리·단사성·정준형으로 이어진다. Lean에서 모양을 얻는 증명은 지표가 있는 유도를 cases로 나누며, 보존과 선택 한도 문제에서는 귀납을 쓴다. 연습과 과제 시트는 같은 생성자와 보조정리로 더 작은 유도를 만드는 문제다.
+4부의 증명 모듈에서 `Par`와 `ParStar`는 타입 수준 변환을 위한 병렬 환원을, `Step`과 `Steps`는 값 호출 프로그램 실행을 형식화한다.
 
-Lean 증명은 동반 모듈 [DTBook.Demo.Ch11Parallel](lean/Ch11Parallel.html), [DTBook.Demo.Ch11](lean/Ch11.html), [DTBook.Demo.Ch11Safety](lean/Ch11Safety.html), [DTBook.Demo.Ch11Comparison](lean/Ch11Comparison.html)에서 읽을 수 있다.
+:::table +header
+*
+  * 모듈
+  * 핵심 정의 및 정리
+  * 절
+*
+  * [`DTBook.Demo.Ch11Parallel`](lean/Ch11Parallel.html)
+  * `Par`, `Par.sub`, `Par.inst`, 완전 전개 `cd`, Takahashi의 `Par.triangle`, `Par.diamond`.
+  * 11.3–11.4
+*
+  * [`DTBook.Demo.Ch11`](lean/Ch11.html)
+  * `ParStar`, `Par.strip`, `ParStar.confluent`, `conv_iff_join`, `Conv.separation`, `Conv.univ_inj`, `Conv.pi_inj`, `Conv.sigma_inj`, `Conv.id_inj`.
+  * 11.5
+*
+  * [`DTBook.Demo.Ch11Safety`](lean/Ch11Safety.html)
+  * 역전 보조정리들, `Has.valid`, `Canonical`, `progress`, `preservation`, `safety`, `Check.infer_safe`, `Check.check_safe`.
+  * 11.6–11.8
+*
+  * [`DTBook.Demo.Ch11Comparison`](lean/Ch11Comparison.html)
+  * 구문 정규형 `Normal`, `Normal.unique`, `reduce_normal`, `compare_mismatch_correct`.
+  * 11.9
+:::
+
+아래 연습 시트와 과제 시트는 이 생성자들과 보조정리들을 사용해 더 작은 유도를 직접 구성한다. Takahashi의 완전 전개 기법은 Masako Takahashi의 “Parallel Reductions in λ-Calculus”(_Information and Computation_ 118(1):120–127, 1995)를 의존 제거자와 타입 주석으로 확장한 것이며, Samuel Mimram의 _Program = Proof_ [§4.2.3](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=174) 및 [§8.1.7](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=375)도 함께 참고할 수 있다.

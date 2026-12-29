@@ -1,5 +1,5 @@
--- English SHA-256: eef4469173167e5cca77b0c2de1c3cba85021526203798e727aa57deeb722b07
--- Terminology SHA-256: 0d1e5e60dccdc316994a9bdee6b1cf8537158eaa5ce1182b7608687c53b5f2e7
+-- English SHA-256: 15921865e042a642b217064f8880af237b9c7185f1066a12867c1b90254336f3
+-- Terminology SHA-256: bfd1093994aff2235089a441215a6b005e0b54b4caecb74b65e2fa97fd66cc5c
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Demo.Ch08
@@ -24,6 +24,44 @@ number := false
 
 *Lean 4* · [DTBook.Demo.Ch08](lean/Ch08.html) (양방향 검사기와 `compare_sound`) · [DTBook.Lang.DepMeta](lean/DepMeta.html) · [전체 Lean 소스](lean/index.html)
 
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [양방향 타입 검사](glossary/index.html#term-bidirectional-type-checking)
+  * $`\Rightarrow, \Leftarrow`
+  * 상향식 타입 합성과 하향식 타입 검사를 분리하는 알고리즘적 타입 부여 규율
+  * [§8.1](chapter-08/index.html#ch08-v2-s1)
+*
+  * [합성](glossary/index.html#term-synthesis)
+  * $`\Gamma \vdash t \Rightarrow A`
+  * 문맥 $`\Gamma`와 항 $`t`로부터 출력 타입 $`A`를 계산해 내는 `infer` 모드
+  * [§8.2](chapter-08/index.html#ch08-v2-s2)
+*
+  * [검사](glossary/index.html#term-checking)
+  * $`\Gamma \vdash t \Leftarrow A`
+  * 호출자가 건넨 기대 타입 $`A`에 항 $`t`가 들어맞는지 검증하는 `check` 모드
+  * [§8.2](chapter-08/index.html#ch08-v2-s2)
+*
+  * [타입 주석](glossary/index.html#term-type-annotation)
+  * $`(t : A)`
+  * 합성을 검사로 전환하고 실행 시 지워지는 명시적 타입 기입 `E.ann t A`
+  * [§8.3](chapter-08/index.html#ch08-v2-s3)
+*
+  * [머리 축약](glossary/index.html#term-head-reduction)
+  * `whnf`
+  * 필요할 때 바깥 타입 생성자(`Π`, `Σ`, `Id`, `Uᵢ`)를 드러내는 최외곽 변환 축약
+  * [§8.4](chapter-08/index.html#ch08-v2-s4)
+*
+  * [변환 증거](glossary/index.html#term-conversion-certificate)
+  * `Certificate A B`
+  * `whnf`나 `compare`가 성공할 때마다 함께 돌려주는 증명 탑재 `Conv A B` 증인
+  * [§8.5](chapter-08/index.html#ch08-v2-s5)
+:::
+
 손으로 골랐던 규칙을 검사기는 어떻게 고를까? 질의 모드의 응답에 인자를 적용하려면 응답 타입이 계산을 거쳐 함수 타입이 되는지 알아야 한다. 합성과 검사를 나누고 판독기 예에서 두 절차를 따라가며 계산 예산이 필요한 자리를 찾는다.
 
 # 8.1 규칙에서 알고리즘으로
@@ -32,7 +70,11 @@ tag := "ch08-v2-s1"
 number := false
 %%%
 
-적용에서는 먼저 함수의 타입을 얻고 그 정의역에서 인자를 검사한다.
+2부는 타이핑을 귀납 관계 `Has Γ t A`로 선언적으로 진술하고, 어느 규칙과 모티브, 중간 변환을 쓸지는 사람 증명자에게 맡겼다. `Has`를 그대로 재귀 검사 함수로 옮기려 하면 두 가지 뚜렷한 이유로 막힌다. 첫째, `Has.conv`는 구문 지향적이지 않다. 결론 $`\Gamma \vdash t : B`가 *모든* 식 $`t`에 들어맞으므로, 이 규칙을 거꾸로 읽으려면 알 수 없는 출발 타입 $`A`와 변환 유도 $`A \equiv B`를 추측해야 한다. 둘째, 우리의 도입 구문에는 정의역이나 가족 주석이 없다. $`\lambda x.\,b`에는 매개변수 타입 $`A`가 적혀 있지 않고, $`\langle a, v \rangle`에는 의존 가족 $`B`가 적혀 있지 않으며, $`\mathsf{refl}\ a`에는 $`a`와 변환 가능한 대각선 밖 끝점이 적혀 있지 않다.
+
+양방향 타입 검사는 타입이 *출력*인지 *입력*인지를 추적해 두 추측을 모두 없앤다. 적용 $`f\,a` 같은 제거 구문에서는 먼저 함수의 타입을 *합성*($`\Rightarrow`)한 뒤, 그 정의역을 써서 인자를 *검사*($`\Leftarrow`)한다. 반대로 $`\lambda x.\,b`나 $`\langle a, v \rangle`처럼 주석이 없는 도입 구문은 호출자가 기대하는 $`\Pi` 타입이나 $`\Sigma` 타입을 건네주는 검사 모드에서 처리하고, 합성이 요구되는 자리에 도입 구문이 오면 명시적 주석 $`(t : A)`가 기대 타입을 공급한다. 변환은 딱 두 자리에 국한된다. 타입의 머리에서 요구된 타입 생성자(`Π`, `Σ`, `Id`, `Uᵢ`)를 드러내는 자리와, 합성에서 검사로 넘어가는 단일 방향 전환 규칙에서 합성된 타입과 기대 타입을 비교하는 자리다.
+
+의존 타입은 단순 타입 검사기에 없던 결정적인 고리 하나를 더 요구한다. 합성된 함수 타입이 $`T(\mathsf{false})`처럼 $`\Pi`로 시작하는 대신 $`\mathsf{Bool} \to \mathsf{Bool}`로 *계산되는* 조건식이나 제거자 식일 수 있기 때문이다. 원시 항 위의 무제한 변환 탐색은 발산할 수 있으므로, 이 장의 검사기는 머리 축약(`whnf`)과 깊은 비교(`compare`)에 자연수 연료 예산을 부여해 세 가지 응답(`ok`, `mismatch`, `exhausted`)을 구분하고, 모든 `ok` 응답 안에 명시적 `Conv` 증거를 실어 돌려준다.
 
 # 8.2 합성과 검사
 %%%
@@ -63,6 +105,10 @@ $`\Gamma\vdash t\Rightarrow A`는 ‘문맥 $`\Gamma`에서 $`t`의 타입을 �
 :::
 
 첫째 인자를 $`\mathsf{true}`로 바꾸면 세 번째 행이 달라진다. 안쪽 적용의 타입을 줄이면 $`\mathsf{Bool}`이 드러난다. 곱이 없으므로 바깥 인자를 검사할 정의역을 꺼낼 수 없다. 첫째 인자가 열린 변수 $`b`라면 안쪽 적용은 $`T(b)`를 돌려준다. 문맥에 $`b{:}\mathsf{Bool}`이라는 항목이 있어도 조건식의 가지는 고를 수 없다. 문맥은 모드의 타입을 알려 줄 뿐, 그 자리에 넣을 모드 값을 알려 주지 않는다. 같은 판독기를 적용했는데도 세 경우의 머리 모양이 서로 다르다.
+
+:::figureDiagram "ch08-bidir-trace"
+`(read : Π(b : Bool), T(b)) false true`의 대화형 양방향 추적: 합성 `⇒`, 검사 `⇐`, 머리 드러내기 `whnf`, 공역 인스턴스화 단계를 차례로 살펴보라.
+:::
 
 *정의 8.1 (양방향 타입 부여).* 두 판단을 합성 $`\Gamma\vdash t\Rightarrow A`와 검사 $`\Gamma\vdash t\Leftarrow A`로 나눈다. 타입 주석에서는 적어 둔 타입을 분류하고 그 타입에서 안쪽 항을 검사한다. 합성의 답은 주석에 적힌 타입이며 계산에서는 주석을 지운다. 적용은 함수의 타입을 합성하고 곱 모양이 드러날 때까지 머리를 축약한 뒤 정의역에서 인자를 검사한다. 람다를 검사하려면 기대하는 곱 타입이 필요하고, 쌍을 검사하려면 기대하는 Σ 타입이 필요하다. 가족을 명시한 불 제거자는 각 가지를 그 가족의 해당 인스턴스에서 검사한다. 사영은 쌍의 타입에서 결과 타입을 합성한다. 반사성 항을 검사할 때는 기대하는 동일성 타입의 두 끝점이 각각 그 항의 인자와 변환되는지 본다. 수송에서는 증거의 타입을 합성해 두 끝점을 읽는다.
 
@@ -121,6 +167,41 @@ $$`\dfrac{\Gamma\vdash h\Rightarrow I\quad I\Downarrow_h\mathrm{Id}_A(a,b)\quad\
 $$`\dfrac{\Gamma\vdash A\,\mathsf{type}_i\quad\Gamma\vdash t\Rightarrow B\quad B\sim A}{\Gamma\vdash t\Leftarrow A}\ \textsf{Conv}`
 
 합성 요청에서는 도착 타입 $`A`가 아직 정해지지 않았다. Conv를 거꾸로 적용하려면 분류에 앞서 그 타입부터 골라야 한다. 검사는 도착 타입을 입력으로 받고, 합성이 필요한 자리에서는 주석으로 그 타입을 건넨다.
+
+:::annotatedFormula
+알고리즘적 함수 적용과 방향 전환 규칙의 구조 해부
+
+$$`\dfrac{\overbrace{\Gamma \vdash f \Rightarrow F}^{\text{1. synth fn}} \quad \overbrace{F \Downarrow_h \Pi x{:}A.\,B}^{\text{2. expose Π}} \quad \Gamma \vdash (\Pi x{:}A.\,B)\,\mathsf{type}_i \quad \overbrace{\Gamma \vdash a \Leftarrow A}^{\text{3. check arg}}}{\Gamma \vdash f\,a \Rightarrow B[a/x]}\;\textsf{Π-Elim} \qquad \dfrac{\Gamma \vdash A\,\mathsf{type}_i \quad \Gamma \vdash t \Rightarrow B \quad \overbrace{B \sim A}^{\text{4. certified compare}}}{\Gamma \vdash t \Leftarrow A}\;\textsf{Conv}`
+
+* *1 & 2. 합성 후 머리 드러내기:* `inferCore`가 $`f`에 대해 $`F`를 계산하면, `whnf`가 바깥 `E.pi A B`가 나타날 때까지만 $`F`를 줄이며 `Conv F (.pi A B)`를 보증한다.
+* *3. 정의역을 안쪽으로 전달:* 정의역 $`A`를 알게 되므로 `checkCore`는 주석 없는 `λ`나 쌍 인자 $`a`도 검증한 뒤 `inst B a`를 돌려줄 수 있다.
+* *4. 국소화된 변환 검사:* 모든 곳에서 변환을 추측하는 대신, 합성된 $`B`에서 미리 분류된 목표 타입 $`A`로 전환할 때만 `compare`를 실행한다.
+:::
+
+*표 8.2 (합성 모드 vs 검사 모드).*
+
+:::table +header
+*
+  * 비교 축
+  * 합성 $`\Gamma \vdash t \Rightarrow A` (`infer`)
+  * 검사 $`\Gamma \vdash t \Leftarrow A` (`check`)
+*
+  * 입력 및 출력
+  * 입력: $`\Gamma, t` · 출력: `.ok A`
+  * 입력: $`\Gamma, t, A` · 출력: `.ok ()`
+*
+  * 주요 담당 구문
+  * 변수, 우주, 타입 형성, 제거 구문(`app`, `fst`, `snd`, `elim`, `transport`), `(t : A)`
+  * 주석 없는 도입 구문(`lam`, `pair`, `refl`), `ite`, 그리고 `Conv`를 통한 전환
+*
+  * 변환 연산 역할
+  * `whnf`가 합성된 부분항 타입에서 `Π`, `Σ`, `Id`, `Uᵢ`를 드러냄
+  * `whnf`가 기대 타입 $`A`의 머리를 드러내거나 `compare`가 $`B \sim A`를 시험함
+*
+  * 맨 `λx. b`에 대한 동작
+  * 즉시 `.mismatch` (정의역 $`A`를 알 수 없음)
+  * $`A \Downarrow_h \Pi x{:}D.\,C`이고 몸이 $`C`에서 통과하면 성공
+:::
 
 # 8.3 주석
 %%%
@@ -185,6 +266,8 @@ $$`\begin{aligned}
 이 검사는 드브루인 트리를 비교한다. 우주 층, 생성자, 자식이 같으면 변수 이름을 따로 맞출 필요가 없다. 같은 바인더를 가리키는 변수는 인덱스도 같다. 자유 변수는 열린 채로 남으며, 동일성 증거를 가정해도 계산 규칙이 추가되지는 않는다. 예를 들어 서로 다른 열린 변수의 $`h:\mathrm{Id}_{\mathsf{Bool}}(b,c)`를 갖고 있다는 사실만으로 $`T(b)`와 $`T(c)`를 비교할 수는 없다. 7장의 프로그램은 수송으로 $`h`를 쓴다. 수송의 타입 규칙을 적용하면 증거를 써서 응답 타입을 바꿀 수 있다.
 
 *보조정리 8.4 (비교의 건전성).* `Dep.Check.compare`가 `ok`를 돌려주면 두 입력 사이에 `Conv` 증거가 있다. 어떤 예산에서든 성립하며, 입력이 적형 타입이어야 한다는 가정도 없다. Lean의 비교 결과에서는 증명에 두 입력 식을 인덱스로 붙인다. `Dep.Check.compare_sound`는 그 결과에서 증명 필드를 꺼낸다. 성공할 때마다 구현이 그 필드를 채울 수 있는 이유를 경우별로 살펴보자.
+
+*증명 전략.* `reduce`의 연료 기반 걸음마다 변환 증거 `Conv A a`를 불변식으로 유지한다. `next`의 구조적 탐색은 각 뿌리 계산 등식을 합동 생성자(`Conv.pi`, `Conv.ite` 등)로 감싸고, `reduce`는 걸음들을 `Conv.trans`로 이으며, `compare`는 멈춘 두 정규형 경로 $`A \equiv a = b \equiv B`를 `Conv.symm`과 `Conv.trans`로 합친다.
 
 _처음부터 트리가 같은 경우._ Lean 데이터의 등식으로 목표의 둘째 입력을 첫째 입력으로 바꾼다. 같은 트리 사이의 변환은 Refl이다. 트리가 다르면 두 축약 경로를 따로 구한다. $`A`에서 출발하는 경로에서는 결과 $`a`에 $`A\equiv a`가 붙는다는 사실을 유지한다. 다음 걸음이 없으면 Refl을 준다. 뿌리에서 방정식을 쓸 수 있으면 그 방정식 자체가 `Conv`의 생성자다. 거짓 조건에 놓인 제거자에서 Case-False를 쓰는 경우가 한 예다. 자식에서 걸음이 일어나면 해당 자리에는 자식의 변환을 넣고 나머지 자리에는 Refl을 넣어 합동을 만든다. 가령 적용의 인자에서 $`s\equiv s'`가 일어나면 적용의 합동으로 $`f\,s\equiv f\,s'`를 얻는다. 제거자에서 가족이 한 걸음 가면 합동 규칙의 가족 전제를 쓴다. 바인더는 트리에 그대로 남고 두 몸은 같은 바인더 아래에 있다. 두 경우 모두 한 걸음의 증명과 새 식에서 시작한 나머지 경로의 증명을 합성한다. 대입으로 식이 커져도 재귀 호출의 연료는 줄어든다.
 
@@ -502,6 +585,18 @@ end Dep
 보조정리 8.4로 비교의 건전성을 보였다. 이제 남은 질문은 검사기의 성공 답에서 유도를 얻을 수 있느냐다. 문맥이 적형이라는 증거와 목표 타입을 분류한 증거도 얻어야 한다. 9장은 성공한 응답으로부터 유도를 얻는 방향을 증명한다. 완전성이나 제한 없는 변환 절차의 종료는 이 장의 범위를 벗어난다. 평가에 의한 정규화라는 별도의 방법도 있다. 의미 영역에서 계산한 값을 다시 구문으로 읽어 비교하는 방법이다. 구현 예와 값을 읽어 낼 때 중립 식이 하는 일은 Christiansen의 [§5, 21–25쪽](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21)에 나온다.
 
 연습 8.1에서는 주석 붙은 판독기 호출의 선언적 유도를 만들고 검사기 실행과 대조한다. 연습 8.2와 8.3에서는 비교 결과를 먼저 예측한 뒤 Lean을 실행한다. 과제 8.4에서는 쌍으로 펼쳐 `Packet`에서 검사하는 전송 구문을 추가한다. 과제 8.5에서는 같은 명세를 불 부정에 적용한다. 두 과제의 일반 등식은 모든 문맥과 예산에서 검사 결과를 보존한다. 실행 예로 특정 입력에서 그 등식이 요구하는 결과를 확인할 수 있다.
+
+::::proofExercise
+*칠판 연습 8.1 (주석 없는 `(λx. x) true`가 두 모드 모두에서 실패하는 이유).* `Check.infer 8 [] (.app (.lam (.var 0)) (.lit true))`와 `Check.check 8 [] (.app (.lam (.var 0)) (.lit true)) .bool`을 각각 추적하여 바깥 적용에 기대 타입 `.bool`을 주어도 여전히 실패하는 이유를 설명하고, 합성이 `.ok .bool`을 돌려주게 만드는 최소 `E.ann` 위치를 적어라.
+
+:::disclosure
+증명 개요
+
+1. `infer`에서 `.app f a`는 곧바로 함수 `f = .lam (.var 0)`에 대해 `inferCore`를 호출한다. 맨 `.lam`에는 합성 규칙이 없으므로 `inferCore`가 `.mismatch`를 돌려주고 `Result.bind`가 이를 적용 바깥으로 전파한다.
+2. 목표 `.bool`에 대한 `check`에서 `.app`은 전용 검사 절이 없으므로 `checkCore`가 방향 전환 규칙으로 넘어가 `.bool`을 분류한 뒤 `.app (.lam (.var 0)) (.lit true)`에 `inferCore`를 호출한다. `.bool`은 함수의 미지 정의역이 아니라 *공역*만 제약하므로, 똑같이 맨 람다에서 `.mismatch`에 부딪힌다.
+3. 함수 자리에 주석을 둔 `.app (.ann (.lam (.var 0)) (arr .bool .bool)) (.lit true)`에서는 `Ann`이 `.lam (.var 0)`을 `arr .bool .bool`에 대한 검사 모드로 전환해 전체 적용이 `.ok .bool`을 합성한다.
+:::
+::::
 
 # 8.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%

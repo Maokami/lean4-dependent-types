@@ -18,10 +18,38 @@ number := false
 
 *Prerequisites.* Chapter 8 (the bidirectional checker, comparison certificates, and fuel budgets).
 
-*Next.* Explore the [glossary](glossary/index.html), [sources](sources/index.html), and [all Lean 4 modules](lean/index.html).
+*Next.* Part 4 extends the language and checker with natural numbers and induction ([Chapter 10](chapter-10/index.html)), then proves confluence and end-to-end execution safety ([Chapter 11](chapter-11/index.html)).
 :::
 
 *Lean 4* · [DTBook.Demo.Ch09](lean/Ch09.html) (`core_sound`, `infer_sound`, `check_sound`) · [DTBook.Demo.Ch08](lean/Ch08.html) · [All Lean sources](lean/index.html)
+
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [soundness](glossary/index.html#term-soundness)
+  * `infer_sound`, `check_sound`
+  * Guarantee that every `.ok` checker response recovers a valid declarative `Has` derivation
+  * [§9.1](chapter-09/index.html#ch09-v2-s1)
+*
+  * [completeness (type inference)](glossary/index.html#term-completeness-type-inference)
+  * $`\Gamma \vdash t : A \implies \text{ok}`
+  * Converse property asking whether every derivable term is accepted (refuted for bare lambdas)
+  * [§9.1](chapter-09/index.html#ch09-v2-s1)
+*
+  * [conversion certificate](glossary/index.html#term-conversion-certificate)
+  * `Certificate A B`
+  * Middle `Conv` premise extracted from `whnf` or `compare` when assembling `Has.conv`
+  * [§9.1](chapter-09/index.html#ch09-v2-s1)
+*
+  * [well-formed context](glossary/index.html#term-well-formed-context)
+  * `WF Γ`
+  * Context validity established from `context n Γ = .ok ()` before core checking runs
+  * [§9.2](chapter-09/index.html#ch09-v2-s2)
+:::
 
 What evidence does a successful check leave behind? A successful run on the annotated signal reader contains the information needed to rebuild its typing derivation. We follow the run to prove soundness, then examine why a rejected run alone does not settle whether a derivation exists.
 
@@ -80,6 +108,19 @@ end Dep.Check
 Lean 4 formalization · `Dep.Check.core_sound`
 
 The companion module `DTBook.Demo.Ch09` proves the mutual soundness theorem `core_sound` and derives `infer_sound` and `check_sound` from it. [View full proof](lean/Ch09.html#core_sound).
+:::
+
+:::annotatedFormula
+Anatomy of the Public Synthesis and Checking Soundness Theorems
+
+$$`\underbrace{\mathtt{infer}\ n\ \Gamma\ t = \mathtt{ok}\ A}_{\text{1. fueled synthesis run}} \;\Longrightarrow\; \vdash \Gamma \;\land\; \Gamma \vdash t : A, \qquad \underbrace{\mathtt{check}\ n\ \Gamma\ t\ A = \mathtt{ok}\ ()}_{\text{2. fueled checking run}} \;\Longrightarrow\; \vdash \Gamma \;\land\; \underbrace{(\exists i,\ \Gamma \vdash A : \mathsf{U}_i)}_{\text{3. target universe proof}} \;\land\; \Gamma \vdash t : A`
+
+* *1. Fuel-independent synthesis guarantee:* Whatever positive budget $`n` sufficed for `infer`, the run recovers `WF Γ` and `Has Γ t A` at the *exact* returned tree $`A`.
+* *2 & 3. Untrusted target classification:* Because `checkCore` classifies its input $`A` up front, `check_sound` additionally produces `Has Γ A (.univ i)`, supplying premise (3) for every recovered `Has.conv` step.
+:::
+
+:::figureDiagram "ch09-soundness-bridge"
+Soundness bridge from algorithmic `infer`/`check` runs (`Result E` / `Result Unit`) and `Conv` certificates back to declarative `WF Γ` and `Has Γ t A` derivations.
 :::
 
 Why classify the expected type at all? A checker that only synthesizes a type for the term and compares it with the expected type looks reasonable, and by Lemma 8.4 every yes would come with a conversion. The following function is that direction switch on its own, built from the real synthesis and comparison of Chapter 8 with the classification left out. It is not a whole checker: it validates no context and has none of the dedicated checking cases for λ-abstractions, pairs, reflexivity and conditionals.
@@ -156,6 +197,8 @@ number := false
 %%%
 
 The core lemma states three things at once for a budget $`n`. If `inferCore n Γ t = ok A`, then $`\Gamma\vdash t:A`. If `checkCore n Γ t A = ok ()`, then $`\Gamma\vdash A:\mathsf{U}_i` for some $`i` and $`\Gamma\vdash t:A`. If `classify n Γ A = ok i`, then $`\Gamma\vdash A:\mathsf{U}_i`. None of the three mentions well-formedness of $`\Gamma`. Var looks up its entry in the context, but no rule of `Has` requires the whole context to be well formed (Chapter 4). The proof is by induction on $`n`. With budget zero all three functions answer `exhausted`, and there is nothing to prove. For budget $`n+1` we go through the cases of each function, assuming the three statements for budget $`n`.
+
+*Proof strategy.* Induct on the fuel budget `n : Nat` using the combined three-conjunct invariant `CoreSound n` (`inferCore`, `checkCore`, and `classify` simultaneously), universally quantifying over `Γ`, `t`, and `A` *inside* each conjunct so recursive calls under binders (`A :: Γ`) and across direction switches at budget `n` match the induction hypothesis directly.
 
 _Case Var._ Lookup returns the stored entry with its indices raised once for each binder that it passes, including the binder of the entry itself. A successful lookup gives a `Lookup` derivation by induction on the list, and Var concludes. _Cases Univ, Bool-Form and Lit_ return the type that the rule of the same name gives.
 
@@ -432,6 +475,41 @@ These cases separate three questions. Did the checker accept the term? That is a
 
 Compare the calls in this section with a failed comparison of the Boolean type and the lowest universe. Here `compare` finishes its traversals and sees different trees, so it returns `mismatch`. [Chapter 11](chapter-11/index.html#ch11-v2-s9) proves that a completed comparison with this answer rules out conversion. By contrast, `infer` on the bare reader returns `mismatch` at the λ without comparing types. An exhausted run reached its budget limit.
 
+*Table 9.1 (Interpreting the checker's three responses).*
+
+:::table +header
+*
+  * Procedure & response
+  * Operational meaning
+  * Declarative guarantee proved
+  * What remains unsettled
+*
+  * `infer n Γ t = .ok A`
+  * Context and synthesis completed within budget $`n`
+  * `WF Γ ∧ Has Γ t A` (Theorem 9.1)
+  * Whether $`t` terminates at runtime
+*
+  * `check n Γ t A = .ok ()`
+  * Context, target classification, and check completed
+  * `WF Γ ∧ (∃ i, Has Γ A (.univ i)) ∧ Has Γ t A` (Theorem 9.2)
+  * Whether $`t` terminates at runtime
+*
+  * `compare n A B = .mismatch`
+  * Both deep reductions finished at distinct normal trees
+  * `¬ Conv A B` (Theorem 11.6, via confluence)
+  * — (definitive non-convertibility)
+*
+  * `infer` / `check` `= .mismatch`
+  * A head check, comparison, or missing synthesis rule failed
+  * None from Theorems 9.1–9.2 alone
+  * Derivable unannotated terms like `(λx. x) true` also trigger `.mismatch`
+*
+  * Any call `= .exhausted`
+  * Fuel budget $`n` ran out before completion
+  * None
+  * Increasing $`n` may yield `.ok`, `.mismatch`, or `.exhausted`
+:::
+
 *What the book guarantees.* The results connect the small language’s execution rules to the dependent language’s typing rules and checker. Each row points to the argument you can check.
 
 :::table +header
@@ -474,6 +552,18 @@ With dependent types and conversion, suppose $`\Gamma\vdash f:F` and $`F\equiv\P
 In a simply typed calculus without conversion, consider abstractions that carry their parameter type. To infer an abstraction’s type, extend the context by the annotation, infer the body’s type, and form an arrow. For an application, infer the function’s arrow type and compare its domain with the inferred argument type by structural equality. These are the abstraction and application cases of a completeness proof by induction on the typing derivation: the induction hypotheses supply the types of the immediate subterms. This explains why completeness is within reach for that annotated calculus. Here synthesis has no parameter type to read from a bare λ, type comparison can require computation, and the available budget may run out.
 
 The final argument connects successful checks with safety for closed programs. Continue with [the conclusion of Chapter 11](chapter-11/index.html#ch11-v2-s9).
+
+::::proofExercise
+*Board Exercise 9.1 (Why `checkSkippingTarget` violates Theorem 9.2).* Prove by induction on `Has` derivations (`unclassified_target_conv`) that if $`\vdash \mathsf{true} : \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}` were derivable in `Dep.Has`, then `Conv .bool (.univ 0)` would hold. Explain how Chapter 11's head separation turns this into a refutation of soundness for `checkSkippingTarget`.
+
+:::disclosure
+Proof outline
+
+1. Generalize the term and type in `Has [] (.lit true) C` with `Conv C (.ite (.lit true) .bool (.lit true))` or inspect the final rules that can type `.lit true`: only `Has.lit` and `Has.conv` apply.
+2. `Has.lit` yields target `.bool`, which is not syntactically equal to `.ite (.lit true) .bool (.lit true)`, so any derivation must end in `Has.conv` whose third premise classifies `.ite (.lit true) .bool (.lit true) : .univ i`.
+3. Inverting `Has.ite` (modulo trailing `Has.conv` steps) requires both branches `.bool` and `.lit true` to share a type convertible to `.univ i`. Since `.bool` has types convertible to `.univ (j + 1)` and `.lit true` has types convertible to `.bool`, transitivity forces `Conv .bool (.univ 0)`, which Corollary 11.2 refutes. Hence `checkSkippingTarget 8 [] (.lit true) (.ite (.lit true) .bool (.lit true)) = .ok ()` has *no* declarative `Has` derivation.
+:::
+::::
 
 # 9.9 New Lean Constructs in This Chapter
 %%%

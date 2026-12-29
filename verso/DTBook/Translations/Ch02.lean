@@ -1,5 +1,5 @@
--- English SHA-256: 1653ec5cab41605ca49455998fc77397c90340ef415493d4a0b44bc24e5d8674
--- Terminology SHA-256: 108634a22058aa046e4aa33784bb27ca0629f5c37a5627c98d08afb16e16ed08
+-- English SHA-256: c74790408e6120aea43f2c3f79415c56e17d9eb4cd809eac3ed794a4ede3542c
+-- Terminology SHA-256: 843b01b689abda721d89266f6a1a3f6f5b62c208cefa3e5e8ab57bbd55a85361
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Translations.Ch01
@@ -24,6 +24,39 @@ number := false
 :::
 
 *Lean 4* · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) (이름 바꾸기·약화·치환) · [DTBook.Demo.Ch02](lean/Ch02.html) (결정성) · [전체 Lean 소스](lean/index.html)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [de Bruijn 인덱스](glossary/index.html#term-de-bruijn-index)
+  * $`\#i`
+  * 변수 출현에서 바깥쪽으로 0부터 세는 바인더 거리
+  * [§2.2](chapter-02/index.html#ch02-v2-s2)
+*
+  * [동시 치환](glossary/index.html#term-simultaneous-substitution)
+  * $`t[\sigma]`
+  * 바인더 아래서 $`\operatorname{lift}(\sigma)`로 밀어 올리는 단일 패스 대입
+  * [§2.3](chapter-02/index.html#ch02-v2-s3)
+*
+  * [값 호출](glossary/index.html#term-call-by-value)
+  * $`t \to_v u`
+  * $`\beta` 단계 전에 함수와 인자를 모두 값으로 계산하는 평가 순서
+  * [§2.4](chapter-02/index.html#ch02-v2-s4)
+*
+  * [구조적 재귀](glossary/index.html#term-structural-recursion)
+  * `def sub`
+  * 생성자별 경우 나누기와 직접적인 자식 호출로 함수를 정의함
+  * [§2.6](chapter-02/index.html#ch02-v2-s6)
+*
+  * [약화](glossary/index.html#term-weakening)
+  * `HasType.weaken`
+  * 문맥 맨 앞에 쓰이지 않는 가정을 끼워 넣어도 타이핑을 보존함
+  * [§2.7](chapter-02/index.html#ch02-v2-s7)
+:::
 
 어떤 신호를 넣어도 같은 프로그램으로 반전하려면 어떻게 해야 할까? 함수는 조건 자리에 매개변수를 두므로 호출할 때에야 신호가 정해진다. 치환으로 호출을 계산하고, 인덱스가 변수 포획을 피하는 방식을 살펴본 뒤 단순 타입을 유도한다.
 
@@ -85,6 +118,20 @@ $`(\lambda x.\,\lambda y.\,x)\ z`에서 치환 부분을 계산해 보자. 바�
 $$`\begin{aligned}\operatorname{inst}(\lambda.\,\#1,\#0)&=(\lambda.\,\#1)[\operatorname{single}(\#0)]\\&=\lambda.\,(\#1[\operatorname{lift}(\operatorname{single}(\#0))])\\&=\lambda.\,\operatorname{ren}\mathsf{succ}\,(\operatorname{single}(\#0)(0))\\&=\lambda.\,\operatorname{ren}\mathsf{succ}\,(\#0)\\&=\lambda.\,\#1.\end{aligned}`
 
 식의 처음과 끝에 나오는 $`\lambda.\,\#1`은 서로 다른 범위에서 읽어야 한다. 입력으로 준 몸에서는 그 자유 참조가 매개변수 $`x`를 가리킨다. 결과에서는 같은 번호가 $`z`를 가리킨다. 이름을 적으면 결과는 $`\lambda y.\,z`다. 여기서는 치환을 계산했으므로 어떤 항이든 인자로 받을 수 있다. 인자가 변수인 적용이 한 걸음 갈 수 있는지는 별개의 문제다.
+
+:::annotatedFormula
+바인더 아래 올린 동시 치환의 구조 해부
+
+$$`(\lambda.\,b)[\sigma] \;=\; \lambda.\,\bigl(b[\operatorname{lift}(\sigma)]\bigr), \qquad \underbrace{\operatorname{lift}(\sigma)(0) = \#0}_{\text{1. protect inner binder}}, \qquad \underbrace{\operatorname{lift}(\sigma)(i+1) = \operatorname{ren}\mathsf{succ}\,(\sigma(i))}_{\text{2. shift outer replacement tree}}`
+
+* *1. 안쪽 바인더 보호:* $`b` 내부의 인덱스 $`0`은 방금 건넌 $`\lambda` 자신의 매개변수이므로 $`\operatorname{lift}(\sigma)`는 $`\#0`을 그대로 유지한다.
+* *2. 포획 회피 이동:* 바깥의 옛 자리 $`i`는 몸 안에서 $`i+1`이 되며, 대체 트리 $`\sigma(i)`에 $`\operatorname{ren}\mathsf{succ}`를 적용해 자유 인덱스가 자리 $`0`에 포획되지 않게 한다.
+* *3. 동시 단일 패스:* 찾아낸 대체 트리 $`\sigma(i)`에 원래 치환 $`\sigma`를 다시 적용하지 않고 한 번에 치환을 마친다.
+:::
+
+:::figureDiagram "ch02-debruijn-subst"
+`(λx. λy. x) z`에서 안쪽 `λ`를 건널 때 `lift(single #0)`는 바깥 자유 참조 `#0`을 `#1`(`λy. z`)로 밀어 올리는 반면, `ren Nat.succ`를 생략하면 `#0`(`λy. y`)으로 포획된다.
+:::
 
 # 2.4 값 호출 β
 %%%
@@ -548,6 +595,8 @@ example :
 
 *정리 2.3 (타입을 보존하는 동시 치환).* $`\Gamma\vdash t:A`이고 문맥의 각 가정 $`x:S`에 대해 도착 쪽에서도 필요한 타입을 줄 수 있다고 하자. 즉 출발 문맥 $`\Gamma`의 각 가정에서 $`\Delta\vdash\sigma(x):S`가 성립한다고 하자. 그러면 $`\Delta\vdash t[\sigma]:A`다. 출발 문맥에서 $`x`가 있는 자리에 따라 $`\sigma`의 어느 항목을 꺼낼지 정한다. Lean에서 이 항목별 전제는 `SubOK Δ σ Γ`다. 출발 문맥에서 조회가 하나 성공할 때마다 그 자리에 넣을 항의 타입 유도를 요구한다. 따라서 필요한 타입을 양쪽 모두에 줄 수 있으면 두 자리를 같은 항으로 보내도 된다. 출발 변수 하나를 복잡한 적용으로 보내는 것도 가능하다. 치환이 일대일일 필요는 없고 항의 크기를 유지할 필요도 없다.
 
+*증명 전략.* 한 변수 치환 $`b[a/x]`만 놓고 곧장 귀납하면 바인더를 건널 때 문맥($`B :: \Gamma`)과 치환 대응($`\operatorname{lift}(\sigma)`)이 함께 바뀌는 `Lam` 경우에서 막힌다. 따라서 $`\Gamma \vdash t : A`에 대해 귀납하되 *모든* 도착 문맥 $`\Delta`와 문맥을 보존하는 *모든* 치환 `SubOK Δ σ Γ`에 대해 일반화하고, 약화(`HasType.weaken`)로 `SubOK`를 `Lam` 너머로 끌어올린다.
+
 *Var의 경우.* 원래 유도의 마지막 규칙은 변수의 타입을 조회한 증거를 받았다. 변수에 치환하면 목표 전체가 대신 넣은 항의 타입 판단이 된다. 조회 증거를 치환의 항목별 전제에 넣으면 그 판단을 얻는다. 넣을 항의 모양은 무엇이든 될 수 있으므로 새 유도의 마지막 규칙도 여러 가지다. 치환이 이름 바꾸기라면 자리마다 변수를 넣으므로 Var를 다시 쓴다. 일반 치환에서는 항목별 전제가 주는 유도를 쓴다.
 
 *Lit의 경우.* 리터럴은 치환해도 그대로다. 도착 문맥에서 Lit로 불 타입을 준다. *If의 경우.* 조건과 두 가지의 귀납가정을 같은 치환과 도착 문맥에 적용한다. 새 조건은 여전히 불 타입이다. 치환된 두 가지는 원래 유도에서 얻은 공통 타입을 지킨다. 따라서 새 항들에 If를 다시 적용할 수 있다. 치환을 마친 조건이 실제로 어느 가지를 고를지는 이 유도에서 검사하지 않는다.
@@ -572,7 +621,15 @@ example (ih : SubOK (B :: Δ) (lift σ) (B :: Γ) →
 
 β에 적용하려면 $`\Gamma\vdash a:B`와 $`B::\Gamma\vdash b:C`를 가정한다. $`\operatorname{single}(a)`로 늘어난 문맥에서 원래 문맥 $`\Gamma`로 돌아간다. 0번에 넣는 항의 타입은 주어진 인자 유도에서 얻는다. 오래된 자리는 $`\Gamma`의 원래 변수로 돌아가므로 원래 조회로 타입을 준다. 정리를 적용하면 $`\Gamma\vdash\operatorname{inst}(b,a):C`다. 이 치환 정리에서 인자의 타입을 줄 때에는 인자가 값일 필요가 없다. 실제 걸음을 논할 때 β 규칙에서 값 전제를 따로 받는다. 공유 메타이론에서 이 특수화의 Lean 이름은 `HasType.inst`이다.
 
+:::disclosure
+Lean 4 형식화 · `Simple.HasType.subst`
+
+공유 모듈 `DTBook.Lang.SimpleMeta`가 `HasType.rename`, `HasType.weaken`, `SubOK.lift`, `HasType.subst`, 그리고 단일 인자 특수화 `HasType.inst`를 증명한다. [전체 증명 보기](lean/SimpleMeta.html#HasType.subst).
+:::
+
 *정리 2.4 (결정성).* 공유 걸음 관계 `Simple.Step`은 결정적이다. 두 걸음 $`t\to_v u`와 $`t\to_v w`가 있으면 $`u=w`다. 정리 1.3과 같이 첫 걸음 유도에 대해 귀납한다. 두 번째 유도의 도착 항은 일반화한다. 두 유도의 출발 항이 같으므로 두 번째 유도에 쓸 수 있는 마지막 규칙도 제한된다. 보조정리 1.2에서 리터럴에는 걸음이 없음을 보았다. 여섯 규칙의 결론을 보면 람다에서 출발하는 경우도 없다. 따라서 값에는 걸음이 없다. 조건식 세 경우는 [1.7절](chapter-01/index.html#ch01-v2-s6)의 논증과 같다. If-Cond가 둘이면 조건에 대한 귀납가정으로 도착 조건이 같다. 선택 규칙과 If-Cond가 겹치려면 리터럴이 걸음을 밟아야 한다. 두 선택 규칙은 서로 다른 조건 리터럴을 요구하며 같은 선택 규칙끼리는 같은 가지로 간다.
+
+*증명 전략.* 경쟁 도착 항 $`w`를 일반화한 채 $`t \to_v u`에 대해 귀납한다. 적용 규칙들(`App-Fun`, `App-Arg`, `β`) 사이의 교차 경우는 값은 절대 한 걸음도 가지 않는다는 보조정리(`Value v → ¬ Step v v'`)로 모두 배제되며, 이 과정에서 왜 `App-Arg`에 함수 값 전제가 필요하고 `β`에 인자 값 전제가 필요한지가 정확히 드러난다.
 
 *App-Fun의 경우.* 두 번째 유도도 App-Fun이면 함수 자리의 두 걸음에 귀납가정을 쓴다. 같아진 함수 자리에 원래 인자를 놓으면 적용 전체도 같다. 두 번째 유도가 App-Arg이면 첫 유도에서 걸음을 밟은 함수가 값이어야 한다. β라면 함수가 람다이므로 역시 값이어야 한다. 둘 다 값에는 걸음이 없다는 사실에 어긋난다.
 
@@ -644,6 +701,46 @@ end Simple
 이 적용에는 실행 걸음도 없다. 함수와 인자가 모두 걸음을 밟지 않는 리터럴이고, 함수 자리는 람다가 아니다. 타입을 줄 수 없다는 논증은 가능한 마지막 *타입 규칙*을 살핀다. 실행할 수 없다는 논증은 가능한 *걸음 규칙*을 살핀다. 두 판단은 일반적으로 어떻게 이어질까? 여기까지 β의 치환이 타입을 지킬 수 있고, 다음 걸음의 도착 항이 많아야 하나임을 보였다. 타입이 있는 항에서 한 걸음 가면 언제나 타입이 유지되는지, 닫힌 항에 타입이 있고 값이 아니면 언제나 한 걸음 갈 수 있는지는 아직 남아 있다. 3장은 이 두 질문을 다룬다.
 
 치환을 합성하는 법칙도 있다. 앞 치환이 내놓는 항마다 뒤 치환을 적용해 두 치환을 합성한다. 이 합성은 결합 법칙을 만족한다. 전체 법칙을 증명하려면 각 바인더에서 합성과 올리기의 관계를 따져야 하므로 이 장의 범위를 넘는다. 밀어 올리기와 치환을 더 계산해 보려면 Pierce의 §6.2를 읽어 보자. 자유 변수에는 이름을 남기고 묶인 변수에만 인덱스를 쓰는 표현은 Arthur Charguéraud의 [“The Locally Nameless Representation” §§2–3](https://www.chargueraud.org/research/2009/ln/main.pdf)에서 다룬다. 표현마다 범위를 기록하는 방법은 다르지만, 어느 쪽이든 항이 바인더를 지나 갈 때 원래 가리키던 변수를 어떻게 지킬지 정해야 한다.
+
+*표 2.1 · 이름 붙은 변수 대 de Bruijn 인덱스.*
+
+:::table +header
+*
+  * 비교 축
+  * 이름 붙은 구문 ($`\lambda x.\,t`)
+  * de Bruijn 인덱스 ($`\#i`를 쓰는 $`\lambda.\,t`)
+*
+  * $`\alpha`-동치 처리
+  * 상집합이나 부대조건 이름 변경 필요 ($`\lambda x.\,x =_\alpha \lambda y.\,y`)
+  * 구문적 일치(`rfl`): 둘 다 동일하게 `Tm.lam (Tm.var 0)`로 표기됨
+*
+  * 변수 포획 회피
+  * 대체 항에 자유롭게 나타나지 않는 ‘새 이름’을 골라야 함
+  * `lift σ` 내부의 결정적 산술 이동 `ren Nat.succ`로 해결됨
+*
+  * 문맥의 약화
+  * 항 표기는 그대로 남음 ($`\Gamma \vdash t : A \implies B,\Gamma \vdash t : A`)
+  * 자유 인덱스를 한 칸 이동함 (`HasType (B :: Γ) (ren Nat.succ t) A`)
+*
+  * 기계화 검증 비용
+  * 모든 바인더 규칙과 귀납 증명에 신선도(freshness) 전제가 따라붙음
+  * 전역 구조적 재귀 함수 `ren`/`sub`와 깔끔한 문맥 사상 `RenOK`/`SubOK`로 완결됨
+:::
+
+::::proofExercise
+*칠판 연습 2.1 (값 호출에서 두 값 전제가 모두 필요한 이유).* `App-Arg`는 그대로 둔 채 `Step.beta`에서 `Value v` 전제만 빼어 임의의 $`a`에 대해 $`(\lambda x.\,b)\ a \to_v b[a/x]`를 허용했다고 가정하자. 한 걸음 만에 구문적으로 서로 다른 두 항으로 갈라지는 닫힌 정타입 $`\mathsf{Bool}` 항을 하나 제시하고 각 걸음에 쓰인 규칙을 확인하라.
+
+:::disclosure
+증명 개요
+
+$`m = \mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`라 두고 $`t = (\lambda x.\,x)\ m`을 택한다. $`\lambda x.\,x : \mathsf{Bool} \to \mathsf{Bool}`과 $`m : \mathsf{Bool}`이 모두 닫힌 정타입 항이므로 $`\vdash t : \mathsf{Bool}`이다.
+
+* `App-Arg`에 의해($`\lambda x.\,x`가 `Value`이고 `If-False`로 $`m \to_v \mathsf{true}`이므로), $`t \to_v (\lambda x.\,x)\ \mathsf{true}`다.
+* `Value a` 전제를 뺀 무제한 $`\beta`에 의해, $`t \to_v x[m/x] = m`이다.
+
+$`(\lambda x.\,x)\ \mathsf{true} \neq m`이므로 `App-Arg`와 무제한 $`\beta`가 겹치는 자리에서 곧바로 결정성이 깨진다.
+:::
+::::
 
 # 2.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%

@@ -6,6 +6,8 @@ __pycache__/
 # Verso build outputs
 verso/.lake/
 verso/site/
+verso/site-ko/
+verso/site-pdfs/
 
 # Learner build outputs
 learn/.lake/

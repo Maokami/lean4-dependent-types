@@ -22,6 +22,34 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Lang.DepMeta](lean/DepMeta.html) (substitution) · [DTBook.Demo.Ch05](lean/Ch05.html) (counterexamples) · [All Lean sources](lean/index.html)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [dependent product](glossary/index.html#term-dependent-product)
+  * $`\Pi x{:}A.\,B`
+  * Function type whose codomain $`B` may refer to the input parameter $`x : A`
+  * [§5.1](chapter-05/index.html#ch05-v2-s1)
+*
+  * [eliminator](glossary/index.html#term-eliminator)
+  * `E.elim`
+  * Principle for using a Boolean value by specializing an explicit type family per branch
+  * [§5.3](chapter-05/index.html#ch05-v2-s3)
+*
+  * [motive](glossary/index.html#term-motive)
+  * $`z.P`
+  * Type family carried by an eliminator specifying the expected type at each branch and scrutinee
+  * [§5.3](chapter-05/index.html#ch05-v2-s3)
+*
+  * [simultaneous substitution](glossary/index.html#term-simultaneous-substitution)
+  * `inst B a`
+  * Single-pass replacement substituting arguments into both terms and dependent result types
+  * [§5.7](chapter-05/index.html#ch05-v2-s7)
+:::
+
 When is it safe to apply a reply as a function? The signal reader returns a callable reply in query mode. We give the signal reader a dependent product type, derive its typing, and substitute the argument into the result type of each call.
 
 # 5.1 Why the Result Type Depends on the Input
@@ -100,6 +128,41 @@ Bool-Elim reads: if (1) $`P` is a type for every Boolean $`z`, (2) $`q` is a Boo
 
 No execution rule reduces inside the family or inside a branch, so the unselected branch is never run. The conditional of Part 1 is the special case of a constant family. If $`z` does not occur in $`P=A`, the first premise still asks that $`A` be a type in the context extended by $`z`, and all three instances of the family are $`A`: both branches and the conclusion have the type $`A`, as in the old rule.
 
+:::annotatedFormula
+Anatomy of Dependent Function Application and Boolean Elimination
+
+$$`\dfrac{\overbrace{\Gamma \vdash f : \Pi x{:}A.\,B}^{\text{1. dependent function}} \quad \overbrace{\Gamma \vdash a : A}^{\text{2. argument}}}{\Gamma \vdash f\,a : \underbrace{B[a/x]}_{\text{3. substituted codomain}}}\;\Pi\textsf{-Elim} \qquad \dfrac{\Gamma,z{:}\mathsf{Bool} \vdash P : \mathsf{U}_i \quad \Gamma \vdash q : \mathsf{Bool} \quad \overbrace{\Gamma \vdash t : P[\mathsf{true}/z] \quad \Gamma \vdash e : P[\mathsf{false}/z]}^{\text{4. branch-specialized motive}}}{\Gamma \vdash \mathsf{case}\ q\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t \mid \mathsf{false}\Rightarrow e : P[q/z]}`
+
+* *1 & 2. Domain check:* Confirm $`f` has a dependent product type over $`A` and the argument $`a` inhabits $`A`.
+* *3. Codomain instantiation:* Compute `inst B a` ($`B[a/x]`), replacing the bound parameter $`\#0` by $`a` and lowering outer indices by one.
+* *4. Motive specialization:* Check the `true` and `false` branches against `inst P (.lit true)` and `inst P (.lit false)` while returning `inst P q` for the whole `case`.
+:::
+
+*Table 5.1 (Simple functions & conditionals vs dependent products & eliminators).*
+
+:::table +header
+*
+  * Feature
+  * Simple arrow & conditional (Part 1)
+  * Dependent product & eliminator (Chapter 5)
+*
+  * Function type
+  * $`A \to B` (codomain cannot mention argument)
+  * $`\Pi x{:}A.\,B` (`E.pi A B`, codomain binds `#0`)
+*
+  * Application result
+  * Fixed static codomain $`B`
+  * Substituted codomain $`B[a/x]` (`inst B a`)
+*
+  * Branching construct
+  * $`\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e` (one shared type $`A`)
+  * $`\mathsf{case}\ q\ \mathsf{return}\ z.P\ \cdots` (`E.elim P q t e`)
+*
+  * Branch obligations
+  * $`t : A` and $`e : A`
+  * $`t : P[\mathsf{true}/z]` and $`e : P[\mathsf{false}/z]`
+:::
+
 # 5.4 Deriving the Type of the Reader
 %%%
 tag := "ch05-v2-s4"
@@ -109,6 +172,8 @@ number := false
 *Theorem 5.3 (Type of the reader).* For every context $`\Gamma` and every term $`q`, if $`\Gamma\vdash q:\mathsf{Bool}` then $`\Gamma\vdash\mathsf{read}\ q:T(q)`.
 
 The statement has no premise on $`\Gamma`. The variable rule reads a type from the context but does not check that the context is well formed; well-formedness is the separate judgment `WF` of Chapter 4. The theorem therefore holds in every context, in particular in every well-formed one, and only there does a derivation describe a program we mean.
+
+*Proof strategy.* Assemble the derivation bottom-up in four stages: (1) form the product $`\Pi b{:}\mathsf{Bool}.\,T(b) : \mathsf{U}_0`, (2) align each branch with its specialized motive $`T(\mathsf{true})` or $`T(\mathsf{false})` via `Has.conv`, (3) type the `case` body by `Bool-Elim`, and (4) wrap with `Π-Intro` and instantiate at $`q` via `Π-Elim`.
 
 *Proof.* (1) The type. In $`\Gamma,b{:}\mathsf{Bool}` the variable rule gives $`b:\mathsf{Bool}` and Theorem 4.3 gives $`T(b):\mathsf{U}_0`. With $`\mathsf{Bool}:\mathsf{U}_0`, Π-Form gives $`\Gamma\vdash\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_{\max(0,0)}=\mathsf{U}_0`.
 
@@ -123,6 +188,10 @@ $$`\dfrac{\Gamma,b{:}\mathsf{Bool},z{:}\mathsf{Bool}\vdash T(z):\mathsf{U}_0\qqu
 $$`\dfrac{\dfrac{\Gamma\vdash\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_0\qquad\Gamma,b{:}\mathsf{Bool}\vdash\mathsf{body}:T(b)}{\Gamma\vdash\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b)}\;\Pi\textsf{-Intro}\qquad\Gamma\vdash q:\mathsf{Bool}}{\Gamma\vdash\mathsf{read}\ q:T(q)}\;\Pi\textsf{-Elim}`
 
 The theorem gives each caller its permission. Conversion turns $`\mathsf{read}\ \mathsf{true}:T(\mathsf{true})` into $`\mathsf{read}\ \mathsf{true}:\mathsf{Bool}`, and $`\mathsf{read}\ \mathsf{false}:T(\mathsf{false})` into $`\mathsf{read}\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}`, which Π-Elim applies to $`\mathsf{true}`. For the input line, $`T(m)\equiv T(\mathsf{true})\equiv\mathsf{Bool}` gives $`\mathsf{read}\ m` the type $`\mathsf{Bool}`. Deriving this type executes nothing; executing $`\mathsf{read}\ m` would first reduce $`m` by App-Arg (Exercise 5.1). For a variable $`c{:}\mathsf{Bool}` of the context the theorem gives $`\mathsf{read}\ c:T(c)` and no more, because neither computation equation of the conditional applies to a variable condition: the reply's type is exactly as well known as the mode.
+
+:::figureDiagram "ch05-pi-reader"
+Dependent product typing `read : Π(b : Bool), T(b)` specializes the codomain `T(b)` to `Bool` on `true`, `Bool → Bool` on `false`, and leaves `T(c)` open on a variable `c`.
+:::
 
 # 5.5 The Lean Encoding
 %%%
@@ -386,6 +455,8 @@ The lemma makes the conclusion of Π-Elim agree with execution. If $`\Gamma\vdas
 
 The lemma is a special case of a statement about simultaneous substitutions, which survives induction. A substitution $`\sigma` maps each index $`\#i` to an expression $`\sigma(i)`, and $`t[\sigma]` is its action. Say that $`\sigma` sends $`\Gamma` to $`\Delta` if $`\Delta\vdash\sigma(i):C[\sigma]` for every assumption $`\#i:C` of $`\Gamma`. The general statement: if $`\Gamma\vdash t:S` and $`\sigma` sends $`\Gamma` to $`\Delta`, then $`\Delta\vdash t[\sigma]:S[\sigma]`. Lemma 5.4 uses the substitution that sends $`\#0` to $`a` and $`\#(i+1)` to $`\#i`, which sends $`\Gamma,x{:}A` to $`\Gamma`.
 
+*Proof strategy.* Structural induction on the typing derivation $`\Gamma \vdash t : S`, universally quantifying over target contexts $`\Delta` and simultaneous substitutions $`\sigma` satisfying `SubOK Δ σ Γ` (where each entry's type $`C[\sigma]` is itself substituted), using `SubOK.lift` under binders and the commutation law `sub_inst` at `Π-Elim` and `Bool-Elim`.
+
 *Proof.* By induction on the derivation of $`\Gamma\vdash t:S`, for all $`\Delta` and $`\sigma`. The rules for universes, $`\mathsf{Bool}` and literals have no variables, and the conditional follows from its induction hypotheses.
 
 *Case var.* That $`\sigma` sends $`\Gamma` to $`\Delta` says exactly that $`\Delta\vdash\sigma(i):S[\sigma]`. Here $`S` is the type that the variable rule reads in the whole context, not the stored entry: for the head of $`\Gamma,x{:}A` it is $`A` with its indices raised by one, and instantiating that with $`a` gives $`A` back (`inst_ren_succ`). This is why the substitution of Lemma 5.4 sends $`\Gamma,x{:}A` to $`\Gamma`.
@@ -409,6 +480,12 @@ example :
     Has [] (.app read (.lit false)) (T (.lit false)) :=
   Has.inst .lit (readerAt (Γ := [.bool]) (.var .here))
 ```
+
+:::disclosure
+Lean 4 formalization · `Dep.Has.subst`
+
+The shared metatheory module `DTBook.Lang.DepMeta` proves closure of dependent typing under lifted simultaneous substitution (`Has.subst`), deriving single-argument substitution (`Has.inst`) and family instantiation (`Has.inst_type`). [View full proof](lean/DepMeta.html#Has.subst).
+:::
 
 The second example substitutes $`\mathsf{false}` into $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ c:T(c)`. Applied to the shortcut's judgment $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ \mathsf{true}:T(c)`, the same substitution would give $`\mathsf{read}\ \mathsf{true}:T(\mathsf{false})`, and with that type the stuck call of Example 5.3 could be built again. The lemma is not at fault: its premise came from the shortcut. That the correct rules derive no such premise is a negative statement, which this chapter does not prove; like the negative statements of Section 5.9, it needs the confluence of conversion (Section 5.10).
 
@@ -575,6 +652,18 @@ Progress still needs canonical forms, such as “a closed value whose type conve
 Chapter 3's safety theorem holds for the simple fragment of Part 1 only; the embedding of Chapter 4 carries Part 1's derivations into this language, not the theorem to programs such as $`\mathsf{read}` that only this language can type.
 
 The product also quantifies over types: $`\Pi X{:}\mathsf{U}_0.\,X\to X`, the type of the polymorphic identity, lies in $`\mathsf{U}_1` because its domain does, whereas System F's $`\forall X.\,X\to X` is impredicative, a type of the same kind as those it quantifies over. For the comparison, see Pierce's _Types and Programming Languages_, Chapter 23, and Aspinall and Hofmann's chapter “Dependent Types” in _Advanced Topics in Types and Programming Languages_.
+
+::::proofExercise
+*Board Exercise 5.1 (Why dependent inversion yields a conversion).* Suppose $`\Gamma \vdash \lambda x.\,b : \Pi x{:}A.\,B` in `Dep.Has`. Explain why one-step case analysis (`cases`) cannot directly conclude $`\Gamma, x{:}A \vdash b : B`, state what `Has.lam_inv` actually yields, and identify the missing metatheorem proved in Chapter 11.
+
+:::disclosure
+Proof outline
+
+1. A derivation of `Has Γ (.lam b) (.pi A B)` need not end with `Has.lam`; it may end with arbitrarily many `Has.conv` steps passing through intermediate convertible expressions.
+2. Induction via `Has.lam_inv` collects that chain of conversions into a single witness $`A', B'` with `Conv (.pi A' B') (.pi A B)` and `Has (A' :: Γ) b B'`.
+3. Passing from `Has (A' :: Γ) b B'` to `Has (A :: Γ) b B` requires *Π-injectivity* ($`\Pi x{:}A'.\,B' \equiv \Pi x{:}A.\,B \implies A' \equiv A \land B' \equiv B`) together with context conversion, both proved from confluence in Chapter 11.
+:::
+::::
 
 # 5.11 New Lean Constructs in This Chapter
 %%%

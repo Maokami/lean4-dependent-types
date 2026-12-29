@@ -23,6 +23,39 @@ number := false
 
 *Lean 4* · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) (renaming, weakening, substitution) · [DTBook.Demo.Ch02](lean/Ch02.html) (determinism) · [All Lean sources](lean/index.html)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [de Bruijn index](glossary/index.html#term-de-bruijn-index)
+  * $`\#i`
+  * Zero-based binder distance outward from a variable occurrence
+  * [§2.2](chapter-02/index.html#ch02-v2-s2)
+*
+  * [simultaneous substitution](glossary/index.html#term-simultaneous-substitution)
+  * $`t[\sigma]`
+  * Single-pass replacement shifting under binders via $`\operatorname{lift}(\sigma)`
+  * [§2.3](chapter-02/index.html#ch02-v2-s3)
+*
+  * [call by value](glossary/index.html#term-call-by-value)
+  * $`t \to_v u`
+  * Evaluation order reducing operator and argument to values before $`\beta`
+  * [§2.4](chapter-02/index.html#ch02-v2-s4)
+*
+  * [structural recursion](glossary/index.html#term-structural-recursion)
+  * `def sub`
+  * Defining functions by cases with recursive calls on immediate children
+  * [§2.6](chapter-02/index.html#ch02-v2-s6)
+*
+  * [weakening](glossary/index.html#term-weakening)
+  * `HasType.weaken`
+  * Preserving typing when inserting an unused assumption at context head
+  * [§2.7](chapter-02/index.html#ch02-v2-s7)
+:::
+
 How can we invert any signal with the same program? A function puts a parameter in the condition slot, so the signal arrives only at the call. We will compute the call by substitution, see how indices avoid capture, and derive its simple type.
 
 # 2.1 Giving the Input a Name
@@ -83,6 +116,20 @@ Compute the substitution for $`(\lambda x.\,\lambda y.\,x)\ z`, with $`z` the on
 $$`\begin{aligned}\operatorname{inst}(\lambda.\,\#1,\#0)&=(\lambda.\,\#1)[\operatorname{single}(\#0)]\\&=\lambda.\,(\#1[\operatorname{lift}(\operatorname{single}(\#0))])\\&=\lambda.\,\operatorname{ren}\mathsf{succ}\,(\operatorname{single}(\#0)(0))\\&=\lambda.\,\operatorname{ren}\mathsf{succ}\,(\#0)\\&=\lambda.\,\#1.\end{aligned}`
 
 The two occurrences of $`\lambda.\,\#1` in this display are interpreted in different surroundings. In the input body the free reference is to the parameter $`x`; in the result the same number points to $`z`. If we write names, the result is $`\lambda y.\,z`. The calculation concerns substitution, which accepts any argument term. Whether the whole application may actually take a step with a variable as its argument is a separate question.
+
+:::annotatedFormula
+Anatomy of Lifted Simultaneous Substitution Under a Binder
+
+$$`(\lambda.\,b)[\sigma] \;=\; \lambda.\,\bigl(b[\operatorname{lift}(\sigma)]\bigr), \qquad \underbrace{\operatorname{lift}(\sigma)(0) = \#0}_{\text{1. protect inner binder}}, \qquad \underbrace{\operatorname{lift}(\sigma)(i+1) = \operatorname{ren}\mathsf{succ}\,(\sigma(i))}_{\text{2. shift outer replacement tree}}`
+
+* *1. Inner-slot protection:* index $`0` inside $`b` belongs to the newly crossed $`\lambda`, so $`\operatorname{lift}(\sigma)` leaves $`\#0` untouched.
+* *2. Capture-avoiding shift:* old slot $`i` becomes $`i+1` inside the body, and its replacement tree $`\sigma(i)` is shifted by $`\operatorname{ren}\mathsf{succ}` so none of its free indices are captured by slot $`0`.
+* *3. Simultaneous pass:* $`\sigma(i)` is inserted in one pass without re-applying $`\sigma` to the replacement tree.
+:::
+
+:::figureDiagram "ch02-debruijn-subst"
+Crossing an inner `λ` during `(λx. λy. x) z`: `lift(single #0)` shifts the outer free reference `#0` to `#1` (`λy. z`), whereas omitting `ren Nat.succ` captures it at `#0` (`λy. y`).
+:::
 
 # 2.4 Call-by-Value β
 %%%
@@ -546,6 +593,8 @@ example :
 
 *Theorem 2.3 (Simultaneous substitution preserves types).* If $`\Gamma\vdash t:A` and for each assumption $`x:S` of $`\Gamma` we have $`\Delta\vdash\sigma(x):S`, then $`\Delta\vdash t[\sigma]:A`. The position of $`x` in the source context specifies which entry of $`\sigma` to use. In Lean the premise about entries is `SubOK Δ σ Γ`. It demands a term typing from each successful source lookup. A substitution can therefore send two slots to the same term if that term has the required type for each slot, or send a source variable to a complex application. It need not be injective or preserve the amount of syntax.
 
+*Proof strategy.* A naive proof for single-variable substitution $`b[a/x]` stalls at `Lam`, where crossing a binder changes both the context ($`B :: \Gamma`) and the map ($`\operatorname{lift}(\sigma)`). We therefore induct on $`\Gamma \vdash t : A` while generalizing over *all* destination contexts $`\Delta` and *all* context-respecting maps `SubOK Δ σ Γ`, using weakening (`HasType.weaken`) to lift `SubOK` across `Lam`.
+
 *Case Var.* The final rule of the original derivation supplied a lookup of the variable at its original type. Substitute into the variable and the whole goal becomes the typing judgment for the replacement term. Apply the entry premise to the lookup. The resulting derivation may end in any rule, since a replacement term may take any syntactic form. If the substitution is a renaming, each replacement is a variable and Var suffices again. For a general substitution, use the derivation supplied by the entry premise.
 
 *Case Lit.* A literal is left unchanged, and Lit supplies its Boolean type in the destination. *Case If.* Apply the hypotheses for the condition and both branches with the same substitution and destination. The new condition is still Boolean. The two substituted branches keep the common type from the old derivation. Thus the same instance of If, with new terms, puts the pieces together. There is no test of which branch the substituted condition would select.
@@ -570,7 +619,15 @@ example (ih : SubOK (B :: Δ) (lift σ) (B :: Γ) →
 
 For β, let $`\Gamma\vdash a:B` and $`B::\Gamma\vdash b:C`. Use $`\operatorname{single}(a)` from the extended context back to $`\Gamma`. Its entry at zero is typed by the given argument derivation; for an old slot it returns the original variable in $`\Gamma`, typed by the original lookup. The theorem gives $`\Gamma\vdash\operatorname{inst}(b,a):C`. The argument typing premise need not establish a value. The β rule will supply its own value premise when we use this specialization to reason about a step. The Lean specialization is `HasType.inst` in the shared metatheory.
 
+:::disclosure
+Lean 4 formalization · `Simple.HasType.subst`
+
+The shared module `DTBook.Lang.SimpleMeta` proves `HasType.rename`, `HasType.weaken`, `SubOK.lift`, `HasType.subst`, and the single-argument specialization `HasType.inst`. [View full proof](lean/SimpleMeta.html#HasType.subst).
+:::
+
 *Theorem 2.4 (Determinism).* The shared step relation `Simple.Step` is deterministic: if $`t\to_v u` and $`t\to_v w`, then $`u=w`. As in Theorem 1.3, induct on the first step derivation, allowing the target of the second step to vary. Their common source limits the possible last rules of the second derivation. Lemma 1.2 ruled out a step from a literal; looking at all six conclusion heads now also rules out a step from a lambda. Hence a value cannot take a step. For the three conditional cases, the proof of [Section 1.7](chapter-01/index.html#ch01-v2-s6) still applies. Two If-Cond steps agree by the hypothesis for the condition. An overlap with a selection rule would require that a literal step, and the selection rules themselves address different literal conditions. Two copies of the same selection rule return the same branch.
+
+*Proof strategy.* Induct on $`t \to_v u` generalizing the competing target $`w`. For application rules (`App-Fun`, `App-Arg`, `β`), the auxiliary lemma that values never step (`Value v → ¬ Step v v'`) separates all cross-cases—showing precisely why `App-Arg` requires a value operator and `β` requires a value argument.
 
 *Case App-Fun.* If the other derivation also uses App-Fun, apply the induction hypothesis to the two steps of the operator and rebuild the application with the common result and unchanged argument. App-Arg on the other side would make the operator a value, contrary to its stepping in App-Fun. A β rule on the other side would make the operator a lambda and therefore a value, yielding the same contradiction.
 
@@ -642,6 +699,46 @@ end Simple
 The application also has no execution step. Its function and argument are literals and cannot step, and its function is not a lambda. The argument that rules out a typing derivation examines the last *typing* rule; the argument that rules out execution examines the candidate *step* rules. What relates these two judgments in general? We have seen that the substitution required by β can preserve the result type, and that execution has at most one next term. We have yet to show that stepping from a typed term always keeps its type, or that an arbitrary closed typed term can take a step whenever it is not a value. Those are the questions of Chapter 3.
 
 There are further laws for combining substitutions, including associativity of composing the maps with substitution into each replacement. Proving the full collection requires tracking how composition commutes with lifting at each binder, and is beyond this chapter. Pierce's §6.2 gives further shifting and substitution calculations. For an alternative representation that keeps names for free variables and uses indices for bound ones, see Arthur Charguéraud's [“The Locally Nameless Representation,” §§2–3](https://www.chargueraud.org/research/2009/ln/main.pdf). These choices change the bookkeeping for scope. The question they all have to answer is which reference an inserted term keeps when it crosses a binder.
+
+*Table 2.1 · Named Variables Versus de Bruijn Indices.*
+
+:::table +header
+*
+  * Aspect
+  * Named syntax ($`\lambda x.\,t`)
+  * de Bruijn indices ($`\lambda.\,t` with $`\#i`)
+*
+  * $`\alpha`-equivalence
+  * Requires quotienting or side-condition renaming ($`\lambda x.\,x =_\alpha \lambda y.\,y`)
+  * Syntactic equality (`rfl`): both write `Tm.lam (Tm.var 0)`
+*
+  * Capture avoidance
+  * Must pick a “fresh” binder name not free in the replacement
+  * Deterministic arithmetic shift `ren Nat.succ` inside `lift σ`
+*
+  * Weakening a context
+  * Leaves the term text unchanged ($`\Gamma \vdash t : A \implies B,\Gamma \vdash t : A`)
+  * Shifts free indices by one (`HasType (B :: Γ) (ren Nat.succ t) A`)
+*
+  * Mechanization cost
+  * Freshness premises pollute every binder rule and induction
+  * Total structural functions `ren`/`sub` with clean context morphisms `RenOK`/`SubOK`
+:::
+
+::::proofExercise
+*Board Exercise 2.1 (Why Call-by-Value Needs Both Value Premises).* Suppose we dropped the premise `Value v` from `Step.beta`, allowing $`(\lambda x.\,b)\ a \to_v b[a/x]` for arbitrary $`a`, while keeping `App-Arg`. Give a closed well-typed term of type $`\mathsf{Bool}` that steps in one move to two syntactically distinct terms, and verify each step against the rules.
+
+:::disclosure
+Proof outline
+
+Take $`t = (\lambda x.\,x)\ m`, where $`m = \mathsf{if}\ \mathsf{false}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. Both $`\lambda x.\,x : \mathsf{Bool} \to \mathsf{Bool}` and $`m : \mathsf{Bool}` are closed and well-typed, so $`\vdash t : \mathsf{Bool}`.
+
+* By `App-Arg` (since $`\lambda x.\,x` is a `Value` and $`m \to_v \mathsf{true}` by `If-False`), $`t \to_v (\lambda x.\,x)\ \mathsf{true}`.
+* By unrestricted $`\beta` without `Value a`, $`t \to_v x[m/x] = m`.
+
+Since $`(\lambda x.\,x)\ \mathsf{true} \neq m`, determinism fails immediately at the overlap between `App-Arg` and unrestricted $`\beta`.
+:::
+::::
 
 # 2.9 New Lean Constructs in This Chapter
 %%%

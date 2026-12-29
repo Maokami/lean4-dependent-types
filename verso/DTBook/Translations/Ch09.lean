@@ -1,5 +1,5 @@
--- English SHA-256: dad6079d7dfe86d24dd38e4c51df0b3a6597b317ddb07890d31cc527c31997fc
--- Terminology SHA-256: 00d06b4955a096d5a219bf0d9d3dd954fa281aa3449868b348ebcc069e437ff5
+-- English SHA-256: 5c7a8fb81a8eaa81932f85b840d04431b398423aa7039d4426cf7455ab234165
+-- Terminology SHA-256: b76a423e51f76cadd28a064c2ca614d5c186451cf4f6072a12b3a57d5d1716b9
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Demo.Ch09
@@ -20,10 +20,38 @@ number := false
 
 *선수 지식.* 8장(양방향 검사기, 비교 증거, 연료 예산).
 
-*이어지는 내용.* [영한 용어집](glossary/index.html), [원서와 이용 조건](sources/index.html), [전체 Lean 4 모듈](lean/index.html)을 함께 살펴볼 수 있다.
+*이어지는 내용.* 4부에서는 언어와 검사기에 자연수와 귀납을 더하고([10장](chapter-10/index.html)), 합류성과 종단간 실행 안전성을 증명한다([11장](chapter-11/index.html)).
 :::
 
 *Lean 4* · [DTBook.Demo.Ch09](lean/Ch09.html) (`core_sound`, `infer_sound`, `check_sound`) · [DTBook.Demo.Ch08](lean/Ch08.html) · [전체 Lean 소스](lean/index.html)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [건전성](glossary/index.html#term-soundness)
+  * `infer_sound`, `check_sound`
+  * 검사기의 모든 `.ok` 응답에서 적법한 선언적 `Has` 유도를 복원할 수 있다는 보장
+  * [§9.1](chapter-09/index.html#ch09-v2-s1)
+*
+  * [완전성 (타입 추론)](glossary/index.html#term-completeness-type-inference)
+  * $`\Gamma \vdash t : A \implies \text{ok}`
+  * 유도 가능한 모든 항을 검사기가 받아들이는지 묻는 역방향 성질(맨 람다에서 반증됨)
+  * [§9.1](chapter-09/index.html#ch09-v2-s1)
+*
+  * [변환 증거](glossary/index.html#term-conversion-certificate)
+  * `Certificate A B`
+  * `Has.conv`를 조립할 때 `whnf`나 `compare`에서 꺼내 쓰는 가운데 `Conv` 전제
+  * [§9.1](chapter-09/index.html#ch09-v2-s1)
+*
+  * [적형 문맥](glossary/index.html#term-well-formed-context)
+  * `WF Γ`
+  * 핵심 검사를 실행하기 앞서 `context n Γ = .ok ()`로부터 확립하는 문맥 적형성
+  * [§9.2](chapter-09/index.html#ch09-v2-s2)
+:::
 
 검사의 성공은 어떤 근거를 남길까? 주석을 붙인 판독기를 검사해 성공하면 타입 유도를 다시 만드는 데 필요한 정보가 남는다. 실행을 따라가며 건전성을 증명하고, 거절 응답만으로는 유도의 존재를 가릴 수 없는 이유를 살핀다.
 
@@ -82,6 +110,19 @@ end Dep.Check
 Lean 4 형식화 · `Dep.Check.core_sound`
 
 동반 모듈 `DTBook.Demo.Ch09`가 상호 건전성 정리 `core_sound`를 증명하고 거기서 `infer_sound`와 `check_sound`를 끌어낸다. [전체 증명 보기](lean/Ch09.html#core_sound).
+:::
+
+:::annotatedFormula
+공개 합성 및 검사 건전성 정리의 구조 해부
+
+$$`\underbrace{\mathtt{infer}\ n\ \Gamma\ t = \mathtt{ok}\ A}_{\text{1. fueled synthesis run}} \;\Longrightarrow\; \vdash \Gamma \;\land\; \Gamma \vdash t : A, \qquad \underbrace{\mathtt{check}\ n\ \Gamma\ t\ A = \mathtt{ok}\ ()}_{\text{2. fueled checking run}} \;\Longrightarrow\; \vdash \Gamma \;\land\; \underbrace{(\exists i,\ \Gamma \vdash A : \mathsf{U}_i)}_{\text{3. target universe proof}} \;\land\; \Gamma \vdash t : A`
+
+* *1. 연료 독립적 합성 보장:* 어떤 양수 예산 $`n`으로든 `infer`가 끝나기만 하면, 반환된 *정확히 그* 트리 $`A`에서 `WF Γ`와 `Has Γ t A`를 복원한다.
+* *2 & 3. 신뢰하지 않는 목표 분류:* `checkCore`가 입력 $`A`를 맨 먼저 분류하므로, `check_sound`는 `Has Γ A (.univ i)`까지 추가로 산출해 복원되는 모든 `Has.conv` 단계의 셋째 전제를 채운다.
+:::
+
+:::figureDiagram "ch09-soundness-bridge"
+알고리즘적 `infer`/`check` 실행(`Result E` / `Result Unit`)과 `Conv` 증거에서 선언적 `WF Γ` 및 `Has Γ t A` 유도로 돌아가는 건전성 다리.
 :::
 
 기대 타입을 왜 분류해야 할까? 항의 타입을 합성해 기대 타입과 비교하기만 하는 검사기도 그럴듯해 보인다. 보조정리 8.4에 따르면 그 검사기가 ‘예’라고 할 때도 변환이 따라온다. 다음 함수는 그 방향 전환만 떼어 낸 것으로, 8장의 실제 합성과 비교로 만들고 분류를 뺐다. 완전한 검사기는 아니다. 문맥을 검증하지 않고, λ 추상·쌍·반사성·조건식을 위한 전용 검사 경우도 없다.
@@ -158,6 +199,8 @@ number := false
 %%%
 
 핵심 보조정리는 예산 $`n`에 대해 세 가지를 한꺼번에 말한다. `inferCore n Γ t = ok A`이면 $`\Gamma\vdash t:A`이다. `checkCore n Γ t A = ok ()`이면 어떤 $`i`에 대해 $`\Gamma\vdash A:\mathsf{U}_i`이고 $`\Gamma\vdash t:A`이다. `classify n Γ A = ok i`이면 $`\Gamma\vdash A:\mathsf{U}_i`이다. 셋 다 $`\Gamma`의 적형성을 말하지 않는다. Var는 문맥에서 해당 항목을 조회하지만, `Has`의 어느 규칙도 문맥 전체가 적형이기를 요구하지 않는다(4장). 증명은 $`n`에 대한 귀납이다. 예산이 0이면 세 함수 모두 `exhausted`를 돌려주므로 증명할 것이 없다. 예산이 $`n+1`이면 예산 $`n`에서 세 진술이 성립한다고 가정하고 각 함수의 경우를 차례로 살핀다.
+
+*증명 전략.* 세 함수(`inferCore`, `checkCore`, `classify`)를 하나로 묶은 3중 연언 불변식 `CoreSound n`을 써서 연료 예산 `n : Nat`에 대해 귀납한다. 각 연언 *내부*에서 `Γ`, `t`, `A`를 보편 양화해 두므로 바인더 아래 확장된 문맥(`A :: Γ`)과 예산 `n`에서의 방향 전환 재귀 호출이 귀납가정에 곧바로 들어맞는다.
 
 _Var 경우._ 조회는 저장된 항목을 돌려주되, 지나가는 바인더마다 인덱스를 한 번씩 올린다. 항목 자신의 바인더도 포함한다. 조회가 성공하면 리스트에 대한 귀납으로 `Lookup` 유도를 얻고, Var가 결론을 낸다. _Univ, Bool-Form, Lit 경우_는 같은 이름의 규칙이 주는 타입을 돌려준다.
 
@@ -434,6 +477,41 @@ end Dep.Check
 
 이 절의 호출을 불 타입과 가장 낮은 우주를 비교한 결과와 대조하자. `compare`는 순회를 끝내고 서로 다른 트리를 얻어 `mismatch`를 돌려준다. [11장](chapter-11/index.html#ch11-v2-s9)은 이 응답으로 비교가 끝나면 변환 불가능함을 증명한다. 한편 주석 없는 판독기를 `infer`에 주면 타입 비교 없이 λ에서 `mismatch`가 나온다. 소진된 실행은 주어진 한도에 이른 것이다.
 
+*표 9.1 (검사기의 세 응답 해석하기).*
+
+:::table +header
+*
+  * 절차 및 응답
+  * 작동상 의미
+  * 증명된 선언적 보장
+  * 미결로 남는 사항
+*
+  * `infer n Γ t = .ok A`
+  * 예산 $`n` 안에 문맥 검증과 합성이 완료됨
+  * `WF Γ ∧ Has Γ t A` (정리 9.1)
+  * 실행 시 항 $`t`의 종료 여부
+*
+  * `check n Γ t A = .ok ()`
+  * 문맥 검증, 목표 분류, 검사가 모두 완료됨
+  * `WF Γ ∧ (∃ i, Has Γ A (.univ i)) ∧ Has Γ t A` (정리 9.2)
+  * 실행 시 항 $`t`의 종료 여부
+*
+  * `compare n A B = .mismatch`
+  * 양쪽 깊은 축약이 완료되어 서로 다른 정규형 트리에 도달함
+  * `¬ Conv A B` (정리 11.6, 합류성 경유)
+  * — (확정적 변환 불가능성)
+*
+  * `infer` / `check` `= .mismatch`
+  * 머리 검사, 비교, 또는 합성 규칙 부재로 실패함
+  * 정리 9.1–9.2만으로는 보장 없음
+  * `(λx. x) true`처럼 유도 가능한 주석 없는 항도 `.mismatch` 발생
+*
+  * 임의 호출 `= .exhausted`
+  * 완료 전에 연료 예산 $`n`이 소진됨
+  * 보장 없음
+  * $`n`을 늘리면 `.ok`, `.mismatch`, `.exhausted` 모두 가능
+:::
+
 *이 책의 보증 지도.* 단순 언어의 실행 규칙에서 의존 언어의 타입 규칙과 검사기까지 어떤 성질을 증명했는지 정리한다. 각 행의 링크에서 근거를 확인할 수 있다.
 
 :::table +header
@@ -476,6 +554,18 @@ number := false
 변환이 없는 단순 타입 계산에서 매개변수 타입을 적은 추상을 생각해 보자. 추상의 타입을 추론할 때는 그 주석으로 문맥을 늘리고 몸체의 타입을 추론한 뒤 화살표 타입을 만든다. 적용에서는 함수의 화살표 타입을 추론한 뒤 그 정의역과 인자에서 추론한 타입의 구조가 같은지 비교한다. 타입 유도에 대한 귀납으로 완전성을 증명할 때 이것이 추상과 적용의 경우다. 귀납가정으로 바로 아래 항들의 타입을 얻기 때문이다. 이렇게 주석을 단 계산에서는 완전성에 손이 닿는다. 이 책의 검사기가 주석 없는 λ에서 추론할 때는 읽어 올 매개변수 타입이 없고, 타입을 비교하다 계산이 필요해 걸음 예산을 다 쓸 수도 있다.
 
 마지막 논증은 검사의 성공을 닫힌 프로그램의 안전성과 연결한다. [11장의 맺음말](chapter-11/index.html#ch11-v2-s9)에서 이어서 읽을 수 있다.
+
+::::proofExercise
+*칠판 연습 9.1 (`checkSkippingTarget`이 정리 9.2를 깨뜨리는 이유).* `Dep.Has`에서 $`\vdash \mathsf{true} : \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`를 유도할 수 있다면 `Conv .bool (.univ 0)`가 성립함을 `Has` 유도에 대한 귀납(`unclassified_target_conv`)으로 증명하라. 11장의 머리 생성자 분리가 어떻게 이를 `checkSkippingTarget`의 비건전성으로 연결하는지 설명하라.
+
+:::disclosure
+증명 개요
+
+1. `Has [] (.lit true) C`와 `Conv C (.ite (.lit true) .bool (.lit true))`로 일반화하거나 `.lit true`에 타입을 줄 수 있는 마지막 규칙을 살피면 `Has.lit`와 `Has.conv`뿐이다.
+2. `Has.lit`는 목표 타입 `.bool`을 주는데 이는 `.ite (.lit true) .bool (.lit true)`와 구문적으로 같지 않으므로, 모든 유도는 셋째 전제에서 `.ite (.lit true) .bool (.lit true) : .univ i`를 분류하는 `Has.conv`로 끝나야 한다.
+3. 뒤따르는 `Has.conv` 단계들을 감안해 `Has.ite`를 역전하면 두 가지 `.bool`과 `.lit true`가 `.univ i`와 변환 가능한 공통 타입을 가져야 한다. `.bool`의 타입은 `.univ (j + 1)`과 변환 가능하고 `.lit true`의 타입은 `.bool`과 변환 가능하므로 추이성이 `Conv .bool (.univ 0)`를 강제하며, 따름정리 11.2가 이를 반박한다. 따라서 `checkSkippingTarget 8 [] (.lit true) (.ite (.lit true) .bool (.lit true)) = .ok ()`에는 선언적 `Has` 유도가 *전혀 존재하지 않는다*.
+:::
+::::
 
 # 9.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%

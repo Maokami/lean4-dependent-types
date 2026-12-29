@@ -1,4 +1,4 @@
-"""Check the rendered site: reader tools, Lean workbooks, and parity between the two editions."""
+"""Check the rendered site: reader tools, Lean workbooks, SVG v2 diagrams, and EN/KO parity."""
 import json
 import re
 import struct
@@ -6,34 +6,50 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from editions import FIRST_EDITION, FIRST_EDITION_MOVED, book_titles, titles
+from editions import (
+    FIRST_EDITION,
+    FIRST_EDITION_MOVED,
+    PART_INTROS,
+    REFERENCE_CARDS,
+    book_titles,
+    titles,
+)
 from lean_playground import lean_module_paths, playground_config
 from lean_sources import PUBLISHED_MODULES
 from polish import check_redundant_lean_labels
-from study import DISCUSSION_CATEGORY, ReaderLocations, SECTIONS, discussions_config
+from sheets import KINDS, descriptor_name, published_name, sheet_chapters, standalone
+from study import ReaderLocations, SECTIONS
 from translation import publishable, state
 from workbook import live_project, present, starter
-from sheets import KINDS, published_name, sheet_chapters, standalone
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 BOOK_DIR = Path(__file__).resolve().parent / "DTBook"
 EXPECTED_PROJECT = "DTBook"
 EXPECTED_RAW_PREFIX = "/Maokami/lean4-dependent-types/main/verso/DTBook/"
 EXPECTED_LEAN_CARDS = {
-    2: (("Ch02", "step_deterministic"),),
+    2: (("SimpleMeta", "HasType.subst"), ("Ch02", "step_deterministic")),
     3: (("Ch03", "normalize"),),
     4: (("Ch04", "embed_typed"),),
+    5: (("DepMeta", "Has.subst"),),
+    6: (("Ch06", "ofHas"),),
+    7: (("Ch07", "ofHas"),),
     8: (("Ch08", "compare_sound"),),
     9: (("Ch09", "core_sound"),),
+    10: (("Ch10", "zeroPlus_typed"),),
+    11: (
+        ("Ch11", "conv_iff_join"),
+        ("Ch11Safety", "Check.check_safe"),
+        ("Ch11Comparison", "compare_mismatch_correct"),
+    ),
 }
 PROOF_HREF_RE = re.compile(r"^lean/([A-Za-z0-9_.-]+)\.html#([^#]+)$")
 DECL_SPAN_ID_RE = re.compile(r'<span id="([^"]+)">')
 
-
-# First-edition addresses that the second edition must not resolve (PR #58 review): the 1st edition's
-# length-one vector example, a hashed passage in its Chapter 1, and a numbered section.
-FIRST_EDITION_LINKS = {1: ["ch01-s1-p-d5ce3dcef4b6", "ch01-s1"], 5: ["ch05-s1-p-example-5-1", "ch05-s1"],
-                       6: ["ch06-s2-p-definition-6-1"]}
+FIRST_EDITION_LINKS = {
+    1: ["ch01-s1-p-d5ce3dcef4b6", "ch01-s1"],
+    5: ["ch05-s1-p-example-5-1", "ch05-s1"],
+    6: ["ch06-s2-p-definition-6-1"],
+}
 FIRST_EDITION_ID = re.compile(r'\bid="ch[0-9]{2}-s[0-9]+(?:-[^"]*)?"')
 
 
@@ -43,8 +59,10 @@ class Chapter(HTMLParser):
         self.passages = []
         self.panels = []
         self.labs = []
+        self.workbooks = []
         self.links = []
         self.scripts = []
+        self.module_scripts = []
         self.compose = {}
 
     def handle_starttag(self, tag, attrs):
@@ -53,10 +71,14 @@ class Chapter(HTMLParser):
             self.passages.append(a["id"])
         if tag == "aside" and "data-chapter" in a:
             self.panels.append(a)
-        if tag == "div" and "lean-lab" in a.get("class", "").split():
+        if tag == "div" and "lean-lab" in (a.get("class") or "").split():
             self.labs.append(a)
+        if "data-workbook-descriptor" in a:
+            self.workbooks.append(a["data-workbook-descriptor"])
         if tag == "script":
             self.scripts.append(a.get("src"))
+            if a.get("type") == "module":
+                self.module_scripts.append(a.get("src"))
         if tag == "a" and "href" in a:
             self.links.append(a["href"] or "")
             if "data-compose" in a:
@@ -190,13 +212,27 @@ def check_lean_formalization_cards(i, page, ko, site=None):
             assert len(pg_links) == 0, (i, ko, expected_mod, "unexpected Playground link when disabled", pg_links)
 
 
+def check_chapter_pedagogy_and_svg(i, page, ko):
+    """Verify v2 pedagogical components and accessible bilingual SVG diagrams in every chapter."""
+    assert 'class="key-terms"' in page, (i, ko, "missing :::keyTerms summary card")
+    assert 'class="annotated-formula"' in page, (i, ko, "missing :::annotatedFormula callout")
+    assert 'id="board-exercise"' in page, (i, ko, "missing ::::proofExercise board exercise")
+    assert 'class="table-scroll"' in page, (i, ko, "missing mandatory comparison table")
+    figures = re.findall(r'<figure class="pl-figure syntax-figure"[^>]*>.*?</figure>', page, re.S)
+    assert len(figures) >= 1, (i, ko, "missing :::figureDiagram SVG v2 figure")
+    for fig in figures:
+        assert 'role="img"' in fig and "<title" in fig and "<desc" in fig, (i, ko, "inaccessible SVG figure")
+        assert "<figcaption>" in fig, (i, ko, "SVG figure missing figcaption")
+    if i in (8, 11):
+        assert 'type="radio"' in page, (i, ko, "expected zero-JS traceChoices radio stepper in Ch 08 / Ch 11")
+
+
 def check_chapter(i, page, ko, served_revision):
     chapter = parsed(page)
+    assert 'data-book-id="lean4-dependent-types"' in page, (i, ko)
     assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), i
     assert len(chapter.passages) == len(set(chapter.passages)) >= 5, i
     assert all(anchor.startswith(f"ch{i:02}-v2-") for anchor in chapter.passages), i
-    # Second-edition sections are tagged chNN-v2-sK, so no first-edition passage or section ID resolves here;
-    # reader.js opens such a link at the chapter top with a first-edition notice.
     assert not FIRST_EDITION_ID.search(page), (i, FIRST_EDITION_ID.search(page)[0])
     assert not any(f'id="{old}"' in page for old in FIRST_EDITION_LINKS.get(i, [])), i
     redundant = check_redundant_lean_labels(page)
@@ -205,24 +241,34 @@ def check_chapter(i, page, ko, served_revision):
     assert page.index('href="static/reader.css"') < page.index('href="static/textbook-ui.css"'), i
     assert 'class="chapter-guide"' in page, (i, ko, "missing chapter-guide")
     assert 'class="lean-meta"' in page, (i, ko, "missing lean-meta")
+    check_chapter_pedagogy_and_svg(i, page, ko)
     check_lean_formalization_cards(i, page, ko, site=ROOT)
     assert page.count('class="passage-picker"') == 1 and page.count('id="study-together"') == 1, i
-    assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons">'), i
+    assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons'), i
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-chapter"] == f"{i:02}", i
     panel = chapter.panels[0]
+    assert panel.get("data-slug") == f"chapter-{i:02}", (i, panel)
     revision = panel["data-revision"]
     assert panel["data-first-edition"] == FIRST_EDITION, i
     assert revision == served_revision, i
     assert panel["data-tag"] == f"Chapter {i:02}" and panel["data-site"].endswith("/"), i
+    # Giscus and GitHub Discussions chapter threads are retired across all chapters.
+    assert "discussion-panel" not in page and 'class="giscus"' not in page and "giscus.app" not in page, i
+    assert not any(name.startswith(("data-discussion", "data-question")) for name in panel), i
+    assert 'id="chapter-discussion"' in page, i
     inline = "data-intake-endpoint" in panel
     assert any("lean4-dependent-types/issues/new?" in link for link in chapter.links) == (not inline), i
     for action in ("question", "correction"):
         assert page.count(f'data-compose="{action}"') == 1, (i, action)
-    check_discussions(i, page, chapter, panel, inline)
+        if not inline:
+            assert f"template={action}.md" in chapter.compose[action], (i, action, chapter.compose[action])
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1, i
     assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer), i
-    assert chapter.scripts.count(f"static/workbook.js?rev={revision}") == 1, i
+    assert "static/ui-next.js" in chapter.scripts, i
+    assert "static/workbook-views.mjs" in chapter.module_scripts, i
+    assert 'href="static/workbook-views.css"' in page, i
+    assert not any(src and "workbook.js" in src for src in chapter.scripts), i
     source = f"/blob/{revision}/verso/DTBook/{'Translations/' if ko else ''}Ch{i:02}.lean"
     assert any(link.endswith(source) for link in chapter.links), (i, source)
     assert "docs/reader-guide.ko.md" in page and '<details class="feedback-progress">' in page, i
@@ -244,39 +290,29 @@ def check_chapter(i, page, ko, served_revision):
 
 
 def check_sheet_panel(i, page, chapter, ko):
-    """A chapter with separate sheets offers them once, after its text, in the reader's edition."""
+    """A chapter with separate sheets offers downloads and interactive workbook descriptors."""
     assert page.count('class="sheet-panel"') == 1 and not chapter.labs, i
-    assert page.index('class="sheet-panel"') < page.rindex('<nav class="prev-next-buttons">'), i
+    assert page.index('class="sheet-panel"') < page.rindex('<nav class="prev-next-buttons'), i
     for name in SECTIONS[1 if ko else 0]:
         assert f'>{name}<span' not in page, (i, name)
     for kind in KINDS:
         target = f"lean/{published_name(i, kind, ko)}"
         assert target in chapter.links, (i, target)
         assert (ROOT / target).read_text() == standalone(i, kind, ko), (i, target, "published sheet is out of date")
-
-
-def check_discussions(i, page, chapter, panel, inline):
-    """Discussions UI exactly when the build had both IDs; otherwise questions stay issues."""
-    configured = discussions_config()
-    tag = f"%22Chapter+{i:02}%22"
-    if configured:
-        assert tuple(panel.get(f"data-{name}") for name in (
-            "discussion-repo-id", "question-category-id", "discussion-category-id")) == configured, i
-        assert panel["data-discussion-category"] == DISCUSSION_CATEGORY, i
-        assert page.count('<details class="discussion-panel">') == page.count('id="chapter-discussion"') == 1, i
-        assert page.count('class="giscus"') == page.count('class="question-feed"') == 1, i
-        assert page.index('class="chapter-questions"') < page.index('id="chapter-discussion"'), i
-        assert page.index('id="chapter-discussion"') < page.index('<details class="feedback-progress">'), i
-        assert any("/discussions?" in link and "is%3Aunanswered" in link and tag in link for link in chapter.links), i
-        if not inline:
-            assert "/discussions/new?category=q-a&title=%5BChapter+" in chapter.compose["question"], i
-    else:
-        assert not any(name.startswith(("data-discussion", "data-question")) for name in panel), i
-        assert "discussion-panel" not in page and 'class="giscus"' not in page and "/discussions" not in page, i
-        if not inline:
-            assert "/issues/new?title=%5BChapter+" in chapter.compose["question"], i
-    if not inline:
-        assert "/issues/new?title=%5BChapter+" in chapter.compose["correction"], i
+    expected_descriptors = [
+        f"workbooks/{descriptor_name(i, 'Exercise', ko)}",
+        f"workbooks/{descriptor_name(i, 'Homework', ko)}",
+    ]
+    assert chapter.workbooks == expected_descriptors, (i, ko, chapter.workbooks, expected_descriptors)
+    for desc_rel in expected_descriptors:
+        desc_path = ROOT / desc_rel
+        assert desc_path.is_file(), (i, ko, desc_path)
+        payload = json.loads(desc_path.read_text(encoding="utf-8"))
+        assert payload["book"] == "lean4-dependent-types", payload
+        assert payload["edition"] == ("ko" if ko else "en"), payload
+        assert payload["chapter"] == f"chapter-{i:02}", payload
+        starter_file = (desc_path.parent / payload["starter"]).resolve()
+        assert starter_file.is_file(), (desc_rel, starter_file)
 
 
 def check_registry(path, page, served_revision, i):
@@ -292,6 +328,36 @@ def check_registry(path, page, served_revision, i):
     assert set(data["anchors"]).issubset(locations.anchors), path
 
 
+def check_supplements_and_indexes(site):
+    for _, slug, _, _, _ in PART_INTROS:
+        for prefix in ("", "ko/"):
+            p = site / prefix / slug / "index.html"
+            assert p.is_file(), p
+            html = p.read_text(encoding="utf-8")
+            assert f'<h1 id="{slug}">' in html, p
+            assert 'class="edition-switch"' in html, p
+            assert 'src="static/ui-next.js"' in html, p
+            assert 'class="prev-next-buttons chapter-pager"' in html, p
+
+    glossary_index = json.loads((site / "static/glossary-index.json").read_text(encoding="utf-8"))
+    terms = glossary_index["terms"]
+    assert len(terms) >= 39, len(terms)
+    for prefix in ("", "ko/"):
+        g_page = (site / prefix / "glossary/index.html").read_text(encoding="utf-8")
+        assert '<h1 id="glossary">' in g_page, prefix
+        for slug in terms:
+            assert f'id="term-{slug}"' in g_page, (prefix, slug)
+        s_page = (site / prefix / "sources/index.html").read_text(encoding="utf-8")
+        assert '<h1 id="sources">' in s_page, prefix
+        c_page = (site / prefix / "contributions/index.html").read_text(encoding="utf-8")
+        assert '<h1 id="contributions">' in c_page, prefix
+
+    command_index = json.loads((site / "static/command-index.json").read_text(encoding="utf-8"))
+    xref_index = json.loads((site / "static/xref-index.json").read_text(encoding="utf-8"))
+    assert len(command_index) >= 80 and len(xref_index) >= 20, (len(command_index), len(xref_index))
+    assert (site / "open-notes.json").is_file() and (site / "reader-notes.json").is_file()
+
+
 def main():
     names = titles()
     served_revision = json.loads((ROOT / "release.json").read_text())["source_commit"]
@@ -303,13 +369,20 @@ def main():
         if i in present():
             published = (ROOT / f"lean/chapter-{i:02}.lean").read_text()
             assert published == starter(i), (i, "published starter is out of date")
-    for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js",
-                  "reader.js", "reader.css", "korean-search.js", "textbook-ui.css",
-                  "lean-playground.css", "lean-playground.js"):
+    for asset in (
+        "study.js", "study-math.js", "composer.js", "composer.css",
+        "workbook-views.mjs", "workbook-drafts.mjs", "workbook-views.css", "workbook.html",
+        "term-popover.js", "ui-next.js", "glossary-index.json", "command-index.json", "xref-index.json",
+        "reader.js", "reader.css", "korean-search.js", "textbook-ui.css",
+        "lean-playground.css", "lean-playground.js",
+        "fonts/PretendardVariable.woff2", "fonts/JuliaMono-Regular.woff2", "fonts/JuliaMono-Bold.woff2",
+    ):
         assert (ROOT / "static" / asset).is_file(), asset
+    assert not (ROOT / "static" / "workbook.js").exists(), "legacy workbook.js must be retired"
     assert (ROOT / "lean/index.html").is_file()
     check_lean_sources_and_playground(ROOT, names)
-    # Licences travel with the published site, its pages and every standalone starter.
+    check_supplements_and_indexes(ROOT)
+
     for name, marker in (("LICENSE.txt", "Apache License"), ("LICENSE-CONTENT.txt", "Attribution 4.0 International")):
         assert marker in (ROOT / name).read_text(encoding="utf-8"), name
         assert (ROOT / name.removesuffix(".txt")).is_file(), name
@@ -323,7 +396,6 @@ def main():
         if "<main" in html and page.parent.name != "lean":
             assert html.count('class="license-notice"') == 1 and 'href="LICENSE.txt"' in html, page
     check_third_party(ROOT)
-    # A retired chapter address offers a same-language link to related material.
     for n, (_, _, moved) in FIRST_EDITION_MOVED.items():
         if n in names:
             continue
@@ -333,14 +405,13 @@ def main():
             assert f'id="moved" href="../chapter-{moved:02}/index.html"' in notice, relative
             assert (ROOT / prefix / f"chapter-{moved:02}/index.html").is_file(), relative
             lang = "ko" if prefix else "en"
-            assert f'<html lang="{lang}">' in notice, relative
+            assert f'<html lang="{lang}"' in notice, relative
             assert '<meta name="robots" content="noindex">' in notice, relative
             assert "<main" not in notice and f"blob/{FIRST_EDITION}/" in notice, relative
     search_files = (ROOT / "-verso-search").glob("searchIndex*.js")
     for path in [*search_files, ROOT / "ko/search-passages.json"]:
         assert not re.search(r'chapter-(?:1[2-9]|2[01])/', path.read_text(encoding="utf-8")), path
-    mode = "Q&A Discussions and giscus chapter threads" if discussions_config() else "issue-based questions"
-    print(f"{len(names)} chapters checked, with reader tools ({mode}), sheet panels and first-edition address handling.")
+    print(f"{len(names)} chapters checked, with next-gen reader tools, SVG v2 diagrams, workbook descriptors, and first-edition address handling.")
 
     translated = 0
     states = {number: state(number) for number in names}
@@ -350,7 +421,7 @@ def main():
         english = (ROOT / slug / "index.html").read_text()
         status = states[number]
         if status == "current" and number not in available:
-            status = "stale"  # waits for an imported chapter's translation
+            status = "stale"
         if status != "current":
             assert f"ko/index.html#ch{number:02}" in english, number
             korean = ROOT / "ko" / slug / "index.html"
@@ -369,7 +440,7 @@ def main():
         korean = path.read_text()
         assert f'href="ko/{slug}/index.html">한국어</a>' in english, number
         assert f'href="{slug}/index.html">English</a>' in korean, number
-        assert '<html lang="ko">' in korean and '<base href="../../">' in korean, number
+        assert '<html lang="ko"' in korean and '<base href="../../">' in korean, number
         en = parsed(english)
         ko = check_chapter(number, korean, True, served_revision)
         check_registry(path, korean, served_revision, number)
@@ -377,9 +448,8 @@ def main():
         assert en.panels[0]["data-revision"] == ko.panels[0]["data-revision"], number
         if number in present():
             assert en.labs[0]["data-starter"] == ko.labs[0]["data-starter"], number
-    print(f"Korean edition: {translated} current chapters with passage parity; the others link to the English text.")
+    print(f"Korean edition: {translated} current chapters with passage parity; 4 part overviews and supplements checked.")
 
-    # Both language choices should open the same book UI, including when the sidebar is collapsed.
     for relative, alternate in [("index.html", "ko/index.html"), ("ko/index.html", "index.html")]:
         home = (ROOT / relative).read_text()
         title, _, _ = book_titles(korean=relative.startswith("ko/"))
@@ -387,17 +457,16 @@ def main():
         assert 'class="book-subtitle"' in home, relative
         for element in ("<header>", 'id="toggle-toc"', 'class="split-toc book"', 'class="titlepage"',
                         'class="prev-next-buttons"', 'href="book.css"', 'class="edition-switch"',
-                        'class="course-toc"'):
+                        'class="course-toc"', 'src="static/ui-next.js"'):
             assert element in home, (relative, element)
         assert f'href="{alternate}"' in home.split('class="edition-switch"', 1)[1].split("</nav>", 1)[0]
     ko_home = (ROOT / "ko/index.html").read_text()
-    assert '<base href="../">' in ko_home and '<html lang="ko">' in ko_home
+    assert '<base href="../">' in ko_home and '<html lang="ko"' in ko_home
     for n in names:
         assert ko_home.count(f'id="ch{n:02}"') == 1, n
     assert 'id="preface-1"' in ko_home
-    print("Both homepages share the reader layout, edition switch and chapter targets.")
+    print("Both homepages share the reader layout, edition switch, Guarantee Ladder, and chapter targets.")
 
-    # Published Korean search results must point to a real passage in this edition.
     search = json.loads((ROOT / "ko/search-passages.json").read_text())
     assert search and any(href.startswith("ko/index.html#preface-") for _, href, _ in search)
     pages = {}
@@ -441,7 +510,8 @@ def check_lean_sources_and_playground(site, names):
         mod_html = mod_page.read_text(encoding="utf-8")
         assert 'class="lean-toolbar"' in mod_html, stem
         assert 'src="../static/lean-playground.js"' in mod_html, stem
-        assert (f'data-lean-module="{stem}"' in index_html), stem
+        assert 'data-book-id="lean4-dependent-types"' in mod_html, stem
+        assert f'data-lean-module="{stem}"' in index_html, stem
         mod_pg_links = re.findall(r'<a[^>]*class="[^"]*\blean-playground-btn\b[^"]*"[^>]*href="([^"]+)"', mod_html)
         if base_url:
             assert len(mod_pg_links) == 1, (stem, mod_pg_links)
@@ -475,8 +545,6 @@ def check_lean_sources_and_playground(site, names):
     print(f"Lean sources ({len(stems)} modules, {len(expected_sheets)} sheet downloads) and Playground ({'on: ' + project if base_url else 'off'}) checked.")
 
 
-# Files that Verso copies into the site. Each must be covered by THIRD-PARTY-NOTICES.txt;
-# a new file (for example after a Verso upgrade) fails until its licence is recorded.
 THIRD_PARTY_FILES = {
     "-verso-data/katex/katex.js", "-verso-data/katex/katex.css", "-verso-data/popper.min.js",
     "-verso-data/tippy-bundle.umd.min.js", "-verso-data/tippy-border.css", "-verso-search/elasticlunr.min.js",
@@ -491,14 +559,12 @@ VERSO_FILES = {
 }
 GENERATED = re.compile(r"-verso-search/searchIndex(?:_\d+\.[0-9a-f]+)?\.js|.*\.(?:map|d\.ts)|-verso-search/(?:jsconfig\.json|README\.txt|licenses\.md)")
 
-
 KATEX_FONTS = {f"{name}.{ext}" for ext in ("ttf", "woff", "woff2") for name in (
     "KaTeX_AMS-Regular", "KaTeX_Caligraphic-Bold", "KaTeX_Caligraphic-Regular", "KaTeX_Fraktur-Bold",
     "KaTeX_Fraktur-Regular", "KaTeX_Main-Bold", "KaTeX_Main-BoldItalic", "KaTeX_Main-Italic", "KaTeX_Main-Regular",
     "KaTeX_Math-BoldItalic", "KaTeX_Math-Italic", "KaTeX_SansSerif-Bold", "KaTeX_SansSerif-Italic",
     "KaTeX_SansSerif-Regular", "KaTeX_Script-Regular", "KaTeX_Size1-Regular", "KaTeX_Size2-Regular",
     "KaTeX_Size3-Regular", "KaTeX_Size4-Regular", "KaTeX_Typewriter-Regular")}
-# Official licence texts; every shipped notice must contain them in full (whitespace aside).
 REFERENCE = Path(__file__).resolve().parent / "third-party" / "reference"
 SECTION_LICENCE = {"MIT": "MIT.txt", "W3C-20150513": "W3C-2023.txt"}
 
@@ -542,7 +608,6 @@ def check_third_party(site):
     fonts = site / "-verso-data/katex/fonts"
     assert (fonts / "OFL.txt").read_text(encoding="utf-8") == ofl, "fonts/OFL.txt differs from the OFL notice"
     assert normalized((REFERENCE / "OFL-1.1.txt").read_text()) in normalized(ofl), "OFL 1.1 text incomplete"
-    # Each MIT or W3C notice carries the complete licence text, not only its copyright lines.
     sections = notice_sections(notices)
     for title, (spdx, text) in sections.items():
         if spdx in SECTION_LICENCE:
@@ -552,11 +617,10 @@ def check_third_party(site):
     for holder in ("Copyright (C) 2013 by Oliver Nightingale", "Copyright (C) 2015 by Wei Song",
                    "Copyright (C) 2017 Oliver Nightingale, Copyright (C) 2017 Wei Song"):
         assert holder in notices, holder
-    # The font set is fixed: a new or missing font file fails until the OFL notice is reviewed.
-    present = {p.name for p in fonts.iterdir() if p.is_file() and p.name != "OFL.txt"}
-    assert present == KATEX_FONTS, f"KaTeX font files changed: +{sorted(present - KATEX_FONTS)} -{sorted(KATEX_FONTS - present)}"
+    present_fonts = {p.name for p in fonts.iterdir() if p.is_file() and p.name != "OFL.txt"}
+    assert present_fonts == KATEX_FONTS, f"KaTeX font files changed: +{sorted(present_fonts - KATEX_FONTS)} -{sorted(KATEX_FONTS - present_fonts)}"
     header = ofl[:ofl.index("SIL OPEN FONT LICENSE")]
-    for name in sorted(n for n in present if n.endswith(".ttf")):
+    for name in sorted(n for n in present_fonts if n.endswith(".ttf")):
         names = font_names(fonts / name)
         assert "Design Science" in names.get(0, "") and "Khan Academy" in names.get(0, ""), name
         reserved = re.search(r"Reserved Font Name ([\w-]+)", names.get(13, ""))

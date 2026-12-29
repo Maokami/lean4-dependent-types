@@ -1,4 +1,4 @@
-"""Add the Lean workbook panel, reader feedback tools and chapter discussions to the rendered chapters."""
+"""Add the Lean workbook panel, reader feedback tools, and resolved Q&A markers to rendered chapters."""
 import html
 import json
 import os
@@ -11,22 +11,18 @@ from urllib.parse import urlencode, urlsplit, urlunsplit
 
 from editions import FIRST_EDITION
 from polish import polish_page
-from review_index import chapter_reviews
+from review_index import chapter_open_notes, chapter_reviews
 from sheets import panel as sheet_panel, sheet_chapters
-from workbook import exercise_names, dependencies, live_project
+from workbook import dependencies, exercise_names, live_project
 
 ROOT = Path(__file__).resolve().parent
-REPO = "https://github.com/Maokami/lean4-dependent-types"
-# The address readers share; set BOOK_SITE_URL when Pages serves the book elsewhere.
+REPOSITORY = "Maokami/lean4-dependent-types"
+REPO = f"https://github.com/{REPOSITORY}"
 DEFAULT_SITE = 'https://maokami.github.io/lean4-dependent-types/'
 
 
 def site_url(value=None):
-    """BOOK_SITE_URL (or the default) with a lower-case scheme and host and a trailing slash.
-
-    Host names are case-insensitive, and GitHub writes the owner of Maokami/... with a capital M,
-    so https://Maokami.github.io/... is the default address. The path is kept as written.
-    """
+    """BOOK_SITE_URL (or the default) with a lower-case scheme and host and a trailing slash."""
     raw = value if value is not None else (os.environ.get('BOOK_SITE_URL') or DEFAULT_SITE)
     parts = urlsplit(raw)
     path = parts.path if parts.path.endswith('/') else parts.path + '/'
@@ -34,13 +30,9 @@ def site_url(value=None):
 
 
 SITE = site_url()
-# giscus files a chapter thread in this category the first time a reader comments.
-DISCUSSION_CATEGORY = 'General'
 SECTIONS = (('Exercises', 'Solutions and Further Reading', 'Sources and Formalization'),
             ('연습문제', '해답과 더 읽을거리', '출처와 형식화'))
 
-
-# scripts/setup_repository.py checks the copied values with the same two patterns.
 INTAKE_ENDPOINT = r'https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev/submit'
 INTAKE_SITEKEY = r'[A-Za-z0-9_-]{10,100}'
 
@@ -57,39 +49,13 @@ def reader_intake_config():
         raise ValueError('Invalid reader intake Turnstile site key')
     site = site_url()
     if site != DEFAULT_SITE:
-        # The shared PL Worker accepts only the maokami.github.io origin and this book's path.
         print(f'Warning: reader intake disabled; the shared Worker does not accept {site}', file=sys.stderr)
         return None
     return endpoint, sitekey
 
 
 def public_feeds():
-    # Anonymous browsers can list issues and discussions only for a public repository.
     return os.environ.get('BOOK_REPO_PUBLIC', '').lower() == 'true'
-
-
-DISCUSSION_VARIABLES = (
-    ('DISCUSSIONS_REPO_ID', 'R_'),               # repository node ID, for giscus
-    ('DISCUSSIONS_CATEGORY_ID', 'DIC_'),         # "Q&A" category: reader questions
-    ('DISCUSSIONS_CHAPTER_CATEGORY_ID', 'DIC_'),  # "General" category: giscus chapter threads
-)
-
-
-def discussions_config():
-    """GitHub Discussions (Q&A questions and giscus chapter threads) need all three repository variables.
-
-    Without them the questions go to `[Chapter NN]` issues, as in a private repository.
-    """
-    values = [os.environ.get(name, '') for name, _ in DISCUSSION_VARIABLES]
-    if not all(values):
-        if any(values):
-            missing = ', '.join(name for (name, _), value in zip(DISCUSSION_VARIABLES, values) if not value)
-            print(f'::warning::Discussions stay off until {missing} is set; questions use issues.', file=sys.stderr)
-        return None
-    for (name, prefix), value in zip(DISCUSSION_VARIABLES, values):
-        if not re.fullmatch(re.escape(prefix) + r'[A-Za-z0-9_-]{4,60}', value):
-            raise ValueError(f'{name} must be a GitHub node ID starting with {prefix}')
-    return tuple(values)
 
 
 class ReaderLocations(HTMLParser):
@@ -130,7 +96,6 @@ def practice(number, ko):
 
 
 def reading_materials(page, number, ko):
-    # Verso's three unnumbered chapter sections are siblings. Keep their tags and passage IDs.
     labels = SECTIONS[1] if ko else SECTIONS[0]
     kinds = dict(zip(labels, ('exercises', 'solutions', 'sources')))
     pattern = (r'<section>\s*(<h2 id="[^"]+">\s*(' + '|'.join(map(re.escape, labels))
@@ -151,18 +116,23 @@ def reading_materials(page, number, ko):
     return page[:sections[0].start()] + '\n'.join(rendered) + page[sections[-1].end():]
 
 
-def chapter_tools(number, title, revision, reviews, ko, intake, discussions=None):
+def chapter_tools(number, title, revision, reviews, ko, intake):
     def label(en, kr):
         return kr if ko else en
 
+    slug = f'chapter-{number:02}'
     tag = f'Chapter {number:02}'
 
     def url(path, **fields):
         return html.escape(f'{REPO}/{path}?' + urlencode(fields), quote=True)
 
     body = f'Chapter: {number:02}\nTitle: {title}\nRevision: {revision}\n\n'
+    ask = url('issues/new', title=f'[{tag}] ', template='question.md',
+              body=body + 'Kind: question\n\nWhat would you like to ask?\n')
     issue = url('issues/new', title=f'[{tag}] ', template='correction.md',
-                body=body + 'Current text or section:\n\nSuggested change and reason:\n')
+                body=body + 'Kind: correction\n\nCurrent text or section:\n\nSuggested change and reason:\n')
+    feedback = url('issues', q=f'is:issue label:"textbook feedback" "[{tag}]"')
+    feedback_label = label('All chapter questions and feedback', '이 장의 질문과 의견 전체')
     proposals = url('pulls', q=f'is:pr label:"reader proposal" "{tag}"')
     source = f'/{revision}/verso/DTBook/{"Translations/" if ko else ""}Ch{number:02}.lean'
     intake_attrs = f' data-intake-endpoint="{intake[0]}" data-intake-sitekey="{intake[1]}"' if intake else ''
@@ -173,68 +143,44 @@ def chapter_tools(number, title, revision, reviews, ko, intake, discussions=None
             return f'<button type="button" data-compose="{mode}">{text}</button>'
         return f'<a data-compose="{mode}" href="{href}">{text}</a>'
 
-    if discussions:
-        # Questions are Q&A discussions; the chapter thread is a giscus discussion titled "Chapter NN · Title".
-        ask = url('discussions/new', category='q-a', title=f'[{tag}] ', body=body + 'Question:\n')
-        questions = url('discussions', discussions_q=f'category:"Q&A" "{tag}"')
-        unanswered = url('discussions', discussions_q=f'category:"Q&A" is:unanswered "{tag}"')
-        thread = url('discussions', discussions_q=f'category:"{DISCUSSION_CATEGORY}" "{tag}"')
-        feedback = url('issues', q=f'is:issue label:"textbook feedback" "[{tag}]"')
-        feedback_label = label('All chapter feedback', '이 장의 의견 전체')
-        discussion_attrs = (f' data-discussion-repo-id="{discussions[0]}" data-question-category-id="{discussions[1]}"'
-                            f' data-discussion-category="{DISCUSSION_CATEGORY}" data-discussion-category-id="{discussions[2]}"')
-        discussion_panel = f"""<details class="discussion-panel"><summary>{label('Reader questions and discussion','독자 질문과 토론')}</summary>
-<div class="chapter-questions"><div class="questions-heading"><h3>{label('Questions from readers','독자 질문')}</h3><button type="button" class="refresh-questions" hidden>{label('Refresh','새로고침')}</button></div>
-<div class="question-feed" aria-live="polite"></div><p><a href="{questions}">{label('All chapter questions','이 장의 질문 전체')}</a> · <a href="{unanswered}">{label('Unanswered questions','답변을 기다리는 질문')}</a></p></div>
-<div class="comments" id="chapter-discussion" tabindex="-1"><h3>{label('Chapter discussion','장 토론')}</h3>
-<p class="discussion-help"><a href="{thread}">{label('Reply on GitHub','GitHub에서 댓글 쓰기')}</a></p>
-<div class="giscus"></div></div></details>
-"""
-    else:
-        ask = url('issues/new', title=f'[{tag}] ', body=body + 'Question:\n')
-        feedback = url('issues', q=f'is:issue "[{tag}]"')
-        feedback_label = label('All chapter questions and feedback', '이 장의 질문과 의견 전체')
-        discussion_attrs = discussion_panel = ''
-
     site = html.escape(SITE, quote=True)
-    return f"""<aside class="study" lang="{label('en','ko')}" data-chapter="{number:02}" data-tag="{tag}" data-revision="{revision}" data-repo="{REPO}" data-first-edition="{FIRST_EDITION}" data-site="{site}" data-feeds="{feeds}" data-english-title="{html.escape(title, quote=True)}" aria-labelledby="study-together"{intake_attrs}{discussion_attrs}>
+    return f"""<aside class="study" lang="{label('en','ko')}" data-chapter="{number:02}" data-slug="{slug}" data-tag="{tag}" data-revision="{revision}" data-repo="{REPO}" data-repository="{REPOSITORY}" data-first-edition="{FIRST_EDITION}" data-site="{site}" data-feeds="{feeds}" data-english-title="{html.escape(title, quote=True)}" aria-labelledby="study-together"{intake_attrs}>
 <h2 id="study-together" tabindex="-1">{label('Questions and feedback','질문과 의견')}</h2>
 <div class="study-actions">{compose('question', label('Ask a question','질문하기'), ask)}
 {compose('correction', label('Suggest a correction','정정 제안'), issue)}
 <button type="button" class="passage-picker">{label('Choose a passage','문단 선택')}</button></div>
-{discussion_panel}<details class="saved" hidden><summary>{label('Saved passages','저장한 문단')}</summary><div></div></details>
-<details class="feedback-progress"><summary>{label('Feedback and chapter history','의견과 원고 이력')}</summary>
+<div id="chapter-discussion"><!-- approved-reader-questions --></div>
+<details class="saved" hidden><summary>{label('Saved passages','저장한 문단')}</summary><div></div></details>
+<div class="study-meta"><details class="feedback-progress"><summary>{label('Feedback and chapter history','의견과 원고 이력')}</summary>
 {reviews}<div class="correction-feed" aria-live="polite"></div>
 <p><a href="{feedback}">{feedback_label}</a> · <a href="{proposals}">{label('Chapter review decisions','검토 결과')}</a></p>
 <p><a class="source-revision" href="{REPO}/blob{source}">{label('Manuscript','원고')} {revision[:7]}</a> · <a href="{REPO}/commits{source}">{label('Chapter history','원고 변경 이력')}</a> · <a lang="ko" href="{REPO}/blob/main/docs/feedback-maintenance.ko.md">정정 검토 안내</a></p></details>
-<a class="reader-guide" lang="ko" href="{REPO}/blob/main/docs/reader-guide.ko.md">교재 이용 안내</a>
-</aside><link rel="stylesheet" href="static/composer.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js?rev={revision}"></script><script defer src="static/workbook.js?rev={revision}"></script><script defer src="static/study.js?rev={revision}"></script>"""
+<a class="reader-guide" lang="ko" href="{REPO}/blob/main/docs/reader-guide.ko.md">교재 이용 안내</a></div>
+</aside><link rel="stylesheet" href="static/composer.css"><link rel="stylesheet" href="static/workbook-views.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js?rev={revision}"></script><script type="module" src="static/workbook-views.mjs"></script><script defer src="static/study.js?rev={revision}"></script>"""
 
 
 def finish_chapters(site, names, revision=None):
-    # The build passes the commit it recorded in release.json, so both always agree.
     revision = revision or subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     intake = reader_intake_config()
-    discussions = discussions_config()
     for number, title in names.items():
         slug = f'chapter-{number:02}/index.html'
         for ko, path in ((False, site / slug), (True, site / 'ko' / slug)):
             if not path.exists():
                 continue
             page = path.read_text()
-            if '<main>' not in page:  # A stale translation has a redirect notice.
+            if '<main>' not in page:
                 continue
             page, reviews = chapter_reviews(page, number, ko)
             if number in sheet_chapters():
-                # Exercises live in separate sheets; offer them where the end sections would be.
-                end = page.rindex('<nav class="prev-next-buttons">')
+                end = page.rindex('<nav class="prev-next-buttons')
                 page = page[:end] + sheet_panel(number, ko) + page[end:]
             else:
                 page = reading_materials(page, number, ko)
-            i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
+            i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons')) + len('</nav>')
             locations = ReaderLocations()
             locations.feed(page[page.index('<main>'):page.index('</main>')])
             path.with_name('reader-location.json').write_text(
                 json.dumps({'revision': revision, 'anchors': locations.anchors}) + '\n', encoding='utf-8')
-            panel = chapter_tools(number, title, revision, reviews, ko, intake, discussions)
-            path.write_text(polish_page(page[:i] + panel + page[i:], is_chapter=True), encoding='utf-8')
+            panel = chapter_tools(number, title, revision, reviews, ko, intake)
+            page = chapter_open_notes(page[:i] + panel + page[i:], number, ko)
+            path.write_text(polish_page(page, is_chapter=True), encoding='utf-8')

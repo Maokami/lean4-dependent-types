@@ -11,13 +11,14 @@ The Korean edition keeps the same three files under DTBook/Translations/Sheets/C
 code is identical to the English files except for comments and the chapter import.
 
 The site serves standalone copies (lean/chapter-NN-exercise.lean, …, and lean/ko/… for the
-Korean comments). A standalone copy contains the shared language modules the chapter imports,
-the chapter's kept Lean blocks and the sheet, without imports, so `lean FILE` checks it.
+Korean comments) and workbook descriptors (workbooks/chapter-NN-{exercise,homework}-{en,ko}.json)
+for the in-browser IndexedDB auto-save workbook views.
 
     python3 sheets.py --check   # headers, edition parity and elaboration of every standalone copy
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 import re
@@ -35,7 +36,6 @@ LABELS = {
     False: {'Exercise': 'Exercise sheet', 'Homework': 'Homework sheet', 'Solutions': 'Solutions'},
     True: {'Exercise': '연습 시트', 'Homework': '과제 시트', 'Solutions': '해답'},
 }
-# Shared language modules and the chapter's companion file (DTBook/Demo/ChNN.lean).
 LANG_IMPORT = re.compile(r'^import (DTBook\.(?:Lang|Demo)\.\w+)[ \t]*$', re.M)
 COMMENT = re.compile(r'/-.*?-/|--[^\n]*', re.S)
 
@@ -51,6 +51,11 @@ def sheet_path(n, kind, ko=False):
 
 def published_name(n, kind, ko=False):
     return ('ko/' if ko else '') + f'chapter-{n:02}-{kind.lower()}.lean'
+
+
+def descriptor_name(n, kind, ko=False):
+    edition = 'ko' if ko else 'en'
+    return f'chapter-{n:02}-{kind.lower()}-{edition}.json'
 
 
 def module_path(name):
@@ -79,7 +84,6 @@ def without_imports(code):
 
 
 def standalone(n, kind, ko=False):
-    # Imported here: workbook imports this module for its starters.
     from workbook import STARTER_LICENSE, dependencies, parse, plain, toolchain
     folder = BOOK / 'Translations' if ko else BOOK
     chapter = parse(n, folder)
@@ -114,34 +118,86 @@ def problems(n, ko=False):
     return found
 
 
-def write_sheets(site):
+def write_sheets(site, revision='local'):
+    from lean_playground import playground_config
+    from workbook import live_project
+
     out = site / 'lean'
     (out / 'ko').mkdir(parents=True, exist_ok=True)
+    workbooks_dir = site / 'workbooks'
+    workbooks_dir.mkdir(parents=True, exist_ok=True)
+    base_url, project = playground_config()
+    fallback_proj = live_project()
+    editor_url = (base_url.rstrip('/') + '/') if base_url else 'https://live.lean-lang.org/'
+    editor_proj = project if base_url else fallback_proj
+    rev_id = revision if re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', str(revision or '')) else 'local'
+
     for n in sheet_chapters():
         for ko in (False, True):
             if not sheet_path(n, 'Exercise', ko).exists():
                 continue
             for kind in KINDS:
                 (out / published_name(n, kind, ko)).write_text(standalone(n, kind, ko), encoding='utf-8')
+            for kind in ('Exercise', 'Homework'):
+                starter_rel = f'../lean/{published_name(n, kind, ko)}'
+                descriptor = {
+                    'book': 'lean4-dependent-types',
+                    'edition': 'ko' if ko else 'en',
+                    'chapter': f'chapter-{n:02}',
+                    'exercise': f'ch{n:02}-{kind.lower()}',
+                    'revision': rev_id,
+                    'starter': starter_rel,
+                    'editor': editor_url,
+                    'project': editor_proj,
+                    'fallbackProject': fallback_proj,
+                    'fallbackStarter': starter_rel,
+                }
+                (workbooks_dir / descriptor_name(n, kind, ko)).write_text(
+                    json.dumps(descriptor, indent=2, ensure_ascii=False) + '\n',
+                    encoding='utf-8',
+                )
 
 
 def panel(n, ko):
-    """The download panel that replaces the exercise sections of a sheet chapter."""
+    """The download and interactive browser workbook panel for a sheet chapter."""
     labels = LABELS[ko]
     if ko:
         heading = '연습과 과제'
         text = ('연습 시트와 과제 시트는 이 장의 Lean 정의를 담은 독립 파일이다. '
-                '각 <code>sorry</code>를 증명이나 정의로 바꾸고 <code>lean 파일이름</code>으로 검사한다. '
+                '브라우저 편집기(자동 저장 지원)에서 바로 열거나 내려받아 각 <code>sorry</code>를 '
+                '증명이나 정의로 바꾸고 <code>lean 파일이름</code>으로 검사한다. '
                 '해답 파일은 같은 선언 머리를 증명한다.')
+        descriptions = {
+            'Exercise': '이 장의 핵심 정의와 정리를 연습하는 독립 Lean 시트 (브라우저 자동 저장 지원).',
+            'Homework': '언어와 메타이론을 확장하는 심화 과제 시트 (브라우저 자동 저장 지원).',
+        }
     else:
         heading = 'Exercises and homework'
         text = ('The exercise sheet and the homework sheet are standalone Lean files that contain the '
-                'definitions of this chapter. Replace each <code>sorry</code> by a proof or a definition '
-                'and check the file with <code>lean FILE</code>. The solutions prove the same declaration headers.')
-    links = ''.join(f'<li><a href="lean/{published_name(n, kind, ko)}" download data-sheet="{kind.lower()}">'
-                    f'{labels[kind]}</a></li>' for kind in KINDS)
-    return (f'<section class="sheet-panel" data-chapter="{n:02}"><h2>{heading}</h2><p>{text}</p>'
-            f'<ul>{links}</ul></section>')
+                'definitions of this chapter. Practice directly in the browser with local auto-save or '
+                'download the files, replace each <code>sorry</code> by a proof or a definition, and check '
+                'with <code>lean FILE</code>. The solutions prove the same declaration headers.')
+        descriptions = {
+            'Exercise': 'Standalone Lean practice problems for this chapter with browser auto-save.',
+            'Homework': 'Extended language and metatheory homework problems with browser auto-save.',
+        }
+    links = ''.join(
+        f'<li><a href="lean/{published_name(n, kind, ko)}" download data-sheet="{kind.lower()}">'
+        f'{labels[kind]}</a></li>'
+        for kind in KINDS
+    )
+    cards = ''.join(
+        f'<div class="sheet-workbook" data-sheet-kind="{kind.lower()}" '
+        f'data-workbook-descriptor="workbooks/{descriptor_name(n, kind, ko)}">'
+        f'<div class="workbook-intro"><div><h3>{labels[kind]}</h3>'
+        f'<p>{descriptions[kind]}</p></div>'
+        f'<div class="workbook-launch"></div></div></div>'
+        for kind in ('Exercise', 'Homework')
+    )
+    return (
+        f'<section class="sheet-panel" data-chapter="{n:02}"><h2>{heading}</h2><p>{text}</p>'
+        f'<ul>{links}</ul><div class="sheet-workbooks">{cards}</div></section>'
+    )
 
 
 def elaborate(path, allow_sorry):
@@ -184,7 +240,6 @@ def check(chapters=None):
                 elif state(n) == 'current':
                     failures.append(f'Chapter {n}: Korean {kind} sheet is missing')
                 else:
-                    # The English chapter is ahead of its translation; the Korean sheets follow it.
                     waiting.add(n)
                 for edition in editions:
                     path = Path(tmp) / published_name(n, kind, edition).replace('/', '-')

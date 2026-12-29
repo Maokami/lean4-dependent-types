@@ -21,6 +21,44 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Simple](lean/Simple.html) (syntax and one-step rules) · [All Lean sources](lean/index.html)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [judgment](glossary/index.html#term-judgment)
+  * $`t \to_v u`
+  * Derivability claim connecting two circuit expressions
+  * [§1.2](chapter-01/index.html#ch01-v2-s2)
+*
+  * [inference rule](glossary/index.html#term-inference-rule)
+  * $`\dfrac{P}{C}`
+  * Rule building a conclusion below the line from premises above
+  * [§1.2](chapter-01/index.html#ch01-v2-s2)
+*
+  * [derivation](glossary/index.html#term-derivation)
+  * —
+  * Finite tree of rule instances proving a root judgment
+  * [§1.3](chapter-01/index.html#ch01-v2-s3)
+*
+  * [constructor](glossary/index.html#term-constructor)
+  * `| iteCond`
+  * Lean operation building either syntax trees or rule evidence
+  * [§1.5](chapter-01/index.html#ch01-v2-s4)
+*
+  * [inversion](glossary/index.html#term-inversion)
+  * `cases h`
+  * Reading a derivation backward from its conclusion shape
+  * [§1.6](chapter-01/index.html#ch01-v2-s5)
+*
+  * [structural induction](glossary/index.html#term-structural-induction)
+  * `induction hu`
+  * Case proof assuming the claim on immediate premise derivations
+  * [§1.7](chapter-01/index.html#ch01-v2-s6)
+:::
+
 What determines the next step of a signal reader? When two Boolean switches are wired together, the outer switch waits for the inner one to choose a branch. We will run the circuit by hand, read our first Lean goal, and prove that two derivations from the same circuit give the same next term.
 
 # 1.1 Boolean Circuits: Literals and Conditionals
@@ -61,6 +99,16 @@ $$`\dfrac{c\to_v c'}{\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\ \to_v\ 
 
 “Least relation closed under the rules” means that $`t\to_v u` holds exactly when there is a finite tree of rule applications whose bottom line is $`t\to_v u`. Such a tree is a *derivation*. A rule is read from the premises above the line to the conclusion below it, and a rule without premises is an axiom.
 
+:::annotatedFormula
+Anatomy of the Congruence Rule `If-Cond`
+
+$$`\dfrac{\overbrace{c \to_v c'}^{\text{1. focus step}}}{\mathsf{if}\ \underbrace{c}_{\text{2. non-literal guard}}\ \mathsf{then}\ t\ \mathsf{else}\ e\ \to_v\ \mathsf{if}\ c'\ \mathsf{then}\ \underbrace{t\ \mathsf{else}\ e}_{\text{3. frozen branches}}}`
+
+* *1. Premise on the active focus:* computation recurses into the control wire $`c` to obtain its unique next circuit $`c'`.
+* *2. Guard exclusion:* when $`c` is already a literal, Lemma 1.2 rules out $`c \to_v c'`, preventing `If-Cond` from overlapping `If-True` or `If-False`.
+* *3. Frozen branches:* neither $`t` nor $`e` is evaluated while $`c` is still settling; dropping this discipline (`If-Then` in §1.7) destroys determinism.
+:::
+
 If-True and If-False are the computation rules. The control wire carries a literal, so the switch connects the output to the chosen branch and drops the other one. The letters $`t` and $`e` stand for arbitrary terms, and nothing is required of the dropped branch. If-Cond is the rule to read slowly: if (1) the condition $`c` takes one step to $`c'`, then (2) the whole conditional takes one step to the conditional with $`c'` in the condition position, and both branches stay exactly as they were. The rule lifts a step of the condition to the conditional.
 
 There is another way to see If-Cond. A circuit has many places where something could happen, and the rules point at the one place where the next computation takes place. While the condition is not a literal but can take a step, If-Cond points into it, and its premise says what happens there. When the condition is a literal, the pointer has arrived at the switch, and If-True or If-False fires. No rule points into a branch. So in this fragment the next step is determined: at most one place is pointed at, and at most one rule applies there.
@@ -92,6 +140,10 @@ Read the tree from the leaf. The leaf is the only place where something is compu
 $$`\dfrac{}{t_1\ \to_v\ \mathsf{false}}\;\textsf{If-True}`
 
 A derivation is evidence: its tree proves the judgment, and anyone who knows the three rules can check it line by line. Next we build such proofs in Lean.
+
+:::figureDiagram "ch01-circuit-step"
+Deterministic two-step evaluation of `if m then false else true` (`If-Cond` followed by `If-True`), contrasted with the non-deterministic fork caused by adding the faulty `If-Then` shortcut rule.
+:::
 
 # 1.4 First Proofs: Propositions as Types
 %%%
@@ -284,6 +336,8 @@ The statement of `branch_not_deterministic` reads “it is not true that for all
 
 The theorem says that the next circuit, when there is one, is unique; it does not say that there is one. Its proof is by induction on the first derivation, with the target of the second generalized.
 
+*Proof strategy.* We induct on the first derivation $`t \to_v u` while universally quantifying (“generalizing”) the second target $`v` inside the induction claim. Fixing $`v` beforehand fails in the `If-Cond` case because the inner premise steps to a subterm $`c''`, not to the whole conditional $`v`; generalizing $`v` lets the induction hypothesis apply to any target of $`c` and pairs cleanly with inversion (`cases hv`) on the second derivation.
+
 *Proof.* We prove, by induction on the derivation of $`t\to_v u`, that for every $`v`, if $`t\to_v v` then $`u=v`. Induction on a derivation, also called rule induction, is induction on the construction of the tree: for each rule we prove the claim for derivations ending with that rule, and we may use the claim for the derivations of its premises, the *induction hypotheses*. The quantifier over $`v` belongs inside the claim: in the case of If-Cond the second derivation supplies a step of the condition with a target of its own, and if $`v` were fixed before the induction, the induction hypothesis would speak only about that $`v`. In every case we invert the second derivation, as in Lemma 1.2.
 
 *Case If-True.* The term is $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ a\ \mathsf{else}\ b` and $`u=a`. The second derivation cannot end with If-False, whose condition is $`\mathsf{false}`. If it ends with If-True, then $`v=a=u`. If it ends with If-Cond, its premise is a step $`\mathsf{true}\to_v c'`, which Lemma 1.2 excludes.
@@ -395,6 +449,44 @@ end Simple
 ```
 
 More is true in this chapter than we proved: every circuit built from literals and conditionals either is a literal or takes a step, and every sequence of steps from it is finite, because each step makes the circuit strictly smaller. Each claim needs only an induction on the structure of the circuit, and the first is the part of the progress theorem of Chapter 3 that has no functions. With functions the second claim stops being true: under the rules of Chapter 2 the term $`(\lambda x.\,x\ x)\ (\lambda x.\,x\ x)` takes a step to itself, again and again. A type checker rules such a term out, but to prove that every closed well-typed term reaches a value takes more than structural induction. The deeper reading of §3.8 does this with a logical relation, which strengthens the induction hypothesis by recursion on the type. The next chapter adds functions, and with them the question of how to substitute an argument for a variable without capturing the wrong one.
+
+*Table 1.1 · Inductive Step Relation Versus Recursive Step Function.* Throughout the book we pair declarative judgments (`Prop`) with executable algorithms (`Option` or `Result`), keeping the object language distinct from the Lean metalanguage.
+
+:::table +header
+*
+  * Aspect
+  * Inductive relation (`IfStep t u : Prop`)
+  * Recursive evaluator (`step? : Tm → Option Tm`)
+*
+  * What it defines
+  * A mathematical specification of all valid step derivations
+  * A deterministic computation returning `some u` or `none`
+*
+  * Uniqueness of output
+  * Not automatic; requires a theorem (`ifStep_deterministic`)
+  * Built in by function values (`some u₁ = some u₂ ⇒ u₁ = u₂`)
+*
+  * Non-terminating rules
+  * Always definable as an inductive predicate without fuel
+  * Requires structural decrease or an explicit `fuel : Nat` budget (Ch 8)
+*
+  * Proof ergonomics
+  * Supports rule induction and backward inversion (`cases h`)
+  * Runs directly by computation (`rfl` / `#eval`) on closed circuits
+:::
+
+::::proofExercise
+*Board Exercise 1.1 (Progress on Pure Switch Circuits).* Call a term $`t` *purely conditional* if it is built solely from `Tm.lit` and `Tm.ite` (no variables, abstractions, or applications). Prove on paper by structural induction on $`t` that every purely conditional term $`t` either is a literal $`\mathsf{true}` / $`\mathsf{false}` or steps to some $`u` with $`t \to_v u`. Where does the proof fail if `Tm.var 0` is allowed?
+
+:::disclosure
+Proof outline
+
+Induct on the syntax of the purely conditional term $`t`.
+
+* *Case* `Tm.lit b`: $`t` is already a literal, satisfying the left disjunct.
+* *Case* `Tm.ite c t₁ t₂`: By the induction hypothesis on the immediate subterm $`c` (which is also purely conditional), either $`c` is a literal or $`c \to_v c'`. If $`c = \mathsf{true}`, `If-True` steps the whole conditional to $`t₁`; if $`c = \mathsf{false}`, `If-False` steps it to $`t₂`; if $`c \to_v c'`, `If-Cond` steps it to $`\mathsf{if}\ c'\ \mathsf{then}\ t₁\ \mathsf{else}\ t₂`. If `Tm.var 0` were allowed, $`c = \#0` is neither a literal nor able to step, breaking the base case until typing contexts restrict open variables in Chapters 2–3.
+:::
+::::
 
 # 1.9 New Lean Constructs in This Chapter
 %%%
