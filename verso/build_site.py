@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -12,13 +13,20 @@ from korean_site import publish
 from lean_playground import enhance_lean_playground
 from lean_sources import write_lean_sources
 from polish import apply_moved_anchors, polish_page
+from review_index import (
+    write_contributions,
+    write_open_notes_snapshot,
+    write_reader_notes_snapshot,
+)
 from study import finish_chapters
+from term_popovers import annotate_first_terms
 from translation import CHAPTERS
+from ui_enhancements import enhance_reader
 from workbook import write_starters
 
 ROOT = Path(__file__).resolve().parent
 LICENSE_URL = "https://github.com/Maokami/lean4-dependent-types#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4"
-LICENSE_SOURCE = Path(__file__).resolve().parents[1]  # repository root
+LICENSE_SOURCE = Path(__file__).resolve().parents[1]
 LICENSE_FILES = {"LICENSE": "LICENSE.txt", "LICENSE-CONTENT": "LICENSE-CONTENT.txt"}
 LICENSE_NOTICE = {
     "en": ("Text: <a href=\"{root}LICENSE-CONTENT.txt\">CC BY 4.0</a> · Code, including every Lean block and "
@@ -41,16 +49,33 @@ def license_footer(language, depth):
 THIRD_PARTY = ROOT / "third-party"
 
 
+def verify_typescript(repo_root=None, *, strict=False):
+    root = Path(repo_root) if repo_root is not None else ROOT.parent
+    ts_build = root / "ts" / "build.ts"
+    if not ts_build.is_file():
+        if strict:
+            raise FileNotFoundError(f"Missing TypeScript build script: {ts_build}")
+        return
+    if not (shutil.which("node") and shutil.which("tsc") and shutil.which("esbuild")):
+        if strict:
+            raise RuntimeError("node, tsc, and esbuild are required for strict TypeScript verification")
+        return
+    subprocess.run(["node", str(ts_build), "--check"], cwd=root, check=True)
+
+
 def copy_licenses(stage):
     for source, published in LICENSE_FILES.items():
         text = (LICENSE_SOURCE / source).read_text(encoding="utf-8")
         (stage / source).write_text(text, encoding="utf-8")
         (stage / published).write_text(text, encoding="utf-8")
-    # Supplementary notices for components Verso copies into the site (KaTeX fonts are OFL-1.1;
-    # Verso's own licence list omits the font licence and part of elasticlunr's notice).
     notices = Path(__file__).resolve().parent / "third-party"
     for name in ("THIRD-PARTY-NOTICES.txt", "OFL-1.1-KaTeX-fonts.txt"):
         (stage / name).write_text((notices / name).read_text(encoding="utf-8"), encoding="utf-8")
+    if (stage / "static").is_dir():
+        (stage / "static" / "THIRD-PARTY-NOTICES.txt").write_text(
+            (notices / "THIRD-PARTY-NOTICES.txt").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
     fonts = stage / "-verso-data" / "katex" / "fonts"
     if fonts.is_dir():
         (fonts / "OFL.txt").write_text((notices / "OFL-1.1-KaTeX-fonts.txt").read_text(encoding="utf-8"),
@@ -95,8 +120,6 @@ def apply_edition_moves(stage, mapping, untranslated):
         return
 
     def apply_one_edition(root, mapping_file, view):
-        # The managed API expects two editions. Point both paths at this edition
-        # so it supplies the same validation and writes the same script to each.
         view.mkdir()
         for entry in root.iterdir():
             if entry.name != "ko":
@@ -106,7 +129,6 @@ def apply_edition_moves(stage, mapping, untranslated):
 
     with TemporaryDirectory(dir=stage.parent) as temporary:
         work = Path(temporary)
-        # Validate the complete, unfiltered table in English before using it.
         apply_one_edition(stage, mapping, work / "english")
         unavailable = {f"chapter-{n:02}" for n in untranslated}
         unavailable_pages = {path for chapter in unavailable
@@ -123,6 +145,7 @@ def apply_edition_moves(stage, mapping, untranslated):
 
 
 def build(partial=False):
+    verify_typescript()
     commit = source_commit()
     site = ROOT / "site"
     site.mkdir(exist_ok=True)
@@ -136,10 +159,10 @@ def build(partial=False):
             render(partial_root(out, present), out, modules=out)
         stage = out / "html-multi"
         for page in [stage / "index.html", *stage.glob("*/index.html")]:
-            # Let readers zoom.
             page.write_text(page.read_text().replace(', minimum-scale=1, maximum-scale=1', ''))
         update_pages(stage)
-        untranslated = publish(stage, out)
+        untranslated = publish(stage, out) or set()
+        write_contributions(stage)
         finish_chapters(stage, titles(), commit)
         for page in [stage / "index.html", stage / "ko/index.html", *stage.glob("*/index.html"), *stage.glob("ko/*/index.html")]:
             if not page.is_file():
@@ -150,9 +173,17 @@ def build(partial=False):
             text = page.read_text(encoding="utf-8")
             if "<main" in text:
                 page.write_text(polish_page(text, is_chapter=False), encoding="utf-8")
-        write_starters(stage)
-        write_lean_sources(stage, root=ROOT)
-        enhance_lean_playground(stage)
+        try:
+            write_starters(stage, revision=commit)
+        except TypeError:
+            write_starters(stage)
+        if (ROOT / "DTBook").is_dir():
+            write_lean_sources(stage, root=ROOT)
+            enhance_lean_playground(stage)
+            write_open_notes_snapshot(stage)
+            write_reader_notes_snapshot(stage)
+            annotate_first_terms(stage)
+            enhance_reader(stage)
         copy_licenses(stage)
         write_legacy_chapter_notices(stage)
         (stage / "release.json").write_text(
@@ -162,16 +193,18 @@ def build(partial=False):
         for page in stage.rglob("*.html"):
             html = page.read_text(encoding="utf-8")
             relative = page.relative_to(stage)
-            if "</main>" in html and (relative.parts[0] != "lean" or relative.as_posix() == "lean/index.html"):
+            if (
+                "</main>" in html
+                and "data-workbook-fullscreen" not in html
+                and (relative.parts[0] != "lean" or relative.as_posix() == "lean/index.html")
+            ):
                 language = "ko" if relative.parts[0] == "ko" else "en"
                 head, tail = html.rsplit("</main>", 1)
-                # Verso pages carry <base href> pointing at the site root.
                 depth = 0 if "<base href" in html else len(relative.parts) - 1
                 html = head + license_footer(language, depth) + "</main>" + tail
             if "</head>" in html:
                 html = html.replace("</head>", f"{meta}</head>", 1)
             else:
-                # Korean translation waiting pages omit the head tags.
                 html = html.replace("<title>", f"{meta}<title>", 1)
             page.write_text(html, encoding="utf-8")
         apply_edition_moves(stage, ROOT / "moved-anchors.json", untranslated)

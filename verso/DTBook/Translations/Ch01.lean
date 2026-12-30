@@ -1,5 +1,5 @@
--- English SHA-256: a9e4856ae19b90a1fe07c558225e258b1f1960d6cf27e16823dac11325cabfd2
--- Terminology SHA-256: b8f2f4e2b382ee7eb4cbd2cbac23052518dcb0e4c04d53da858d9768c31ea77e
+-- English SHA-256: b473e11996d4712b9ed681c83333f05862d74a712d4d4058cce0315a31aa4780
+-- Terminology SHA-256: 77e27320c0627b4ebe71f791e685b8b90aa83a01fdef7ab4ea7c1a921beb1ef3
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.Simple
@@ -22,6 +22,44 @@ number := false
 :::
 
 *Lean 4* · [DTBook.Lang.Simple](lean/Simple.html) (문법과 한 걸음 규칙) · [전체 Lean 소스](lean/index.html)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [판단](glossary/index.html#term-judgment)
+  * $`t \to_v u`
+  * 두 회로 식을 잇는 유도 가능성 진술
+  * [§1.2](chapter-01/index.html#ch01-v2-s2)
+*
+  * [추론 규칙](glossary/index.html#term-inference-rule)
+  * $`\dfrac{P}{C}`
+  * 가로줄 위의 전제로부터 아래의 결론을 세우는 규칙
+  * [§1.2](chapter-01/index.html#ch01-v2-s2)
+*
+  * [유도](glossary/index.html#term-derivation)
+  * —
+  * 뿌리 판단을 입증하는 유한한 규칙 적용 트리
+  * [§1.3](chapter-01/index.html#ch01-v2-s3)
+*
+  * [생성자](glossary/index.html#term-constructor)
+  * `| iteCond`
+  * 구문 트리나 규칙 증거를 만드는 Lean 연산
+  * [§1.5](chapter-01/index.html#ch01-v2-s4)
+*
+  * [역전](glossary/index.html#term-inversion)
+  * `cases h`
+  * 결론 모양으로부터 유도의 마지막 규칙을 거꾸로 읽음
+  * [§1.6](chapter-01/index.html#ch01-v2-s5)
+*
+  * [구조적 귀납법](glossary/index.html#term-structural-induction)
+  * `induction hu`
+  * 직접적인 전제 유도에 대해 주장을 가정하는 경우 분석 증명
+  * [§1.7](chapter-01/index.html#ch01-v2-s6)
+:::
 
 신호 판독기의 다음 걸음은 무엇으로 정해질까? 불 스위치 둘을 이으면 바깥 스위치는 안쪽 스위치가 갈래를 고를 때까지 기다린다. 회로를 손으로 실행하고 Lean에서 첫 목표를 읽은 뒤, 같은 회로에서 출발한 두 유도가 같은 다음 항을 준다는 것을 증명한다.
 
@@ -63,6 +101,16 @@ $$`\dfrac{c\to_v c'}{\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e\ \to_v\ 
 
 ‘규칙에 닫힌 가장 작은 관계’란, 맨 아래 줄이 $`t\to_v u`인 규칙 적용의 유한한 트리가 있다는 말과 $`t\to_v u`가 성립한다는 말이 동치라는 뜻이다. 이런 트리를 *유도*라 한다. 규칙은 줄 위의 전제에서 줄 아래의 결론으로 읽고, 전제가 없는 규칙은 공리다.
 
+:::annotatedFormula
+합동 규칙 `If-Cond`의 구조 해부
+
+$$`\dfrac{\overbrace{c \to_v c'}^{\text{1. focus step}}}{\mathsf{if}\ \underbrace{c}_{\text{2. non-literal guard}}\ \mathsf{then}\ t\ \mathsf{else}\ e\ \to_v\ \mathsf{if}\ c'\ \mathsf{then}\ \underbrace{t\ \mathsf{else}\ e}_{\text{3. frozen branches}}}`
+
+* *1. 활성 초점에 대한 전제:* 계산이 제어선 $`c` 안으로 재귀하여 유일한 다음 회로 $`c'`를 얻는다.
+* *2. 리터럴 배제:* $`c`가 이미 리터럴이면 보조정리 1.2가 $`c \to_v c'`를 배제하므로 `If-Cond`가 `If-True`나 `If-False`와 절대 겹치지 않는다.
+* *3. 동결된 두 가지:* $`c`가 정해지는 동안 $`t`와 $`e`는 건드리지 않는다. 이 규율을 깨고 가지를 미리 줄이면(§1.7의 `If-Then`) 결정성이 무너진다.
+:::
+
 If-True와 If-False는 계산 규칙이다. 제어선이 리터럴을 싣고 있으므로 스위치는 출력을 고른 가지에 연결하고 다른 가지는 버린다. $`t`와 $`e`는 임의의 항이며, 버려지는 가지에는 아무 조건도 없다. If-Cond는 천천히 읽어야 하는 규칙이다. (1) 조건 $`c`가 한 걸음 가서 $`c'`가 되면, (2) 조건식 전체도 한 걸음 가서 조건 자리에 $`c'`가 들어간 조건식이 되고, 두 가지는 그대로 남는다. 이 규칙은 조건의 한 걸음을 조건식 전체의 한 걸음으로 올린다.
 
 If-Cond를 보는 다른 방법이 있다. 회로에는 무언가 일어날 수 있는 자리가 많은데, 규칙은 그중 다음 계산이 일어나는 한 자리를 가리킨다. 조건이 리터럴은 아니지만 한 걸음 갈 수 있는 동안 If-Cond는 그 조건 자리를 가리키고, 전제가 그 자리에서 일어나는 일을 말한다. 조건이 리터럴이 되면 가리키는 곳이 스위치 자체에 닿아 If-True나 If-False가 동작한다. 가지를 가리키는 규칙은 없다. 그래서 이 조각에서는 다음 걸음이 정해진다. 가리키는 자리가 많아야 하나이고, 그 자리에 맞는 규칙도 많아야 하나다.
@@ -94,6 +142,10 @@ $$`\dfrac{\dfrac{}{m\ \to_v\ \mathsf{true}}\;\textsf{If-False}}{\mathsf{if}\ m\ 
 $$`\dfrac{}{t_1\ \to_v\ \mathsf{false}}\;\textsf{If-True}`
 
 유도는 증거다. 그 트리는 판단을 증명하며, 세 규칙을 아는 사람이면 누구나 한 줄씩 확인할 수 있다. 다음으로 이런 증명을 Lean에서 만든다.
+
+:::figureDiagram "ch01-circuit-step"
+`if m then false else true`의 결정적 두 걸음 평가(`If-Cond`에 이은 `If-True`)와, 잘못된 지름길 규칙 `If-Then`을 추가했을 때 생기는 비결정적 분기의 대비.
+:::
 
 # 1.4 Lean 첫걸음: 명제는 타입
 %%%
@@ -286,6 +338,8 @@ end Faulty
 
 정리가 말하는 것은 다음 회로가 있다면 그것이 유일하다는 것이지, 다음 회로가 있다는 것이 아니다. 증명은 첫 유도에 대한 귀납이며, 둘째 유도의 도착점은 일반화한다.
 
+*증명 전략.* 첫 번째 유도 $`t \to_v u`에 대해 귀납하되, 두 번째 도착 항 $`v`를 귀납 주장 내부에서 전칭 양화(‘일반화’)한다. $`v`를 미리 고정하면 `If-Cond` 경우에서 안쪽 전제가 조건식 전체 $`v`가 아니라 부분 항 $`c''`로 걸음을 가므로 귀납가정을 쓸 수 없다. $`v`를 일반화하면 $`c`의 어떤 도착 항에도 귀납가정을 적용할 수 있어 두 번째 유도에 대한 역전(`cases hv`)과 정확히 맞물린다.
+
 *증명.* $`t\to_v u`의 유도에 대한 귀납으로, 모든 $`v`에 대해 $`t\to_v v`이면 $`u=v`임을 증명한다. 유도에 대한 귀납을 규칙 귀납이라고도 하며, 트리가 만들어지는 과정에 대한 귀납이다. 규칙마다 그 규칙으로 끝나는 유도에서 주장을 증명하고, 이때 전제의 유도에 대한 주장, 곧 *귀납가정*을 쓸 수 있다. $`v`에 대한 양화는 주장 안에 들어간다. If-Cond의 경우 둘째 유도는 도착점이 따로 있는 조건의 걸음을 내놓는데, 귀납 전에 $`v`를 고정해 버리면 귀납가정은 그 $`v`만 다룬다. 모든 경우에 둘째 유도를 보조정리 1.2에서처럼 역전한다.
 
 *경우 If-True.* 항은 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ a\ \mathsf{else}\ b`이고 $`u=a`이다. 둘째 유도는 If-False로 끝날 수 없다. If-False의 조건은 $`\mathsf{false}`이기 때문이다. If-True로 끝나면 $`v=a=u`이다. If-Cond로 끝나면 그 전제는 걸음 $`\mathsf{true}\to_v c'`인데, 이것은 보조정리 1.2가 배제한다.
@@ -397,6 +451,44 @@ end Simple
 ```
 
 이 장에서는 증명한 것보다 더 많은 것이 참이다. 리터럴과 조건식으로 만든 회로는 리터럴이거나 한 걸음 가고, 이런 회로에서 출발하는 걸음의 열은 모두 유한하다. 걸음마다 회로가 엄격히 작아지기 때문이다. 두 주장 모두 회로의 구조에 대한 귀납이면 충분하며, 앞의 것은 3장 진행 정리에서 함수가 없는 부분이다. 함수가 있으면 둘째 주장은 더 이상 참이 아니다. 2장의 규칙에서는 항 $`(\lambda x.\,x\ x)\ (\lambda x.\,x\ x)`가 한 걸음에 자기 자신이 되고, 이것이 끝없이 되풀이된다. 타입 검사기는 이런 항을 막지만, 타입이 맞는 모든 닫힌 항이 값에 이른다는 것을 증명하려면 구조적 귀납법으로는 부족하다. §3.8의 심화에서는 타입에 대한 재귀로 귀납가정을 강화하는 논리 관계로 이 문제를 푼다. 다음 장에서는 함수를 더하고, 인자를 대입할 때 그 안의 자유 변수가 다른 함수에 묶이지 않게 하는 법을 배운다.
+
+*표 1.1 · 귀납적 걸음 관계 대 재귀적 한 걸음 함수.* 이 책 전반에서 대상 언어와 Lean 메타언어를 구분한 채, 선언적 판단(`Prop`)과 실행 가능한 알고리즘(`Option` 또는 `Result`)을 짝지어 다룬다.
+
+:::table +header
+*
+  * 비교 축
+  * 귀납적 관계 (`IfStep t u : Prop`)
+  * 재귀 평가 함수 (`step? : Tm → Option Tm`)
+*
+  * 정의하는 대상
+  * 모든 타당한 걸음 유도에 대한 수학적 명세
+  * `some u` 또는 `none`을 돌려주는 결정적 계산
+*
+  * 결과의 유일성
+  * 자동으로 보장되지 않아 별도 정리(`ifStep_deterministic`)가 필요함
+  * 함수 값의 성질(`some u₁ = some u₂ ⇒ u₁ = u₂`)로 즉시 성립함
+*
+  * 비종료 규칙 수용
+  * 연료 없이도 귀납적 술어로 언제나 선언 가능
+  * 구조적 감소나 명시적 연료 예산 `fuel : Nat`(8장)이 필요함
+*
+  * 증명 활용 방식
+  * 규칙 귀납과 결론으로부터의 역전(`cases h`)을 지원함
+  * 닫힌 회로 위에서 직접 계산(`rfl` / `#eval`)으로 확인 가능
+:::
+
+::::proofExercise
+*칠판 연습 1.1 (순수 스위치 회로의 진행 성질).* 변수, 추상화, 적용 없이 오직 `Tm.lit`과 `Tm.ite`로만 만든 항 $`t`를 *순수 조건식*이라 부르자. 모든 순수 조건식 $`t`는 리터럴 $`\mathsf{true}` / $`\mathsf{false}`이거나 어떤 $`u`로 한 걸음 진행함($`t \to_v u`)을 $`t`에 대한 구조적 귀납법으로 종이 위에서 증명하라. 만약 `Tm.var 0`을 허용하면 증명의 어느 단계가 막히는가?
+
+:::disclosure
+증명 개요
+
+순수 조건식 $`t`의 구문에 대한 구조적 귀납법을 쓴다.
+
+* *경우* `Tm.lit b`: $`t`가 이미 리터럴이므로 왼쪽 선택지가 바로 성립한다.
+* *경우* `Tm.ite c t₁ t₂`: 직접적인 부분 항 $`c`(역시 순수 조건식)에 대한 귀납가정에 의해 $`c`는 리터럴이거나 $`c \to_v c'`다. $`c = \mathsf{true}`이면 `If-True`로 전체 조건식이 $`t₁`로 가고, $`c = \mathsf{false}`이면 `If-False`로 $`t₂`로 가며, $`c \to_v c'`이면 `If-Cond`로 $`\mathsf{if}\ c'\ \mathsf{then}\ t₁\ \mathsf{else}\ t₂`로 간다. `Tm.var 0`을 허용하면 $`c = \#0`은 리터럴도 아니고 걸음도 갈 수 없어, 2–3장에서 타이핑 문맥으로 열린 변수를 걸러 내기 전까지는 기저 경우에서 막힌다.
+:::
+::::
 
 # 1.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%

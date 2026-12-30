@@ -19,6 +19,8 @@ KOREAN = BOOK / 'Translations'
 # The published chapters of this edition. The first edition's 21 chapters were replaced at once
 # (docs/writing-plan.ko.md); build_site.py leaves a notice at the addresses that no longer exist.
 CHAPTERS = range(1, 12)
+PART_INTROS = ('Part1Intro', 'Part2Intro', 'Part3Intro', 'Part4Intro')
+SUPPLEMENTS = ('Glossary', 'Sources')
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
 PROTECTED = re.compile(r'```[^\n]*\n.*?\n```|\$\$?`[^`]+`|`[^`]+`|\]\([^ )]+\)', re.S)
 HEADER = re.compile(r'-- English SHA-256: ([0-9a-f]{64})\n-- Terminology SHA-256: ([0-9a-f]{64})\n')
@@ -159,7 +161,7 @@ def check_pair(english, korean):
     for i, ((a, src), (b, dst)) in enumerate(zip(en, ko), 1):
         if src != dst:
             raise ValueError(f'Unit {i}: changed formula, code, or link destination')
-        if a.startswith(('import ', 'open ', '%%%', 'tag :=', 'file :=', 'number :=', ':::')) or a == '*':
+        if a.startswith(('import ', 'open ', '%%%', 'tag :=', 'file :=', 'number :=', ':::')) or a in ('*', '{licenseInfo}'):
             if not same_structure(a, b):
                 raise ValueError(f'Unit {i}: changed Verso structure')
             continue
@@ -198,6 +200,47 @@ def verify(n):
     check_pair(en.read_text(), HEADER.sub('', ko.read_text(), count=1))
 
 
+def glossary_prose(english, korean):
+    """Check the bilingual headword columns before comparing the translated prose."""
+    original = ROW.findall(english)
+    translated = ROW.findall(korean)
+    english_header = ('English', 'Korean', 'Meaning', 'First use')
+    korean_header = ('영어', '한국어', '뜻', '첫 사용')
+    expected = [korean_header if row == english_header else row[:2] for row in original]
+    actual = [row if row == korean_header else row[:2] for row in translated]
+    if expected != actual:
+        raise ValueError('Glossary: changed table header, English headword, Korean equivalent, or row order')
+
+    pattern = r'*\n  * 표제어\n  * 대응어\n  * \3\n  * \4'
+    return ROW.sub(pattern, english), ROW.sub(pattern, korean)
+
+
+def supplement_state(module):
+    en, ko = BOOK / f'{module}.lean', KOREAN / f'{module}.lean'
+    if not ko.exists():
+        return 'missing'
+    if not en.exists():
+        raise ValueError(f'{ko.name}: translation without an English module')
+    header = HEADER.match(ko.read_text())
+    if not header:
+        raise ValueError(f'{ko.name}: missing English or terminology fingerprint')
+    return 'current' if header.groups() == stamps(en.read_text()) else 'stale'
+
+
+def verify_supplement(module):
+    en, ko = BOOK / f'{module}.lean', KOREAN / f'{module}.lean'
+    if not ko.exists():
+        raise ValueError(f'{module}: missing Korean translation')
+    english, korean = en.read_text(), ko.read_text()
+    header = HEADER.match(korean)
+    if not header or header.groups() != stamps(english):
+        raise ValueError(f'{module}: out of date English or terminology fingerprint')
+    korean = HEADER.sub('', korean, count=1)
+    if module == 'Glossary':
+        english, korean = glossary_prose(english, korean)
+    check_pair(english, korean)
+
+
 def home_stamp():
     source = (ROOT / 'DTBook.lean').read_text()
     start = source.index('#doc (Manual)')
@@ -210,6 +253,7 @@ def main():
     options = parser.add_mutually_exclusive_group()
     options.add_argument('--chapter', type=int, choices=CHAPTERS)
     options.add_argument('--check', type=int, choices=CHAPTERS)
+    options.add_argument('--supplement', choices=(*PART_INTROS, *SUPPLEMENTS))
     options.add_argument('--queue', action='store_true')
     options.add_argument('--terms', action='store_true')
     options.add_argument('--home-stamp', action='store_true')
@@ -219,6 +263,10 @@ def main():
         code, vocabulary = stamps(source)
         print(f'-- English SHA-256: {code}\n-- Terminology SHA-256: {vocabulary}')
         print(json.dumps(relevant_terms(source), ensure_ascii=False, indent=2))
+    elif args.supplement:
+        source = (BOOK / f'{args.supplement}.lean').read_text()
+        code, vocabulary = stamps(source)
+        print(f'-- English SHA-256: {code}\n-- Terminology SHA-256: {vocabulary}')
     elif args.check:
         verify(args.check)
     elif args.home_stamp:
@@ -230,6 +278,9 @@ def main():
     else:
         if home_stamp() not in (KOREAN / 'home.html').read_text().splitlines():
             raise ValueError('Review the Korean home against DTBook.lean, then update its --home-stamp')
+        for module in (*PART_INTROS, *SUPPLEMENTS):
+            if (BOOK / f'{module}.lean').exists():
+                verify_supplement(module)
         changed = set()
         if os.environ.get('TRANSLATION_BASE'):
             paths = subprocess.check_output(['git', 'diff', '--name-only', '--diff-filter=AMR',

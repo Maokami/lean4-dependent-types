@@ -207,12 +207,20 @@ class UiPlaygroundIntegrationTests(unittest.TestCase):
                 ch2_raw = (
                     '<!doctype html><html lang="en"><head></head><body><main>'
                     '<details class="reading-detail">'
+                    '<summary>Lean 4 formalization · <code>Simple.HasType.subst</code></summary>'
+                    '<p>Proof. <a href="lean/SimpleMeta.html#HasType.subst">View full proof</a>.</p>'
+                    '</details>'
+                    '<details class="reading-detail">'
                     '<summary>Lean 4 formalization · <code>Simple.step_deterministic</code></summary>'
                     '<p>Proof. <a href="lean/Ch02.html#step_deterministic">View full proof</a>.</p>'
                     '</details></main></body></html>'
                 )
                 ch2_ko_raw = (
                     '<!doctype html><html lang="ko"><head></head><body><main>'
+                    '<details class="reading-detail">'
+                    '<summary>Lean 4 형식화 · <code>Simple.HasType.subst</code></summary>'
+                    '<p>증명. <a href="lean/SimpleMeta.html#HasType.subst">전체 증명 보기</a>.</p>'
+                    '</details>'
                     '<details class="reading-detail">'
                     '<summary>Lean 4 형식화 · <code>Simple.step_deterministic</code></summary>'
                     '<p>증명. <a href="lean/Ch02.html#step_deterministic">전체 증명 보기</a>.</p>'

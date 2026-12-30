@@ -1,5 +1,5 @@
--- English SHA-256: f82635d2b2dcda3d9dd5aaf935ea73378bda37b57373a3d5cbf9af1bd7934020
--- Terminology SHA-256: 21833c465f0891bf305c6f5790176f67281e1a88fa5cf378eb2025081fc3ae75
+-- English SHA-256: 186894ad11ad0591fd290363777363416990debcf7146bb5758b73c39472f32f
+-- Terminology SHA-256: 99c1c21e15ebea6ec0e3e0be64d4e8e7afdf67edbb7ef489c132664b32a6cee4
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Translations.Ch05
@@ -24,6 +24,34 @@ number := false
 :::
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (`Packet`과 쌍 규칙) · [DTBook.Demo.Ch06](lean/Ch06.html) · [전체 Lean 소스](lean/index.html)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [의존 쌍](glossary/index.html#term-dependent-pair)
+  * $`\Sigma x{:}A.\,B`
+  * 둘째 성분의 타입 $`B[a/x]`가 첫째 성분 $`a : A`에 따라 정해지는 쌍 타입
+  * [§6.2](chapter-06/index.html#ch06-v2-s2)
+*
+  * [사영](glossary/index.html#term-projection)
+  * `fst p`, `snd p`
+  * 의존 쌍에서 저장된 태그와 태그에 의존하는 탑재 값을 꺼내는 연산
+  * [§6.1](chapter-06/index.html#ch06-v2-s1)
+*
+  * [모티브](glossary/index.html#term-motive)
+  * $`z.(T(z)\to\mathsf{Bool})`
+  * 사영된 태그 `fst p`에 따라 소비자 가지 처리기의 타입을 색인하는 반환 타입 가족
+  * [§6.1](chapter-06/index.html#ch06-v2-s1)
+*
+  * [변환](glossary/index.html#term-conversion)
+  * `Conv.fstPair`
+  * 타입 내부에서 `T(fst ⟨a, v⟩)`를 `T(a)`로 단순화하는 사영 계산 등식
+  * [§6.3](chapter-06/index.html#ch06-v2-s3)
+:::
 
 저장된 응답을 꺼냈을 때 타입은 어디서 얻을까? 패킷이 원래 모드와 응답을 함께 담으므로 첫째 사영을 보면 둘째 사영을 어떻게 읽을지 알 수 있다. 두 사영을 이용해 불 값을 내는 소비자의 타입을 유도한다.
 
@@ -95,6 +123,47 @@ $$`\dfrac{p\to_v p'}{\mathsf{fst}\ p\to_v\mathsf{fst}\ p'}\;\textsf{Fst-Arg}\qqu
 
 *예 6.3.* 패킷 $`\langle\mathsf{false},\mathsf{flip}\rangle`을 보자. Σ-Snd는 $`\mathsf{snd}\ \langle\mathsf{false},\mathsf{flip}\rangle`에 타입 $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)`를 준다. 조건식의 합동과 $`\mathsf{fst}`의 계산식에서 $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)\equiv T(\mathsf{false})`가 나오고, 정리 4.3에서 $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`가 나오며, 이 타입은 $`\mathsf{U}_0`에 속한다. 그래서 식 $`\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle`이 리터럴이 아닌데도 이 패킷의 둘째 성분에 신호 $`\mathsf{true}`를 적용할 수 있다. 변환은 타입 안에서만 쓰였고, 실행은 쓰지 않았다.
 
+*단계별 추적: de Bruijn 구문에서의 사영 치환.* 자기 참조 사영 타입 부여가 기계적으로 어떻게 작동하는지 보려고 두 상황에서 `inst (T (.var 0)) (.fst p)`를 추적해 보자. `Packet = .sigma .bool (T (.var 0))` 안에서 가족 `B = T (.var 0)`은 `.ite (.var 0) .bool (arr .bool .bool)`이고, 그 안의 `#0`은 쌍에 묶인 태그 변수를 가리킨다. 첫째, 변수 `p`가 `.var 0`인 열린 문맥 `Packet :: Γ`에서 `Has.snd`는 `inst (T (.var 0)) (.fst (.var 0))`를 계산한다. 동시 치환이 조건 자리의 `#0`을 `.fst (.var 0)`로 바꾸고 닫힌 두 가지 `.bool`과 `arr .bool .bool`은 그대로 두어 열린 구문 트리 `T (.fst (.var 0))`를 돌려준다. 둘째, 예 6.3의 구체적인 쌍 `p = .pair (.lit false) flipBit`에서도 `Has.snd`는 규칙 적용 시점에 사영을 미리 줄이지 *않고* 축약 전 치환 결과인 `T (.fst (.pair (.lit false) flipBit))`를 그대로 돌려주며, 뒤이어 두 번의 명시적 변환 단계(`Conv.ite .fstPair .refl .refl`과 `T_false`)가 그 타입을 `arr .bool .bool`로 단순화한다.
+
+:::annotatedFormula
+의존 쌍 도입과 둘째 사영 규칙의 구조 해부
+
+$$`\dfrac{\Gamma \vdash \Sigma x{:}A.\,B : \mathsf{U}_i \quad \overbrace{\Gamma \vdash a : A}^{\text{1. stored tag}} \quad \overbrace{\Gamma \vdash v : B[a/x]}^{\text{2. tag-specialized payload}}}{\Gamma \vdash \langle a, v \rangle : \Sigma x{:}A.\,B}\;\Sigma\textsf{-Intro} \qquad \dfrac{\Gamma \vdash p : \Sigma x{:}A.\,B}{\Gamma \vdash \mathsf{snd}\ p : \underbrace{B[\mathsf{fst}\ p/x]}_{\text{3. self-referential projection}}}\;\Sigma\textsf{-Snd}`
+
+* *1 & 2. 묶인 도입:* 태그 $`a : A`와 `inst B a`($`B[a/x]`)로 검사한 탑재 값 $`v`를 한 쌍으로 묶어 탑재 값의 타입을 저장된 태그에 고정한다.
+* *3. 자기 참조 둘째 사영:* `Has.snd`는 `snd p`에 임의의 $`b : A`가 아니라 *바로 그* 쌍의 첫째 사영을 가리키는 `inst B (.fst p)`($`B[\mathsf{fst}\ p/x]`)를 부여한다.
+:::
+
+*표 6.1 (비의존 곱 vs 대상 언어 의존 쌍 vs Lean 구조체).*
+
+:::table +header
+*
+  * 비교 항목
+  * 비의존 곱
+  * 대상 언어 `Σ` (6장)
+  * Lean의 `Sigma` / `structure`
+*
+  * 타입 문법
+  * $`A \times B` (`B`에서 `x` 미사용)
+  * $`\Sigma x{:}A.\,B` (`E.sigma A B`)
+  * `(x : A) × B x` / `structure`
+*
+  * 둘째 사영의 타입
+  * 고정된 타입 $`B`
+  * $`B[\mathsf{fst}\ p/x]` (`inst B (.fst p)`)
+  * `B p.1`
+*
+  * 기본 제거 수단
+  * 사영 `fst`, `snd`
+  * 사영 `E.fst`, `E.snd`
+  * 패턴 매칭 또는 `.1`, `.2`
+*
+  * 전사 쌍(`η`) 규칙
+  * 가정하지 않음
+  * 없음(`p ≢ ⟨fst p, snd p⟩`)
+  * 정의적으로 성립(`rfl`이 `p = ⟨p.1, p.2⟩` 증명)
+:::
+
 # 6.4 손 유도: 패킷 소비
 %%%
 tag := "ch06-v2-s4"
@@ -121,6 +190,8 @@ $$`(\mathsf{snd}\ \langle\mathsf{true},\mathsf{true}\rangle)\ \mathsf{true}\ \to
 
 *정리 6.3 (소비 함수의 타입).* 모든 문맥 $`\Gamma`에서 $`\Gamma\vdash\mathsf{consume}:\mathsf{Packet}\to\mathsf{Bool}`이다.
 
+*증명 전략.* 첫째 사영 `fst p : Bool`을 제거한 결과가 둘째 사영의 타입 `snd p : T(fst p)`와 정의역이 구문적으로 정확히 일치하는 처리기 $`T(\mathsf{fst}\ p) \to \mathsf{Bool}`가 되도록 제거자 모티브를 $`F(z) = T(z) \to \mathsf{Bool}`로 잡는다.
+
 *증명.* $`F`는 가족 $`T(z)\to\mathsf{Bool}`이라고 하자. 그러면 $`\mathsf{consume}=\lambda p.\,(\mathsf{case}\ \mathsf{fst}\ p\ \mathsf{return}\ z.F\ \mathsf{of}\ \mathsf{true}\Rightarrow\lambda x.\,x\mid\mathsf{false}\Rightarrow\lambda g.\,g\ \mathsf{true})\ (\mathsf{snd}\ p)`이다.
 
 (1) 타입. $`\Gamma\vdash\mathsf{Packet}:\mathsf{U}_0`는 예 6.4처럼 Σ-Form에서 나오고 $`\mathsf{Bool}:\mathsf{U}_0`이므로 Π-Form이 $`\Gamma\vdash\mathsf{Packet}\to\mathsf{Bool}:\mathsf{U}_0`를 준다. $`\Gamma,p{:}\mathsf{Packet}`에서 가족은 모든 $`z`에서 타입이다. $`\Gamma,p{:}\mathsf{Packet},z{:}\mathsf{Bool}`에서 정리 4.3의 유도가 $`T(z):\mathsf{U}_0`를 주고, Π-Form이 $`F:\mathsf{U}_0`를 준다. 이 유도는 문맥에 대한 가정이 필요 없다. Var로 조건 $`z`가 불 타입임을 얻고, 두 가지 $`\mathsf{Bool}`와 $`\mathsf{Bool}\to\mathsf{Bool}`는 Bool-Form과 Π-Form으로 $`\mathsf{U}_0`에 속한다.
@@ -138,6 +209,16 @@ $$`\dfrac{\Gamma,p{:}\mathsf{Packet}\vdash\mathsf{case}\ \mathsf{fst}\ p\ \cdots
 이 스케치는 한 가지 사실에 기댄다. 같은 식 $`\mathsf{fst}\ p`가 $`T`의 인자로서, (3)의 함수의 정의역과 (4)의 인자의 타입 두 곳에 나타나고, 이것이 Π-Elim을 적용할 수 있게 한다. Snd-Any는 이 조건을 바꾸지 않는다. 그 규칙의 해악은 다른 항에 있다. 위의 막힌 호출처럼 별개의 적용에 타입을 주는 것이다. $`\square`
 
 이 정리는 정리 5.3과 마찬가지로 모든 문맥에서 진술했고, 같은 주의가 붙는다. 판단은 $`\Gamma`가 적형인지 검사하지 않는다. 예 6.4와 합치면 $`\vdash\mathsf{consume}\ \langle m,\mathsf{read}\ m\rangle:\mathsf{Bool}`을 얻는다. $`\mathsf{Packet}\to\mathsf{Bool}`에 대한 Π-Elim을 쓰며, 이 화살표의 공역은 자기 변수를 언급하지 않는다.
+
+:::figureDiagram "ch06-sigma-packet"
+`Packet = Σ(b : Bool), T(b)`에서 `consume`는 모티브 `z. T(z) → Bool`로 `fst p`를 분기해 선택된 처리기의 정의역 `T(fst p)`가 `snd p : T(fst p)`와 곧바로 맞물리게 한다.
+:::
+
+*흔한 함정: 함수 모티브 없이 첫째 사영으로 바로 분기하면 실패하는 이유.* 단순 타입 언어에 익숙한 학습자는 패킷 소비 함수를 $`\lambda p.\,\mathsf{if}\ (\mathsf{fst}\ p)\ \mathsf{then}\ (\mathsf{snd}\ p)\ \mathsf{else}\ (\mathsf{snd}\ p)\ \mathsf{true}`처럼 곧바로 적거나, 상수 반환 모티브 $`z.\mathsf{Bool}`을 가진 의존 제거자로 적으려 하기 쉽다.
+
+$$`\lambda p.\,\mathsf{case}\ (\mathsf{fst}\ p)\ \mathsf{return}\ z.\mathsf{Bool}\ \mathsf{of}\ \mathsf{true}\Rightarrow \mathsf{snd}\ p \mid \mathsf{false}\Rightarrow (\mathsf{snd}\ p)\ \mathsf{true}`
+
+두 식 모두 같은 구조적 이유로 문맥 $`\Gamma, p{:}\mathsf{Packet}`에서 타입 검사에 실패한다. `Bool-Elim`에서 반환 모티브 $`z.P`를 $`\mathsf{true}`와 $`\mathsf{false}`에 특수화하는 일은 *오직 $`P` 내부의* $`z` 자리에만 리터럴을 대입할 뿐, 바깥 문맥이나 각 가지 식 내부에 나타나는 $`\mathsf{fst}\ p`까지 다시 써 주지 않기 때문이다! 두 가지 안에서 $`p`는 여전히 타입이 $`\mathsf{Packet}`인 열린 변수로 남으므로, `Σ-Snd`는 여전히 $`\mathsf{snd}\ p`에 줄어들지 않은 열린 타입 $`T(\mathsf{fst}\ p)`를 부여한다. 따라서 $`\mathsf{true}` 가지에서는 $`\mathsf{fst}\ p`가 중립 식이라 $`\mathsf{snd}\ p : T(\mathsf{fst}\ p)`를 기대 타입 $`P[\mathsf{true}/z] = \mathsf{Bool}`로 변환할 수 없고, $`\mathsf{false}` 가지에서는 $`T(\mathsf{fst}\ p)`가 $`\mathsf{Bool}\to\mathsf{Bool}`로 변환되지 않아 $`(\mathsf{snd}\ p)\ \mathsf{true}`에 `Π-Elim`조차 적용할 수 없다. 정리 6.3은 *호송 패턴(convoy pattern)* 으로 이 교착을 푼다. 모티브를 함수 가족 $`F(z) = T(z)\to\mathsf{Bool}`로 끌어올려 각 가지가 타입이 실제로 *계산되는* 새 탑재 매개변수($`x : T(\mathsf{true})` 또는 $`g : T(\mathsf{false})`)를 먼저 추상화하게 만든 다음, 제거자 바깥에서 결과 처리기 타입 $`F[\mathsf{fst}\ p/z] = T(\mathsf{fst}\ p)\to\mathsf{Bool}`을 $`\mathsf{snd}\ p : T(\mathsf{fst}\ p)`에 적용하는 것이다.
 
 # 6.5 Lean 부호화와 Lean의 Σ
 %%%
@@ -186,6 +267,18 @@ def consume : E :=
     (.elim (arr (T (.var 0)) .bool) (.fst (.var 0))
       (.lam (.var 0)) (.lam (.app (.var 0) (.lit true))))
     (.snd (.var 0)))
+```
+
+`inst`의 직접 계산과 `decide`를 통해 호송 모티브가 `Has.snd`와 구문적으로 정확히 맞물리는 반면 줄어들지 않은 사영 타입은 `.bool`과 다름을 Lean에서 바로 확인할 수 있다.
+
+```lean -keep
+example : inst (T (.var 0)) (.fst (.var 0)) =
+    T (.fst (.var 0)) := rfl
+
+example : inst (arr (T (.var 0)) .bool) (.fst (.var 0)) =
+    arr (T (.fst (.var 0))) .bool := rfl
+
+example : T (.fst (.var 0)) ≠ .bool := by decide
 ```
 
 정리 6.3의 증명은 종이 증명의 다섯 부분을 `have` 사슬로 옮긴 것이다. `arrTyped`와 `family`가 (1)이고, `onTrue`와 `onFalse`가 (2)이며, `fn`이 (3), `arg`가 (4)이다. 마지막 `exact`가 (5)이다.
@@ -297,6 +390,12 @@ end Dep
 ```
 
 인자 `.lit`는 `sndAny`에 주는 항 $`\mathsf{false}:\mathsf{Bool}`, 곧 우리가 고른 첫째 성분이다. 마지막 항은 5.7절의 막힌 항이며, `BadApp.stuck_not_value`와 `BadApp.stuck_no_step`이 이것이 값이 아니고 걸음도 없음을 보인다. 이 유도는 `HasBadSnd`에 있고 `Has`에는 없다.
+
+:::disclosure
+Lean 4 형식화 · `Dep.BadSnd.ofHas`
+
+동반 모듈 `DTBook.Demo.Ch06`가 비건전한 `sndAny` 사영 규칙을 더한 `HasBadSnd`를 형식화하고 `ofHas`로 모든 적법한 `Has` 유도를 매장해 반례를 분리한다. [전체 증명 보기](lean/Ch06.html#ofHas).
+:::
 
 Lean도 의존 타입 언어이고 이 구성이 있다. 아래 블록은 `Dep` 밖에 있고, Lean의 `Bool`, 5.5절의 `T`와 `read`, Lean의 `Sigma`를 쓴다. 타입 `(b : Bool) × T b`는 `Sigma (fun b => T b)`의 줄임이며, 의존 함수 타입 `(b : Bool) → T b` 곁에 놓이는 의존 쌍 타입이다. 첫째 필드와, 타입이 첫째 필드를 언급하는 둘째 필드로 이루어진 구조체다. 쌍은 익명 생성자 `⟨a, v⟩`로 쓰고, 필드는 `.1`과 `.2`이다(필드 이름은 `fst`와 `snd`이다). 둘째 타입이 `b`를 언급하지 않으면 보통의 곱 `Bool × Nat`(`Prod`)도 필드는 같은 둘이다.
 
@@ -472,6 +571,18 @@ end Dep
 ```
 
 이 장 밖의 문제가 몇 가지 있다. 이 장은 Σ의 제거를 사영으로 잡으므로 $`\mathsf{snd}\ p`의 타입이 $`p` 전체를 언급한다. Mimram의 §8.3.4는 쌍을 패턴 매칭으로 제거한다. 모티브가 쌍에 의존할 수 있는 구성 $`\mathsf{unpair}`를 쓰고, 유일성 규칙으로 η 규칙을 더한다. 사영은 그 제거자로 정의할 수 있지만, 제거자를 사영으로 정의하려면 η 규칙이 필요하다. 이 책은 어느 쪽도 전개하지 않는다. 더 큰 체계에서의 의존 합은 Aspinall과 Hofmann의 §2.5 “Dependent Sum Types”(61쪽)가 다룬다. 이 절은 _Advanced Topics in Types and Programming Languages_(MIT Press, 2005)의 “Dependent Types” 장에 있다. 올바른 규칙이 실행과 타입을 함께 지킨다는 것도 증명하지 않는다. 그것은 5.10절이 열어 둔 안전성 정리이고, Pair-L이 거기에 더하는 것이 6.6절의 변환 $`T(m)\equiv T(\mathsf{true})`이다.
+
+::::proofExercise
+*칠판 연습 6.1 (`Pair-L` 걸음에 걸친 타입 보존).* `Σ-Intro`로 $`\vdash \langle a, v \rangle : \Sigma x{:}A.\,B`가 도입되었고 첫째 성분이 $`a \to_v a'`로 한 걸음 나아간다고 하자. 모든 실행 걸음이 변환을 함의하고($`a \equiv a'`) 가족 인스턴스화가 변환을 보존한다고($`B[a/x] \equiv B[a'/x]`) 가정할 때 $`\vdash \langle a', v \rangle : \Sigma x{:}A.\,B`를 다시 유도하는 방법을 보여라.
+
+:::disclosure
+증명 개요
+
+1. `Σ-Intro`를 역전하면 $`\vdash \Sigma x{:}A.\,B : \mathsf{U}_i`($`x{:}A \vdash B : \mathsf{U}_j` 포함), $`\vdash a : A`, 그리고 $`\vdash v : B[a/x]`를 얻는다.
+2. 첫째 성분에 대한 보존이 $`\vdash a' : A`를 주고, 의존 치환(보조정리 5.4, `Has.inst_type`)이 우주 검증 전제 $`\vdash B[a'/x] : \mathsf{U}_j`를 준다.
+3. $`a \to_v a'`에서 $`a \equiv a'`이 나오므로 가족 합동으로 $`B[a/x] \equiv B[a'/x]`가 성립한다. `Has.conv`로 $`v : B[a/x]`를 $`v : B[a'/x]`로 옮기면 `Σ-Intro`로 $`\vdash \langle a', v \rangle : \Sigma x{:}A.\,B`를 다시 조립할 수 있다.
+:::
+::::
 
 # 6.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%

@@ -24,6 +24,8 @@ The author provides the full PDF and a route to order a printed copy on the cour
 * Chapter 5 · [§8.1.10 “Rules for Π-types”, p. 377](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=377) and [§8.3.6 “Booleans”, p. 398](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=398)
 * Chapter 6 · [§6.5.8 “Σ-types”, p. 312](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=312) and [§8.3.4 “Dependent sums”, p. 395](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=395)
 * Chapter 7 · [§9.1.6 “Uniqueness of identity proofs”, p. 438](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438)
+* Chapter 10 · [§8.3.7 “Natural numbers”, p. 399](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=399)
+* Chapter 11 · [§3.3.2 “Confluence by parallel reduction”, p. 151](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=151) and [§8.2.2 “Subject reduction”, p. 382](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=382)
 
 # Main text · The Hitchhiker's Guide to Logical Verification
 %%%
@@ -41,6 +43,7 @@ The book of Anne Baanen, Alexander Bentkamp, Jasmin Blanchette, Xavier Généreu
 * Chapter 6 · §5.10 (`Vec α n`, a type that depends on a term)
 * Chapter 8 · §10.6, pp. 148–150 (a verification condition generator guided by annotations)
 * Chapter 9 · §10.3, p. 144 (soundness of a Hoare logic with respect to the big-step semantics)
+* Chapter 10 · §5.6 (inductive proofs over natural numbers and `Nat.rec`)
 
 # Further works cited
 %%%
@@ -50,7 +53,7 @@ number := false
 
 * *Benjamin C. Pierce, Types and Programming Languages (TAPL).* MIT Press, 2002. [Book page](https://www.cis.upenn.edu/~bcpierce/tapl/). Chapter 1 follows §3.5 “Evaluation”, Chapter 2 §§5.1, 5.3, 6.1–6.3 and 9.1–9.3, Chapter 3 §8.3 “Safety = Progress + Preservation”.
 * *Arthur Charguéraud, “The Locally Nameless Representation”.* Journal of Automated Reasoning, 2012. [§§2–3](https://www.chargueraud.org/research/2009/ln/main.pdf), read in Chapter 2 as an alternative to de Bruijn indices.
-* *Masako Takahashi, “Parallel Reductions in λ-Calculus”.* Information and Computation, 1995. Named in Chapter 5 for the confluence proof the book leaves out.
+* *Masako Takahashi, “Parallel Reductions in λ-Calculus”.* Information and Computation, 1995. Named in Chapter 5 and formalized in Chapter 11 via complete development (`cd`) to prove confluence, head separation, and injectivity.
 * *The Univalent Foundations Program, Homotopy Type Theory.* [Book page](https://homotopytypetheory.org/book/). Chapter 7 reads §1.12 “Identity types”, §2.3 “Type families are fibrations” and Lemma 2.3.1.
 * *Andres Löh, Conor McBride and Wouter Swierstra, “A Tutorial Implementation of a Dependently Typed Lambda Calculus”.* Fundamenta Informaticae, 2010. Chapter 8 follows [§§2.3–2.4, pp. 1004–1007](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=4); Chapter 9 cites [§5, p. 1029](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=29) and [§6, p. 1030](https://www.andres-loeh.de/LambdaPi/LambdaPi.pdf#page=30).
 * *David Thrane Christiansen, “Checking Dependent Types with Normalization by Evaluation: A Tutorial”.* Chapter 8 points to [§5, pp. 21–25](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21) for comparison by normalization.
@@ -62,9 +65,9 @@ tag := "sources-licence"
 number := false
 %%%
 
-The text of this book, in English and in Korean, including the glossary and the maintainer documents in `docs/`, is licensed under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); the full text is in the repository file `LICENSE-CONTENT`. The code, including every Lean code block of the manuscript, the Lean exercise, homework and solution files that the site publishes, the Python and JavaScript tooling and the GitHub workflows, is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); the full text is in `LICENSE`. When you reuse the text, credit “Dependent Types by Construction: From a Simple Language to a Verified Type Checker in Lean 4” and link to the source.
+The text of this book, in English and in Korean, including the glossary and the maintainer documents in `docs/`, is licensed under the [Creative Commons Attribution 4.0 International licence (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); the full text is in the repository file `LICENSE-CONTENT`. The code, including every Lean code block of the manuscript, the Lean exercise, homework and solution files that the site publishes, the Python, TypeScript and JavaScript tooling and the GitHub workflows, is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0); the full text is in `LICENSE`. When you reuse the text, credit “Dependent Types by Construction: From a Simple Language to a Verified Type Checker in Lean 4” and link to the source.
 
-The works cited above are not part of this book and keep their own terms; the book links to them and cites chapters and pages. The third-party components listed below keep their own licences. The KaTeX fonts in the site are licensed under the SIL Open Font License 1.1 (copyright Design Science, Inc. and Khan Academy, Reserved Font Names `KaTeX_AMS`, `KaTeX_Main` and the other `KaTeX_` families); their notice and the full licence are in [OFL-1.1-KaTeX-fonts.txt](OFL-1.1-KaTeX-fonts.txt). The full copyright notices of every component, including elasticlunr.js (Copyright 2013 Oliver Nightingale, 2015 and 2017 Wei Song, 2017 Oliver Nightingale), are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which supplements the list below. That file also carries the complete W3C Software and Document License 2023, including its disclaimers, for the search box code derived from the W3C ARIA Authoring Practices combobox example.
+The works cited above are not part of this book and keep their own terms; the book links to them and cites chapters and pages. The third-party components listed below keep their own licences. The KaTeX fonts in the site are licensed under the SIL Open Font License 1.1 (copyright Design Science, Inc. and Khan Academy, Reserved Font Names `KaTeX_AMS`, `KaTeX_Main` and the other `KaTeX_` families); their notice and the full licence are in [OFL-1.1-KaTeX-fonts.txt](OFL-1.1-KaTeX-fonts.txt). The SVG diagram fonts `PretendardVariable.woff2` (Copyright 2021 Kil Hyung-jin, Reserved Font Name `Pretendard`) and `JuliaMono-Regular.woff2` / `JuliaMono-Bold.woff2` (Copyright 2020–2023 cormullion, Reserved Font Name `JuliaMono`) are likewise licensed under the SIL Open Font License 1.1. The full copyright notices of every component, including Pretendard, JuliaMono, and elasticlunr.js (Copyright 2013 Oliver Nightingale, 2015 and 2017 Wei Song, 2017 Oliver Nightingale), are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), which supplements the list below. That file also carries the complete W3C Software and Document License 2023, including its disclaimers, for the search box code derived from the W3C ARIA Authoring Practices combobox example.
 
 By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.
 
@@ -79,4 +82,3 @@ The book is built with [Lean](https://lean-lang.org) and [Verso](https://github.
 {licenseInfo}
 
 The search box also uses `@leanprover/unicode-input` from [vscode-lean4](https://github.com/leanprover/vscode-lean4), licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
-

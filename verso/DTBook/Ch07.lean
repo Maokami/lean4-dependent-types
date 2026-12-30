@@ -23,6 +23,34 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (identity and transport rules) · [DTBook.Demo.Ch07](lean/Ch07.html) · [All Lean sources](lean/index.html)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [identity type](glossary/index.html#term-identity-type)
+  * $`\mathrm{Id}_A(a,b)`
+  * Type of first-class evidence that endpoints $`a` and $`b` are equal elements of $`A`
+  * [§7.2](chapter-07/index.html#ch07-v2-s2)
+*
+  * [transport](glossary/index.html#term-transport)
+  * `E.transport`
+  * Elimination operation moving a value of $`P[a/x]` to $`P[b/x]` along $`h : \mathrm{Id}_A(a,b)`
+  * [§7.3](chapter-07/index.html#ch07-v2-s3)
+*
+  * [motive](glossary/index.html#term-motive)
+  * $`x.P`
+  * Endpoint-indexed family marking which positions move from source $`a` to destination $`b`
+  * [§7.3](chapter-07/index.html#ch07-v2-s3)
+*
+  * [conversion](glossary/index.html#term-conversion)
+  * `Conv.transportRefl`
+  * Computation equation collapsing `transport[P] (refl a) r` back to `r`
+  * [§7.3](chapter-07/index.html#ch07-v2-s3)
+:::
+
 Can a packet carry a different name for the same mode? When computation leaves the two names apart, a receiver can still be given evidence that they name the same mode. We will use that evidence to transport a reply and build a packet with the new tag.
 
 # 7.1 One Mode, Two Names
@@ -103,6 +131,29 @@ $$`\dfrac{\operatorname{Val}(a)\qquad\operatorname{Val}(r)}{\mathsf{transport}[P
 
 Identity types are values. Execution leaves the family alone, while conversion has congruence for identity types, reflexivity arguments and all three parts of transport. Congruence changed the source endpoint when we typed $`h_m`. To execute the transport of $`\mathsf{read}\ m`, the proof is already a value. Lift the call's three steps through Transport-Arg. The first is If-False on $`m` under App-Arg. The next two are β and Case-True. Now Transport-Refl returns the value $`\mathsf{true}`. The conversion equation could erase the transport before the reply took any steps.
 
+:::annotatedFormula
+Anatomy of Transport Along Identity Evidence
+
+$$`\dfrac{\overbrace{\Gamma, x{:}A \vdash P : \mathsf{U}_j}^{\text{1. endpoint motive}} \qquad \overbrace{\Gamma \vdash h : \mathrm{Id}_A(a,b)}^{\text{2. path evidence}} \qquad \overbrace{\Gamma \vdash r : P[a/x]}^{\text{3. source value}}}{\Gamma \vdash \mathsf{transport}[P]\ h\ r : \underbrace{P[b/x]}_{\text{4. destination type}}}\;\textsf{Transport}`
+
+* *1. Endpoint motive:* Bind a slot $`x : A` in $`P` marking the exact occurrences that should change when moving from $`a` to $`b`.
+* *2. Path evidence:* Supply an object-language term $`h : \mathrm{Id}_A(a,b)`, which may be an open assumption even when $`a \not\equiv b`.
+* *3 & 4. Source-to-destination coercion:* Move $`r : P[a/x]` (`inst P a`) into $`P[b/x]` (`inst P b`); once $`h` computes to `refl a`, `Transport-Refl` collapses the transport to $`r`.
+:::
+
+:::figureDiagram "ch07-id-transport"
+When open modes `b` and `c` cannot be joined by definitional conversion `≡`, `transport[T] h r` carries `r : T(b)` across `h : Id_Bool(b, c)` to `T(c)` and collapses on `refl`.
+:::
+
+*Common pitfall: picking the wrong motive slot or forgetting de Bruijn shifting when an endpoint appears twice.* When an endpoint $`a` occurs twice in a type—as in $`\mathsf{refl}\ a : \mathrm{Id}_A(a, a)` when deriving symmetry $`\mathrm{Id}_A(b, a)` from $`h : \mathrm{Id}_A(a, b)`—untyped equational intuition ("replace $`a` with $`b`") hides four distinct candidate motives in $`\Gamma, x{:}A`:
+
+* *Zero occurrences abstracted ($`P_1(x) = \mathrm{Id}_A(a, a)`):* Source $`P_1[a/x] = \mathrm{Id}_A(a, a)` accepts $`\mathsf{refl}\ a`, but destination $`P_1[b/x] = \mathrm{Id}_A(a, a)` moves neither endpoint.
+* *Both occurrences abstracted ($`P_2(x) = \mathrm{Id}_A(x, x)`):* Source $`P_2[a/x] = \mathrm{Id}_A(a, a)` accepts $`\mathsf{refl}\ a`, but destination $`P_2[b/x] = \mathrm{Id}_A(b, b)` overshoots both endpoints at once.
+* *Right occurrence abstracted ($`P_3(x) = \mathrm{Id}_A(a, x)`):* Source $`P_3[a/x] = \mathrm{Id}_A(a, a)` accepts $`\mathsf{refl}\ a`, and destination $`P_3[b/x] = \mathrm{Id}_A(a, b)` merely reproduces the type of $`h`.
+* *Left occurrence abstracted ($`P_4(x) = \mathrm{Id}_A(x, a)`):* Source $`P_4[a/x] = \mathrm{Id}_A(a, a)` accepts $`\mathsf{refl}\ a`, while destination $`P_4[b/x] = \mathrm{Id}_A(b, a)` reverses the equality!
+
+In de Bruijn syntax, forming $`P_4` inside `A :: Γ` adds a second trap: because `#0` now names the motive binder $`x`, both the carrier `A` and the fixed right-hand endpoint `a` from `Γ` must be shifted across that binder as `.id (ren Nat.succ A) (.var 0) (ren Nat.succ a)`. If `a` happens to be `.var 0` in `Γ` and one forgets `ren Nat.succ`, writing `.id (ren Nat.succ A) (.var 0) (.var 0)` silently turns $`P_4` into $`P_2` by variable capture and produces $`\mathrm{Id}_A(b, b)` instead of $`\mathrm{Id}_A(b, a)`.
+
 # 7.4 Moving a Reply: A Derivation by Hand
 %%%
 tag := "ch07-v2-s4"
@@ -110,6 +161,8 @@ number := false
 %%%
 
 *Theorem 7.3 (Moving a reply).* In the context $`b,c:\mathsf{Bool},\ h:\mathrm{Id}_{\mathsf{Bool}}(b,c),\ r:T(b)`, we have $`\langle c,\mathsf{transport}[T]\ h\ r\rangle:\mathsf{Packet}`.
+
+*Proof strategy.* Form `Packet` at level $`0`, then use `Transport` with the family $`x.T(x)` and assumption $`h : \mathrm{Id}_{\mathsf{Bool}}(b,c)` to shift the stored reply from $`T(b)` to $`T(c)` so it satisfies the third premise of `Σ-Intro` at the new tag $`c`.
 
 Write $`\Gamma` for this context, oldest declaration first. The root type is Chapter 6's $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`. To form it in $`\mathsf{U}_0` by Definition 6.1, derive $`\mathsf{Bool}:\mathsf{U}_0` and $`\Gamma,b:\mathsf{Bool}\vdash T(b):\mathsf{U}_0`. The condition of $`T(b)` is Boolean and both branches are in $`\mathsf{U}_0`, so the pair type's level is $`\max(0,0)=0`. The bound $`b` in the family is a different variable from the source mode.
 
@@ -259,6 +312,12 @@ example :
 end BadRefl
 end Dep
 ```
+
+:::disclosure
+Lean 4 formalization · `Dep.BadRefl.ofHas`
+
+The companion module `DTBook.Demo.Ch07` isolates the unsound two-endpoint reflexivity rule in `HasBadRefl`, embeds valid `Has` derivations via `ofHas`, and proves the resulting term steps to a stuck state. [View full proof](lean/Ch07.html#ofHas).
+:::
 
 Lean has its own equality type. For Lean terms `a b : α`, `Eq a b`, also written `a = b`, is a proposition. The constructor `Eq.refl a` proves `a = a`. The term `rfl` asks Lean to supply reflexivity at the endpoints of an expected equation, and Lean can check the constructor's type against that equation using definitional equality. This use of `rfl` is the one that closed the computation goals of earlier chapters. For a goal `b = c` with distinct variables, an assumption `h : b = c` supplies the proof explicitly. Its presence alone gives Lean no computation equation identifying the variables.
 
@@ -421,7 +480,68 @@ The full identity eliminator, often called $`J`, permits a result type that also
 
 To recover transport from that eliminator take $`C(x,p)=P(x)`, independent of $`p`. Then the base case is exactly $`r:P(a)`, and the general conclusion gives $`P(b)`. The family in the object rule deliberately has only the argument $`x`. A motive such as $`C(x,p)=\mathrm{Id}_{\mathrm{Id}_A(a,x)}(p,p)` illustrates the additional places that a general motive can refer to. The endpoints of the outer identity type are evidence terms. This particular conclusion also has a direct proof by reflexivity, so the example illustrates the shape of a motive without asserting any separation theorem between formulations.
 
+Stated as an explicit inference rule with fixed source $`a : A`, based path induction types the motive $`C` under *two* simultaneous binders—the varying endpoint $`x : A` and the connecting evidence $`p : \mathrm{Id}_A(a, x)`—and computes on $`\mathsf{refl}\ a`:
+
+$$`\dfrac{\Gamma\vdash a:A \quad \Gamma,x{:}A,p{:}\mathrm{Id}_A(a,x)\vdash C:\mathsf{U}_j \quad \Gamma\vdash s:C[a/x,\mathsf{refl}\ a/p] \quad \Gamma\vdash b:A \quad \Gamma\vdash h:\mathrm{Id}_A(a,b)}{\Gamma\vdash\mathsf{J}[x\,p.\,C]\ s\ b\ h:C[b/x,h/p]}\ \textsf{Id-J} \qquad \mathsf{J}[x\,p.\,C]\ s\ a\ (\mathsf{refl}\ a)\equiv s`
+
+*Why one-binder `transport` gets stuck when the goal mentions `h`.* Suppose we try to prove inside the language that transporting $`\mathsf{refl}\ a` along $`h : \mathrm{Id}_A(a, b)` with motive $`y.\,\mathrm{Id}_A(a, y)` recovers $`h` itself, namely $`\mathrm{Id}_{\mathrm{Id}_A(a,b)}(\mathsf{transport}[y.\,\mathrm{Id}_A(a,y)]\ h\ (\mathsf{refl}\ a),\, h)`. Why can we not feed this target directly to `Transport` along $`h`? A `Transport` motive $`P(x)` binds only the endpoint $`x : A` while keeping $`h : \mathrm{Id}_A(a, b)` fixed in $`\Gamma`. If we replace $`b` by $`x` in the outer identity carrier $`\mathrm{Id}_A(a, x)`, the fixed term $`h` still has type $`\mathrm{Id}_A(a, b)` rather than $`\mathrm{Id}_A(a, x)`, so `Id-Form` rejects $`P(x)`! Based path induction `Id-J` unsticks the derivation by abstracting $`b` to $`x : A` and $`h` to $`p : \mathrm{Id}_A(a, x)` *together* in $`C(x, p) = \mathrm{Id}_{\mathrm{Id}_A(a,x)}(\mathsf{transport}[y.\,\mathrm{Id}_A(a,y)]\ p\ (\mathsf{refl}\ a),\, p)`: at $`x = a` and $`p = \mathsf{refl}\ a`, `Transport-Refl` converts the left endpoint to $`\mathsf{refl}\ a`, so the base term $`s = \mathsf{refl}\ (\mathsf{refl}\ a)` closes the proof. For the dual reason, `Id-J` (and Lean's `cases h` / `Eq.rec`) requires the varying endpoint $`b` in $`h : \mathrm{Id}_A(a, b)` to be a free variable rather than a concrete constructor or function call: if $`h : \mathrm{Id}_{\mathsf{Bool}}(\mathsf{not}\ c, \mathsf{true})` has a fixed constructor endpoint, one first generalizes $`\mathsf{true}` to a fresh variable $`y` accompanied by an equation before eliminating:
+
+```lean -keep
+namespace PathInductionDemo
+
+theorem transport_refl_eq {α : Type} {a b : α} (h : a = b) :
+    Eq.rec (motive := fun x _ => a = x) rfl h = h := by
+  cases h
+  rfl
+
+theorem elim_concrete_endpoint (c : Bool)
+    (h : (!c) = true) : c = false := by
+  generalize hy : true = y at h
+  cases h
+  cases c <;> cases hy
+  rfl
+
+end PathInductionDemo
+```
+
 Lean's `Eq` is in `Prop`. By proof irrelevance, Lean treats proofs of the same proposition as definitionally equal. The object language has no corresponding conversion rule for identity evidence. Uniqueness of identity proofs, or UIP, asks whether any two inhabitants of one identity type are themselves propositionally equal. The full eliminator, its general computation rule and the consistency of the extended theory are beyond this book. For the two forms of path induction and the derivation of transport, see [§1.12 and Lemma 2.3.1 of the _Homotopy Type Theory_ book](https://homotopytypetheory.org/book/). For UIP, see [§9.1.6 “Uniqueness of identity proofs” in Mimram’s _Program = Proof_](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438).
+
+*Table 7.2 (Definitional conversion vs transport vs based path induction).*
+
+:::table +header
+*
+  * Mechanism
+  * Witness in term
+  * Open variables $`b, c`
+  * Motive dependency
+*
+  * Definitional conversion (`Has.conv`)
+  * Silent (no runtime syntax)
+  * Fails unless $`b \equiv c` by computation
+  * None (replaces whole type $`A \equiv B`)
+*
+  * Transport (`E.transport P h r`)
+  * Explicit term $`h : \mathrm{Id}_A(a,b)`
+  * Succeeds under hypothesis $`h`
+  * Endpoint only ($`x{:}A \vdash P : \mathsf{U}_j`)
+*
+  * Based path induction ($`J`)
+  * Explicit term $`h : \mathrm{Id}_A(a,b)`
+  * Succeeds under hypothesis $`h`
+  * Endpoint and path ($`x{:}A, p{:}\mathrm{Id}_A(a,x) \vdash C`)
+:::
+
+::::proofExercise
+*Board Exercise 7.1 (Deriving symmetry from `transport` alone).* Given $`\Gamma \vdash A : \mathsf{U}_i`, $`\Gamma \vdash a : A`, $`\Gamma \vdash b : A`, and $`\Gamma \vdash h : \mathrm{Id}_A(a,b)`, construct an object-language term of type $`\mathrm{Id}_A(b,a)` using `Transport` and `Id-Refl`, and verify its conversion behavior when $`b = a` and $`h = \mathsf{refl}\ a`.
+
+:::disclosure
+Proof outline
+
+1. Choose the motive $`P(x) = \mathrm{Id}_A(x, a)` in the extended context $`\Gamma, x{:}A`; by `Id-Form` (with weakened $`A` and $`a`), $`\Gamma, x{:}A \vdash \mathrm{Id}_A(x, a) : \mathsf{U}_i`.
+2. At the source $`x = a`, the required base term of type $`P[a/x] = \mathrm{Id}_A(a, a)` is `refl a` by `Id-Refl`.
+3. Applying `Transport` to motive $`x.\,\mathrm{Id}_A(x, a)`, evidence $`h : \mathrm{Id}_A(a, b)`, and base `refl a` yields $`\mathsf{transport}[x.\,\mathrm{Id}_A(x,a)]\ h\ (\mathsf{refl}\ a) : \mathrm{Id}_A(b, a)`. When $`h = \mathsf{refl}\ a`, `Transport-Refl` converts it directly to $`\mathsf{refl}\ a`.
+:::
+::::
 
 # 7.9 New Lean Constructs in This Chapter
 %%%

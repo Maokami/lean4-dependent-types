@@ -1,5 +1,5 @@
--- English SHA-256: 00904f696e12d245115b21e40654e2a0916316c1ae853fcabb5ee402979ef726
--- Terminology SHA-256: d70454d202322edbd2bcee703983d3b5eec986f9b15248fba1c39c7c0faf0efc
+-- English SHA-256: a4daa355c04b95e45f931734663b10177c831ff51f1716ebbb6a0472463548c2
+-- Terminology SHA-256: 6f09c1228f763721720c7762fc153ff73f08e25a68a698cbdc515a3a6552fdff
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.SimpleMeta
@@ -23,6 +23,44 @@ number := false
 :::
 
 *Lean 4* · [DTBook.Demo.Ch03](lean/Ch03.html) (정준형·안전성·정규화) · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) · [전체 Lean 소스](lean/index.html)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [막힌 항](glossary/index.html#term-stuck-term)
+  * `Stuck t`
+  * 값도 아니고 한 걸음 더 진행할 수도 없는 오류 상태의 항
+  * [§3.1](chapter-03/index.html#ch03-v2-s1)
+*
+  * [정준형](glossary/index.html#term-canonical-form)
+  * `canonical_arr`
+  * 닫힌 값의 타입이 강제하는 정준형(`Bool`은 리터럴 `lit`, `→`는 람다 `lam`)
+  * [§3.3](chapter-03/index.html#ch03-v2-s3)
+*
+  * [진행](glossary/index.html#term-progress)
+  * `Value t ∨ ∃ u, Step t u`
+  * 닫힌 정타입 항은 이미 값이거나 다음 걸음이 존재함
+  * [§3.4](chapter-03/index.html#ch03-v2-s4)
+*
+  * [보존](glossary/index.html#term-preservation)
+  * `HasType Γ u A`
+  * 정타입 항이 한 걸음 진행해도 같은 문맥에서 원래 타입을 유지함
+  * [§3.5](chapter-03/index.html#ch03-v2-s5)
+*
+  * [타입 안전성](glossary/index.html#term-type-safety)
+  * `¬ Stuck u`
+  * 유한 실행 경로 `Steps t u` 전반에서 진행과 보존을 결합한 타입 안전성
+  * [§3.6](chapter-03/index.html#ch03-v2-s6)
+*
+  * [논리 관계](glossary/index.html#term-logical-relation)
+  * $`\mathrm{Good}_A(t)`
+  * 약한 정규화를 증명하기 위해 타입에 대한 재귀로 정의한 술어 가족
+  * [§3.8](chapter-03/index.html#ch03-v2-s8)
+:::
 
 타입이 있는 닫힌 호출도 실행 중에 막힐 수 있을까? 신호 반전기를 한 걸음 실행하면 새 식이 나온다. 진행과 보존으로 타입 안전성을 얻고, 선택 절에서는 타입이 있는 닫힌 항이 값에 도달할 수 있음을 보인다.
 
@@ -85,6 +123,10 @@ theorem var_stuck : Stuck (.var 0) := by
 1장은 적용되는 규칙이 없는 항에는 더 계산할 것이 없다고 말했다. 그 장의 리터럴과 조건식만 있는 언어에서는 걸음이 없는 항이 모두 리터럴이므로 맞는 말이다. 적용이 생기면 틀린 말이 된다. $`\mathsf{true}\,\mathsf{true}`에는 걸음이 없지만 결과가 아니라 오류다. 값으로 끝난 실행은 끝난 것이고, 막힌 항으로 끝난 실행은 잘못된 것이다. 타입은 두 번째 끝을 없애기 위해 있다.
 
 타입 검사기는 프로그램을 실행하기 전에 한 번 살펴본다. 실행은 경로 $`t_0\to_v t_1\to_v\cdots`이고, 검사가 본 것은 $`t_0`뿐이다. 뒤의 항들은 아무도 검사하지 않았고 $`t_0`의 일부도 아니다. β가 변수 자리에 인자를 넣으므로 $`t_1`에는 $`t_0`에 없던 항이 들어 있을 수 있다. 그래서 질문이 둘이다. 검사를 통과했고 끝나지 않은 항에는 언제나 다음 걸음이 있는가? 그 다음 항도 검사를 다시 통과하는가? 앞의 것이 *진행*이고 뒤의 것이 *보존*이다. 진행(정리 3.2)은 이렇게 읽는다. 닫힌 항에 타입이 있으면 그 항은 값이거나 걸음이 있다. 보존(정리 3.3)은 이렇게 읽는다. 어떤 문맥에서 타입이 $`A`인 항이 한 걸음 가면, 결과도 같은 문맥에서 타입 $`A`를 갖는다. 타입이 유일하다는 말은 아니다. 시작 항에 이미 유도한 타입이 살아남는다는 뜻이다. 둘을 합친 것이 따름정리 3.4, *타입 안전성*이다. 닫히고 타입이 있는 항에서 유한 걸음으로 도달한 어느 항도 막히지 않는다. 보존에 따라 경로 위의 모든 항은 닫혀 있고 처음 항과 같은 타입이며, 진행에 따라 타입이 있는 닫힌 항은 막히지 않는다. 진행은 빈 문맥을 요구하고, 보존은 어떤 문맥에서도 성립한다.
+
+:::figureDiagram "ch03-safety-chain"
+유한 실행 경로 `t₀ →ᵥ t₁ →ᵥ … →ᵥ v`를 따라 맞물리는 진행과 보존, 논리 관계 `Good_A`를 통한 종료 보장, 그리고 1부 단순 타입의 표현력 경계.
+:::
 
 # 3.2 let으로 지역 정의 쓰기
 %%%
@@ -230,6 +272,8 @@ end Mistaken
 
 *정리 3.2 (진행).* $`\vdash t:A`이면 $`t`는 값이거나, 어떤 $`u`에 대해 $`t\to_v u`다.
 
+*증명 전략.* 닫힌 타이핑 유도 $`\vdash t : A`에 대해 귀납한다(Lean에서는 `induction`이 빈 문맥 인덱스를 잃지 않도록 임의의 $`\Gamma`와 등식 $`h_\Gamma : \Gamma = [\,]`로 일반화한다). 열린 변수는 $`\Gamma = [\,]`에서 모순으로 사라지고 값(`Lit`, `Lam`)은 즉시 끝나며, 제거 형태(`If`, `App`)는 부분 항의 귀납가정을 합동 걸음과 정준형 값(보조정리 3.1) 두 갈래로 나눈다.
+
 *증명.* $`\vdash t:A`의 유도를 따라 귀납한다. Lam을 뺀 모든 규칙은 전제가 결론과 같은 문맥에 있으므로 귀납가정도 다시 빈 문맥의 항을 다룬다. Lam에는 귀납가정이 필요 없다. 추상화는 값이기 때문이다.
 
 *경우 Var.* 전제 $`(\#i:A)\in[\,]`은 빈 문맥에 가정이 있다는 주장이므로 거짓이다. 이 경우는 일어나지 않는다.
@@ -249,6 +293,8 @@ number := false
 %%%
 
 *정리 3.3 (보존).* $`\Gamma\vdash t:A`이고 $`t\to_v u`이면 $`\Gamma\vdash u:A`다.
+
+*증명 전략.* $`\Gamma`와 $`A`를 임의로 열어 둔 채 걸음 유도 $`t \to_v u`에 대해 귀납한다. 단순 타이핑은 구문 지향적(항 생성자마다 타이핑 규칙이 하나씩 대응)이므로 각 걸음 규칙마다 역전할 타이핑 전제가 유일하게 정해지며, $`\beta` 경우에서 한 변수 치환 정리(`HasType.inst`, 정리 2.3)를 호출한다.
 
 *증명.* 모든 $`\Gamma`와 $`A`를 두고 $`t\to_v u`의 유도를 따라 귀납한다. 각 경우에서 $`t`의 타입 유도를 역전한다. 항의 모양마다 타입 규칙이 하나이므로, $`t`의 모양이 유도의 마지막 규칙을 정한다.
 
@@ -599,6 +645,16 @@ $$`\begin{aligned}\mathrm{Good}_{\mathsf{Bool}}(t)&\iff t\to_v^{*}b\ \text{for s
 
 재귀는 항이 아니라 타입을 따른다. 둘째 절의 항 $`t\,a`는 $`t`보다 크지만 그 술어는 $`\mathrm{Good}_B`이고 $`B`는 $`A\to B`보다 작다. 화살표 절은 좋은 *값*만 양화한다. 값 호출에서는 인자가 값에 도달한 뒤에야 쓰이기 때문이다. 동반 파일이 `Halts`와 `Good`을 정의하며, 위의 절들이 그 정의와 정의적으로 같음을 Lean이 확인한다.
 
+:::annotatedFormula
+값 호출 논리 관계 $`\mathrm{Good}_{A \to B}(t)`의 구조 해부
+
+$$`\mathrm{Good}_{A \to B}(t) \;\iff\; \underbrace{\mathrm{Halts}\ t}_{\text{1. operator halts}} \;\land\; \forall a,\; \underbrace{\mathrm{Value}\ a \land \mathrm{Good}_A(a)}_{\text{2. hereditary value input}} \;\longrightarrow\; \underbrace{\mathrm{Good}_B(t\,a)}_{\text{3. smaller return type } B}`
+
+* *1. 멈춤 기저 조건:* 함수 항 $`t` 자신이 먼저 값에 도달함을 보장한다(화살표 타입에서 보조정리 3.7이 즉시 사용한다).
+* *2. 유전적 값 입력:* 값 호출 $`\beta`에 맞추어 이미 $`\mathrm{Good}_A(a)`를 만족하는 값 $`a`만을 시험 입력으로 받는다.
+* *3. 정초적인 타입 재귀:* 항 $`t\,a`는 $`t`보다 커지지만 공역 $`B`가 $`A \to B`보다 구조적으로 작으므로 연료 없이도 Lean에서 정초 재귀가 성립한다.
+:::
+
 ```lean
 example : Halts t ↔ ∃ v, Steps t v ∧ Value v := Iff.rfl
 
@@ -618,6 +674,8 @@ example : Good (.arr A B) t ↔ Halts t ∧
 방향 (2)에서 정리 2.4가 쓰인다. 동반 파일은 결정성을 비공개로 다시 증명한다. 1부의 데모 파일은 공유 언어만 가져오기 때문이다.
 
 *정리 3.9 (기본 정리).* $`\Gamma\vdash t:A`이고, 치환 $`\sigma`가 모든 가정 $`(\#i:B)\in\Gamma`에 대해 $`\mathrm{Good}_B(\sigma(i))`를 만족하면 $`\mathrm{Good}_A(t[\sigma])`다.
+
+*증명 전략.* 최종 목표(따름정리 3.10)는 닫힌 항 $`\vdash t : A`에 대한 것이지만, `Lam` 규칙은 나중에 임의의 좋은 값 $`a`를 건네받을 열린 몸을 문맥 $`A :: \Gamma`에서 다루어야 한다. 따라서 $`\Gamma`의 모든 변수를 `Good` 값으로 보내는 모든 닫는 치환 $`\sigma`에 대해 열린 명제를 동시에 증명하고, 경로의 역방향·순방향 닫힘(보조정리 3.8)으로 적용을 연결한다.
 
 *증명.* 모든 $`\sigma`를 두고 유도를 따라 귀납한다. 경우 Lam에서 치환이 바뀌기 때문이다.
 
@@ -659,6 +717,54 @@ Lean 4 형식화 · `Simple.normalize`
 :::
 
 마지막 예는 예 3.2를 다시 한 번 쓴 것이다. $`\mathsf{flipLet}`은 손으로 실행해 보았고, 정리는 실행하지 않고도 이 항이 멈춘다고 말한다. 이 정리는 걸음 수의 상한을 주지 않으며, 도달하는 값은 추상화일 수 있다. $`\mathrm{Good}`의 정의는 단순 타입의 두 생성자와, 화살표보다 작은 정의역과 공역에 기대고 있다. 2부에서는 함수 타입의 공역이 변환과 인자의 대입으로 정해지므로, 거기서 정규화를 보이려면 별도의 논증이 필요하며 이 책은 이를 다루지 않는다(5장 5.10절).
+
+*표 3.1 · 진행, 보존, 타입 안전성, 약한 정규화의 비교.*
+
+:::table +header
+*
+  * 성질
+  * 문맥과 가정
+  * 핵심 귀납 원리
+  * 정확한 실행 시점 보증
+*
+  * 진행 (정리 3.2)
+  * 빈 문맥 $`[\,] \vdash t : A`
+  * 타이핑 유도 귀납 + 정준형 (보조정리 3.1)
+  * 현재 항 $`t`가 이미 `Value`이거나 다음 걸음 $`t \to_v u`가 존재함
+*
+  * 보존 (정리 3.3)
+  * 임의 문맥 $`\Gamma \vdash t : A` 및 $`t \to_v u`
+  * 걸음 유도 귀납 + `HasType.inst` (정리 2.3)
+  * 한 걸음 뒤에도 정확히 같은 타입 $`\Gamma \vdash u : A`가 유지됨
+*
+  * 타입 안전성 (따름정리 3.4)
+  * $`[\,] \vdash t : A` 및 유한 경로 $`t \to_v^* u`
+  * 진행과 보존을 결합한 경로 귀납
+  * `¬ Stuck u` (막힌 항으로 죽지 않으나 그 자체로는 무한 경로를 배제하지 않음)
+*
+  * 약한 정규화 (따름정리 3.10)
+  * 빈 문맥 $`[\,] \vdash t : A`
+  * 닫는 치환 위의 논리 관계 $`\mathrm{Good}_A` (정리 3.9)
+  * `Halts t`: 유한 걸음 안에 반드시 어떤 `Value`에 도달해 멈춤
+:::
+
+::::proofExercise
+*칠판 연습 3.1 (단순 타입의 표현력 장벽).* `Simple.HasType`에 대한 역전으로 다음 항에 부여할 수 있는 단순 타입 $`A \in \mathsf{Ty}`가 *전혀 존재하지 않음*을 보여라.
+
+$$`\vdash \lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip} : A`
+
+`Simple.HasType`에서 어느 타이핑 규칙이 `Simple.Ty` 위에서 불가능한 등식을 강제하는지 짚어 내고, 왜 4장의 계산하는 타입이 필요한지 설명하라.
+
+:::disclosure
+증명 개요
+
+$`[\,] \vdash \lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip} : A`라고 가정하자.
+
+1. `Lam`을 역전하면 $`A = D \to C`이고 $`[D] \vdash \mathsf{if}\ \#0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip} : C`여야 한다.
+2. `If`를 역전하면 두 가지가 *동일한* 정적 타입 $`C`를 공유해야 하므로 $`[D] \vdash \mathsf{true} : C`와 $`[D] \vdash \mathsf{flip} : C`가 동시에 성립해야 한다.
+3. $`\mathsf{true}`에 대한 `Lit` 역전은 $`C = \mathsf{Bool}`을 강제하고, $`\mathsf{flip}`에 대한 `Lam` 역전은 $`C = B_1 \to B_2`를 강제한다. `Ty.bool ≠ Ty.arr B₁ B₂`이므로 유도는 존재할 수 없으며, 4장은 결과 타입 $`T(b)` 자체가 $`b`에 따라 계산되게 함으로써 이 벽을 허문다.
+:::
+::::
 
 # 3.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%

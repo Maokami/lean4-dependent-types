@@ -1,5 +1,5 @@
--- English SHA-256: 47e5f58ffaa461d491f748e1c6d87a01994fa02bbda99bb8e65034e0c10d6b07
--- Terminology SHA-256: ecc13e23d70ef75ed209b83f2d84b4f0fe69c74b15192c4ef5729874a8b6f7f6
+-- English SHA-256: a13c6561d77bb36fcb7d84b96bc0be3c037a9baeca4ade0d9cee258c83c224c7
+-- Terminology SHA-256: 9c6b17fec0af5231fbb049fa5b3b0842f8d07f23f220386a56c430aba5335f15
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Translations.Ch05
@@ -24,6 +24,34 @@ number := false
 :::
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (동일성과 수송 규칙) · [DTBook.Demo.Ch07](lean/Ch07.html) · [전체 Lean 소스](lean/index.html)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [동일성 타입](glossary/index.html#term-identity-type)
+  * $`\mathrm{Id}_A(a,b)`
+  * 두 끝점 $`a`와 $`b`가 $`A`의 같은 원소라는 일급 증거들의 타입
+  * [§7.2](chapter-07/index.html#ch07-v2-s2)
+*
+  * [수송](glossary/index.html#term-transport)
+  * `E.transport`
+  * 증거 $`h : \mathrm{Id}_A(a,b)`를 따라 $`P[a/x]`의 값을 $`P[b/x]`로 옮기는 제거 연산
+  * [§7.3](chapter-07/index.html#ch07-v2-s3)
+*
+  * [모티브](glossary/index.html#term-motive)
+  * $`x.P`
+  * 출발점 $`a`에서 도착점 $`b`로 바뀔 자리를 표시하는 끝점 색인 타입 가족
+  * [§7.3](chapter-07/index.html#ch07-v2-s3)
+*
+  * [변환](glossary/index.html#term-conversion)
+  * `Conv.transportRefl`
+  * `transport[P] (refl a) r`를 다시 `r`로 접어 주는 계산 등식
+  * [§7.3](chapter-07/index.html#ch07-v2-s3)
+:::
 
 같은 모드를 다른 이름으로 적은 패킷을 만들 수 있을까? 두 이름을 계산만으로 잇지 못해도 받는 쪽은 두 이름이 같은 모드를 가리킨다는 증거를 받을 수 있다. 그 증거를 따라 응답을 수송해 새 태그로 패킷을 만든다.
 
@@ -105,6 +133,29 @@ $$`\dfrac{\operatorname{Val}(a)\qquad\operatorname{Val}(r)}{\mathsf{transport}[P
 
 동일성 타입은 값이다. 실행에서는 수송의 가족 안으로 들어가지 않는다. 변환에는 동일성 타입, 반사성의 인자, 수송의 세 성분마다 합동 규칙이 있다. 앞에서 $`h_m`에 타입을 줄 때도 합동으로 출발점만 바꿨다. $`\mathsf{read}\ m`을 수송하는 예에서는 증거가 이미 값이다. 호출의 세 걸음을 Transport-Arg로 하나씩 올린다. 첫 걸음은 $`m`의 If-False를 App-Arg로 올린 것이다. 이어서 β와 Case-True가 적용된다. 응답이 값 $`\mathsf{true}`가 되면 Transport-Refl로 돌려준다. 변환식에는 값 전제가 없으므로 응답을 계산하기 전에도 수송을 지울 수 있다.
 
+:::annotatedFormula
+동일성 증거를 따라가는 수송 규칙의 구조 해부
+
+$$`\dfrac{\overbrace{\Gamma, x{:}A \vdash P : \mathsf{U}_j}^{\text{1. endpoint motive}} \qquad \overbrace{\Gamma \vdash h : \mathrm{Id}_A(a,b)}^{\text{2. path evidence}} \qquad \overbrace{\Gamma \vdash r : P[a/x]}^{\text{3. source value}}}{\Gamma \vdash \mathsf{transport}[P]\ h\ r : \underbrace{P[b/x]}_{\text{4. destination type}}}\;\textsf{Transport}`
+
+* *1. 끝점 모티브:* $`a`에서 $`b`로 옮길 때 정확히 어느 자리를 바꿀지 표시하는 슬롯 $`x : A`를 $`P` 안에 묶는다.
+* *2. 경로 증거:* $`a \not\equiv b`인 열린 가정일 수도 있는 대상 언어의 증거 항 $`h : \mathrm{Id}_A(a,b)`를 공급한다.
+* *3 & 4. 출발-도착 강제 변환:* $`r : P[a/x]`(`inst P a`)를 $`P[b/x]`(`inst P b`)로 옮기며, $`h`가 `refl a`로 계산되면 `Transport-Refl`이 수송을 $`r`로 접는다.
+:::
+
+:::figureDiagram "ch07-id-transport"
+열린 모드 `b`와 `c`를 정의적 변환 `≡`만으로 이을 수 없을 때, `transport[T] h r`가 `h : Id_Bool(b, c)`를 가로질러 `r : T(b)`를 `T(c)`로 옮기고 `refl`에서 곧바로 접힌다.
+:::
+
+*흔한 함정: 끝점이 두 번 나타날 때 잘못된 모티브 슬롯을 고르거나 de Bruijn 이동을 잊는 실수.* $`h : \mathrm{Id}_A(a, b)`에서 대칭성 $`\mathrm{Id}_A(b, a)`를 유도하기 위해 $`\mathsf{refl}\ a : \mathrm{Id}_A(a, a)`를 출발점으로 삼을 때처럼 한 타입 안에 끝점 $`a`가 두 번 나타나면, 비타입 등식 직관(“$`a`를 $`b`로 바꿔라”)에 가려져 있던 $`\Gamma, x{:}A` 안의 네 가지 서로 다른 후보 모티브가 갈라진다.
+
+* *어느 자리도 추상화하지 않음($`P_1(x) = \mathrm{Id}_A(a, a)`):* 출발 타입 $`P_1[a/x] = \mathrm{Id}_A(a, a)`는 $`\mathsf{refl}\ a`를 받아들이지만, 도착 타입 $`P_1[b/x] = \mathrm{Id}_A(a, a)`는 어느 끝점도 옮기지 못한다.
+* *두 자리를 모두 추상화함($`P_2(x) = \mathrm{Id}_A(x, x)`):* 출발 타입 $`P_2[a/x] = \mathrm{Id}_A(a, a)`는 $`\mathsf{refl}\ a`를 받아들이지만, 도착 타입 $`P_2[b/x] = \mathrm{Id}_A(b, b)`는 두 끝점을 한꺼번에 지나쳐 버린다.
+* *오른쪽 자리만 추상화함($`P_3(x) = \mathrm{Id}_A(a, x)`):* 출발 타입 $`P_3[a/x] = \mathrm{Id}_A(a, a)`는 $`\mathsf{refl}\ a`를 받아들이고, 도착 타입 $`P_3[b/x] = \mathrm{Id}_A(a, b)`는 $`h` 자신의 타입을 되풀이할 뿐이다.
+* *왼쪽 자리만 추상화함($`P_4(x) = \mathrm{Id}_A(x, a)`):* 출발 타입 $`P_4[a/x] = \mathrm{Id}_A(a, a)`는 $`\mathsf{refl}\ a`를 받아들이면서 도착 타입 $`P_4[b/x] = \mathrm{Id}_A(b, a)`가 등식의 방향을 뒤집는다!
+
+de Bruijn 구문에서 `A :: Γ` 안에 $`P_4`를 형성할 때는 두 번째 함정이 더 붙는다. `#0`이 모티브 바인더 $`x`를 가리키므로, `Γ`에서 가져온 바탕 타입 `A`와 고정된 오른쪽 끝점 `a`는 모두 바인더 너머로 밀어 올려 `.id (ren Nat.succ A) (.var 0) (ren Nat.succ a)`로 적어야 한다. 만약 `Γ`에서 `a`가 `.var 0`인데 `ren Nat.succ`을 잊고 `.id (ren Nat.succ A) (.var 0) (.var 0)`로 적으면 변수 포획 때문에 $`P_4`가 소리 없이 $`P_2`로 바뀌어 $`\mathrm{Id}_A(b, a)` 대신 $`\mathrm{Id}_A(b, b)`가 나온다.
+
 # 7.4 손 유도: 응답 옮기기
 %%%
 tag := "ch07-v2-s4"
@@ -112,6 +163,8 @@ number := false
 %%%
 
 *정리 7.3 (응답 옮기기).* 문맥 $`b,c:\mathsf{Bool},\ h:\mathrm{Id}_{\mathsf{Bool}}(b,c),\ r:T(b)`에서 $`\langle c,\mathsf{transport}[T]\ h\ r\rangle:\mathsf{Packet}`이다.
+
+*증명 전략.* 레벨 $`0`에서 `Packet`을 형성한 뒤, 가족 $`x.T(x)`와 가정 $`h : \mathrm{Id}_{\mathsf{Bool}}(b,c)`에 `Transport`를 적용해 저장된 응답을 $`T(b)`에서 $`T(c)`로 옮김으로써 새 태그 $`c`에서의 `Σ-Intro` 셋째 전제를 맞춘다.
 
 가정을 오래된 것부터 적은 이 문맥을 $`\Gamma`로 쓰자. 유도 트리의 뿌리에는 6장의 $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`를 놓는다. 정의 6.1로 이 타입이 $`\mathsf{U}_0`에 속함을 보이려면 $`\mathsf{Bool}:\mathsf{U}_0`과 $`\Gamma,b:\mathsf{Bool}\vdash T(b):\mathsf{U}_0`을 유도한다. $`T(b)`의 조건은 불 타입이고 두 가지는 모두 $`\mathsf{U}_0`에 속한다. 그래서 쌍 타입의 우주 층은 $`\max(0,0)=0`이다. 가족에 묶인 $`b`는 문맥의 출발 모드와 이름만 같은 다른 변수다.
 
@@ -261,6 +314,12 @@ example :
 end BadRefl
 end Dep
 ```
+
+:::disclosure
+Lean 4 형식화 · `Dep.BadRefl.ofHas`
+
+동반 모듈 `DTBook.Demo.Ch07`가 서로 다른 끝점을 허용하는 비건전한 반사성 규칙을 `HasBadRefl`로 격리하고, `ofHas`로 적법한 `Has` 유도를 매장한 뒤 결과 항이 막힌 상태에 이름까지 증명한다. [전체 증명 보기](lean/Ch07.html#ofHas).
+:::
 
 Lean에도 자체 등식이 있다. Lean의 항 `a b : α`에서 `Eq a b`는 명제이며 `a = b`로도 쓴다. 생성자 `Eq.refl a`는 `a = a`를 증명한다. 등식이 목표일 때 `rfl`을 쓰면 Lean은 반사성 증명을 넣고, 정의적 같음으로 그 증명이 목표에 맞는지 확인한다. 앞 장에서 계산 목표를 닫을 때 이 방식으로 `rfl`을 썼다. 서로 다른 변수에 대한 목표 `b = c`에는 가정 `h : b = c`를 명시적으로 증명으로 내놓을 수 있다. 그 가정이 문맥에 있다는 이유만으로 Lean의 계산에서 두 변수가 같아지지는 않는다.
 
@@ -423,7 +482,68 @@ number := false
 
 일반 제거자로 수송을 얻으려면 $`C(x,p)=P(x)`로 두어 $`p`를 사용하지 않으면 된다. 그러면 시작 항은 $`r:P(a)`이고 일반 결론의 타입은 $`P(b)`이다. 이 책의 대상 규칙에서 모티브의 인자는 $`x` 하나다. 예를 들어 $`C(x,p)=\mathrm{Id}_{\mathrm{Id}_A(a,x)}(p,p)`라 쓰면 일반 모티브에는 무엇이 더 들어갈 수 있는지가 보인다. 바깥 동일성 타입의 끝점에 증거 항이 들어가 있다. 이 예의 결론은 직접 반사성으로도 증명된다. 여기서는 일반 모티브의 모양을 보여 주기 위해 이 예를 들었으며, 두 규칙의 표현력을 가르는 정리를 주장하지 않는다.
 
+출발점 $`a : A`를 고정한 명시적 추론 규칙으로 적으면, 시작점 고정 경로 귀납은 변하는 끝점 $`x : A`와 두 끝점을 잇는 증거 $`p : \mathrm{Id}_A(a, x)`라는 *두* 동시 바인더 아래에서 모티브 $`C`에 타입을 주고 $`\mathsf{refl}\ a`에서 계산된다.
+
+$$`\dfrac{\Gamma\vdash a:A \quad \Gamma,x{:}A,p{:}\mathrm{Id}_A(a,x)\vdash C:\mathsf{U}_j \quad \Gamma\vdash s:C[a/x,\mathsf{refl}\ a/p] \quad \Gamma\vdash b:A \quad \Gamma\vdash h:\mathrm{Id}_A(a,b)}{\Gamma\vdash\mathsf{J}[x\,p.\,C]\ s\ b\ h:C[b/x,h/p]}\ \textsf{Id-J} \qquad \mathsf{J}[x\,p.\,C]\ s\ a\ (\mathsf{refl}\ a)\equiv s`
+
+*목표가 `h` 자체를 언급할 때 1-바인더 `transport`가 막히는 이유.* 모티브 $`y.\,\mathrm{Id}_A(a, y)`로 $`h : \mathrm{Id}_A(a, b)`를 따라 $`\mathsf{refl}\ a`를 수송하면 $`h` 자신이 나온다는 명제, 곧 $`\mathrm{Id}_{\mathrm{Id}_A(a,b)}(\mathsf{transport}[y.\,\mathrm{Id}_A(a,y)]\ h\ (\mathsf{refl}\ a),\, h)`를 언어 내부에서 증명하려 한다고 하자. 왜 이 목표 타입을 $`h`에 대한 `Transport`에 곧바로 넣을 수 없을까? `Transport`의 모티브 $`P(x)`는 $`h : \mathrm{Id}_A(a, b)`를 $`\Gamma`에 고정한 채 끝점 $`x : A` 하나만 묶는다. 바깥 동일성 타입의 바탕 타입을 $`\mathrm{Id}_A(a, x)`로 바꾸기 위해 $`b`를 $`x`로 추상화하면, 고정된 오른쪽 끝점 항 $`h`는 $`\mathrm{Id}_A(a, x)`가 아니라 여전히 $`\mathrm{Id}_A(a, b)` 타입이므로 `Id-Form`이 $`P(x)`를 거부한다! 시작점 고정 경로 귀납 `Id-J`는 $`C(x, p) = \mathrm{Id}_{\mathrm{Id}_A(a,x)}(\mathsf{transport}[y.\,\mathrm{Id}_A(a,y)]\ p\ (\mathsf{refl}\ a),\, p)`에서 $`b`를 $`x : A`로, $`h`를 $`p : \mathrm{Id}_A(a, x)`로 *함께* 추상화하여 이 유도를 뚫는다. $`x = a`이고 $`p = \mathsf{refl}\ a`일 때 `Transport-Refl`이 왼쪽 끝점을 $`\mathsf{refl}\ a`로 변환하므로 기저 항 $`s = \mathsf{refl}\ (\mathsf{refl}\ a)`가 증명을 닫는다. 쌍대적인 이유로 `Id-J`(및 Lean의 `cases h` / `Eq.rec`)는 $`h : \mathrm{Id}_A(a, b)`의 변하는 끝점 $`b`가 구체적인 생성자나 함수 호출이 아니라 자유 변수이기를 요구한다. $`h : \mathrm{Id}_{\mathsf{Bool}}(\mathsf{not}\ c, \mathsf{true})`처럼 끝점이 생성자로 고정되어 있을 때는 제거에 앞서 먼저 $`\mathsf{true}`를 새 변수 $`y`와 보조 등식으로 일반화한다.
+
+```lean -keep
+namespace PathInductionDemo
+
+theorem transport_refl_eq {α : Type} {a b : α} (h : a = b) :
+    Eq.rec (motive := fun x _ => a = x) rfl h = h := by
+  cases h
+  rfl
+
+theorem elim_concrete_endpoint (c : Bool)
+    (h : (!c) = true) : c = false := by
+  generalize hy : true = y at h
+  cases h
+  cases c <;> cases hy
+  rfl
+
+end PathInductionDemo
+```
+
 Lean의 `Eq`는 `Prop`에 속한다. Lean에서는 증명 무관성에 따라 같은 명제의 증명들을 정의적으로 같게 본다. 대상 언어에는 동일성 증거를 그렇게 비교하는 변환 규칙이 없다. 같은 동일성 타입의 두 원소가 다시 명제적으로 같은지를 묻는 원리가 동일성 증명의 유일성, 즉 UIP다. 일반 제거자와 그 계산 규칙, 그리고 그 제거자를 더한 체계의 무모순성은 이 책의 범위를 넘는다. 경로 귀납의 두 형태와 수송 유도는 [_Homotopy Type Theory_ §1.12와 보조정리 2.3.1](https://homotopytypetheory.org/book/)을 보라. UIP는 [Mimram의 _Program = Proof_ §9.1.6 ‘Uniqueness of identity proofs’](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438)에서 더 읽을 수 있다.
+
+*표 7.2 (정의적 변환 vs 수송 vs 시작점 고정 경로 귀납).*
+
+:::table +header
+*
+  * 메커니즘
+  * 항 내부 증거
+  * 열린 변수 $`b, c`
+  * 모티브 의존 범위
+*
+  * 정의적 변환(`Has.conv`)
+  * 암묵적(실행 구문 없음)
+  * 계산으로 $`b \equiv c`가 아니면 실패
+  * 없음(전체 타입 $`A \equiv B` 교체)
+*
+  * 수송(`E.transport P h r`)
+  * 명시적 항 $`h : \mathrm{Id}_A(a,b)`
+  * 가정 $`h` 아래에서 성립
+  * 끝점에만 의존($`x{:}A \vdash P : \mathsf{U}_j`)
+*
+  * 시작점 고정 경로 귀납($`J`)
+  * 명시적 항 $`h : \mathrm{Id}_A(a,b)`
+  * 가정 $`h` 아래에서 성립
+  * 끝점과 경로 모두에 의존($`x{:}A, p{:}\mathrm{Id}_A(a,x) \vdash C`)
+:::
+
+::::proofExercise
+*칠판 연습 7.1 (`transport`만으로 대칭성 유도하기).* $`\Gamma \vdash A : \mathsf{U}_i`, $`\Gamma \vdash a : A`, $`\Gamma \vdash b : A`, $`\Gamma \vdash h : \mathrm{Id}_A(a,b)`가 주어졌을 때 `Transport`와 `Id-Refl`만으로 타입이 $`\mathrm{Id}_A(b,a)`인 대상 언어 항을 구성하고, $`b = a`이고 $`h = \mathsf{refl}\ a`일 때의 변환 동작을 확인하라.
+
+:::disclosure
+증명 개요
+
+1. 확장된 문맥 $`\Gamma, x{:}A`에서 모티브를 $`P(x) = \mathrm{Id}_A(x, a)`로 고른다. 약화된 $`A`와 $`a`에 `Id-Form`을 쓰면 $`\Gamma, x{:}A \vdash \mathrm{Id}_A(x, a) : \mathsf{U}_i`를 얻는다.
+2. 출발점 $`x = a`에서 필요한 기저 항의 타입은 $`P[a/x] = \mathrm{Id}_A(a, a)`이며, `Id-Refl`이 주는 `refl a`가 이를 채운다.
+3. 모티브 $`x.\,\mathrm{Id}_A(x, a)`, 증거 $`h : \mathrm{Id}_A(a, b)`, 기저 항 `refl a`에 `Transport`를 적용하면 $`\mathsf{transport}[x.\,\mathrm{Id}_A(x,a)]\ h\ (\mathsf{refl}\ a) : \mathrm{Id}_A(b, a)`를 얻는다. $`h = \mathsf{refl}\ a`일 때는 `Transport-Refl`이 이를 곧바로 $`\mathsf{refl}\ a`로 변환한다.
+:::
+::::
 
 # 7.9 이 장에서 새로 소개한 Lean 구성 요소
 %%%

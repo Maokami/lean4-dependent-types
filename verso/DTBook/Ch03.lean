@@ -22,6 +22,44 @@ number := false
 
 *Lean 4* · [DTBook.Demo.Ch03](lean/Ch03.html) (canonical forms, safety, normalization) · [DTBook.Lang.SimpleMeta](lean/SimpleMeta.html) · [All Lean sources](lean/index.html)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [stuck term](glossary/index.html#term-stuck-term)
+  * `Stuck t`
+  * Term that is neither a value nor able to take a step
+  * [§3.1](chapter-03/index.html#ch03-v2-s1)
+*
+  * [canonical form](glossary/index.html#term-canonical-form)
+  * `canonical_arr`
+  * Shape forced on a closed value by its type (`lit` for `Bool`, `lam` for `→`)
+  * [§3.3](chapter-03/index.html#ch03-v2-s3)
+*
+  * [progress](glossary/index.html#term-progress)
+  * `Value t ∨ ∃ u, Step t u`
+  * Closed well-typed terms are values or can step
+  * [§3.4](chapter-03/index.html#ch03-v2-s4)
+*
+  * [preservation](glossary/index.html#term-preservation)
+  * `HasType Γ u A`
+  * Stepping a well-typed term preserves its type in the same context
+  * [§3.5](chapter-03/index.html#ch03-v2-s5)
+*
+  * [type safety](glossary/index.html#term-type-safety)
+  * `¬ Stuck u`
+  * Progress + preservation across multi-step paths `Steps t u`
+  * [§3.6](chapter-03/index.html#ch03-v2-s6)
+*
+  * [logical relation](glossary/index.html#term-logical-relation)
+  * $`\mathrm{Good}_A(t)`
+  * Type-indexed reducibility predicate proving weak normalization
+  * [§3.8](chapter-03/index.html#ch03-v2-s8)
+:::
+
 Can a closed call with a type get stuck? When we run the signal inverter, each step gives a new expression whose type must still permit its use. Progress and preservation give type safety, and an optional argument shows that a closed typed term can reach a value.
 
 # 3.1 Stuck Terms
@@ -83,6 +121,10 @@ theorem var_stuck : Stuck (.var 0) := by
 Chapter 1 said that a term to which no rule applies has nothing left to compute. That holds for the literals and conditionals of that chapter, where every term without a step is a literal. With applications it is false: $`\mathsf{true}\,\mathsf{true}` has no step and is an error, not a result. An execution that ends in a value is finished, and one that ends in a stuck term has gone wrong. Typing is meant to exclude the second ending.
 
 A type checker looks at a program before it runs. An execution is a path $`t_0\to_v t_1\to_v\cdots`, and the check looked at $`t_0` only. The later terms were checked by nobody, and they are not pieces of $`t_0`: β puts an argument in place of a variable, so $`t_1` can contain a term that never occurred in $`t_0`. Two questions follow: does a checked, unfinished term always have a next step, and does the next term pass the check again? The first is *progress* and the second is *preservation*. Progress (Theorem 3.2) reads: if a closed term has a type, then it is a value or it takes a step. Preservation (Theorem 3.3) reads: if a term has type $`A` in a context and takes a step, then the result also has type $`A` in that context. Types need not be unique; the claim is that the type already derived for the start survives. Together they give Corollary 3.4, *type safety*: no term reached in finitely many steps from a closed typed term is stuck. By preservation every term on the path is closed with the type of the first, and by progress a closed term with a type is not stuck. Progress asks for the empty context; preservation holds in every context.
+
+:::figureDiagram "ch03-safety-chain"
+Progress and Preservation along a finite execution path `t₀ →ᵥ t₁ →ᵥ … →ᵥ v`, reinforced by the logical relation `Good_A` for termination and bounded by the Part 1 expressiveness wall.
+:::
 
 # 3.2 Local Definitions with let
 %%%
@@ -228,6 +270,8 @@ end Mistaken
 
 *Theorem 3.2 (Progress).* If $`\vdash t:A`, then $`t` is a value, or $`t\to_v u` for some $`u`.
 
+*Proof strategy.* Induct on the closed typing derivation $`\vdash t : A` (in Lean, generalize to arbitrary $`\Gamma` with $`h_\Gamma : \Gamma = [\,]` so `induction` does not lose the empty-context index). Open variables vanish against $`\Gamma = [\,]`, values (`Lit`, `Lam`) finish immediately, and eliminations (`If`, `App`) split each subterm's induction hypothesis into congruence steps versus canonical-form values (Lemma 3.1).
+
 *Proof.* By induction on the derivation of $`\vdash t:A`. Every rule except Lam has its premises in the same context as its conclusion, so the induction hypotheses speak about the empty context again. Lam needs none, since an abstraction is a value.
 
 *Case Var.* The premise $`(\#i:A)\in[\,]` claims an assumption in the empty context, which is false. The case cannot occur.
@@ -247,6 +291,8 @@ number := false
 %%%
 
 *Theorem 3.3 (Preservation).* If $`\Gamma\vdash t:A` and $`t\to_v u`, then $`\Gamma\vdash u:A`.
+
+*Proof strategy.* Induct on the step derivation $`t \to_v u` while keeping $`\Gamma` and $`A` arbitrary. Because simple typing is syntax-directed (one typing rule per term constructor), each step rule uniquely determines which typing premise to invert, and the $`\beta` case invokes single-variable substitution (`HasType.inst`, Theorem 2.3).
 
 *Proof.* By induction on the derivation of $`t\to_v u`, for all $`\Gamma` and $`A`. In each case we invert the typing derivation of $`t`: since each form of term has one typing rule, the form of $`t` fixes the last rule of the derivation.
 
@@ -597,6 +643,16 @@ $$`\begin{aligned}\mathrm{Good}_{\mathsf{Bool}}(t)&\iff t\to_v^{*}b\ \text{for s
 
 The recursion is on the type, not on the term: the term $`t\,a` of the second clause is larger than $`t`, but its predicate is $`\mathrm{Good}_B`, and $`B` is smaller than $`A\to B`. The arrow clause quantifies over good *values* only, since under call by value an argument is used after it has reached a value. The companion file defines `Halts` and `Good`, and Lean checks that the clauses above are definitional equalities:
 
+:::annotatedFormula
+Anatomy of the Call-by-Value Logical Relation $`\mathrm{Good}_{A \to B}(t)`
+
+$$`\mathrm{Good}_{A \to B}(t) \;\iff\; \underbrace{\mathrm{Halts}\ t}_{\text{1. operator halts}} \;\land\; \forall a,\; \underbrace{\mathrm{Value}\ a \land \mathrm{Good}_A(a)}_{\text{2. hereditary value input}} \;\longrightarrow\; \underbrace{\mathrm{Good}_B(t\,a)}_{\text{3. smaller return type } B}`
+
+* *1. Halting base:* ensures $`t` itself evaluates to a value (needed immediately by Lemma 3.7 at arrow types).
+* *2. Hereditary value input:* restricts test inputs to values $`a` already satisfying $`\mathrm{Good}_A(a)`, matching call-by-value $`\beta`.
+* *3. Well-founded type recursion:* although $`t\,a` is syntactically larger than $`t`, $`B` is structurally smaller than $`A \to B`, making the definition well-founded in Lean without fuel.
+:::
+
 ```lean
 example : Halts t ↔ ∃ v, Steps t v ∧ Value v := Iff.rfl
 
@@ -616,6 +672,8 @@ example : Good (.arr A B) t ↔ Halts t ∧
 Direction (2) is where Theorem 2.4 is used. The companion file proves determinism again, privately, because the demo files of Part 1 import only the shared language.
 
 *Theorem 3.9 (Fundamental theorem).* If $`\Gamma\vdash t:A` and the substitution $`\sigma` satisfies $`\mathrm{Good}_B(\sigma(i))` for every assumption $`(\#i:B)\in\Gamma`, then $`\mathrm{Good}_A(t[\sigma])`.
+
+*Proof strategy.* Even though our end goal (Corollary 3.10) concerns closed terms $`\vdash t : A`, the `Lam` rule introduces an open body in $`A :: \Gamma` that will later receive an arbitrary good value $`a`. We therefore prove the open statement simultaneously for all closing substitutions $`\sigma` mapping every variable of $`\Gamma` to a `Good` value, closing the loop via backward/forward path closure (Lemma 3.8).
 
 *Proof.* By induction on the derivation, for all $`\sigma`, since the case Lam changes the substitution.
 
@@ -657,6 +715,54 @@ The companion module `DTBook.Demo.Ch03` formalizes the logical relation `Good`, 
 :::
 
 The last example is Example 3.2 once more: we ran $`\mathsf{flipLet}` by hand, and the theorem says that it halts without running it. The theorem gives no bound on the number of steps, and the value reached may be an abstraction. The definition of $`\mathrm{Good}` rests on the two fixed constructors of the simple types and on a domain and a codomain that are smaller than the arrow. In Part 2 the codomain of a function type is fixed by conversion and by substituting the argument, so normalization there needs a separate argument, which this book does not give (Chapter 5, Section 5.10).
+
+*Table 3.1 · Comparing Progress, Preservation, Type Safety, and Weak Normalization.*
+
+:::table +header
+*
+  * Property
+  * Context & hypotheses
+  * Induction principle used
+  * Exact runtime guarantee
+*
+  * Progress (Thm 3.2)
+  * Empty context $`[\,] \vdash t : A`
+  * Typing derivation + Canonical Forms (Lem 3.1)
+  * Current term $`t` is either a `Value` or has a next step $`t \to_v u`
+*
+  * Preservation (Thm 3.3)
+  * Arbitrary context $`\Gamma \vdash t : A` and $`t \to_v u`
+  * Step derivation + `HasType.inst` (Thm 2.3)
+  * One step keeps the exact same type $`\Gamma \vdash u : A`
+*
+  * Type Safety (Cor 3.4)
+  * $`[\,] \vdash t : A` and finite path $`t \to_v^* u`
+  * Path induction combining Progress & Preservation
+  * `¬ Stuck u` (never crashes, though infinite paths are not ruled out alone)
+*
+  * Weak Normalization (Cor 3.10)
+  * Empty context $`[\,] \vdash t : A`
+  * Logical relation $`\mathrm{Good}_A` over closing substitutions (Thm 3.9)
+  * `Halts t`: execution reaches a `Value` in finitely many steps
+:::
+
+::::proofExercise
+*Board Exercise 3.1 (The Simple-Type Expressiveness Wall).* Show by inversion on `Simple.HasType` that there is *no* simple type $`A \in \mathsf{Ty}` such that
+
+$$`\vdash \lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip} : A`
+
+in `Simple.HasType`. Pinpoint which typing rule forces an impossible equation on `Simple.Ty`, motivating computing types in Chapter 4.
+
+:::disclosure
+Proof outline
+
+Suppose $`[\,] \vdash \lambda b.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip} : A`.
+
+1. By inversion on `Lam`, $`A = D \to C` and $`[D] \vdash \mathsf{if}\ \#0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{flip} : C`.
+2. By inversion on `If`, both branches must share the *same* static type $`C`: $`[D] \vdash \mathsf{true} : C` and $`[D] \vdash \mathsf{flip} : C`.
+3. Inverting `Lit` on $`\mathsf{true}` forces $`C = \mathsf{Bool}`, whereas inverting `Lam` on $`\mathsf{flip}` forces $`C = B_1 \to B_2`. Since `Ty.bool ≠ Ty.arr B₁ B₂`, no derivation exists. Chapter 4 resolves this by allowing the return type $`T(b)` itself to compute with $`b`.
+:::
+::::
 
 # 3.9 New Lean Constructs in This Chapter
 %%%

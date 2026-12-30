@@ -1,5 +1,5 @@
--- English SHA-256: af8c0c2de5e019275607a3e0c2af2715ee33e80ad8b68321cf76014e3ee7998c
--- Terminology SHA-256: 3d5b5f4ea4ff6486367a725e5cbaddbe7f77d3a0160f6329f6e85ed546773aa0
+-- English SHA-256: 48bfb1377081d3864ad123199cd2f14f34ba039bc7a9677d546e3ee9b4034e71
+-- Terminology SHA-256: 496d00462400977337e626f9829fb1b30bdb9acf5169a1a4466c23d8ea75f803
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
@@ -23,6 +23,34 @@ number := false
 :::
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Lang.DepMeta](lean/DepMeta.html) (치환) · [DTBook.Demo.Ch05](lean/Ch05.html) (반례) · [전체 Lean 소스](lean/index.html)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [의존 곱](glossary/index.html#term-dependent-product)
+  * $`\Pi x{:}A.\,B`
+  * 공역 $`B`가 입력 매개변수 $`x : A`를 언급할 수 있는 함수 타입
+  * [§5.1](chapter-05/index.html#ch05-v2-s1)
+*
+  * [제거자](glossary/index.html#term-eliminator)
+  * `E.elim`
+  * 명시한 타입 가족을 각 가지에 특수화해 불 값을 사용하는 원리
+  * [§5.3](chapter-05/index.html#ch05-v2-s3)
+*
+  * [모티브](glossary/index.html#term-motive)
+  * $`z.P`
+  * 각 가지와 분기 대상의 기대 타입을 지정하기 위해 제거자가 지니는 타입 가족
+  * [§5.3](chapter-05/index.html#ch05-v2-s3)
+*
+  * [동시 치환](glossary/index.html#term-simultaneous-substitution)
+  * `inst B a`
+  * 항과 의존 결과 타입 양쪽에 인자를 한 번에 대입하는 단일 패스 치환
+  * [§5.7](chapter-05/index.html#ch05-v2-s7)
+:::
 
 응답에 인자를 적용해도 되는 때는 언제일까? 신호 판독기는 질의 모드에서 호출할 수 있는 응답을 돌려준다. 판독기에 의존 곱 타입을 부여하고 그 유도를 만든 뒤, 호출할 때 인자를 결과 타입에 치환한다.
 
@@ -102,6 +130,41 @@ Bool-Elim을 풀어 읽으면 이렇다. (1) $`P`가 모든 불 값 $`z`에 대�
 
 가족 안이나 가지 안을 계산하는 실행 규칙은 없으므로, 고르지 않은 가지는 실행되지 않는다. 1부의 조건식은 상수 가족인 특수한 경우다. $`P=A`에 $`z`가 나타나지 않아도 첫 번째 전제는 $`z`로 늘린 문맥에서 $`A`가 타입이기를 요구한다. 그리고 가족의 세 인스턴스가 모두 $`A`이므로, 옛 규칙처럼 두 가지와 결론의 타입이 모두 $`A`다.
 
+:::annotatedFormula
+의존 함수 적용과 불 의존 제거 규칙의 구조 해부
+
+$$`\dfrac{\overbrace{\Gamma \vdash f : \Pi x{:}A.\,B}^{\text{1. dependent function}} \quad \overbrace{\Gamma \vdash a : A}^{\text{2. argument}}}{\Gamma \vdash f\,a : \underbrace{B[a/x]}_{\text{3. substituted codomain}}}\;\Pi\textsf{-Elim} \qquad \dfrac{\Gamma,z{:}\mathsf{Bool} \vdash P : \mathsf{U}_i \quad \Gamma \vdash q : \mathsf{Bool} \quad \overbrace{\Gamma \vdash t : P[\mathsf{true}/z] \quad \Gamma \vdash e : P[\mathsf{false}/z]}^{\text{4. branch-specialized motive}}}{\Gamma \vdash \mathsf{case}\ q\ \mathsf{return}\ z.P\ \mathsf{of}\ \mathsf{true}\Rightarrow t \mid \mathsf{false}\Rightarrow e : P[q/z]}`
+
+* *1 & 2. 정의역 확인:* $`f`가 $`A` 위의 의존 곱 타입을 가지고 인자 $`a`가 $`A`에 속함을 확인한다.
+* *3. 공역 인스턴스화:* 묶인 매개변수 $`\#0`을 $`a`로 바꾸고 바깥 인덱스를 하나씩 내리는 `inst B a`($`B[a/x]`)를 계산한다.
+* *4. 모티브 특수화:* `true` 가지와 `false` 가지를 각각 `inst P (.lit true)`, `inst P (.lit false)`로 검사하고 전체 `case`의 타입으로 `inst P q`를 돌려준다.
+:::
+
+*표 5.1 (단순 함수·조건식 vs 의존 곱·의존 제거자).*
+
+:::table +header
+*
+  * 비교 항목
+  * 단순 화살표와 조건식(1부)
+  * 의존 곱과 의존 제거자(5장)
+*
+  * 함수 타입
+  * $`A \to B` (공역이 인자를 언급할 수 없음)
+  * $`\Pi x{:}A.\,B` (`E.pi A B`, 공역이 `#0`을 바인딩)
+*
+  * 적용 결과 타입
+  * 고정된 정적 공역 $`B`
+  * 인자를 치환한 공역 $`B[a/x]` (`inst B a`)
+*
+  * 분기 구문
+  * $`\mathsf{if}\ c\ \mathsf{then}\ t\ \mathsf{else}\ e` (단일 공유 타입 $`A`)
+  * $`\mathsf{case}\ q\ \mathsf{return}\ z.P\ \cdots` (`E.elim P q t e`)
+*
+  * 가지별 의무
+  * $`t : A` 및 $`e : A`
+  * $`t : P[\mathsf{true}/z]` 및 $`e : P[\mathsf{false}/z]`
+:::
+
 # 5.4 판독기의 타입 유도
 %%%
 tag := "ch05-v2-s4"
@@ -111,6 +174,8 @@ number := false
 *정리 5.3 (판독기의 타입).* 모든 문맥 $`\Gamma`와 모든 항 $`q`에 대해, $`\Gamma\vdash q:\mathsf{Bool}`이면 $`\Gamma\vdash\mathsf{read}\ q:T(q)`이다.
 
 이 진술에는 $`\Gamma`에 대한 전제가 없다. 변수 규칙은 문맥에서 타입을 찾지만 문맥 전체가 적형인지는 확인하지 않는다. 적형성은 4장의 별도 판단 `WF`가 판단한다. 따라서 이 정리는 모든 문맥에서 성립하고, 특히 적형 문맥에서 성립한다. 유도가 우리가 뜻하는 프로그램을 설명하는 것은 적형 문맥에서뿐이다.
+
+*증명 전략.* 네 단계로 아래에서 위로 유도를 조립한다. (1) 곱 $`\Pi b{:}\mathsf{Bool}.\,T(b) : \mathsf{U}_0`을 형성하고, (2) `Has.conv`로 각 가지를 특수화된 모티브 $`T(\mathsf{true})`와 $`T(\mathsf{false})`에 맞추며, (3) `Bool-Elim`으로 `case` 본문에 타입을 준 뒤, (4) `Π-Intro`로 묶고 `Π-Elim`으로 $`q`에서 인스턴스화한다.
 
 *증명.* (1) 타입. $`\Gamma,b{:}\mathsf{Bool}`에서 변수 규칙으로 $`b:\mathsf{Bool}`이고, 정리 4.3으로 $`T(b):\mathsf{U}_0`이다. $`\mathsf{Bool}:\mathsf{U}_0`이므로 Π-Form에서 $`\Gamma\vdash\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_{\max(0,0)}=\mathsf{U}_0`을 얻는다.
 
@@ -125,6 +190,10 @@ $$`\dfrac{\Gamma,b{:}\mathsf{Bool},z{:}\mathsf{Bool}\vdash T(z):\mathsf{U}_0\qqu
 $$`\dfrac{\dfrac{\Gamma\vdash\Pi b{:}\mathsf{Bool}.\,T(b):\mathsf{U}_0\qquad\Gamma,b{:}\mathsf{Bool}\vdash\mathsf{body}:T(b)}{\Gamma\vdash\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b)}\;\Pi\textsf{-Intro}\qquad\Gamma\vdash q:\mathsf{Bool}}{\Gamma\vdash\mathsf{read}\ q:T(q)}\;\Pi\textsf{-Elim}`
 
 이 정리로 각 호출자가 할 수 있는 일이 정해진다. 변환을 거치면 $`\mathsf{read}\ \mathsf{true}:T(\mathsf{true})`는 $`\mathsf{read}\ \mathsf{true}:\mathsf{Bool}`이 되고, $`\mathsf{read}\ \mathsf{false}:T(\mathsf{false})`는 $`\mathsf{read}\ \mathsf{false}:\mathsf{Bool}\to\mathsf{Bool}`가 된다. 후자에는 Π-Elim으로 $`\mathsf{true}`를 적용할 수 있다. 입력선에서는 $`T(m)\equiv T(\mathsf{true})\equiv\mathsf{Bool}`이므로 $`\mathsf{read}\ m`의 타입은 $`\mathsf{Bool}`이다. 이 타입을 유도하는 데는 아무것도 실행하지 않는다. $`\mathsf{read}\ m`을 실행하면 App-Arg가 $`m`을 먼저 줄인다(연습 5.1). 문맥의 변수 $`c{:}\mathsf{Bool}`에 대해서는 $`\mathsf{read}\ c:T(c)`까지만 얻는다. 조건이 변수이면 조건식의 두 계산식 어느 것도 적용되지 않기 때문이다. 응답의 타입은 모드를 아는 만큼만 알려진다.
+
+:::figureDiagram "ch05-pi-reader"
+의존 곱 타입 `read : Π(b : Bool), T(b)`는 인자가 `true`이면 공역 `T(b)`를 `Bool`로, `false`이면 `Bool → Bool`로 특수화하고, 변수 `c`에서는 열린 타입 `T(c)`로 유지한다.
+:::
 
 # 5.5 Lean 인코딩
 %%%
@@ -388,6 +457,8 @@ end BadApp
 
 이 보조정리는 동시 치환에 관한 진술의 특수한 경우이고, 동시 치환에 관한 진술은 귀납이 통한다. 치환 $`\sigma`는 각 인덱스 $`\#i`를 식 $`\sigma(i)`로 보내고, $`t[\sigma]`는 그 작용이다. $`\Gamma`의 모든 가정 $`\#i:C`에 대해 $`\Delta\vdash\sigma(i):C[\sigma]`이면 “$`\sigma`가 $`\Gamma`를 $`\Delta`로 보낸다”고 한다. 일반적인 진술은 이렇다. $`\Gamma\vdash t:S`이고 $`\sigma`가 $`\Gamma`를 $`\Delta`로 보내면 $`\Delta\vdash t[\sigma]:S[\sigma]`이다. 보조정리 5.4는 $`\#0`을 $`a`로, $`\#(i+1)`을 $`\#i`로 보내는 치환을 쓴다. 이 치환은 $`\Gamma,x{:}A`를 $`\Gamma`로 보낸다.
 
+*증명 전략.* 타입 유도 $`\Gamma \vdash t : S`에 대한 구조적 귀납법이다. 각 항목의 타입 $`C[\sigma]` 자체도 치환되는 `SubOK Δ σ Γ`를 만족하는 도착 문맥 $`\Delta`와 동시 치환 $`\sigma` 전체에 대해 보편 양화하고, 바인더 아래에서는 `SubOK.lift`를, `Π-Elim`과 `Bool-Elim`에서는 교환 법칙 `sub_inst`를 쓴다.
+
 *증명.* $`\Gamma\vdash t:S`의 유도에 대한 귀납으로, 모든 $`\Delta`와 $`\sigma`에 대해 보인다. 우주, $`\mathsf{Bool}`, 리터럴의 규칙에는 변수가 없다. 조건식은 귀납가정에서 곧바로 나온다.
 
 *경우 var.* $`\sigma`가 $`\Gamma`를 $`\Delta`로 보낸다는 것이 바로 $`\Delta\vdash\sigma(i):S[\sigma]`라는 뜻이다. 여기서 $`S`는 문맥에 저장된 원래 항목이 아니라, 변수 규칙이 문맥 전체에서 읽은 타입이다. $`\Gamma,x{:}A`의 머리에서는 인덱스를 하나씩 올린 $`A`가 나오고, 여기에 $`a`를 넣으면 다시 $`A`가 된다(`inst_ren_succ`). 그래서 보조정리 5.4의 치환은 $`\Gamma,x{:}A`를 $`\Gamma`로 보낸다.
@@ -411,6 +482,12 @@ example :
     Has [] (.app read (.lit false)) (T (.lit false)) :=
   Has.inst .lit (readerAt (Γ := [.bool]) (.var .here))
 ```
+
+:::disclosure
+Lean 4 형식화 · `Dep.Has.subst`
+
+공유 메타이론 모듈 `DTBook.Lang.DepMeta`가 들어 올린 동시 치환 아래에서의 의존 타입 보존(`Has.subst`)을 증명하고, 단일 인자 치환(`Has.inst`)과 가족 인스턴스화(`Has.inst_type`)를 유도한다. [전체 증명 보기](lean/DepMeta.html#Has.subst).
+:::
 
 두 번째 예는 $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ c:T(c)`에 $`\mathsf{false}`를 넣는다. 같은 치환을 지름길의 판단 $`c{:}\mathsf{Bool}\vdash\mathsf{read}\ \mathsf{true}:T(c)`에 적용하면 $`\mathsf{read}\ \mathsf{true}:T(\mathsf{false})`가 나온다. 이 타입이 있으면 예 5.3의 막힌 호출을 다시 만들 수 있다. 보조정리의 잘못은 아니다. 그 전제가 지름길에서 왔기 때문이다. 올바른 규칙이 그런 전제를 유도하지 않는다는 것은 부정 명제이고, 이 장에서는 증명하지 않는다. 5.9절의 부정 명제처럼 변환의 합류성이 필요하다(5.10절).
 
@@ -577,6 +654,18 @@ end Dep
 3장의 안전성 정리는 1부의 단순한 조각에서만 성립한다. 4장의 매장(embedding)은 1부의 유도를 이 언어로 옮길 뿐, 이 언어에서만 타입이 붙는 $`\mathsf{read}` 같은 프로그램에 그 정리를 옮겨 주지 않는다.
 
 곱은 타입에 대한 양화도 한다. 다형 항등 함수의 타입 $`\Pi X{:}\mathsf{U}_0.\,X\to X`는 정의역도 그 우주의 원소이므로 $`\mathsf{U}_1`에 속한다. 반면 System F의 $`\forall X.\,X\to X`는 비술어적(impredicative)이어서, 양화하는 타입들과 같은 종류의 타입이다. 비교는 Pierce의 _Types and Programming Languages_ 23장과 Aspinall·Hofmann의 “Dependent Types”(_Advanced Topics in Types and Programming Languages_)를 보라.
+
+::::proofExercise
+*칠판 연습 5.1 (의존 역전이 변환을 남기는 이유).* `Dep.Has`에서 $`\Gamma \vdash \lambda x.\,b : \Pi x{:}A.\,B`가 성립한다고 하자. 한 단계 경우 분석(`cases`)만으로 곧바로 $`\Gamma, x{:}A \vdash b : B`를 결론지을 수 없는 이유를 설명하고, `Has.lam_inv`가 실제로 돌려주는 결론과 11장에서 증명할 빠진 메타정리를 짚어라.
+
+:::disclosure
+증명 개요
+
+1. `Has Γ (.lam b) (.pi A B)`의 유도는 반드시 `Has.lam`으로 끝날 필요가 없으며, 중간 변환 가능한 식들을 거치는 임의 개수의 `Has.conv` 단계로 끝날 수 있다.
+2. `Has.lam_inv`의 귀납은 그 변환 사슬을 모아 `Conv (.pi A' B') (.pi A B)`와 `Has (A' :: Γ) b B'`를 만족하는 증인 $`A', B'`를 돌려준다.
+3. `Has (A' :: Γ) b B'`에서 `Has (A :: Γ) b B`로 넘어가려면 *Π 단사성*($`\Pi x{:}A'.\,B' \equiv \Pi x{:}A.\,B \implies A' \equiv A \land B' \equiv B`)과 문맥 변환 보조정리가 필요하며, 둘 다 11장에서 합류성으로 증명한다.
+:::
+::::
 
 # 5.11 이 장에서 새로 소개한 Lean 구성 요소
 %%%

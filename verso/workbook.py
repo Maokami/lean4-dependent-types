@@ -175,7 +175,7 @@ def present():
     return [n for n in CHAPTERS if (BOOK / f'Ch{n:02}.lean').exists() and n not in sheet_chapters()]
 
 
-def write_starters(site, chapters=None):
+def write_starters(site, chapters=None, revision='local'):
     out = site / 'lean'
     out.mkdir(exist_ok=True)
     rows = []
@@ -185,7 +185,7 @@ def write_starters(site, chapters=None):
         rows.append(f'<li><a href="{name}" download>{escape(name)}</a> · Chapter {n}: {escape(parse(n).title)}</li>')
     if chapters is None:
         from sheets import KINDS, published_name, sheet_chapters, write_sheets
-        write_sheets(site)
+        write_sheets(site, revision=revision)
         for n in sheet_chapters():
             for kind in KINDS:
                 name = published_name(n, kind)

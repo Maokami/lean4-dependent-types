@@ -1,5 +1,5 @@
--- English SHA-256: 501c18fde768eca36125ade66a16673ddb29d7602d6a27f73b29e8dda69f859d
--- Terminology SHA-256: efe3a837268e318432c0e500e7f89d79b8be1a4d80f450c9a111bbe6b263e0a8
+-- English SHA-256: 43d73c5666d4f5e8031799974c7f15afcdd5ef0141c8c2ed25bc58f3a1f1a4bb
+-- Terminology SHA-256: c416611eb7c990307b59ffd3ec9c9bf62b1d024b1b8a2d714743c1551fd6465f
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Lang.DepMeta
@@ -23,6 +23,34 @@ number := false
 :::
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) · [DTBook.Demo.Ch04](lean/Ch04.html) (매장) · [전체 Lean 소스](lean/index.html)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 핵심 의미
+  * 첫 등장
+*
+  * [우주](glossary/index.html#term-universe)
+  * $`\mathsf{U}_i`
+  * Girard 역설을 막기 위해 $`\mathsf{U}_0 : \mathsf{U}_1 : \mathsf{U}_2 : \cdots` 계층으로 나눈 타입들의 타입
+  * [§4.3](chapter-04/index.html#ch04-v2-s3)
+*
+  * [적형 문맥](glossary/index.html#term-well-formed-context)
+  * `WF Γ`
+  * 선언된 각 타입이 앞선 가정들의 문맥에서 어떤 우주에 속하는 타입인 문맥
+  * [§4.3](chapter-04/index.html#ch04-v2-s3)
+*
+  * [변환](glossary/index.html#term-conversion)
+  * $`A \equiv B`
+  * 계산 등식, 합동, 동치 관계로 생성되는 타입과 항의 정의적 동치 관계
+  * [§4.4](chapter-04/index.html#ch04-v2-s4)
+*
+  * [매장](glossary/index.html#term-embedding)
+  * `embed`
+  * 1부의 모든 단순 타입 유도를 2부의 통합 의존 언어로 보존해 옮기는 번역
+  * [§4.7](chapter-04/index.html#ch04-v2-s7)
+:::
 
 신호 판독기는 입력 모드를 계산해 응답의 타입을 고를 수 있을까? 두 모드의 응답은 불 값과 함수다. 항과 타입을 한 문법에 넣고 우주로 타입을 분류한 뒤, 변환으로 계산 전후의 타입을 비교한다.
 
@@ -224,6 +252,20 @@ $$`\dfrac{\Gamma\vdash t:A\qquad A\equiv B\qquad\Gamma\vdash B:\mathsf{U}_i}{\Ga
 
 Conv 규칙은 이렇게 읽는다. (1) $`t`가 $`A`의 원소이고 (2) $`A`와 $`B`가 계산으로 같고 (3) $`B`가 타입이면, $`t`는 $`B`의 원소다. 전제 (3)이 필요한 것은 변환이 어느 식이 타입인지 모르기 때문이다. If-True를 거꾸로 읽으면 $`\mathsf{Bool}\equiv\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`이다. 전제 (3)이 없으면 Conv는 $`\vdash\mathsf{true}:\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`를 주는데, 오른쪽은 타입이 아니다. 이 식을 형성하려면 If 규칙은 리터럴 $`\mathsf{true}`가 $`\mathsf{Bool}`과 같은 레벨의 타입이기를 요구한다. 9장은 기대 타입의 분류를 잊은 검사기에서 이 식을 다시 만난다. Mimram의 §8.1.7은 변환에 타입을 붙여 $`\Gamma\vdash A=B:\mathsf{Type}`로 쓰므로 이 전제가 필요 없다.
 
+:::annotatedFormula
+타입 변환 규칙(Conv)의 구조 해부
+
+$$`\dfrac{\overbrace{\Gamma \vdash t : A}^{\text{1. source typing}} \qquad \overbrace{A \equiv B}^{\text{2. definitional conversion}} \qquad \overbrace{\Gamma \vdash B : \mathsf{U}_i}^{\text{3. target universe guard}}}{\Gamma \vdash t : B}\;\textsf{Conv}`
+
+* *1. 출발 타입 유도:* 문맥 $`\Gamma`에서 항 $`t`가 이미 출발 타입 $`A`에 속함을 보인다.
+* *2. 대칭적 계산 다리:* 타입 내부 어디서나 양방향 계산을 허용하는 `Conv A B`로 $`A`와 $`B`를 잇는다.
+* *3. 도착 우주 검증:* $`\Gamma \vdash B : \mathsf{U}_i`를 확인해 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`처럼 타입이 아닌 식으로 $`t`가 넘어가는 일을 차단한다.
+:::
+
+:::figureDiagram "ch04-universe-conv"
+계층화된 우주 `U₀ : U₁ : U₂`가 타입 식을 분류하고, `Has.conv`는 도착 식이 적법한 타입임을 확인한 뒤에만 `T(m) ≡ Bool`을 이어 준다.
+:::
+
 2부의 실행도 값 호출이다. 적용과 조건식의 실행 규칙은 1장과 2장의 규칙 그대로다.
 
 $$`\dfrac{f\to_v f'}{f\,a\to_v f'\,a}\;\textsf{App-Fun}\qquad\dfrac{v\ \text{value}\qquad a\to_v a'}{v\,a\to_v v\,a'}\;\textsf{App-Arg}\qquad\dfrac{v\ \text{value}}{(\lambda x.\,b)\,v\to_v b[v/x]}\;\beta`
@@ -245,6 +287,31 @@ example : Steps (E.app flipBit m) (E.lit false) :=
 
 둘째 블록은 2장의 $`\mathsf{flip}\ m\to_v\mathsf{flip}\ \mathsf{true}\to_v\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}\to_v\mathsf{false}`이고, 새 문법에서도 바뀌지 않는다.
 
+*표 4.1 (값 수준 실행 vs 타입 수준 변환).*
+
+:::table +header
+*
+  * 비교 축
+  * 값 수준 실행
+  * 타입 수준 변환
+*
+  * 판단 및 Lean 관계
+  * $`t \to_v u` (`Step t u`)
+  * $`A \equiv B` (`Conv A B`)
+*
+  * 방향성
+  * 왼쪽에서 오른쪽으로 향하는 단방향 계산만 허용
+  * 대칭적 동치 관계(`Refl`, `Sym`, `Trans`)
+*
+  * 계산 위치
+  * 가장 바깥 평가 위치에서만 실행(`λ`나 `Π` 아래 진입 금지)
+  * 모든 생성자와 바인더 아래 전체 합동(`Cong-Π`, `Cong-If`)
+*
+  * 값 전제
+  * β 걸음에 인자의 값 전제(`Value v`) 필요
+  * 임의의 열린 식에 대해 값 전제 없이 β 등식 성립
+:::
+
 # 4.5 응답의 타입 유도하기
 %%%
 tag := "ch04-v2-s5"
@@ -252,6 +319,8 @@ number := false
 %%%
 
 *정리 4.3 (응답 타입의 가족).* $`\Gamma`가 적형이라고 하자. $`\Gamma\vdash b:\mathsf{Bool}`이면 $`\Gamma\vdash T(b):\mathsf{U}_0`이다. 또 $`T(\mathsf{true})\equiv\mathsf{Bool}`이고 $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`이다.
+
+*증명 전략.* 직접 규칙 적용이다. 조건식 타입 규칙을 우주 $`A = \mathsf{U}_0`에서 인스턴스화해 두 가지를 모두 레벨 $`0`의 타입으로 분류한 뒤, 두 계산 등식을 바로 읽어 낸다.
 
 *증명.* 형성은 $`A=\mathsf{U}_0`로 If 규칙을 한 번 쓴 것이다. 전제는 가정 $`\Gamma\vdash b:\mathsf{Bool}`, Bool-Form에 의한 $`\Gamma\vdash\mathsf{Bool}:\mathsf{U}_0`, 그리고 $`\Gamma\vdash\mathsf{Bool}\to\mathsf{Bool}:\mathsf{U}_0`이다. 마지막 전제는 $`\Gamma`와 $`\Gamma,x{:}\mathsf{Bool}`에서 각각 Bool-Form을 쓴 뒤 레벨 $`\max(0,0)=0`에서 Π-Form을 적용해 얻는다. 두 변환은 If-True와 If-False다. $`\square`
 
@@ -491,6 +560,8 @@ example :
 
 둘째 예가 걸림돌이다. 공역의 문맥에서 `#0`의 타입은 $`T(\#1)`이고, 어느 규칙도 $`\mathsf{Bool}`을 주지 않는다. 변환의 사슬로도 줄 수 없다는 것은 부정적 사실 $`T(\#1)\not\equiv\mathsf{Bool}`이라 4.9절이 설명하듯 범위 밖이다. 셋째 예는 올바른 타입을 유도한다. 마지막 예는 모드를 알 때 순진한 트리의 뜻을 보여 준다. $`x`에 $`\mathsf{true}`를 대입하면 받은 응답에 따라 결과 타입이 달라지는 함수의 타입 $`\Pi r{:}T(\mathsf{true}).\,T(r)`가 된다. 이것은 $`T(\mathsf{true})\to T(\mathsf{true})`가 아니다. 이 실수는 타입 검사를 통과하는 곳에서도 다른 뜻이 된다.
 
+*증명 전략.* 1부 타입 유도 `Simple.HasType Γ t A`에 대한 구조적 귀납법이다. 매장에 들어간 모든 단순 타입이 닫혀 있고(`ren Nat.succ (embedTy A) = embedTy A`) 임의의 문맥에서 $`\mathsf{U}_0`에 속한다는 `Simple.Ty` 위의 두 보조 귀납법을 함께 쓴다.
+
 *증명.* $`\Gamma\vdash t:A`의 유도에 대한 귀납이다. 번역된 타입에 관한 두 사실을 계속 쓴다. 둘 다 단순 타입에 대한 귀납으로 증명한다. 번역된 타입은 닫혀 있어서 올려도 바뀌지 않는다. 곧 $`{\uparrow}\ulcorner A\urcorner=\ulcorner A\urcorner`이고 $`\ulcorner A\to B\urcorner=\Pi x{:}\ulcorner A\urcorner.\,\ulcorner B\urcorner`이다. 또 번역된 타입은 모든 문맥에서 레벨 $`0`의 타입이다. $`\mathsf{Bool}`은 Bool-Form으로, 화살표는 레벨 $`\max(0,0)=0`에서 Π-Form으로 얻는다.
 
 *LIT 경우와 IF 경우.* 두 부의 규칙이 같고, 귀납가정이 전제를 준다.
@@ -709,6 +780,18 @@ end Dep
 *이 장을 넘어서.* 이 장에 필요했던 사실 몇은 부정적이다. 4.7절의 $`T(\#1)\not\equiv\mathsf{Bool}`, Conv의 전제 (3)을 위한 ‘$`\mathsf{true}`는 타입이 아니다’, 그리고 $`\mathsf{U}_i\not\equiv\mathsf{U}_{i+1}`이다. 표준 도구는 계산 등식을 왼쪽에서 오른쪽으로 읽은 축약의 합류성(Church–Rosser 성질), 곧 변환 가능한 두 식이 공통의 식으로 계산된다는 성질이다. 우주와 $`\mathsf{Bool}`은 자기 자신으로만, 곱은 곱으로만 계산되므로, 이런 모양의 두 식이 변환 가능하면 바깥 생성자가 같고 두 우주는 레벨도 같다. 앞의 정의역 예처럼 변환 가능한 두 곱이 같은 트리일 필요는 없다. $`T(\#1)`과 $`\mathsf{Bool}`은 계산할 곳이 없고 서로 다르므로 공통의 식으로 계산될 수도 없다. [11장](chapter-11/index.html#ch11-v2-s5)에서는 병렬 환원으로 합류성을 증명한다. 8장의 검사기는 여전히 걸음 한도를 쓰며 “exhausted”를 돌려줄 수 있다.
 
 과제 4.7에서는 실행에 대해 우주를 구분한다. 우주에서 시작하는 실행 걸음은 없으므로 유한 번 실행해서 도달할 수 있는 식은 그 우주뿐이다. 두 우주의 실행 결과가 같다면 레벨도 같아야 한다. 변환에서는 계산 등식을 거꾸로 쓰거나 식 안쪽에 적용할 수 있다. 우주도 그 우주로 줄어드는 조건식과 변환 관계에 있으므로, 실행에 대한 논증만으로는 변환 아래에서 우주를 구분할 수 없다.
+
+::::proofExercise
+*칠판 연습 4.1 (`Has.conv`에 우주 검증 전제가 필요한 이유).* $`\mathsf{Bool} \equiv \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`를 보이는 유도를 구성하고, `Has.conv`에서 셋째 전제 $`\Gamma \vdash B : \mathsf{U}_i`를 빼면 왜 `E.lit true`에 콜론 오른쪽이 타입이 아닌 식을 부여하게 되는지 설명하라.
+
+:::disclosure
+증명 개요
+
+1. `Conv.iteTrue`로 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true} \equiv \mathsf{Bool}`이므로 `Conv.symm`을 적용하면 $`\mathsf{Bool} \equiv \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`를 얻는다.
+2. `Has.lit`로 $`\vdash \mathsf{true} : \mathsf{Bool}`이 성립하므로, 우주 검증이 없는 변환 규칙은 곧바로 $`\vdash \mathsf{true} : \mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true}`를 결론짓는다.
+3. 그러나 `Has.ite`로 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ \mathsf{true} : \mathsf{U}_i`를 형성하려면 두 가지가 같은 우주 $`\mathsf{U}_i`에 속해야 하는데, `E.lit true`의 타입은 $`\mathsf{U}_i`가 아니라 $`\mathsf{Bool}`이다. `Has.conv`의 셋째 전제가 이 비적형 도착 타입을 차단한다.
+:::
+::::
 
 # 4.10 이 장에서 새로 소개한 Lean 구성 요소
 %%%

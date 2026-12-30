@@ -3,13 +3,15 @@ import html
 import os
 import re
 import subprocess
-from passages import address_passages
 from functools import lru_cache
 from pathlib import Path
 
+from passages import address_passages
 from translation import CHAPTERS
 
 ROOT = Path(__file__).resolve().parent
+ALL_UNITS = tuple(CHAPTERS)
+
 # (first, last, Korean label, English label)
 PARTS = (
     (1, 3, '1부 · 실행과 타입', 'Part 1 · Execution and Types'),
@@ -17,6 +19,28 @@ PARTS = (
     (8, 9, '3부 · 타입 검사기', 'Part 3 · A Type Checker'),
     (10, 11, '4부 · 귀납과 안전성', 'Part 4 · Induction and Safety'),
 )
+PART_INTROS = (
+    (1, 'part-1', 'Part1Intro', 'Part 1 · A Simple Language and Its Safety', '1부 · 단순 언어와 타입 안전성'),
+    (2, 'part-2', 'Part2Intro', 'Part 2 · Dependent Types', '2부 · 의존 타입'),
+    (3, 'part-3', 'Part3Intro', 'Part 3 · A Verified Bidirectional Type Checker', '3부 · 검증된 양방향 타입 검사기'),
+    (4, 'part-4', 'Part4Intro', 'Part 4 · Induction, Confluence, and Execution Safety', '4부 · 귀납법, 합류성, 실행 안전성'),
+)
+PART_INTRO_BY_PART = {
+    part: (slug, module, en_title, ko_title)
+    for part, slug, module, en_title, ko_title in PART_INTROS
+}
+PART_INTRO_BY_SLUG = {
+    slug: (part, module, en_title, ko_title)
+    for part, slug, module, en_title, ko_title in PART_INTROS
+}
+REFERENCE_CARDS = (
+    ('glossary', 'Glossary', 'Glossary', '영한 용어집'),
+    ('sources', 'Sources', 'Sources and Licences', '출처와 라이선스'),
+)
+REFERENCE_CARD_BY_SLUG = {
+    slug: (module, en_title, ko_title)
+    for slug, module, en_title, ko_title in REFERENCE_CARDS
+}
 # First-edition chapters 12-21 have no page in this edition. Their addresses lead to a notice that
 # names the chapter that took over the material (docs/curriculum-redesign.ko.md, migration table)
 # and links the first edition's source. Chapters 1-9 are reused by the second edition.
@@ -34,14 +58,47 @@ FIRST_EDITION_MOVED = {
     21: ('Supplement: Values and Their Types', '보충: 값과 타입', 1),
 }
 REFERENCES = (
-    ("glossary", "Glossary"),
-    ("sources", "Sources and licences"),
+    ('glossary', 'Glossary'),
+    ('sources', 'Sources and licences'),
+    ('contributions', 'Reader contributions'),
 )
-KOREAN_REFERENCES = {'glossary': '영한 용어집', 'sources': '원서와 이용 조건'}
+KOREAN_REFERENCES = {
+    'glossary': '영한 용어집',
+    'sources': '출처와 라이선스',
+    'contributions': '독자 기여',
+}
 assert [n for first, last, *_ in PARTS for n in range(first, last + 1)] == list(CHAPTERS)
 
-
 DOC = re.compile(r'^#doc \(Manual\) "([^"]+)" =>\n%%%\n(.*?)\n%%%', re.M | re.S)
+REFERENCE_BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
+
+
+def is_appendix(_unit):
+    return False
+
+
+def is_part_intro(unit):
+    return isinstance(unit, str) and unit in PART_INTRO_BY_SLUG
+
+
+def unit_module(unit):
+    return f'Ch{int(unit):02}'
+
+
+def unit_tag(unit):
+    return f'ch{int(unit):02}'
+
+
+def unit_slug(unit):
+    return f'chapter-{int(unit):02}'
+
+
+def unit_label_en(unit):
+    return f'Chapter {int(unit)}'
+
+
+def unit_label_ko(unit):
+    return f'{int(unit)}장'
 
 
 @lru_cache(maxsize=None)
@@ -66,15 +123,30 @@ def render(main, output, modules=None):
 
 
 def units(available=None):
+    if isinstance(available, bool):
+        available = None
     for first, last, korean, english in PARTS:
         chapters = [n for n in range(first, last + 1) if available is None or n in available]
         if chapters:
             yield first, last, korean, english, chapters
 
 
+def reading_order(groups, include_intros=True):
+    order = []
+    for first, *_rest, chapters in groups:
+        part_no = next((idx for idx, (p_first, *_) in enumerate(PARTS, 1) if p_first == first), None)
+        intro = PART_INTRO_BY_PART.get(part_no) if include_intros and part_no else None
+        if intro:
+            order.append(intro[0])
+        order.extend(chapters)
+    return order
+
+
 @lru_cache(maxsize=None)
-def chapter_slug(n):
-    source = (ROOT / 'DTBook' / f'Ch{n:02}.lean').read_text()
+def chapter_slug(n, ko=False):
+    if ko:
+        return unit_slug(n)
+    source = (ROOT / 'DTBook' / f'Ch{int(n):02}.lean').read_text()
     return re.search(r'^file := "([^"]+)"$', source, re.M)[1]
 
 
@@ -98,59 +170,142 @@ def chapter_number(n, ko=False):
     return f'{n}.'
 
 
-def chapter_link(n):
-    return f'{chapter_slug(n)}/index.html'
+def chapter_link(n, ko=False):
+    if is_part_intro(n):
+        return f'{n}/index.html'
+    return f'{chapter_slug(n, ko)}/index.html'
 
 
 def reader_buttons(page, current, order, names, translated=(), ko=False):
-    position = order.index(current) if current is not None else -1
-    buttons = []
+    position = order.index(current) if current is not None and current in order else -1
+    top_buttons = []
+    pager_buttons = []
+    if position == 0 and (is_part_intro(current) or current == 1):
+        home_href = 'ko/index.html' if ko else 'index.html'
+        home_label = book_titles(ko)[1]
+        top_buttons.append(
+            f'<a class="local-button active" rel="prev" href="{home_href}">'
+            f'<span class="arrow">←</span><span class="where">{html.escape(home_label)}</span></a>'
+        )
+        direction = '이전' if ko else 'Previous'
+        pager_buttons.append(
+            f'<a class="local-button active" rel="prev" href="{home_href}">'
+            f'<span class="pager-direction">← {direction}</span>'
+            f'<span class="where">{html.escape(home_label)}</span></a>'
+        )
     for rel, offset in [('prev', -1), ('next', 1)]:
         j = position + offset
         if 0 <= j < len(order):
             n = order[j]
-            where = f'<span class="where">{chapter_number(n, ko)} {html.escape(names[n])}</span>'
+            label = html.escape(names[n]) if is_part_intro(n) else f'{chapter_number(n, ko)} {html.escape(names[n])}'
+            where = f'<span class="where">{label}</span>'
             arrow = '<span class="arrow">←</span>' if offset < 0 else '<span class="arrow">→</span>'
             body = arrow + where if offset < 0 else where + arrow
             target = ('ko/' if n in translated else '') + chapter_link(n)
-            buttons.append(f'<a class="local-button active" rel="{rel}" href="{target}">{body}</a>')
-    return re.sub(r'<nav class="prev-next-buttons">.*?</nav>',
-                  lambda _: '<nav class="prev-next-buttons">' + ''.join(buttons) + '</nav>',
-                  page, flags=re.S)
+            top_buttons.append(f'<a class="local-button active" rel="{rel}" href="{target}">{body}</a>')
+            dir_text = ('← 이전' if offset < 0 else '다음 →') if ko else ('← Previous' if offset < 0 else 'Next →')
+            pager_buttons.append(
+                f'<a class="local-button active" rel="{rel}" href="{target}">'
+                f'<span class="pager-direction">{dir_text}</span>'
+                f'<span class="where">{label}</span></a>'
+            )
+
+    nav_matches = list(re.finditer(r'<nav class="prev-next-buttons(?:\s+chapter-pager)?">.*?</nav>', page, flags=re.S))
+    if not nav_matches:
+        return page
+    if len(nav_matches) == 1:
+        start, end = nav_matches[0].span()
+        return page[:start] + '<nav class="prev-next-buttons">' + ''.join(top_buttons) + '</nav>' + page[end:]
+    first_nav, last_nav = nav_matches[0], nav_matches[-1]
+    return (
+        page[:first_nav.start()]
+        + '<nav class="prev-next-buttons">' + ''.join(top_buttons) + '</nav>'
+        + page[first_nav.end():last_nav.start()]
+        + '<nav class="prev-next-buttons chapter-pager">' + ''.join(pager_buttons) + '</nav>'
+        + page[last_nav.end():]
+    )
 
 
-def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None):
+def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None, korean_refs=None):
     blocks = []
+    has_intros = any(slug in names for _, slug, *_ in PART_INTROS)
     for first, _, korean, label, chapters in groups:
+        part_no = next((idx for idx, (p_first, *_) in enumerate(PARTS, 1) if p_first == first), None)
         if korean_rows is not None:
             label = korean
         rows = []
+        intro = PART_INTRO_BY_PART.get(part_no) if has_intros and part_no else None
+        if intro:
+            intro_slug, _, intro_en, intro_ko = intro
+            active = ' aria-current="page"' if current == intro_slug else ''
+            if korean_rows is not None:
+                intro_href = (
+                    f'ko/{intro_slug}/index.html'
+                    if (korean_refs is None or intro_slug in korean_refs)
+                    else f'{intro_slug}/index.html'
+                )
+                rows.append(
+                    f'<li class="toc-intro"><a{active} href="{intro_href}">'
+                    f'<span class="meeting-no">길잡이</span>'
+                    f'<span class="toc-entry-title" lang="ko">{html.escape(names.get(intro_slug, intro_ko))}</span></a></li>'
+                )
+            else:
+                rows.append(
+                    f'<li class="toc-intro"><a{active} href="{intro_slug}/index.html">'
+                    f'<span class="meeting-no">Overview</span>'
+                    f'<span class="toc-entry-title">{html.escape(names.get(intro_slug, intro_en))}</span></a></li>'
+                )
         for n in chapters:
+            active = ' aria-current="page"' if current == n else ''
             if korean_rows is not None:
                 target = '' if sidebar else f' id="ch{n:02}"'
-                row = korean_rows[n]
-                if sidebar and '</a> · ' in row:
-                    row = row.split('</a>', 1)[0] + ' <small lang="en" aria-label="영어 원문">EN</small></a>'
-                if n == current:
-                    row = row.replace('<a ', '<a aria-current="page" ', 1)
-                rows.append(f'<li{target}>{row}</li>')
+                row_data = korean_rows[n]
+                if isinstance(row_data, tuple):
+                    href, language, title, status_chip = row_data
+                    badge = ''
+                    if status_chip:
+                        if sidebar:
+                            badge = '<small class="toc-lang-badge" lang="en" aria-label="영어 원문">EN</small>'
+                        else:
+                            badge = f'<span class="toc-status">{html.escape(status_chip)}</span>'
+                    rows.append(
+                        f'<li{target}><a{active} href="{href}">'
+                        f'<span class="chapter-no">{chapter_label(n, True)}</span>'
+                        f'<span class="toc-entry-title" lang="{language}">{html.escape(title)}</span>'
+                        f'{badge}</a></li>'
+                    )
+                else:
+                    row = row_data
+                    if sidebar and '</a> · ' in row:
+                        row = row.split('</a>', 1)[0] + ' <small lang="en" aria-label="영어 원문">EN</small></a>'
+                    if n == current:
+                        row = row.replace('<a ', '<a aria-current="page" ', 1)
+                    rows.append(f'<li{target}>{row}</li>')
                 continue
-            active = ' aria-current="page"' if current == n else ''
-            rows.append(f'<li><a{active} href="{chapter_link(n)}"><span class="chapter-no">{chapter_label(n)}</span>'
-                        f' · {html.escape(names[n])}</a></li>')
+            rows.append(
+                f'<li><a{active} href="{chapter_link(n)}">'
+                f'<span class="chapter-no">{chapter_label(n)}</span>'
+                f'<span class="toc-entry-title">{html.escape(names[n])}</span></a></li>'
+            )
         listing = '<ul>' + ''.join(rows) + '</ul>'
         if sidebar:
-            opened = ' open' if current in chapters else ''
+            opened = ' open' if (current in chapters or (intro and current == intro[0])) else ''
             blocks.append(f'<details{opened}><summary>{label}</summary>{listing}</details>')
         else:
             blocks.append(f'<section><h3>{label}</h3>{listing}</section>')
     ref_title = '참조 자료' if korean_rows is not None else 'Reference materials'
     links = []
     for slug, label in REFERENCES:
+        href = f'{slug}/index.html'
         if korean_rows is not None:
             label = KOREAN_REFERENCES[slug]
+            if korean_refs is None or slug in korean_refs:
+                href = f'ko/{slug}/index.html'
         active = ' aria-current="page"' if slug == reference else ''
-        links.append(f'<li><a{active} href="{slug}/index.html">{label}</a></li>')
+        links.append(
+            f'<li><a{active} href="{href}">'
+            f'<span class="toc-entry-title">{label}</span></a></li>'
+        )
     listing = '<ul>' + ''.join(links) + '</ul>'
     if sidebar:
         opened = ' open' if reference else ''
@@ -160,39 +315,82 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
     return '<div class="course-toc">' + ''.join(blocks) + '</div>'
 
 
+def address_reference_blocks(page, slug):
+    if '<main>' not in page or '<section>' not in page:
+        return page
+    start = page.index('<section>', page.index('<main>'))
+    end = page.rindex('</section>', start, page.index('</main>', start)) + len('</section>')
+    count = 0
+
+    def tag_block(match):
+        nonlocal count
+        count += 1
+        attrs = match['attrs']
+        if 'id=' not in attrs:
+            attrs = f'{attrs} id="{slug}-p-{count}"'
+        if slug.startswith('part-') and 'data-passage' not in attrs:
+            attrs = f'{attrs} data-passage'
+        return f'<{match["tag"]}{attrs}>{match["body"]}</{match["tag"]}>'
+
+    body = REFERENCE_BLOCK.sub(tag_block, page[start:end])
+    return page[:start] + body + page[end:]
+
+
 def update_pages(site):
     names = titles()
+    has_intros = all((site / slug / 'index.html').is_file() for _, slug, *_ in PART_INTROS)
+    if has_intros:
+        for _, slug, _, en_title, _ in PART_INTROS:
+            names[slug] = en_title
     groups = list(units(names))
-    order = [n for *_, chapters in groups for n in chapters]
-    by_slug = {chapter_slug(n): n for n in order}
-    for p in [site/'index.html', *site.glob('*/index.html')]:
+    order = reading_order(groups, include_intros=has_intros)
+    chapter_units = [n for *_, chapters in groups for n in chapters]
+    by_slug = {chapter_slug(n): n for n in chapter_units}
+    for p in [site / 'index.html', *site.glob('*/index.html')]:
         s = p.read_text()
         if 'split-toc book' not in s:
             continue
         ch = by_slug.get(p.parent.name)
-        tag = f'ch{ch:02}' if ch else p.parent.name
-        if ch or any(tag == slug for slug, _ in REFERENCES):
-            # Some Verso releases link to the part tag but leave its own page heading untagged.
+        part_intro = p.parent.name if (has_intros and is_part_intro(p.parent.name)) else None
+        current = ch if ch is not None else part_intro
+        tag = f'ch{ch:02}' if ch is not None else p.parent.name
+        if current is not None or any(tag == slug for slug, _ in REFERENCES):
             s = re.sub(r'(<section>\s*)<h1>', rf'\1<h1 id="{tag}">', s, count=1)
         reference = tag if tag in dict(REFERENCES) else None
-        # Verso uses a heading div for some releases, so anchor on this book's first table.
         pattern = r'(<div class="split-toc book">(?:(?!<table>).)*?)<table>.*?</table>'
-        s, k = re.subn(pattern, lambda m: m[1]+course_nav(groups,names,ch,True,reference),s,count=1,flags=re.S)
-        if k != 1: raise ValueError(f'Book navigation missing in {p}')
-        if p == site/'index.html':
-            s, k = re.subn(r'<ol class="section-toc">.*?</ol>',lambda m: course_nav(groups,names,ch,False),s,count=1,flags=re.S)
-            if k != 1: raise ValueError(f'Root navigation missing in {p}')
-        if ch or p == site/'index.html':
-            s = reader_buttons(s, ch, order, names)
-        if ch:
-            # Keep the heading links for the current chapter first in keyboard and visual order.
+        s, k = re.subn(
+            pattern,
+            lambda m: m[1] + course_nav(groups, names, current, True, reference),
+            s,
+            count=1,
+            flags=re.S,
+        )
+        if k != 1:
+            raise ValueError(f'Book navigation missing in {p}')
+        if p == site / 'index.html':
+            s, k = re.subn(
+                r'<ol class="section-toc">.*?</ol>',
+                lambda m: course_nav(groups, names, current, False),
+                s,
+                count=1,
+                flags=re.S,
+            )
+            if k != 1:
+                raise ValueError(f'Root navigation missing in {p}')
+        if current is not None or p == site / 'index.html':
+            s = reader_buttons(s, current, order, names)
+        if current is not None:
             book = r'(<div class="split-toc book">.*?<div class="course-toc">.*?</div>\s*</div>)'
             outline = r'(\s*<div class="split-toc">.*?</table>\s*</div>)'
             s, count = re.subn(book + outline, r'\2\1', s, count=1, flags=re.S)
             if count != 1:
                 raise ValueError(f'Chapter outline missing in {p}')
+        if ch is not None:
             s = address_passages(s)
-        p.write_text(s.replace('<html>', '<html lang="en">', 1))
+        elif part_intro is not None or reference in REFERENCE_CARD_BY_SLUG:
+            s = address_reference_blocks(s, part_intro or reference)
+        unit_attr = f' data-unit-slug="{part_intro or reference}"' if (part_intro or reference) else ''
+        p.write_text(s.replace('<html>', f'<html lang="en"{unit_attr}>', 1))
 
 
 def legacy_chapter_notice(n, ko=False):

@@ -23,6 +23,34 @@ number := false
 
 *Lean 4* · [DTBook.Lang.Dep](lean/Dep.html) (`Packet` and pair rules) · [DTBook.Demo.Ch06](lean/Ch06.html) · [All Lean sources](lean/index.html)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [dependent pair](glossary/index.html#term-dependent-pair)
+  * $`\Sigma x{:}A.\,B`
+  * Pair type whose second component's type $`B[a/x]` depends on the first component $`a : A`
+  * [§6.2](chapter-06/index.html#ch06-v2-s2)
+*
+  * [projection](glossary/index.html#term-projection)
+  * `fst p`, `snd p`
+  * Operations extracting the stored tag and the tag-dependent payload of a dependent pair
+  * [§6.1](chapter-06/index.html#ch06-v2-s1)
+*
+  * [motive](glossary/index.html#term-motive)
+  * $`z.(T(z)\to\mathsf{Bool})`
+  * Return-type family indexing the consumer's branch handler by the projected tag `fst p`
+  * [§6.1](chapter-06/index.html#ch06-v2-s1)
+*
+  * [conversion](glossary/index.html#term-conversion)
+  * `Conv.fstPair`
+  * Projection computation equation simplifying `T(fst ⟨a, v⟩)` to `T(a)` inside types
+  * [§6.3](chapter-06/index.html#ch06-v2-s3)
+:::
+
 Where does a reply’s type come from after it has been stored? A packet keeps the original mode with the reply, so its first projection tells us how to read the second. We will derive a consumer that uses both projections to produce a Boolean.
 
 # 6.1 Replies Without Their Mode
@@ -93,6 +121,47 @@ The projection of a pair computes, and so does its type. If $`\langle a,v\rangle
 
 *Example 6.3.* Take the packet $`\langle\mathsf{false},\mathsf{flip}\rangle`. Σ-Snd gives $`\mathsf{snd}\ \langle\mathsf{false},\mathsf{flip}\rangle` the type $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)`. Congruence of the conditional with the equation for $`\mathsf{fst}` gives $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)\equiv T(\mathsf{false})`, and Theorem 4.3 gives $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`, a type in $`\mathsf{U}_0`. So the second component of the packet can be applied to the signal $`\mathsf{true}`, although the expression $`\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle` is not a literal. The conversion is used inside a type, never by execution.
 
+*Worked trace: projection substitution in de Bruijn syntax.* To see how self-referential projection typing works mechanically, trace `inst (T (.var 0)) (.fst p)` in two settings. Inside `Packet = .sigma .bool (T (.var 0))`, the family `B = T (.var 0)` is `.ite (.var 0) .bool (arr .bool .bool)`, whose `#0` refers to the pair's bound tag variable. First, in the open context `Packet :: Γ` where the variable `p` is `.var 0`, `Has.snd` computes `inst (T (.var 0)) (.fst (.var 0))`: simultaneous substitution replaces `#0` in the condition with `.fst (.var 0)` and leaves the closed branches `.bool` and `arr .bool .bool` unchanged, returning the open syntax tree `T (.fst (.var 0))`. Second, on the concrete pair `p = .pair (.lit false) flipBit` of Example 6.3, `Has.snd` still does *not* reduce the projection during rule application—it returns the unreduced substitution `T (.fst (.pair (.lit false) flipBit))`, and two explicit conversion steps (`Conv.ite .fstPair .refl .refl` followed by `T_false`) simplify that type to `arr .bool .bool`.
+
+:::annotatedFormula
+Anatomy of Dependent Pair Introduction and Second Projection
+
+$$`\dfrac{\Gamma \vdash \Sigma x{:}A.\,B : \mathsf{U}_i \quad \overbrace{\Gamma \vdash a : A}^{\text{1. stored tag}} \quad \overbrace{\Gamma \vdash v : B[a/x]}^{\text{2. tag-specialized payload}}}{\Gamma \vdash \langle a, v \rangle : \Sigma x{:}A.\,B}\;\Sigma\textsf{-Intro} \qquad \dfrac{\Gamma \vdash p : \Sigma x{:}A.\,B}{\Gamma \vdash \mathsf{snd}\ p : \underbrace{B[\mathsf{fst}\ p/x]}_{\text{3. self-referential projection}}}\;\Sigma\textsf{-Snd}`
+
+* *1 & 2. Tied introduction:* Pack the tag $`a : A` together with a payload $`v` checked against `inst B a` ($`B[a/x]`), locking the payload's type to its stored tag.
+* *3. Self-referential second projection:* `Has.snd` assigns `snd p` the type `inst B (.fst p)` ($`B[\mathsf{fst}\ p/x]`), referring back to the *very same* pair's first projection rather than an arbitrary $`b : A`.
+:::
+
+*Table 6.1 (Non-dependent products vs object-language dependent pairs vs Lean structures).*
+
+:::table +header
+*
+  * Feature
+  * Non-dependent product
+  * Object-language `Σ` (Chapter 6)
+  * Lean `Sigma` / `structure`
+*
+  * Type syntax
+  * $`A \times B` (`x` unused in `B`)
+  * $`\Sigma x{:}A.\,B` (`E.sigma A B`)
+  * `(x : A) × B x` / `structure`
+*
+  * Second projection type
+  * Fixed type $`B`
+  * $`B[\mathsf{fst}\ p/x]` (`inst B (.fst p)`)
+  * `B p.1`
+*
+  * Primary elimination
+  * Projections `fst`, `snd`
+  * Projections `E.fst`, `E.snd`
+  * Pattern matching or `.1`, `.2`
+*
+  * Surjective pairing (`η`)
+  * Not assumed
+  * Absent (`p ≢ ⟨fst p, snd p⟩`)
+  * Definitional (`rfl` proves `p = ⟨p.1, p.2⟩`)
+:::
+
 # 6.4 Hand Derivation: Consuming a Packet
 %%%
 tag := "ch06-v2-s4"
@@ -119,6 +188,8 @@ As in Section 5.7, the mistaken rule is added beside the correct one, so that ev
 
 *Theorem 6.3 (Type of the consumer).* For every context $`\Gamma`, $`\Gamma\vdash\mathsf{consume}:\mathsf{Packet}\to\mathsf{Bool}`.
 
+*Proof strategy.* Choose the eliminator motive $`F(z) = T(z) \to \mathsf{Bool}` so that eliminating the first projection `fst p : Bool` produces a handler of type $`T(\mathsf{fst}\ p) \to \mathsf{Bool}` whose domain syntactically matches the second projection's type `snd p : T(fst p)`.
+
 *Proof.* Write $`F` for the family $`T(z)\to\mathsf{Bool}`, so that $`\mathsf{consume}=\lambda p.\,(\mathsf{case}\ \mathsf{fst}\ p\ \mathsf{return}\ z.F\ \mathsf{of}\ \mathsf{true}\Rightarrow\lambda x.\,x\mid\mathsf{false}\Rightarrow\lambda g.\,g\ \mathsf{true})\ (\mathsf{snd}\ p)`.
 
 (1) The type. $`\Gamma\vdash\mathsf{Packet}:\mathsf{U}_0` by Σ-Form as in Example 6.4, and $`\mathsf{Bool}:\mathsf{U}_0`, so Π-Form gives $`\Gamma\vdash\mathsf{Packet}\to\mathsf{Bool}:\mathsf{U}_0`. In $`\Gamma,p{:}\mathsf{Packet}` the family is a type for every $`z`: in $`\Gamma,p{:}\mathsf{Packet},z{:}\mathsf{Bool}` the derivation of Theorem 4.3 gives $`T(z):\mathsf{U}_0`, and Π-Form gives $`F:\mathsf{U}_0`. That derivation needs no assumption on the context: the condition $`z` is a Boolean by Var, and the two branches $`\mathsf{Bool}` and $`\mathsf{Bool}\to\mathsf{Bool}` are in $`\mathsf{U}_0` by Bool-Form and Π-Form.
@@ -136,6 +207,16 @@ $$`\dfrac{\Gamma,p{:}\mathsf{Packet}\vdash\mathsf{case}\ \mathsf{fst}\ p\ \cdots
 The sketch rests on one fact: the same expression $`\mathsf{fst}\ p` is the argument of $`T` in the domain of the function in (3) and in the type of the argument in (4), and this is what makes Π-Elim applicable. Snd-Any leaves this obligation as it is; the damage it does is to other terms, such as the stuck call above, which it types as a separate application. $`\square`
 
 The theorem is stated for every context, as Theorem 5.3 was, and with the same caveat: the judgment does not check that $`\Gamma` is well formed. Combined with Example 6.4 it gives $`\vdash\mathsf{consume}\ \langle m,\mathsf{read}\ m\rangle:\mathsf{Bool}`, by Π-Elim with $`\mathsf{Packet}\to\mathsf{Bool}`, whose codomain does not mention its variable.
+
+:::figureDiagram "ch06-sigma-packet"
+In `Packet = Σ(b : Bool), T(b)`, `consume` branches on `fst p` with motive `z. T(z) → Bool` so the selected handler's domain `T(fst p)` matches `snd p : T(fst p)` directly.
+:::
+
+*Common pitfall: why direct branching on the first projection fails without a function motive.* Learners coming from simply typed languages often try to write the packet consumer directly as $`\lambda p.\,\mathsf{if}\ (\mathsf{fst}\ p)\ \mathsf{then}\ (\mathsf{snd}\ p)\ \mathsf{else}\ (\mathsf{snd}\ p)\ \mathsf{true}`, or with the dependent eliminator at a constant return motive $`z.\mathsf{Bool}`:
+
+$$`\lambda p.\,\mathsf{case}\ (\mathsf{fst}\ p)\ \mathsf{return}\ z.\mathsf{Bool}\ \mathsf{of}\ \mathsf{true}\Rightarrow \mathsf{snd}\ p \mid \mathsf{false}\Rightarrow (\mathsf{snd}\ p)\ \mathsf{true}`
+
+Both versions fail to typecheck in $`\Gamma, p{:}\mathsf{Packet}` for the same structural reason. In `Bool-Elim`, specializing the return motive $`z.P` at $`\mathsf{true}` and $`\mathsf{false}` substitutes literals for $`z` *only inside $`P`*—it does not rewrite occurrences of $`\mathsf{fst}\ p` inside the surrounding context or inside the branch expressions themselves! Inside both branches, $`p` remains an open variable of type $`\mathsf{Packet}`, so `Σ-Snd` still assigns $`\mathsf{snd}\ p` the unreduced open type $`T(\mathsf{fst}\ p)`. In the $`\mathsf{true}` branch, $`\mathsf{snd}\ p : T(\mathsf{fst}\ p)` cannot be converted to the expected $`P[\mathsf{true}/z] = \mathsf{Bool}` because $`\mathsf{fst}\ p` is neutral; in the $`\mathsf{false}` branch, $`(\mathsf{snd}\ p)\ \mathsf{true}` cannot even apply `Π-Elim` because $`T(\mathsf{fst}\ p)` is not convertible to $`\mathsf{Bool}\to\mathsf{Bool}`. Theorem 6.3 resolves this deadlock via the *convoy pattern*: lift the motive to the function family $`F(z) = T(z)\to\mathsf{Bool}` so that each branch abstracts a *fresh* payload parameter ($`x : T(\mathsf{true})` or $`g : T(\mathsf{false})`, whose types *do* compute!) before applying the resulting handler of type $`F[\mathsf{fst}\ p/z] = T(\mathsf{fst}\ p)\to\mathsf{Bool}` outside the eliminator to $`\mathsf{snd}\ p : T(\mathsf{fst}\ p)`.
 
 # 6.5 The Lean Encoding and Lean's Σ
 %%%
@@ -184,6 +265,18 @@ def consume : E :=
     (.elim (arr (T (.var 0)) .bool) (.fst (.var 0))
       (.lam (.var 0)) (.lam (.app (.var 0) (.lit true))))
     (.snd (.var 0)))
+```
+
+Lean confirms by direct evaluation of `inst` and `decide` why the convoy motive aligns syntactically with `Has.snd` while the unreduced projection type differs from `.bool`:
+
+```lean -keep
+example : inst (T (.var 0)) (.fst (.var 0)) =
+    T (.fst (.var 0)) := rfl
+
+example : inst (arr (T (.var 0)) .bool) (.fst (.var 0)) =
+    arr (T (.fst (.var 0))) .bool := rfl
+
+example : T (.fst (.var 0)) ≠ .bool := by decide
 ```
 
 The proof of Theorem 6.3 is the five parts of the paper proof, as a `have` chain. `arrTyped` and `family` are part (1), `onTrue` and `onFalse` are part (2), `fn` is part (3) and `arg` is part (4). The final `exact` is part (5).
@@ -295,6 +388,12 @@ end Dep
 ```
 
 The argument `.lit` of `sndAny` is the term $`\mathsf{false}:\mathsf{Bool}`, the first component we chose. The final term is the stuck term of Section 5.7, for which `BadApp.stuck_not_value` and `BadApp.stuck_no_step` show that it is not a value and takes no step. The derivation lives in the copy `HasBadSnd`, not in `Has`.
+
+:::disclosure
+Lean 4 formalization · `Dep.BadSnd.ofHas`
+
+The companion module `DTBook.Demo.Ch06` formalizes `HasBadSnd` with the unsound `sndAny` projection rule and embeds every valid `Has` derivation via `ofHas` to isolate the counterexample. [View full proof](lean/Ch06.html#ofHas).
+:::
 
 Lean is itself dependently typed and has this construct. The block below lives outside `Dep` and uses Lean's `Bool`, the `T` and `read` of Section 5.5, and Lean's `Sigma`. The type `(b : Bool) × T b` stands for `Sigma (fun b => T b)`, a structure with a first field and a second field whose type mentions the first, beside the dependent function type `(b : Bool) → T b`. The pair is written with the anonymous constructor `⟨a, v⟩`, and the fields are `.1` and `.2` (their names are `fst` and `snd`). When the second type does not mention `b`, the usual product `Bool × Nat` (`Prod`) has the same two fields:
 
@@ -470,6 +569,18 @@ end Dep
 ```
 
 Several matters are beyond this chapter. We take projections as the elimination of Σ, so that the type of $`\mathsf{snd}\ p` mentions the whole of $`p`. Mimram's §8.3.4 eliminates pairs by pattern matching instead, with the construct $`\mathsf{unpair}` whose motive may depend on the pair, and adds the η rule as a uniqueness rule. Projections can be defined from that eliminator, whereas defining the eliminator from projections uses the η rule; we carry out neither. Aspinall and Hofmann's §2.5 “Dependent Sum Types” (p. 61), in the chapter “Dependent Types” of _Advanced Topics in Types and Programming Languages_ (MIT Press, 2005), treats the dependent sum in a larger system. Nor do we prove that the correct rules keep execution and typing together; that is the safety theorem that Section 5.10 left open, and Pair-L adds to it the conversion $`T(m)\equiv T(\mathsf{true})` of Section 6.6.
+
+::::proofExercise
+*Board Exercise 6.1 (Preservation across `Pair-L`).* Suppose $`\vdash \langle a, v \rangle : \Sigma x{:}A.\,B` was introduced by `Σ-Intro` and the first component steps $`a \to_v a'`. Show how to re-derive $`\vdash \langle a', v \rangle : \Sigma x{:}A.\,B` assuming every execution step implies conversion ($`a \equiv a'`) and family instantiation respects conversion ($`B[a/x] \equiv B[a'/x]`).
+
+:::disclosure
+Proof outline
+
+1. Inversion on `Σ-Intro` gives $`\vdash \Sigma x{:}A.\,B : \mathsf{U}_i` (with $`x{:}A \vdash B : \mathsf{U}_j`), $`\vdash a : A`, and $`\vdash v : B[a/x]`.
+2. Preservation on the first component gives $`\vdash a' : A`, and Dependent Substitution (Lemma 5.4, `Has.inst_type`) yields the universe guard $`\vdash B[a'/x] : \mathsf{U}_j`.
+3. Because $`a \to_v a'` implies $`a \equiv a'`, family congruence gives $`B[a/x] \equiv B[a'/x]`. Applying `Has.conv` transports $`v : B[a/x]` to $`v : B[a'/x]`, allowing `Σ-Intro` to reassemble $`\vdash \langle a', v \rangle : \Sigma x{:}A.\,B`.
+:::
+::::
 
 # 6.9 New Lean Constructs in This Chapter
 %%%

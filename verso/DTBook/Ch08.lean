@@ -22,6 +22,44 @@ number := false
 
 *Lean 4* · [DTBook.Demo.Ch08](lean/Ch08.html) (bidirectional checker and `compare_sound`) · [DTBook.Lang.DepMeta](lean/DepMeta.html) · [All Lean sources](lean/index.html)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [bidirectional type checking](glossary/index.html#term-bidirectional-type-checking)
+  * $`\Rightarrow, \Leftarrow`
+  * Algorithmic typing discipline separating bottom-up type synthesis from top-down type checking
+  * [§8.1](chapter-08/index.html#ch08-v2-s1)
+*
+  * [synthesis](glossary/index.html#term-synthesis)
+  * $`\Gamma \vdash t \Rightarrow A`
+  * Mode `infer` computing an output type $`A` from context $`\Gamma` and term $`t`
+  * [§8.2](chapter-08/index.html#ch08-v2-s2)
+*
+  * [checking](glossary/index.html#term-checking)
+  * $`\Gamma \vdash t \Leftarrow A`
+  * Mode `check` verifying that term $`t` inhabits a caller-supplied expected type $`A`
+  * [§8.2](chapter-08/index.html#ch08-v2-s2)
+*
+  * [type annotation](glossary/index.html#term-type-annotation)
+  * $`(t : A)`
+  * Explicit ascription `E.ann t A` switching synthesis to checking and erased at runtime
+  * [§8.3](chapter-08/index.html#ch08-v2-s3)
+*
+  * [head reduction](glossary/index.html#term-head-reduction)
+  * `whnf`
+  * Outermost conversion reduction exposing a type constructor (`Π`, `Σ`, `Id`, `Uᵢ`) on demand
+  * [§8.4](chapter-08/index.html#ch08-v2-s4)
+*
+  * [conversion certificate](glossary/index.html#term-conversion-certificate)
+  * `Certificate A B`
+  * Proof-carrying `Conv A B` witness returned whenever `whnf` or `compare` succeeds
+  * [§8.5](chapter-08/index.html#ch08-v2-s5)
+:::
+
 How can a checker choose rules that we previously chose by hand? To apply a reply in query mode, it has to discover that the reply’s type computes to a function type. We split synthesis from checking, run both on the signal reader, and track when the computation budget matters.
 
 # 8.1 From Rules to an Algorithm
@@ -30,7 +68,11 @@ tag := "ch08-v2-s1"
 number := false
 %%%
 
-For an application, first obtain the function type, then use its domain to check the argument.
+Part 2 stated typing declaratively as an inductive relation `Has Γ t A`, leaving a human prover to choose every rule, motive, and intermediate conversion. Turning `Has` directly into a recursive checker fails for two distinct reasons. First, `Has.conv` is not syntax-directed: its conclusion $`\Gamma \vdash t : B` fits *every* expression $`t`, and reading it backwards requires guessing an unknown source type $`A` together with a conversion derivation $`A \equiv B`. Second, our introduction forms carry no domain or family annotations—$`\lambda x.\,b` does not record the parameter type $`A`, $`\langle a, v \rangle` does not record the dependent family $`B`, and $`\mathsf{refl}\ a` does not record off-diagonal endpoints convertible to $`a`.
+
+Bidirectional type checking removes both guesses by tracking whether a type is an *output* or an *input*. For an elimination such as application $`f\,a`, we first *synthesize* ($`\Rightarrow`) the function's type, then use its domain to *check* ($`\Leftarrow`) the argument. Conversely, unannotated introductions such as $`\lambda x.\,b` and $`\langle a, v \rangle` are handled in checking mode, where the caller supplies the expected $`\Pi`- or $`\Sigma`-type, and explicit annotations $`(t : A)` supply an expected type whenever an introduction stands in a synthesis position. Conversion is localized to two places: exposing a demanded type constructor (`Π`, `Σ`, `Id`, `Uᵢ`) at the head of a type, and comparing synthesized with expected types at the single synthesis-to-checking switch.
+
+Dependent types add one crucial twist beyond a simply typed checker: a synthesized function type such as $`T(\mathsf{false})` may be a conditional or elimination expression that *computes* to $`\mathsf{Bool} \to \mathsf{Bool}` rather than starting with $`\Pi`. Because unbounded conversion search might diverge on raw terms, our checker equips head reduction (`whnf`) and deep comparison (`compare`) with a natural-number fuel budget, returning three distinct outcomes (`ok`, `mismatch`, `exhausted`) and packing an explicit `Conv` certificate inside every `ok` answer.
 
 # 8.2 Synthesis and Checking
 %%%
@@ -61,6 +103,10 @@ Recall $`T(b)=\mathsf{if}\ b\ \mathsf{then}\ \mathsf{Bool}\ \mathsf{else}\ (\mat
 :::
 
 Replace the first argument by $`\mathsf{true}` and the process changes at the third row. The inner application's type reduces to $`\mathsf{Bool}`, so there is no product to take a domain from. Replace the first argument instead by the open variable $`b` and the inner application returns $`T(b)`. Its conditional cannot choose a branch from the context entry $`b{:}\mathsf{Bool}` alone. The context tells us the type of the mode. It gives the checker no value to substitute for it. These three cases start with applications of the same reader and reach three different head shapes.
+
+:::figureDiagram "ch08-bidir-trace"
+Interactive bidirectional trace of `(read : Π(b : Bool), T(b)) false true`: step through synthesis `⇒`, checking `⇐`, head exposure `whnf`, and codomain instantiation.
+:::
 
 *Definition 8.1 (Bidirectional typing).* The two judgments are synthesis $`\Gamma\vdash t\Rightarrow A` and checking $`\Gamma\vdash t\Leftarrow A`. A type annotation classifies its written type, checks the enclosed term and synthesizes the written type. Computation erases the annotation. Application synthesizes the function type, exposes a product at its head and checks the argument at the domain. A lambda or pair checks against an expected product or Σ-type, respectively. Boolean elimination with a written family checks each branch at its own instance of the family. The projections synthesize from the type of the pair. Reflexivity checks that both endpoints of the expected identity type convert to its argument. Transport reads its two endpoints from the synthesized type of the evidence.
 
@@ -119,6 +165,41 @@ If the term can synthesize, we can use its answer when checking. The conversion 
 $$`\dfrac{\Gamma\vdash A\,\mathsf{type}_i\quad\Gamma\vdash t\Rightarrow B\quad B\sim A}{\Gamma\vdash t\Leftarrow A}\ \textsf{Conv}`
 
 In a synthesis request the destination $`A` is still unknown. Running Conv backwards would require guessing it before classification could begin. Checking has a destination already, and an annotation supplies one where synthesis is required.
+
+:::annotatedFormula
+Anatomy of Algorithmic Application and the Direction-Switch Rule
+
+$$`\dfrac{\overbrace{\Gamma \vdash f \Rightarrow F}^{\text{1. synth fn}} \quad \overbrace{F \Downarrow_h \Pi x{:}A.\,B}^{\text{2. expose Π}} \quad \Gamma \vdash (\Pi x{:}A.\,B)\,\mathsf{type}_i \quad \overbrace{\Gamma \vdash a \Leftarrow A}^{\text{3. check arg}}}{\Gamma \vdash f\,a \Rightarrow B[a/x]}\;\textsf{Π-Elim} \qquad \dfrac{\Gamma \vdash A\,\mathsf{type}_i \quad \Gamma \vdash t \Rightarrow B \quad \overbrace{B \sim A}^{\text{4. certified compare}}}{\Gamma \vdash t \Leftarrow A}\;\textsf{Conv}`
+
+* *1 & 2. Synthesize then expose:* `inferCore` computes $`F` for $`f`, and `whnf` reduces $`F` only until an outer `E.pi A B` appears, certifying `Conv F (.pi A B)`.
+* *3. Propagate domain inward:* Knowing domain $`A` lets `checkCore` validate even an unannotated `λ` or pair argument $`a` before returning `inst B a`.
+* *4. Localized conversion check:* Rather than guessing conversions everywhere, `compare` runs only when switching from synthesized $`B` to a pre-classified target $`A`.
+:::
+
+*Table 8.2 (Synthesis mode vs checking mode).*
+
+:::table +header
+*
+  * Aspect
+  * Synthesis $`\Gamma \vdash t \Rightarrow A` (`infer`)
+  * Checking $`\Gamma \vdash t \Leftarrow A` (`check`)
+*
+  * Inputs & output
+  * Inputs: $`\Gamma, t` · Output: `.ok A`
+  * Inputs: $`\Gamma, t, A` · Output: `.ok ()`
+*
+  * Typical term forms
+  * Variables, universes, formations, eliminations (`app`, `fst`, `snd`, `elim`, `transport`), `(t : A)`
+  * Unannotated introductions (`lam`, `pair`, `refl`), `ite`, plus fallback via `Conv`
+*
+  * Conversion work
+  * `whnf` exposes `Π`, `Σ`, `Id`, or `Uᵢ` on synthesized subterm types
+  * `whnf` exposes head of expected $`A`, or `compare` tests $`B \sim A`
+*
+  * Behavior on bare `λx. b`
+  * Immediate `.mismatch` (domain $`A` unknown)
+  * Succeeds if $`A \Downarrow_h \Pi x{:}D.\,C` and body checks at $`C`
+:::
 
 # 8.3 Annotations
 %%%
@@ -183,6 +264,8 @@ The demanded child is the function of an application, the condition of either Bo
 The test compares de Bruijn trees. Once their level numbers, constructor choices and children agree, there are no names left to reconcile. Two corresponding bound variables have the same index. A free variable stays open and a proof assumption gives no new computation rule. For example, a context containing $`h:\mathrm{Id}_{\mathsf{Bool}}(b,c)` cannot on its own make the comparison of $`T(b)` and $`T(c)` succeed for distinct open variables. The program from Chapter 7 uses $`h` through the typing rule for transport.
 
 *Lemma 8.4 (Soundness of comparison).* If `Dep.Check.compare` returns `ok`, there is a `Conv` witness between the two inputs. This holds for every budget and does not require the inputs to be well-formed types. The comparison result in Lean gives the certificate the two input expressions as indices. The lemma `Dep.Check.compare_sound` retrieves its proof field. To see why the implementation can supply that field, follow the cases that construct a successful result.
+
+*Proof strategy.* Maintain a conversion certificate `Conv A a` as an invariant across every fueled step of `reduce`: structural search in `next` wraps each root computation equation in congruence constructors (`Conv.pi`, `Conv.ite`, etc.), `reduce` chains steps via `Conv.trans`, and `compare` joins the two stopped normal-form paths $`A \equiv a = b \equiv B` with `Conv.symm` and `Conv.trans`.
 
 _In the identical-tree case_, equality of Lean data lets us replace the second input by the first in the goal. Refl proves conversion at the common tree. In the remaining case there are two reduction runs. For a run starting at $`A`, maintain that its result $`a` comes with $`A\equiv a`. If there is no next step, use Refl. If an equation applies at the root, such as Case-False for an eliminator on a false condition, that equation is already a `Conv` constructor. If a step occurs in a child, use its conversion in the corresponding congruence rule and Refl in the other positions. For example, an argument step $`s\equiv s'` under an application gives $`f\,s\equiv f\,s'` by the congruence for application. A step in the family of an eliminator uses the family premise of its congruence. The binder stays in the tree and the two bodies being compared are under the same binder. In either step case, compose the single-step proof with the proof for the run on the new expression. The recursive run has less fuel, even when substitution grew the expression.
 
@@ -497,9 +580,112 @@ example : Check.check 32
 end Dep
 ```
 
+*Worked trace: checking a dependent pair when tag and reply types meet only after reduction.* Consider checking the packet $`\langle\mathsf{true},\,(\mathsf{read}:F)\ m\rangle` against $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`, where the stored tag is the literal $`\mathsf{true}` while the reply was produced at the unreduced circuit $`m`:
+
+1. *Target classification and Σ-exposure:* `checkCore` classifies `Packet` at `.univ 0` and calls `whnf` on `Packet`, which stops in zero steps at `.sigma .bool (T (.var 0))` with certificate `Conv.refl`.
+2. *Tag check and family instantiation:* `checkCore` checks the first component `.lit true` against `.bool` (`Lit` synthesizes `.bool` and `compare` takes the fast identical-tree branch), then instantiates the family at that exact first component: `inst (T (.var 0)) (.lit true) = T (.lit true)`.
+3. *Direction switch and two-sided `compare`:* Checking `(.app (.ann read F) m)` against `T (.lit true)` falls through to `Conv`: `classify` verifies `T (.lit true) : .univ 0`, `inferCore` synthesizes `T m` for the reader call, and `compare` receives `T m` versus `T (.lit true)`. Because those trees differ, `reduce true` runs two steps on `T m` (`m` to `true`, then `T(true)` to `Bool`) with certificate `ha : Conv (T m) .bool` and one step on `T (.lit true)` with `hb : Conv (T (.lit true)) .bool`, joining them at `.bool` via `Conv.trans ha (.symm hb)`. With fuel `1`, the two-step left path runs out of budget and reports `.exhausted`; with fuel `2`, `compare` succeeds:
+
+```lean -keep
+namespace Dep
+
+example : Check.compare 1 (T m) (T (.lit true)) =
+    .exhausted := rfl
+
+example : (∃ c, Check.compare 2 (T m) (T (.lit true)) =
+    .ok c) := ⟨_, rfl⟩
+
+example : Check.check 32 []
+    (.pair (.lit true)
+      (.app (.ann read readerSignature) m)) Packet =
+    .ok () := rfl
+
+end Dep
+```
+
 Lemma 8.4 covers comparison. The harder question is whether each successful checker response yields a derivation, including the well-formedness of the context and the classification of the checking target. Chapter 9 proves that correspondence in the success direction. Completeness and termination of an unbounded conversion procedure are outside this chapter's scope. Another design is normalization by evaluation, which computes in a semantic domain and reads values back as syntax for comparison. For a worked implementation and the role of neutral expressions in read-back, see Christiansen, [§5, pp. 21–25](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21).
 
+*Worked walkthrough: Normalization by Evaluation (`eval` into closures and `quote` under fresh levels).* Repeated syntactic reduction (`reduce true`) traverses and shifts de Bruijn trees on every `inst` step. Production kernels and elaborators (including Lean 4 and Agda) avoid repeated shifting via *Normalization by Evaluation (NbE)*, which splits normalization into `eval` (from syntax using de Bruijn *indices* into a semantic domain `Val`) and `quote` (from `Val` back to normal-form syntax at a binder depth `l` using de Bruijn *levels*):
+
+1. *Semantic closures and neutral spines (`eval ρ t`):* Instead of substituting into a λ-body immediately, `eval ρ (.lam b)` allocates a *closure* `vlam ρ b` pairing the body with its semantic environment `ρ : List Val`, while eliminations blocked on open variables accumulate as *neutral* values `vneu` (`nvar k`, `napp n v`) that carry their *de Bruijn level* `k`—counted *inward from the root* of the context rather than outward from the nearest binder.
+2. *Read-back without shifting (`quote l v`):* To read `vlam ρ b` back at binder depth `l`, `quote` creates a fresh neutral variable `x_l = vneu (nvar l)` at level `l`, evaluates `b` in `x_l :: ρ`, and wraps `.lam` around `quote (l + 1) …`. Because a level `k` is anchored to the root of the context, opening deeper binders `l + 1, l + 2, …` never changes `k`, so semantic environments never need `ren Nat.succ`! Only when `quote l` reaches a variable leaf `vneu (nvar k)` does it convert level `k` back into de Bruijn index `l - k - 1`.
+3. *Step-by-step trace across two binders:* Take $`t = \lambda x.\,\lambda z.\,(\lambda y.\,x)\ z`, written with de Bruijn indices as `.lam (.lam (.app (.lam (.var 2)) (.var 0)))` (inside `λy`, `#0` is `y`, `#1` is `z`, and `#2` is `x`). Starting at `l = 0`, `eval [] t` returns `vlam [] (.lam …)`. Outer `quote 0` pushes `x₀ = vneu (nvar 0)` (`l` becomes `1`); inner `quote 1` pushes `z₁ = vneu (nvar 1)` (`l` becomes `2`, environment `[z₁, x₀]`). Evaluating `(.lam (.var 2))` captures `[z₁, x₀]`, and applying that closure to `z₁` extends the environment to `[z₁, z₁, x₀]`, where `.var 2` looks up `x₀ = vneu (nvar 0)` in one step with zero tree traversals. Finally, `quote 2 (vneu (nvar 0))` computes index `2 - 0 - 1 = 1`, returning `.lam (.lam (.var 1))` ($`\lambda x.\,\lambda z.\,x`). In type-directed NbE, quoting *every* value `v` of type $`\Pi x{:}A.\,B` as `.lam (quote (l + 1) (vapp v x_l))` simultaneously yields η-normal forms ($`f \mapsto \lambda x.\,f\,x`).
+
+```lean -keep
+namespace NbEWalkthrough
+
+inductive Tm where
+  | var (i : Nat)
+  | lam (b : Tm)
+  | app (f a : Tm)
+  deriving DecidableEq, Repr
+
+mutual
+  inductive Neu where
+    | nvar (lvl : Nat)
+    | napp (fn : Neu) (arg : Val)
+
+  inductive Val where
+    | vneu (n : Neu)
+    | vlam (env : List Val) (body : Tm)
+end
+
+def eval : Nat → List Val → Tm → Option Val
+  | 0, _, _ => none
+  | _ + 1, ρ, .var i => ρ[i]?
+  | _ + 1, ρ, .lam b => some (.vlam ρ b)
+  | n + 1, ρ, .app f a => do
+      let vf ← eval n ρ f
+      let va ← eval n ρ a
+      match vf with
+      | .vlam ρ' b => eval n (va :: ρ') b
+      | .vneu neu => some (.vneu (.napp neu va))
+
+mutual
+  def quote : Nat → Nat → Val → Option Tm
+    | 0, _, _ => none
+    | n + 1, l, .vneu neu => quoteNeu n l neu
+    | n + 1, l, .vlam ρ b => do
+        let vb ← eval n (.vneu (.nvar l) :: ρ) b
+        let tb ← quote n (l + 1) vb
+        some (.lam tb)
+
+  def quoteNeu : Nat → Nat → Neu → Option Tm
+    | 0, _, _ => none
+    | _ + 1, l, .nvar k => some (.var (l - k - 1))
+    | n + 1, l, .napp fn arg => do
+        let tf ← quoteNeu n l fn
+        let ta ← quote n l arg
+        some (.app tf ta)
+end
+
+def nbe (fuel : Nat) (t : Tm) : Option Tm := do
+  let v ← eval fuel [] t
+  quote fuel 0 v
+
+example : nbe 8 (.lam (.app (.lam (.var 0)) (.var 0))) =
+    some (.lam (.var 0)) := rfl
+
+example :
+    nbe 8 (.lam (.lam (.app (.lam (.var 2)) (.var 0)))) =
+      some (.lam (.lam (.var 1))) := rfl
+
+end NbEWalkthrough
+```
+
 In Exercise 8.1, build a declarative derivation of the annotated reader call before comparing your work with the run of the checker. In Exercises 8.2 and 8.3, predict the two comparisons before running Lean. Homework 8.4 adds an outer send form that checks the expanded pair at `Packet`. Homework 8.5 applies the same contract to Boolean negation. In each homework, the general equations preserve the checker’s answers for every context and budget. The executable examples let you test the consequences of those equations on particular inputs.
+
+::::proofExercise
+*Board Exercise 8.1 (Why `(λx. x) true` fails both modes without an annotation).* Trace both `Check.infer 8 [] (.app (.lam (.var 0)) (.lit true))` and `Check.check 8 [] (.app (.lam (.var 0)) (.lit true)) .bool`, explain why supplying expected type `.bool` to the outer application still fails, and write the minimal `E.ann` placement that makes synthesis return `.ok .bool`.
+
+:::disclosure
+Proof outline
+
+1. In `infer`, `.app f a` immediately calls `inferCore` on the function `f = .lam (.var 0)`. Because bare `.lam` has no synthesis rule, `inferCore` returns `.mismatch`, which `Result.bind` propagates out of the application.
+2. In `check` at target `.bool`, `.app` has no dedicated checking clause, so `checkCore` falls through to the direction-switch rule: it classifies `.bool` and then calls `inferCore` on `.app (.lam (.var 0)) (.lit true)`, hitting the very same `.mismatch` on the bare lambda because `.bool` constrains only the *codomain*, never the unknown domain of the function.
+3. Placing the annotation on the function—`.app (.ann (.lam (.var 0)) (arr .bool .bool)) (.lit true)`—lets `Ann` switch `.lam (.var 0)` into checking mode against `arr .bool .bool` and synthesize `.ok .bool` for the application.
+:::
+::::
 
 # 8.9 New Lean Constructs in This Chapter
 %%%

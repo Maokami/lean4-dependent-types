@@ -80,6 +80,23 @@
       "반전 추론"
     ]
   },
+  "de Bruijn index": {
+    "source_aliases": [
+      "de Bruijn indices"
+    ]
+  },
+  "simultaneous substitution": {
+    "source_aliases": [
+      "simultaneous substitutions"
+    ]
+  },
+  "weakening": {},
+  "logical relation": {
+    "source_aliases": [
+      "logical relations"
+    ]
+  },
+  "weak normalization": {},
   "eliminator": {
     "forbidden": [
       "소거자"
@@ -161,6 +178,13 @@
       "type annotations"
     ]
   },
+  "checking": {},
+  "head reduction": {},
+  "conversion certificate": {
+    "source_aliases": [
+      "conversion certificates"
+    ]
+  },
   "embedding": {
     "evidence": [
       {
@@ -173,6 +197,32 @@
     "check_mentions": true,
     "source_aliases": [
       "embeddings"
+    ]
+  },
+  "parallel reduction": {
+    "source_aliases": [
+      "parallel reductions"
+    ]
+  },
+  "complete development": {},
+  "confluence": {
+    "evidence": [
+      {
+        "kind": "society-glossary",
+        "source": "대한수학회 수학용어",
+        "locator": "confluence: 합류성",
+        "url": "https://www.kms.or.kr/mathdict/list.html?key=ename&keyword=confluence"
+      }
+    ]
+  },
+  "injectivity": {
+    "evidence": [
+      {
+        "kind": "society-glossary",
+        "source": "대한수학회 수학용어",
+        "locator": "injectivity: 단사성",
+        "url": "https://www.kms.or.kr/mathdict/list.html?key=ename&keyword=injective"
+      }
     ]
   }
 }
