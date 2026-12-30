@@ -414,7 +414,8 @@ class RecoveryTests(unittest.TestCase):
                     ) or '',
                 )
 
-            # 5. Non-reader-feedback workflows keep revision-wide failure hold even with a newer issue payload.
+            # 5. Non-reader-feedback workflows keep revision-wide failure hold even with a newer issue payload
+            #    or when a stubbed recent_failure_hold record omits created_at.
             with patch.object(capacity, 'api', side_effect=make_api([newer_issue_item])), \
                     patch.object(capacity, 'infra_start_failure', return_value=False):
                 self.assertIn(
@@ -429,6 +430,11 @@ class RecoveryTests(unittest.TestCase):
                         },
                         now,
                     ) or '',
+                )
+            with patch.object(capacity, 'recent_failure_hold', return_value=({'html_url': 'run/75'}, now)):
+                self.assertEqual(
+                    capacity.hold_reason('korean-translation', {'HAS_KEY': 'true', 'GITHUB_SHA': sha}, now),
+                    'This workflow failed on this revision during the past 24 hours (run/75).',
                 )
 
     def test_every_workflow_caller_of_review_capacity_passes_anthropic_api_key(self):

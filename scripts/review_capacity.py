@@ -102,28 +102,34 @@ def infra_start_failure(run_id, *, read=None):
             and all(j['name'] in ('agent', 'conclusion') for j in jobs if j['conclusion'] == 'failure'))
 
 
-def feedback_unblocks_failure_hold(failed_created: datetime, env, read) -> bool:
-    """Unblock a reader-feedback failure hold only when unreviewed feedback exists after failed_created."""
+def feedback_unblocks_failure_hold(run: dict, env, read) -> datetime | None:
+    """Return failed_created when unreviewed feedback exists after the failed run, else None."""
+    created_raw = run.get('created_at')
+    if not created_raw:
+        return None
+    failed_created = actions_timestamp(created_raw)
     event_path = env.get('GITHUB_EVENT_PATH')
     if not event_path:
-        return False
+        return None
     try:
         event = json.loads(Path(event_path).read_text(encoding='utf-8'))
     except (OSError, ValueError, TypeError):
-        return False
+        return None
     if not isinstance(event, dict):
-        return False
+        return None
     event_name = env.get('GITHUB_EVENT_NAME', '')
     if event_name not in ('issues', 'issue_comment', 'schedule', 'workflow_dispatch'):
-        return False
+        return None
     if not event_qualifies(event_name, event):
-        return False
+        return None
     active_issue = None
     if event_name in ('issues', 'issue_comment'):
         active_issue = event_activity_issue(event_name, event)
         if active_issue is None or active_issue[1] <= failed_created:
-            return False
-    return bool(collect(after=failed_created, active_event_issue=active_issue, read=read))
+            return None
+    if collect(after=failed_created, active_event_issue=active_issue, read=read):
+        return failed_created
+    return None
 
 
 def recent_failure_hold(
@@ -292,9 +298,13 @@ def hold_decision(workflow, env, now) -> tuple[str | None, str]:
         failure = recent_failure_hold(workflow, env['GITHUB_SHA'], now, read=read)
         if failure is not None:
             run, _ = failure
-            failed_created = actions_timestamp(run['created_at'])
-            if workflow == 'reader-feedback' and feedback_unblocks_failure_hold(failed_created, env, read):
-                hold_since = failed_created.isoformat()
+            unblocked_since = (
+                feedback_unblocks_failure_hold(run, env, read)
+                if workflow == 'reader-feedback'
+                else None
+            )
+            if unblocked_since is not None:
+                hold_since = unblocked_since.isoformat()
             else:
                 return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).', ''
         if limit:
