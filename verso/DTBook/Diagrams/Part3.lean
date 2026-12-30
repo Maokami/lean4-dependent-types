@@ -34,23 +34,23 @@ private def ch08BidirTrace (scope : String) (ko : Bool) : String :=
   diagram scope 232 title desc (
     panelCard 4 4 672 224 1 (if ko then "양방향 정보 흐름: 도입 형태는 아래로 확인(⇐), 제거 형태는 위로 합성(⇒)"
       else "Bidirectional flow: check introductions downward (⇐), synthesize eliminations upward (⇒)") ++
-    stateBox 132 92 204 64 "focus" ++
-    textAt 132 76 (if ko then "합성 모드  Γ ⊢ t ⇒ A" else "Synthesis  Γ ⊢ t ⇒ A") "code key focus" ++
-    textAt 132 98 "var, (t : A), app, fst, snd" "code" ++
-    textAt 132 115 "ite, transport, natrec" "code" ++
-    labeledArrow scope 234 316 76 58 "whnf + compare" "accent" ++
-    curvedArrow scope "M316 108 H234" "focus" ++
-    textAt 275 124 (if ko then "주석 (t : A)" else "ann (t : A)") "note" ++
-    stateBox 420 92 204 64 "positive" ++
-    textAt 420 76 (if ko then "확인 모드  Γ ⊢ t ⇐ B" else "Checking  Γ ⊢ t ⇐ B") "code key good" ++
-    textAt 420 98 "λx. body  ⇐  Π(x:A), B" "code" ++
-    textAt 420 115 "⟨a, b⟩ ⇐ Σ  |  refl ⇐ Id" "code" ++
-    curvedArrow scope "M522 92 H560" "accent" ++
-    stateBox 616 92 104 76 "soft" ++
-    textAt 616 70 "Result α" "code key" ++
-    textAt 616 92 "✓ ok v" "code good" ++
-    textAt 616 109 "✗ mismatch" "code bad" ++
-    textAt 616 125 "⏳ exhausted" "code warn" ++
+    stateBox 128 96 200 64 "focus" ++
+    textAt 128 80 (if ko then "합성 모드  Γ ⊢ t ⇒ A" else "Synthesis  Γ ⊢ t ⇒ A") "code key focus" ++
+    textAt 128 102 "var, (t : A), app, fst, snd" "code" ++
+    textAt 128 119 "ite, transport, natrec" "code" ++
+    labeledArrow scope 228 318 82 48 "whnf+compare" "accent" ++
+    curvedArrow scope "M318 112 H228" "focus" ++
+    textAt 273 128 (if ko then "주석 (t : A)" else "ann (t : A)") "note" ++
+    stateBox 418 96 200 64 "positive" ++
+    textAt 418 80 (if ko then "확인 모드  Γ ⊢ t ⇐ B" else "Checking  Γ ⊢ t ⇐ B") "code key good" ++
+    textAt 418 102 "λx. body  ⇐  Π(x:A), B" "code" ++
+    textAt 418 119 "⟨a, b⟩ ⇐ Σ  |  refl ⇐ Id" "code" ++
+    curvedArrow scope "M518 96 H552" "accent" ++
+    stateBox 612 96 112 78 "soft" ++
+    textAt 612 72 "Result α" "code key" ++
+    textAt 612 94 "✓ ok v" "code good" ++
+    textAt 612 111 "✗ mismatch" "code bad" ++
+    textAt 612 128 "⏳ exhausted" "code warn" ++
     textAt 340 186 (if ko then "전환 규칙 Check-Synth: 합성된 A와 기대 타입 B를 연료 제한 compare로 비교하여 Certificate 생성"
       else "Mode switch Check-Synth: compare fuel A B produces an explicit Certificate witnessing A ≡ B") "good") ++
   ch08BidirStepper scope ko

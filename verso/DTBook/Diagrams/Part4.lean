@@ -73,15 +73,15 @@ private def ch11ConfluenceDiamond (scope : String) (ko : Bool) : String :=
     stateBox 112 186 136 34 "positive" ++
     textAt 112 186 "cd(t) = 0" "code key good" ++
     labeledArrow scope 234 294 128 108 "Church–Rosser" "accent" ++
-    stateBox 388 128 184 74 "focus" ++
-    textAt 388 106 "A ≡ B ⟺ A ⇒* D *⇐ B" "code key focus" ++
-    textAt 388 129 "Bool ≢ Π  (분리)" "code" ++
-    textAt 388 150 "Π-inj · Σ-inj · Id-inj" "code" ++
-    labeledArrow scope 480 526 128 108 "Prog.+Pres." "accent" ++
-    stateBox 596 128 136 74 "positive" ++
-    textAt 596 108 "check_safe" "code key good" ++
-    textAt 596 130 "¬Stuck u" "code good" ++
-    textAt 596 151 "mismatch ⇒ ¬≡" "code good") ++
+    stateBox 384 128 180 74 "focus" ++
+    textAt 384 106 "A ≡ B ⟺ A ⇒* D *⇐ B" "code key focus" ++
+    textAt 384 129 "Bool ≢ Π  (분리)" "code" ++
+    textAt 384 150 "Π-inj · Σ-inj · Id-inj" "code" ++
+    labeledArrow scope 474 528 128 108 " Safety " "accent" ++
+    stateBox 598 128 136 74 "positive" ++
+    textAt 598 108 "check_safe" "code key good" ++
+    textAt 598 130 "¬Stuck u" "code good" ++
+    textAt 598 151 "mismatch ⇒ ¬≡" "code good") ++
   ch11ConfluenceStepper scope ko
 
 def renderPart4 (name : String) (ko : Bool) (scope : String) : Option String :=

@@ -1835,9 +1835,12 @@ main:has(.study) .edition-switch > :last-child {
     }
   }
   @container main (min-width: 60rem) {
-    main > .content-wrapper:has(.study, h1[id^="part-"], h1[id="glossary"], h1[id="sources"]) {
+    main > .content-wrapper:has(.study, h1[id^="part-"], h1[id="glossary"], h1[id="sources"]),
+    main:has(.context-lane) > footer.license-notice {
       --outer: max(0px, (100% - var(--spread)) / 2);
       margin-inline: var(--outer) calc(var(--outer) + var(--lane));
+      max-inline-size: calc(100% - var(--outer) - var(--lane));
+      box-sizing: border-box;
     }
     .context-lane {
       display: grid;
