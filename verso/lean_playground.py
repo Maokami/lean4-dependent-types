@@ -35,14 +35,19 @@ DEFAULT_UNIT_GLOBS = (
 
 LEAN_THEME_BOOTSTRAP = (
     '<script data-textbook-theme-sync>'
-    '(()=>{const d=document.documentElement,b=d.hasAttribute("data-textbook-dark");'
-    'function s(){try{const r=localStorage.getItem("textbook-reader:theme")??localStorage.getItem("pl-reader:theme");'
-    'if(!r){d.toggleAttribute("data-textbook-dark",b);return;}'
-    'let m=r;try{m=JSON.parse(r);}catch{}'
-    'const p=typeof matchMedia==="function"&&matchMedia("(prefers-color-scheme: dark)").matches;'
-    'd.toggleAttribute("data-textbook-dark",m==="dark"||(m==="system"&&p));}catch{}}'
+    '(()=>{const r=document.documentElement,'
+    'd=typeof matchMedia==="function"?matchMedia("(prefers-color-scheme: dark)"):null,'
+    'f=typeof matchMedia==="function"?matchMedia("(forced-colors: active)"):null;'
+    'function s(){let m="system";try{'
+    'for(const k of["textbook-reader:theme","dt-reader:theme","pl-reader:theme"]){'
+    'const v=localStorage.getItem(k);if(v!==null){let p=v;try{p=JSON.parse(v);}catch{}'
+    'if(["light","dark","system"].includes(p)){m=p;break;}}}}catch{}'
+    'const e=!(f&&f.matches)&&(m==="dark"||(m==="system"&&Boolean(d&&d.matches)));'
+    'r.toggleAttribute("data-textbook-dark",e);'
+    'r.style.colorScheme=["light","dark"].includes(m)?m:"";}'
     's();addEventListener("storage",s);'
-    'if(typeof matchMedia==="function")matchMedia("(prefers-color-scheme: dark)").addEventListener("change",s);})();'
+    'if(d)d.addEventListener("change",s);'
+    'if(f)f.addEventListener("change",s);})();'
     '</script>'
 )
 

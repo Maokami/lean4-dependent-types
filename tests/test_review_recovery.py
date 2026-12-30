@@ -237,42 +237,72 @@ class RecoveryTests(unittest.TestCase):
             'run_attempt': 1,
             'conclusion': 'failure',
         }
+        human_user = {'login': 'reader1', 'type': 'User'}
+        older_issue_item = {
+            'number': 100,
+            'title': '[Chapter 01] Broken older item',
+            'body': 'Chapter: 01\nKind: correction',
+            'html_url': f'{reader.REPO_URL}issues/100',
+            'user': human_user,
+            'state': 'open',
+            'comments': 0,
+            'created_at': (failed_at - timedelta(minutes=10)).isoformat(),
+            'updated_at': (failed_at - timedelta(minutes=10)).isoformat(),
+            'labels': [{'name': 'textbook feedback'}],
+        }
+        newer_issue_item = {
+            'number': 101,
+            'title': '[Chapter 02] Newer item',
+            'body': 'Chapter: 02\nKind: correction',
+            'html_url': f'{reader.REPO_URL}issues/101',
+            'user': human_user,
+            'state': 'open',
+            'comments': 0,
+            'created_at': (failed_at + timedelta(minutes=30)).isoformat(),
+            'updated_at': (failed_at + timedelta(minutes=30)).isoformat(),
+            'labels': [{'name': 'textbook feedback'}],
+        }
+        newer_snap = reader.snapshot('issue', newer_issue_item, [])
 
         with TemporaryDirectory() as tmp:
             older_event = Path(tmp) / 'older.json'
             older_event.write_text(json.dumps({
                 'action': 'created',
-                'issue': {
-                    'number': 100,
-                    'state': 'open',
-                    'created_at': (failed_at - timedelta(minutes=10)).isoformat(),
-                    'labels': [{'name': 'textbook feedback'}],
+                'sender': human_user,
+                'issue': older_issue_item,
+                'comment': {
+                    'id': 1,
+                    'body': 'Old comment',
+                    'user': human_user,
+                    'created_at': (failed_at - timedelta(minutes=5)).isoformat(),
                 },
             }))
             newer_event = Path(tmp) / 'newer.json'
             newer_event.write_text(json.dumps({
                 'action': 'opened',
-                'issue': {
-                    'number': 101,
-                    'state': 'open',
-                    'created_at': (failed_at + timedelta(minutes=30)).isoformat(),
-                    'labels': [{'name': 'textbook feedback'}],
-                },
+                'sender': human_user,
+                'issue': newer_issue_item,
             }))
             schedule_event = Path(tmp) / 'schedule.json'
             schedule_event.write_text('{}')
 
-            def make_api(open_issues):
+            def make_api(open_issues, proposals=None):
+                proposals = [] if proposals is None else proposals
+
                 def _api(path, payload=None):
                     if '/workflows/' in path:
                         return {'workflow_runs': [failed_run] if 'per_page=50' in path else []}
-                    if '/issues?' in path:
+                    if '/issues?' in path and 'labels=textbook%20feedback' in path:
                         return open_issues
+                    if '/issues/' in path and '/comments' in path:
+                        return []
+                    if '/pulls?' in path:
+                        return proposals
                     return {'jobs': []}
                 return _api
 
-            # Older issue (created before failed run) remains held for 24h.
-            with patch.object(capacity, 'api', side_effect=make_api([])), \
+            # 1. Older issue (created/commented before failed run) remains held for 24h.
+            with patch.object(capacity, 'api', side_effect=make_api([older_issue_item])), \
                     patch.object(capacity, 'infra_start_failure', return_value=False):
                 held = capacity.hold_reason(
                     'reader-feedback',
@@ -286,10 +316,10 @@ class RecoveryTests(unittest.TestCase):
                 )
                 self.assertIn('runs/10', held or '')
 
-            # Newer issue (created after failed run) is NOT blocked on issues event.
-            with patch.object(capacity, 'api', side_effect=make_api([])), \
+            # 2. Newer unreviewed issue is NOT blocked on issues event and emits hold_since.
+            with patch.object(capacity, 'api', side_effect=make_api([newer_issue_item, older_issue_item])), \
                     patch.object(capacity, 'infra_start_failure', return_value=False):
-                admitted = capacity.hold_reason(
+                reason, hold_since = capacity.hold_decision(
                     'reader-feedback',
                     {
                         'HAS_KEY': 'true',
@@ -299,24 +329,63 @@ class RecoveryTests(unittest.TestCase):
                     },
                     now,
                 )
-                self.assertIsNone(admitted)
+                self.assertIsNone(reason)
+                self.assertEqual(hold_since, failed_at.isoformat())
 
-            # Schedule sweep admits when a newer open feedback issue exists, and holds when none exists.
-            newer_issue_item = {
-                'number': 101,
-                'state': 'open',
-                'created_at': (failed_at + timedelta(minutes=30)).isoformat(),
-                'labels': [{'name': 'textbook feedback'}],
-            }
-            older_issue_item = {
-                'number': 100,
-                'state': 'open',
-                'created_at': (failed_at - timedelta(minutes=10)).isoformat(),
-                'labels': [{'name': 'textbook feedback'}],
-            }
+            # 3. Schedule sweep admits when an UNREVIEWED newer issue exists, AND reader_feedback.main()
+            #    with FAILURE_HOLD_SINCE selects ONLY #101 (never re-selecting held older failed issue #100).
             with patch.object(capacity, 'api', side_effect=make_api([newer_issue_item, older_issue_item])), \
                     patch.object(capacity, 'infra_start_failure', return_value=False):
-                self.assertIsNone(
+                reason, hold_since = capacity.hold_decision(
+                    'reader-feedback',
+                    {
+                        'HAS_KEY': 'true',
+                        'GITHUB_SHA': sha,
+                        'GITHUB_EVENT_NAME': 'schedule',
+                        'GITHUB_EVENT_PATH': str(schedule_event),
+                    },
+                    now,
+                )
+                self.assertIsNone(reason)
+                self.assertEqual(hold_since, failed_at.isoformat())
+
+            intake_out = Path(tmp) / 'intake_output.txt'
+            with patch.object(reader, 'api', side_effect=make_api([newer_issue_item, older_issue_item])), \
+                    patch.object(reader, 'blocked_proposals', return_value=[]), \
+                    patch.dict(reader.os.environ, {
+                        'GITHUB_EVENT_NAME': 'schedule',
+                        'GITHUB_EVENT_PATH': str(schedule_event),
+                        'GITHUB_OUTPUT': str(intake_out),
+                        'HAS_KEY': 'true',
+                        'SMOKE_TEST': 'false',
+                        'FAILURE_HOLD_SINCE': hold_since,
+                    }, clear=False), \
+                    patch('builtins.print'):
+                reader.main()
+            out_lines = dict(
+                line.split('=', 1)
+                for line in intake_out.read_text(encoding='utf-8').strip().splitlines()
+            )
+            self.assertEqual(out_lines['run'], 'true')
+            selected = json.loads(out_lines['items'])
+            self.assertEqual([item['number'] for item in selected], [101])
+
+            # 4. If the newer open issue #101 ALREADY has a review (e.g. proposal PR or review record),
+            #    the scheduled run STAYS HELD and does NOT unblock to re-select older failed issue #100!
+            reviewed_pr = {
+                'number': 88,
+                'state': 'closed',
+                'user': {'login': 'github-actions[bot]'},
+                'labels': [{'name': reader.LABEL}],
+                'body': f'<!-- reader-feedback: {newer_snap["key"]} -->',
+            }
+            with patch.object(
+                capacity,
+                'api',
+                side_effect=make_api([newer_issue_item, older_issue_item], proposals=[reviewed_pr]),
+            ), patch.object(capacity, 'infra_start_failure', return_value=False):
+                self.assertIn(
+                    'runs/10',
                     capacity.hold_reason(
                         'reader-feedback',
                         {
@@ -326,8 +395,9 @@ class RecoveryTests(unittest.TestCase):
                             'GITHUB_EVENT_PATH': str(schedule_event),
                         },
                         now,
-                    )
+                    ) or '',
                 )
+
             with patch.object(capacity, 'api', side_effect=make_api([older_issue_item])), \
                     patch.object(capacity, 'infra_start_failure', return_value=False):
                 self.assertIn(
@@ -344,7 +414,7 @@ class RecoveryTests(unittest.TestCase):
                     ) or '',
                 )
 
-            # Non-reader-feedback workflows keep revision-wide failure hold even with a newer issue payload.
+            # 5. Non-reader-feedback workflows keep revision-wide failure hold even with a newer issue payload.
             with patch.object(capacity, 'api', side_effect=make_api([newer_issue_item])), \
                     patch.object(capacity, 'infra_start_failure', return_value=False):
                 self.assertIn(

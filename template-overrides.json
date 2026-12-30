@@ -6,6 +6,11 @@
       "local_sha256": "27b15e0678482774b403412d5d63262d4b03259eb3d6b03ba2bbd44715c311aa",
       "reason": "Use Chapter: NN (01\u201311) to match verso/study.py and DT chapter issue routing."
     },
+    "verso/lean_playground.py": {
+      "base_sha256": "6c7d6869e0de01c4d0c86efd3843aaf408639efe21be6c6f673ff5acc7244bc6",
+      "local_sha256": "c7933820a52cf607117c2766e73690b23567d8edcebae90609b18130bbf3a79d",
+      "reason": "Default static Lean source pages (lean/*.html) to OS prefers-color-scheme when no stored reader theme exists, with forced-colors and dt-reader:theme support."
+    },
     "verso/static/workbook-views.mjs": {
       "base_sha256": "492297869b441906a53233a1e062736c1e54cdf1bd790aa76f0be426c80e7adb",
       "local_sha256": "625c2294dda689c78ce7ae47bcd98c804693994f20a9a12c03a9c3fdff51141a",

@@ -40,6 +40,7 @@ on:
       env:
         GH_TOKEN: ${{ github.token }}
         HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        FAILURE_HOLD_SINCE: ${{ steps.capacity.outputs.hold_since }}
         SMOKE_TEST: ${{ inputs.smoke_test || false }}
         FEEDBACK_DEBOUNCE_SECONDS: '60'
       run: python3 scripts/reader_feedback.py

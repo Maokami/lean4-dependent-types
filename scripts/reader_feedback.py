@@ -4,6 +4,7 @@ Reader text is data, never executable code. Only trusted automation PR records
 suppress a revision; closing a proposal records a decision without deleting input.
 """
 import base64
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -19,6 +20,10 @@ MARKER = re.compile(r'<!-- reader-feedback: ([a-f0-9]{64}) -->')
 SOURCE = re.compile(r'<!-- reader-source: (issue|discussion):(\d+) -->')
 LABEL = 'reader proposal'
 AUTOMATION_LOGINS = frozenset({'github-actions[bot]', 'maokami-pl-textbook[bot]'})
+
+
+def parse_timestamp(value: str) -> datetime:
+    return datetime.fromisoformat(value.replace('Z', '+00:00'))
 
 
 def automation_author(item):
@@ -47,6 +52,28 @@ def event_qualifies(name, event):
     return action in ('created', 'edited', 'deleted') and human(event.get('comment', {}))
 
 
+def event_activity_issue(name, event) -> tuple[int, datetime] | None:
+    """Return (issue_number, activity_timestamp) for a qualifying issue/comment event."""
+    if name not in ('issues', 'issue_comment') or not isinstance(event, dict):
+        return None
+    if not event_qualifies(name, event):
+        return None
+    issue = event.get('issue') or {}
+    number = issue.get('number')
+    if not isinstance(number, int) or number <= 0:
+        return None
+    if name == 'issue_comment':
+        comment = event.get('comment') or {}
+        raw = comment.get('updated_at') or comment.get('created_at')
+    elif event.get('action') == 'opened':
+        raw = issue.get('created_at')
+    else:
+        raw = issue.get('updated_at') or issue.get('created_at')
+    if not raw:
+        return None
+    return number, parse_timestamp(raw)
+
+
 def api(path, payload=None, *, timeout=None):
     cmd = ['gh', 'api', path]
     if payload is not None:
@@ -56,18 +83,19 @@ def api(path, payload=None, *, timeout=None):
     return json.loads(result.stdout) if result.stdout.strip() else None
 
 
-def iter_pages(path):
+def iter_pages(path, *, read=None):
+    read = api if read is None else read
     sep = '&' if '?' in path else '?'
     for page in range(1, 10001):
-        batch = api(f'{path}{sep}per_page=100&page={page}')
+        batch = read(f'{path}{sep}per_page=100&page={page}')
         yield from batch
         if len(batch) < 100:
             return
     raise RuntimeError('Pagination limit exceeded; refusing an incomplete intake')
 
 
-def pages(path):
-    return list(iter_pages(path))
+def pages(path, *, read=None):
+    return list(iter_pages(path, read=read))
 
 
 def human(post):
@@ -111,18 +139,19 @@ def blocked_proposals():
             and '<!-- gh-aw-workflow-id: reader-feedback -->' in (issue.get('body') or '')]
 
 
-def proposal_records(pr):
+def proposal_records(pr, *, read=None):
     """Read bounded JSON blobs as data; never check out or execute PR content."""
+    read = api if read is None else read
     if not trusted_proposal(pr):
         return []
     records: list[dict] = []
-    for changed in pages(f'repos/{REPO}/pulls/{pr["number"]}/files'):
+    for changed in pages(f'repos/{REPO}/pulls/{pr["number"]}/files', read=read):
         match = re.fullmatch(r'feedback/reviews/([a-f0-9]{64})\.json', changed['filename'])
         if not match or changed['status'] == 'removed':
             continue
         if len(records) >= 8:
             raise ValueError('Too many review records')
-        blob = api(f'repos/{REPO}/git/blobs/{changed["sha"]}')
+        blob = read(f'repos/{REPO}/git/blobs/{changed["sha"]}')
         if blob.get('encoding') != 'base64' or blob['size'] > 262144:
             raise ValueError('Invalid review record encoding or size')
         record = json.loads(base64.b64decode(blob['content']))
@@ -139,7 +168,7 @@ def proposal_records(pr):
     return records
 
 
-def pending(candidates, proposals):
+def pending(candidates, proposals, *, read=None):
     directory = Path(__file__).resolve().parents[1] / 'feedback/reviews'
     seen = {path.stem for path in directory.glob('*.json') if re.fullmatch('[a-f0-9]{64}', path.stem)}
     for pr in proposals:
@@ -149,7 +178,7 @@ def pending(candidates, proposals):
                 if keys:
                     seen.update(keys)
                     continue
-            seen.update(record['key'] for record in proposal_records(pr))
+            seen.update(record['key'] for record in proposal_records(pr, read=read))
     return [item for item in candidates if item['key'] not in seen]
 
 
@@ -179,13 +208,66 @@ def discussion_comments(number):
         cursor = connection['pageInfo']['endCursor']
 
 
-def collect():
+def issue_activity_after(
+    issue: dict,
+    comments: list[dict],
+    cutoff: datetime,
+    *,
+    active_event_issue: tuple[int, datetime] | None = None,
+) -> bool:
+    """Whether an open feedback issue has reader input newer than cutoff."""
+    created_raw = issue.get('created_at')
+    if created_raw and parse_timestamp(created_raw) > cutoff:
+        return True
+    if active_event_issue is not None and issue.get('number') == active_event_issue[0]:
+        if active_event_issue[1] > cutoff:
+            return True
+    for post in comments:
+        if not reader_post(post, 'issue', issue.get('number')):
+            continue
+        ts_raw = post.get('updated_at') or post.get('created_at')
+        if ts_raw and parse_timestamp(ts_raw) > cutoff:
+            return True
+    return False
+
+
+def collect(
+    *,
+    after: datetime | None = None,
+    active_event_issue: tuple[int, datetime] | None = None,
+    read=None,
+):
+    read_pages = pages if read is None else (lambda path: pages(path, read=read))
     candidates = []
-    for issue in pages(f'repos/{REPO}/issues?state=open&labels=textbook%20feedback'):
-        if 'pull_request' not in issue:
-            candidates.append(snapshot('issue', issue, pages(f'repos/{REPO}/issues/{issue["number"]}/comments')))
-    proposals = pages(f'repos/{REPO}/pulls?state=all&sort=created&direction=desc')
-    return pending(candidates, proposals)
+    for issue in read_pages(f'repos/{REPO}/issues?state=open&labels=textbook%20feedback'):
+        if 'pull_request' in issue:
+            continue
+        if after is not None:
+            created_raw = issue.get('created_at')
+            created_after = bool(created_raw) and parse_timestamp(created_raw) > after
+            is_event_target = (
+                active_event_issue is not None
+                and issue.get('number') == active_event_issue[0]
+                and active_event_issue[1] > after
+            )
+            comment_count = issue.get('comments')
+            updated_raw = issue.get('updated_at')
+            could_have_newer_comment = (
+                (comment_count is None or int(comment_count) > 0)
+                and (not updated_raw or parse_timestamp(updated_raw) > after)
+            )
+            if not (created_after or is_event_target or could_have_newer_comment):
+                continue
+        comments = read_pages(f'repos/{REPO}/issues/{issue["number"]}/comments')
+        if after is not None and not issue_activity_after(
+            issue, comments, after, active_event_issue=active_event_issue
+        ):
+            continue
+        candidates.append(snapshot('issue', issue, comments))
+    if after is not None and not candidates:
+        return []
+    proposals = read_pages(f'repos/{REPO}/pulls?state=all&sort=created&direction=desc')
+    return pending(candidates, proposals, read=read)
 
 
 def main():
@@ -205,7 +287,13 @@ def main():
             # One active run + the latest pending run coalesce bursts; never
             # cancel an active agent or safe-output write because of a comment.
             time.sleep(min(120, max(0, int(os.environ.get('FEEDBACK_DEBOUNCE_SECONDS', '0')))))
-        items = collect()[:3]
+        hold_since_raw = (os.environ.get('FAILURE_HOLD_SINCE') or '').strip()
+        if hold_since_raw:
+            after = parse_timestamp(hold_since_raw)
+            active_issue = event_activity_issue(event_name, event)
+            items = collect(after=after, active_event_issue=active_issue)[:3]
+        else:
+            items = collect()[:3]
     run = eligible and (smoke or bool(items))
     if run and os.environ.get('HAS_KEY') == 'false':
         raise RuntimeError('ANTHROPIC_API_KEY is required when feedback is ready')
