@@ -28,6 +28,10 @@ OAUTH_TOKEN_MISMATCH = (
     'ANTHROPIC_API_KEY uses an OAuth token prefix (sk-ant-oat*), which the Anthropic API rejects. '
     'Configure an Anthropic Console API key instead.'
 )
+MALFORMED_API_KEY = (
+    'ANTHROPIC_API_KEY contains whitespace or non-ASCII characters. '
+    'Re-save the raw Anthropic Console API key without spaces or newlines.'
+)
 AGENT_CHECKS = """query($ids: [ID!]!) {
   nodes(ids: $ids) {
     ... on CheckSuite {
@@ -49,16 +53,18 @@ def anthropic_key_problem(env, *, opener=None) -> str | None:
     """Validate ANTHROPIC_API_KEY when present in env without logging any secret bytes."""
     if 'ANTHROPIC_API_KEY' not in env:
         return None
-    key = (env.get('ANTHROPIC_API_KEY') or '').strip()
-    if not key:
+    raw_key = env.get('ANTHROPIC_API_KEY') or ''
+    if not raw_key:
         return 'No Claude API credential is configured.'
-    if key.startswith('sk-ant-oat'):
+    if not raw_key.isascii() or any(ch.isspace() for ch in raw_key):
+        return MALFORMED_API_KEY
+    if raw_key.startswith('sk-ant-oat'):
         return OAUTH_TOKEN_MISMATCH
     open_url = urllib.request.urlopen if opener is None else opener
     request = urllib.request.Request(
         ANTHROPIC_MODELS_URL,
         headers={
-            'x-api-key': key,
+            'x-api-key': raw_key,
             'anthropic-version': ANTHROPIC_API_VERSION,
             'accept': 'application/json',
         },
