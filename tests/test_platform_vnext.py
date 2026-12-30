@@ -298,6 +298,232 @@ console.log(JSON.stringify({ en, ko }));
         self.assertIn("여기서 실습 시작", out["ko"][0]["launchLabels"])
         self.assertNotIn("실습 주소가 올바르지 않습니다.", out["ko"][0]["statuses"])
 
+    def test_workbook_views_handles_numeric_dom_exception_codes_without_throwing(self):
+        script = r"""
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const mjsPath = process.argv[1];
+let code = fs.readFileSync(mjsPath, 'utf8');
+code = code.replace(/^import\s+\{[^}]+\}\s+from\s+["']\.\/workbook-drafts\.mjs["'];/m,
+  'const DOCUMENT_LIMIT = 524288; const openDrafts = globalThis.__openDrafts;');
+code = code.replaceAll('import.meta.url', JSON.stringify('https://example.org/lean4-dependent-types/static/workbook-views.mjs'));
+
+const unhandled = [];
+process.on('unhandledRejection', (err) => unhandled.push(String(err)));
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+async function runWriteFailure(writeError) {
+  const listeners = new Map();
+  const posted = [];
+  const frameWindow = {
+    postMessage(msg, origin) { posted.push({ msg, origin }); },
+  };
+  const makeEl = (tag) => {
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      children,
+      parentElement: null,
+      dataset: {},
+      style: {},
+      hidden: false,
+      disabled: false,
+      open: false,
+      textContent: '',
+      className: '',
+      title: '',
+      src: '',
+      contentWindow: tag === 'iframe' ? frameWindow : null,
+      hasChildNodes() { return children.length > 0; },
+      replaceChildren(...els) {
+        children.length = 0;
+        el.append(...els);
+      },
+      setAttribute(k, v) { this[k] = v; },
+      toggleAttribute() {},
+      prepend(...els) {
+        for (const c of els) c.parentElement = el;
+        children.unshift(...els);
+      },
+      append(...els) {
+        for (const c of els) c.parentElement = el;
+        children.push(...els);
+      },
+      after(...els) {
+        const target = el.parentElement ? el.parentElement.children : children;
+        for (const c of els) c.parentElement = el.parentElement;
+        target.push(...els);
+      },
+      querySelector() { return null; },
+    };
+    return el;
+  };
+
+  const standalone = makeEl('div');
+  standalone.dataset.workbookFullscreen = '';
+
+  const descriptorPayload = {
+    book: 'lean4-dependent-types',
+    edition: 'en',
+    chapter: 'chapter-08',
+    exercise: 'chapter-08-exercise',
+    revision: 'abcdef1234567890',
+    starter: '../lean/chapter-08-exercise.lean',
+    editor: 'https://dt-lean.example.org/',
+    project: 'DTBook',
+  };
+
+  const sandbox = {
+    URL,
+    URLSearchParams,
+    TextEncoder,
+    Uint8Array,
+    Blob,
+    Set,
+    Array,
+    Number,
+    String,
+    Boolean,
+    Promise,
+    Error,
+    DOMException,
+    __openDrafts: async () => ({
+      read: async () => undefined,
+      write: async () => { throw writeError; },
+      list: async () => [],
+      history: async () => [],
+    }),
+    setTimeout: () => 1,
+    clearTimeout: () => {},
+    location: new URL('https://example.org/lean4-dependent-types/static/workbook.html?exercise=%2Flean4-dependent-types%2Fworkbooks%2Fchapter-08-exercise-en.json'),
+    localStorage: { getItem: () => null, setItem: () => {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    fetch: async (url) => {
+      const href = String(url);
+      if (href.endsWith('.json')) {
+        return { ok: true, json: async () => descriptorPayload };
+      }
+      return { ok: true, text: async () => '-- starter\n' };
+    },
+    crypto: {
+      randomUUID: () => '11111111-2222-3333-4444-555555555555',
+      subtle: { digest: async () => new Uint8Array(32).buffer },
+    },
+    window: {
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      removeEventListener() {},
+    },
+    document: {
+      baseURI: 'https://example.org/lean4-dependent-types/static/workbook.html',
+      title: '',
+      documentElement: { lang: 'en', dataset: {}, style: {}, toggleAttribute() {} },
+      createElement: makeEl,
+      querySelector: (sel) => (sel === '[data-workbook-fullscreen]' ? standalone : null),
+      querySelectorAll: () => [],
+    },
+  };
+
+  vm.runInNewContext(code, sandbox);
+  await flush();
+
+  const panel = standalone.children.find((c) => c.tagName === 'SECTION');
+  const status = standalone.children.find((c) => c.role === 'status');
+  const iframe = panel.children.find((c) => c.tagName === 'IFRAME');
+  const actions = panel.children.find((c) => c.className === 'workbook-actions');
+  const [, retry, reload] = actions.children;
+  const token = new URL(iframe.src).searchParams.get('workbookToken');
+  const instance = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+  const emit = (data) => {
+    for (const fn of listeners.get('message') || []) {
+      fn({ origin: 'https://dt-lean.example.org', source: frameWindow, data });
+    }
+  };
+
+  emit({ workbook: 1, token, type: 'ready', project: 'DTBook', instance });
+  const initMsg = posted.at(-1).msg;
+  emit({ workbook: 1, token, instance, type: 'applied', operation: initMsg.operation, sequence: initMsg.sequence });
+  await flush();
+
+  emit({ workbook: 1, token, instance, type: 'dirty', sequence: 1 });
+  emit({ workbook: 1, token, instance, type: 'draft', sequence: 1, source: '-- edited\n' });
+  await flush();
+
+  return {
+    status: status.textContent,
+    retryHidden: retry.hidden,
+    reloadHidden: reload.hidden,
+  };
+}
+
+const abortErr = new DOMException('The transaction was aborted.', 'AbortError');
+const results = {
+  abortCodeType: typeof abortErr.code,
+  abortCode: abortErr.code,
+  abortDomException: await runWriteFailure(abortErr),
+  numericInvalidState: await runWriteFailure({ name: 'InvalidStateError', code: 11 }),
+  quotaDomException: await runWriteFailure(new DOMException('Quota exceeded.', 'QuotaExceededError')),
+  bookLimit: await runWriteFailure({ name: 'DraftError', code: 'book-limit' }),
+  conflict: await runWriteFailure({ name: 'DraftError', code: 'conflict' }),
+  unhandled,
+};
+console.log(JSON.stringify(results));
+"""
+        proc = subprocess.run(
+            ["node", "--input-type=module", "-e", script, str(ROOT / "verso/static/workbook-views.mjs")],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        out = json.loads(proc.stdout)
+        self.assertEqual(out["unhandled"], [])
+        self.assertEqual(out["abortCodeType"], "number")
+        self.assertEqual(out["abortCode"], 20)
+        self.assertEqual(
+            out["abortDomException"],
+            {
+                "status": "Autosave unavailable. Download your work from the editor.",
+                "retryHidden": False,
+                "reloadHidden": True,
+            },
+        )
+        self.assertEqual(
+            out["numericInvalidState"],
+            {
+                "status": "Autosave unavailable. Download your work from the editor.",
+                "retryHidden": False,
+                "reloadHidden": True,
+            },
+        )
+        self.assertEqual(
+            out["quotaDomException"],
+            {
+                "status": "Storage limit reached. Download your work from the editor or remove saved work.",
+                "retryHidden": False,
+                "reloadHidden": True,
+            },
+        )
+        self.assertEqual(
+            out["bookLimit"],
+            {
+                "status": "Storage limit reached. Download your work from the editor or remove saved work.",
+                "retryHidden": False,
+                "reloadHidden": True,
+            },
+        )
+        self.assertEqual(
+            out["conflict"],
+            {
+                "status": "Another tab saved a different version. Download this work from the editor before reopening.",
+                "retryHidden": True,
+                "reloadHidden": False,
+            },
+        )
+
     def test_license_checker_rejects_untracked_file(self):
         built_site = ROOT / "verso/site/html-multi"
         if not built_site.is_dir():
