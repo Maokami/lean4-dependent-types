@@ -1,5 +1,5 @@
--- English SHA-256: f018cd015385c7705a7a6b84f593960813506d4ff1bf6a1d33f1863009eed331
--- Terminology SHA-256: abbda89b44ca4e77547765d81987f840e603cfa7237825da6609f281af9774a7
+-- English SHA-256: 2aafa73ca470a6fdd2790c5b06752ffc1e3dfe6a76e96a301551c49ecfb9b723
+-- Terminology SHA-256: fb3b2153e717bd71e95d961a3a4f3152faf10946ee9eec2084fe9d7dd269dd07
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Demo.Ch10
@@ -121,6 +121,28 @@ $$`\dfrac{\overbrace{\Gamma, z{:}\mathsf{Nat} \vdash P : \mathsf{U}_i}^{\text{1.
 :::
 
 두 번째 계산 등식에서 두 대입은 동시에 일어난다. 단계 안에서 `#1`은 앞수, `#0`은 재귀 결과를 가리키는 반면 모티브 가족 안에는 바인더가 하나뿐이다. Lean에서 `stepTy P`는 확장된 문맥 `P :: .nat :: Γ` 안에서의 $`P[S k/z]`를 계산하고, `Conv.natrecSucc`나 `Step.natrecSucc`가 작동할 때 `inst2`가 단계의 두 바인더를 해소한다.
+
+*흔한 함정: `natrecSucc`에서 순차적인 `inst` 두 번이 열린 항을 오염시키는 이유.* 자유 변수 $`n`이 `.var 0`인 열린 문맥 $`\Gamma = (n{:}\mathsf{Nat})`에서 앞수 `#1`과 재귀 결과 `#0`을 모두 언급하는 단계 본체 `s = .pair (.var 1) (.var 0)`을 생각하자. 분기 대상이 $`S(S n)`(`k = .succ (.var 0)`)일 때 재귀 호출 `r = .natrec P b s (.succ (.var 0))` *역시* 바깥 변수 $`n`을 가리키는 `.var 0`을 품고 있다. 만약 단계의 두 바인더를 `inst (inst s r) k`처럼 순차적으로 해소하면, 첫 패스 `inst s r`가 `#0` 자리에 `r`을 대입하고 `#1`을 `#0`으로 낮추어 `.pair (.var 0) r`을 만든다. 이 순간 단계에 묶여 있던 앞수 슬롯 `#0`과 `r` 안의 바깥 자유 변수 `.var 0`이 구별되지 않고 뒤섞인다! 이어지는 둘째 패스 `inst … k`는 `r` 안의 자유 변수 `.var 0`까지 `k = .succ (.var 0)`으로 덮어써 $`S n`을 $`S(S n)`으로 변질시킨다. 동시 치환 `inst2 s k r`은 단일 패스로 `0 ↦ r`, `1 ↦ k`, `j + 2 ↦ .var j`를 한꺼번에 적용하므로 `k`가 `r` 내부로 다시 치환되는 일이 절대 없다.
+
+```lean -keep
+namespace NatrecInstPitfall
+open Dep
+
+def sDemo : E := .pair (.var 1) (.var 0)
+def kDemo : E := .succ (.var 0)
+def rDemo : E := .var 0
+
+example : inst2 sDemo kDemo rDemo =
+    .pair (.succ (.var 0)) (.var 0) := rfl
+
+example : inst (inst sDemo rDemo) kDemo =
+    .pair (.succ (.var 0)) (.succ (.var 0)) := rfl
+
+example : inst2 sDemo kDemo rDemo ≠
+    inst (inst sDemo rDemo) kDemo := by decide
+
+end NatrecInstPitfall
+```
 
 보통의 값 재귀가 어떻게 작동하는지 보려고 상수 모티브 $`P = \mathsf{Nat}`, 기저 $`0`, 단계 $`S(S r)`(앞수 `#1`을 쓰지 않는 `dstep = .succ (.succ (.var 0))`)로 `double`을 정의하자. 이 제거자를 $`t`에 적용한 식을 $`D(t)`라 쓴다. 먼저 β로 $`D(2)`를 얻은 뒤, 후속자 등식을 뿌리에 한 번, 바깥 후속자 두 개 안쪽에 한 번 적용하면 마지막에 영 등식이 $`D(0)`을 $`0`으로 바꾼다.
 
@@ -288,6 +310,35 @@ example (n : Nat) : 0 + n = n := by
   induction n with
   | zero => rfl
   | succ k ih => exact congrArg Nat.succ ih
+```
+
+*흔한 함정: 색인 귀납 가족에서 색인이 구체적인 생성자일 때 순진한 귀납이 막히는 이유.* Lean 4에서 `Even : Nat → Prop`(생성자 `zero : Even 0`과 `addTwo : Even n → Even (n + 2)`) 같은 *색인 귀납 가족(indexed inductive family)* 의 커널 제거자 `Even.rec`은 `.zero` 가지가 `m := 0`을, `.addTwo` 가지가 `m := k + 2`를 대입할 수 있도록 모티브 `(m : Nat) → Even m → Prop`가 *모든* 색인 `m`을 받아들이기를 요구한다. 색인 `1`(`Nat.succ 0`)이 자유 변수가 아니라 구체적인 생성자 적용인 가정 `h : Even 1`로부터 `False`를 증명하려 한다고 하자. `Even.rec`에 순진한 상수 모티브 `fun _ _ => False`를 넘기면 *변하는 색인 `m`과 `1` 사이의 연결이 끊어진다*. `.zero` 가지가 곧바로 `motive 0 .zero = False`, 즉 `0`이 짝수가 아니라는 증명을 요구하는데 `Even.zero : Even 0`이 존재하므로 이는 거짓이며 증명할 수 없다! 바로 이 이유 때문에 Lean의 `induction h` 전술은 색인이 변수가 아닌 `h : Even 1`을 직접 제거하는 일을 거부한다.
+
+커널 수준 해법은 *색인 일반화*와 *등식을 품은 모티브 설계*를 결합하는 것이다. 명제적 등식 `m = 1`로 연결된 새 변수 `m : Nat`을 도입하고(`generalize hm : (1 : Nat) = m at h`), 모티브를 `fun m _ => m = 1 → False`로 잡는다! 그러면 `.zero` 가지는 `0 = 1 → False`를, `.addTwo` 가지는 `k + 2 = 1 → False`를 요구하며, 두 가지 모두 생성자 판별(정리 10.2의 큰 제거 `noConfusion`과 같은 원리로 작동하는 Lean의 `nomatch`)로 즉시 논박되고, 그렇게 얻은 `1 = 1 → False`에 `rfl`을 적용하면 `False`가 나온다.
+
+```lean -keep
+namespace LeanIndexedMotiveDemo
+
+inductive Even : Nat → Prop where
+  | zero : Even 0
+  | addTwo : Even n → Even (n + 2)
+
+theorem even_one_false_kernel (h : Even 1) : False :=
+  let motive : (m : Nat) → Even m → Prop :=
+    fun m _ => m = 1 → False
+  let onZero : motive 0 .zero := fun h0 => nomatch h0
+  let onStep : {k : Nat} → (hk : Even k) →
+      motive k hk → motive (k + 2) (.addTwo hk) :=
+    fun _ _ hk2 => nomatch hk2
+  Even.rec (motive := motive) onZero onStep h rfl
+
+theorem even_one_false_tactic (h : Even 1) : False := by
+  generalize hm : (1 : Nat) = m at h
+  induction h with
+  | zero => nomatch hm
+  | addTwo _ _ => nomatch hm
+
+end LeanIndexedMotiveDemo
 ```
 
 # 10.9 지표와 한도를 확인하기

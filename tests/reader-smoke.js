@@ -72,6 +72,14 @@ window.addEventListener('load', async () => {
     }
     const descriptors = [...sheets[0].querySelectorAll('.sheet-workbook[data-workbook-descriptor]')];
     check(descriptors.length === 2, 'Interactive workbook descriptors missing');
+    for (const wb of descriptors) {
+      check(
+        !wb.textContent.includes('Invalid workbook address.') &&
+          !wb.textContent.includes('실습 주소가 올바르지 않습니다.') &&
+          Boolean(wb.querySelector('.workbook-launch button')),
+        'Workbook descriptor URL rejected on chapter page',
+      );
+    }
     check(!document.querySelector('details[data-kind="exercises"], .lean-lab'), 'First-edition exercise section left behind');
 
     // First-edition addresses open the chapter top with a notice, never a second-edition passage.

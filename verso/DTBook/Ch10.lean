@@ -120,6 +120,28 @@ $$`\dfrac{\overbrace{\Gamma, z{:}\mathsf{Nat} \vdash P : \mathsf{U}_i}^{\text{1.
 
 In the second computation equation the two replacements happen simultaneously. Inside the step, `#1` names the predecessor and `#0` names the recursive result, whereas inside the motive family there is only one binder. In Lean, `stepTy P` computes $`P[S k/z]` inside the extended context `P :: .nat :: Γ`, and `inst2` discharges both step binders when `Conv.natrecSucc` or `Step.natrecSucc` fires.
 
+*Common pitfall: why two sequential `inst` calls corrupt open terms in `natrecSucc`.* Suppose we work in an open context $`\Gamma = (n{:}\mathsf{Nat})` where free variable $`n` is `.var 0`, and consider a step body `s = .pair (.var 1) (.var 0)` mentioning both predecessor `#1` and recursive result `#0`. On scrutinee $`S(S n)` (`k = .succ (.var 0)`), the recursive call `r = .natrec P b s (.succ (.var 0))` *also* contains `.var 0` referring to the outer variable $`n`. If one naively discharged the two step binders sequentially via `inst (inst s r) k`, the first pass `inst s r` would substitute `r` for `#0` and lower `#1` to `#0`, producing `.pair (.var 0) r`—conflating the step's bound predecessor slot `#0` with the outer free variable `.var 0` inside `r`! The second pass `inst … k` would then overwrite the free `.var 0` inside `r` with `k = .succ (.var 0)`, corrupting $`S n` into $`S(S n)`. Simultaneous substitution `inst2 s k r` maps `0 ↦ r`, `1 ↦ k`, and `j + 2 ↦ .var j` in a single pass so `k` never re-substitutes into `r`:
+
+```lean -keep
+namespace NatrecInstPitfall
+open Dep
+
+def sDemo : E := .pair (.var 1) (.var 0)
+def kDemo : E := .succ (.var 0)
+def rDemo : E := .var 0
+
+example : inst2 sDemo kDemo rDemo =
+    .pair (.succ (.var 0)) (.var 0) := rfl
+
+example : inst (inst sDemo rDemo) kDemo =
+    .pair (.succ (.var 0)) (.succ (.var 0)) := rfl
+
+example : inst2 sDemo kDemo rDemo ≠
+    inst (inst sDemo rDemo) kDemo := by decide
+
+end NatrecInstPitfall
+```
+
 To see ordinary value recursion at work, define `double` with the constant motive $`P = \mathsf{Nat}`, base $`0`, and step $`S(S r)` (`dstep = .succ (.succ (.var 0))`, ignoring predecessor `#1`). Write $`D(t)` for this eliminator applied to $`t`. First use β to obtain $`D(2)`. Apply the successor equation once at the root and once inside the two outer successors; finally the zero equation replaces $`D(0)` by $`0`:
 
 $$`\mathsf{double}\ 2\equiv D(2)\equiv S(S(D(1)))\equiv S(S(S(S(D(0)))))\equiv 4`
@@ -286,6 +308,35 @@ example (n : Nat) : 0 + n = n := by
   induction n with
   | zero => rfl
   | succ k ih => exact congrArg Nat.succ ih
+```
+
+*Common pitfall: why naive induction on an indexed inductive family gets stuck when an index is a concrete constructor.* In Lean 4, an *indexed inductive family* such as `Even : Nat → Prop` (with constructors `zero : Even 0` and `addTwo : Even n → Even (n + 2)`) has a kernel eliminator `Even.rec` whose motive `(m : Nat) → Even m → Prop` must accept *every* index `m` so that the `.zero` branch can instantiate `m := 0` and the `.addTwo` branch can instantiate `m := k + 2`. Suppose we have `h : Even 1`—where the index `1` (`Nat.succ 0`) is a concrete constructor application rather than a free variable—and want to prove `False`. Passing the naive constant motive `fun _ _ => False` to `Even.rec` *severs the link between the varying index `m` and `1`*: the `.zero` branch immediately demands `motive 0 .zero = False`, asking us to prove that `0` is not even (impossible, since `Even.zero : Even 0`!). For this exact reason, Lean's `induction h` tactic refuses to eliminate `h : Even 1` directly while its index is non-variable.
+
+The kernel fix combines *index generalization* with *equality-guarded motive engineering*: introduce a fresh variable `m : Nat` linked by the propositional equation `m = 1` (`generalize hm : (1 : Nat) = m at h`), and choose the motive `fun m _ => m = 1 → False`! Now the `.zero` branch asks for `0 = 1 → False` and the `.addTwo` branch asks for `k + 2 = 1 → False`, both of which are refuted immediately by constructor discrimination (Lean's `nomatch`, powered by the same large-elimination `noConfusion` principle as Theorem 10.2), and applying the resulting `1 = 1 → False` to `rfl` yields `False`:
+
+```lean -keep
+namespace LeanIndexedMotiveDemo
+
+inductive Even : Nat → Prop where
+  | zero : Even 0
+  | addTwo : Even n → Even (n + 2)
+
+theorem even_one_false_kernel (h : Even 1) : False :=
+  let motive : (m : Nat) → Even m → Prop :=
+    fun m _ => m = 1 → False
+  let onZero : motive 0 .zero := fun h0 => nomatch h0
+  let onStep : {k : Nat} → (hk : Even k) →
+      motive k hk → motive (k + 2) (.addTwo hk) :=
+    fun _ _ hk2 => nomatch hk2
+  Even.rec (motive := motive) onZero onStep h rfl
+
+theorem even_one_false_tactic (h : Even 1) : False := by
+  generalize hm : (1 : Nat) = m at h
+  induction h with
+  | zero => nomatch hm
+  | addTwo _ _ => nomatch hm
+
+end LeanIndexedMotiveDemo
 ```
 
 # 10.9 Checking the Indices and the Budget

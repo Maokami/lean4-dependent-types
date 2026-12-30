@@ -1,5 +1,5 @@
--- English SHA-256: 5c7a8fb81a8eaa81932f85b840d04431b398423aa7039d4426cf7455ab234165
--- Terminology SHA-256: b76a423e51f76cadd28a064c2ca614d5c186451cf4f6072a12b3a57d5d1716b9
+-- English SHA-256: 8bae8b3f1a87e2868ae597a251d6660416f01894310c1326ace2d3423b4e0c4e
+-- Terminology SHA-256: 5064b00dce2dae035dff0ba27d1b8d664aa290f1b111a62180820fe9d161b893
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Demo.Ch09
@@ -354,6 +354,8 @@ end Dep.Check
 
 `generalizing Γ`가 없으면 가정 `ih`는 원래의 `Γ`에 대해서만 말하고, 꼬리에 대한 호출 `ih hΓ`는 타입 검사를 통과하지 못한다. 1장의 규칙이 여기에도 적용된다. 재귀 호출이 바꾸는 것은 모두 일반화한다.
 
+*흔한 함정: 구문에 대한 구조적 귀납법이나 고정된 문맥이 `core_sound`에서 막히는 이유.* 단순 타입 검사기의 건전성을 증명하는 학습자는 대개 `induction t`부터 시도한다. 단순 타입 알고리즘의 모든 재귀 호출은 `t`의 직접 부분항만 살피기 때문이다. 그러나 `Dep.Check`에서는 `induction t`가 `Π-Elim`과 `Σ-Intro` 양쪽에서 곧바로 벽에 부딪힌다! `inferCore (n+1) Γ (.app f a)`에서는 `f`에 대해 `F`를 합성한 뒤 `whnf n F`가 `.pi D C`를 계산하고 `inferCore`가 `classify n Γ (.pi D C)`를 호출한다. `whnf`가 `F` 안에서 임의의 β 수축, 조건식, 사영을 수행하므로 결과 식 `.pi D C`는 `f`, `a`, `.app f a`의 부분항이 *아니며*, 오히려 `.app f a` 자체보다 더 많은 생성자를 포함할 수도 있다. 마찬가지로 `Σ-Intro`는 `t`나 입력 타입의 부분항이 아닌 `inst C a`에 대해 `checkCore`를 호출한다. 연료 예산 `n : Nat`에 대해 귀납하면 식의 크기와 무관하게 `classify n Γ (.pi D C)`와 `checkCore n Γ b (inst C a)`가 모두 앞수 예산 `n`에서 실행되므로 모든 경우가 한꺼번에 풀린다. 두 번째 함정은 불변식 바깥에 `Γ`를 고정하는 실수(`generalizing Γ` 없이 `∀ n, CoreSoundAt Γ n`으로 진술)다. `Π-Form`, `Π-Intro`, `Bool-Elim`, `Transport`가 확장된 문맥 `D :: Γ`에서 재귀할 때마다 문맥이 고정된 귀납가정은 `Γ`에만 적용되어 `D :: Γ` 호출을 처리하지 못한다. `CoreSound n`의 각 연언 *안쪽에서* `∀ {Γ t A}`로 양화해 두면 예산 `n`의 귀납가정이 모든 확장 문맥에 동시에 적용된다.
+
 검사기가 바뀌어도 이 증명들을 짧고 튼튼하게 유지하는 습관이 몇 가지 있다. 등식은 `simp only [inferCore, bind_eq_ok] at h`로 하나씩 펼친다. 그냥 `simp [inferCore] at h`라고 쓰면 예산이 숫자인 호출까지 계속 펼칠 수 있다. 전제는 `do` 블록의 순서대로 `obtain`으로 분해한다. 그러면 전제의 순서가 바뀌었을 때 바뀐 경우만 깨진다. `cases t with`에는 생성자마다 이름 붙인 경우를 하나씩 적는다. 그러면 새 생성자가 생겼을 때 빠진 경우로 보고된다. 맞춘 식에 손으로 `cases`를 쓰기보다 `split at h`를 쓴다. `split`은 현재 정의가 쓰는 패턴을 그대로 따르기 때문이다. 마지막으로 `#print axioms`는 선언이 기대는 공리를, 쓰인 보조정리를 모두 거슬러 올라가 나열한다.
 
 ```lean
@@ -374,6 +376,12 @@ number := false
 먼저 $`F_r`의 분류를 보자. 곱을 합성하면서 검사기는 $`\mathsf{Bool}`을 층 $`0`에서 분류하고, $`T(b)`를 문맥 $`b{:}\mathsf{Bool}`에서 분류했다. 이때 조건식의 If 경우는 $`b`를 $`\mathsf{Bool}`에서 검사하고 두 가지가 모두 $`\mathsf{U}_0`에 있음을 확인했다. 핵심 보조정리는 이것을 Π-Form으로 바꾼다. 정리 4.3의 유도 대신 검사기가 만든 $`T(b):\mathsf{U}_0`의 유도가 들어가고, 끝에 Refl에 의한 Conv가 붙는다. 다음은 λ 경우다. $`F_r`의 머리 축약은 바로 멈추고, 검사기는 곱을 한 번 더 분류한다. 그리고 문맥에 $`b{:}\mathsf{Bool}`을 추가한 뒤 몸이 $`T(b)`에 맞는지 확인한다. 몸은 case 식인데, case 식에는 따로 검사 규칙이 없으므로 방향 전환을 거쳤다. 그 합성은 Bool-Elim 경우다. 검사기는 조건 $`b`를 Var와 같은 트리의 비교로 $`\mathsf{Bool}`에서 검사하고, 가족 $`T(z)`를 $`z`를 더한 문맥에서 분류한다. 참 가지는 9.1절의 작은 예처럼 $`T(\mathsf{true})`에서 검사한다. 거짓 가지 $`\mathsf{flip}`은 λ다. $`T(\mathsf{false})`의 머리 축약이 If-False로 $`\mathsf{Bool}\to\mathsf{Bool}`을 드러내므로, 9.4절의 λ 경우가 $`\mathsf{flip}`의 몸인 보통 조건식을 $`\mathsf{Bool}`에서 검사한다. 결과 타입은 $`T(z)[b/z]=T(b)`이고, 기대 타입 $`T(b)`와의 비교는 같은 트리에서 성공한다.
 
 결과는 5.6절의 `read_typed`와 같은 판단을, 같은 자리에 같은 규칙을 써서 증명한다. Bool-Elim 위의 Π-Intro, $`\mathsf{U}_0`에 있는 가족, 가지마다 하나씩인 Conv가 그렇다. 덧붙은 걸음은 세 종류다. 방향 전환을 거친 검사 판단은 증거가 Refl일 수도 있는 Conv로 끝난다. λ는 드러난 곱에서 기대 타입으로 돌아가는 Conv로 끝나는데, 여기서는 판독기에 Refl을, $`\mathsf{flip}`에 뒤집은 If-False 걸음을 쓴다. 분류는 합성된 우주에서 보고된 우주로 가는 Conv로 끝난다. 어느 것도 결론을 바꾸지 않으며, 손으로 쓰는 사람이라면 빼 버릴 걸음들이다.
+
+*단계별 추적: 질의 가지에서 증거를 뒤집는 `Has.conv` 샌드위치.* `checkCore`가 $`\Gamma_b = (b{:}\mathsf{Bool})`에서 주석 없는 질의 응답 $`\mathsf{flip}=\lambda x.\,\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`을 $`T(\mathsf{false})`에 맞춰 검사할 때 `core_sound`가 조립하는 선언적 유도 트리를 정확히 따라가 보자. 첫째, `checkCore`는 신뢰하지 않는 입력 목표 $`T(\mathsf{false})`를 먼저 분류해 $`\Gamma_b \vdash T(\mathsf{false}) : \mathsf{U}_0`을 얻는다. 둘째, `whnf`가 $`T(\mathsf{false}) \Downarrow_h (\mathsf{Bool}\to\mathsf{Bool})`로 줄이며 *순방향* 증거 $`c : T(\mathsf{false}) \equiv (\mathsf{Bool}\to\mathsf{Bool})`(`Conv.iteFalse`)을 돌려준다. 셋째, `checkCore`는 드러난 화살표를 $`\Gamma_b \vdash (\mathsf{Bool}\to\mathsf{Bool}) : \mathsf{U}_0`으로 분류하고 $`\Gamma_b, x{:}\mathsf{Bool}`에서 조건식 본체를 검사하므로 `Π-Intro`가 $`\Gamma_b \vdash \mathsf{flip} : \mathsf{Bool}\to\mathsf{Bool}`을 만든다. 마지막으로 줄어든 화살표가 아니라 호출자가 적은 원래 목표 $`T(\mathsf{false})`에서 $`\mathsf{flip}`을 돌려주기 위해, `core_sound`는 `Conv.symm`으로 $`c`를 뒤집고 맨 처음 수행한 목표 분류를 `Conv`의 셋째 전제에 꽂아 넣는다.
+
+$$`\dfrac{\dfrac{\Gamma_b\vdash\mathsf{Bool}\to\mathsf{Bool}:\mathsf{U}_0 \quad \Gamma_b,x{:}\mathsf{Bool}\vdash\mathsf{if}\ x\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}:\mathsf{Bool}}{\Gamma_b\vdash\mathsf{flip}:\mathsf{Bool}\to\mathsf{Bool}}\ \Pi\textsf{-Intro} \qquad (\mathsf{Bool}\to\mathsf{Bool})\equiv T(\mathsf{false}) \qquad \Gamma_b\vdash T(\mathsf{false}):\mathsf{U}_0}{\Gamma_b\vdash\mathsf{flip}:T(\mathsf{false})}\ \textsf{Conv}`
+
+두 우주 분류가 왜 모두 쓰였는지 주목하자. `Π-Intro`는 *줄어든* 화살표 $`\mathsf{Bool}\to\mathsf{Bool}`의 형성을 요구한 반면, 바깥 `Conv`는 `whnf` 증거를 뒤집은 뒤 도착점이 된 *축약 전* 목표 $`T(\mathsf{false})`의 형성을 요구했다.
 
 *따름정리 9.3 (검사기에서 얻는 판독기의 유도).* $`\vdash\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b)`이고 $`\vdash(\mathsf{read}:\Pi b{:}\mathsf{Bool}.\,T(b))\ \mathsf{false}\ \mathsf{true}:\mathsf{Bool}`이다. 둘 다 검사기의 성공한 실행에서 나온다. 앞의 것은 판독기에 대한 `check`에서 정리 9.2로, 뒤의 것은 주석을 단 호출에 대한 `infer`에서 정리 9.1로 얻는다.
 

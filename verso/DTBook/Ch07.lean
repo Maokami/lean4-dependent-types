@@ -145,6 +145,15 @@ $$`\dfrac{\overbrace{\Gamma, x{:}A \vdash P : \mathsf{U}_j}^{\text{1. endpoint m
 When open modes `b` and `c` cannot be joined by definitional conversion `≡`, `transport[T] h r` carries `r : T(b)` across `h : Id_Bool(b, c)` to `T(c)` and collapses on `refl`.
 :::
 
+*Common pitfall: picking the wrong motive slot or forgetting de Bruijn shifting when an endpoint appears twice.* When an endpoint $`a` occurs twice in a type—as in $`\mathsf{refl}\ a : \mathrm{Id}_A(a, a)` when deriving symmetry $`\mathrm{Id}_A(b, a)` from $`h : \mathrm{Id}_A(a, b)`—untyped equational intuition ("replace $`a` with $`b`") hides four distinct candidate motives in $`\Gamma, x{:}A`:
+
+* *Zero occurrences abstracted ($`P_1(x) = \mathrm{Id}_A(a, a)`):* Source $`P_1[a/x] = \mathrm{Id}_A(a, a)` accepts $`\mathsf{refl}\ a`, but destination $`P_1[b/x] = \mathrm{Id}_A(a, a)` moves neither endpoint.
+* *Both occurrences abstracted ($`P_2(x) = \mathrm{Id}_A(x, x)`):* Source $`P_2[a/x] = \mathrm{Id}_A(a, a)` accepts $`\mathsf{refl}\ a`, but destination $`P_2[b/x] = \mathrm{Id}_A(b, b)` overshoots both endpoints at once.
+* *Right occurrence abstracted ($`P_3(x) = \mathrm{Id}_A(a, x)`):* Source $`P_3[a/x] = \mathrm{Id}_A(a, a)` accepts $`\mathsf{refl}\ a`, and destination $`P_3[b/x] = \mathrm{Id}_A(a, b)` merely reproduces the type of $`h`.
+* *Left occurrence abstracted ($`P_4(x) = \mathrm{Id}_A(x, a)`):* Source $`P_4[a/x] = \mathrm{Id}_A(a, a)` accepts $`\mathsf{refl}\ a`, while destination $`P_4[b/x] = \mathrm{Id}_A(b, a)` reverses the equality!
+
+In de Bruijn syntax, forming $`P_4` inside `A :: Γ` adds a second trap: because `#0` now names the motive binder $`x`, both the carrier `A` and the fixed right-hand endpoint `a` from `Γ` must be shifted across that binder as `.id (ren Nat.succ A) (.var 0) (ren Nat.succ a)`. If `a` happens to be `.var 0` in `Γ` and one forgets `ren Nat.succ`, writing `.id (ren Nat.succ A) (.var 0) (.var 0)` silently turns $`P_4` into $`P_2` by variable capture and produces $`\mathrm{Id}_A(b, b)` instead of $`\mathrm{Id}_A(b, a)`.
+
 # 7.4 Moving a Reply: A Derivation by Hand
 %%%
 tag := "ch07-v2-s4"
@@ -470,6 +479,30 @@ number := false
 The full identity eliminator, often called $`J`, permits a result type that also depends on the evidence of identity. Fix a source $`a:A` and consider a family $`C(x,p)` with $`x:A` and $`p:\mathrm{Id}_A(a,x)`. The based form of path induction says that to construct a term of $`C(b,h)` for each $`b:A` and $`h:\mathrm{Id}_A(a,b)`, it suffices to give a term $`s:C(a,\mathsf{refl}\ a)`. The resulting elimination term computes to $`s` in the reflexive case. The name *path induction* comes from the reading of $`h` as a path with a specified start and end. Based path induction fixes the source and varies the endpoint together with the path. With both endpoints fixed, the reflexive case would be well typed only if the endpoints coincide.
 
 To recover transport from that eliminator take $`C(x,p)=P(x)`, independent of $`p`. Then the base case is exactly $`r:P(a)`, and the general conclusion gives $`P(b)`. The family in the object rule deliberately has only the argument $`x`. A motive such as $`C(x,p)=\mathrm{Id}_{\mathrm{Id}_A(a,x)}(p,p)` illustrates the additional places that a general motive can refer to. The endpoints of the outer identity type are evidence terms. This particular conclusion also has a direct proof by reflexivity, so the example illustrates the shape of a motive without asserting any separation theorem between formulations.
+
+Stated as an explicit inference rule with fixed source $`a : A`, based path induction types the motive $`C` under *two* simultaneous binders—the varying endpoint $`x : A` and the connecting evidence $`p : \mathrm{Id}_A(a, x)`—and computes on $`\mathsf{refl}\ a`:
+
+$$`\dfrac{\Gamma\vdash a:A \quad \Gamma,x{:}A,p{:}\mathrm{Id}_A(a,x)\vdash C:\mathsf{U}_j \quad \Gamma\vdash s:C[a/x,\mathsf{refl}\ a/p] \quad \Gamma\vdash b:A \quad \Gamma\vdash h:\mathrm{Id}_A(a,b)}{\Gamma\vdash\mathsf{J}[x\,p.\,C]\ s\ b\ h:C[b/x,h/p]}\ \textsf{Id-J} \qquad \mathsf{J}[x\,p.\,C]\ s\ a\ (\mathsf{refl}\ a)\equiv s`
+
+*Why one-binder `transport` gets stuck when the goal mentions `h`.* Suppose we try to prove inside the language that transporting $`\mathsf{refl}\ a` along $`h : \mathrm{Id}_A(a, b)` with motive $`y.\,\mathrm{Id}_A(a, y)` recovers $`h` itself, namely $`\mathrm{Id}_{\mathrm{Id}_A(a,b)}(\mathsf{transport}[y.\,\mathrm{Id}_A(a,y)]\ h\ (\mathsf{refl}\ a),\, h)`. Why can we not feed this target directly to `Transport` along $`h`? A `Transport` motive $`P(x)` binds only the endpoint $`x : A` while keeping $`h : \mathrm{Id}_A(a, b)` fixed in $`\Gamma`. If we replace $`b` by $`x` in the outer identity carrier $`\mathrm{Id}_A(a, x)`, the fixed term $`h` still has type $`\mathrm{Id}_A(a, b)` rather than $`\mathrm{Id}_A(a, x)`, so `Id-Form` rejects $`P(x)`! Based path induction `Id-J` unsticks the derivation by abstracting $`b` to $`x : A` and $`h` to $`p : \mathrm{Id}_A(a, x)` *together* in $`C(x, p) = \mathrm{Id}_{\mathrm{Id}_A(a,x)}(\mathsf{transport}[y.\,\mathrm{Id}_A(a,y)]\ p\ (\mathsf{refl}\ a),\, p)`: at $`x = a` and $`p = \mathsf{refl}\ a`, `Transport-Refl` converts the left endpoint to $`\mathsf{refl}\ a`, so the base term $`s = \mathsf{refl}\ (\mathsf{refl}\ a)` closes the proof. For the dual reason, `Id-J` (and Lean's `cases h` / `Eq.rec`) requires the varying endpoint $`b` in $`h : \mathrm{Id}_A(a, b)` to be a free variable rather than a concrete constructor or function call: if $`h : \mathrm{Id}_{\mathsf{Bool}}(\mathsf{not}\ c, \mathsf{true})` has a fixed constructor endpoint, one first generalizes $`\mathsf{true}` to a fresh variable $`y` accompanied by an equation before eliminating:
+
+```lean -keep
+namespace PathInductionDemo
+
+theorem transport_refl_eq {α : Type} {a b : α} (h : a = b) :
+    Eq.rec (motive := fun x _ => a = x) rfl h = h := by
+  cases h
+  rfl
+
+theorem elim_concrete_endpoint (c : Bool)
+    (h : (!c) = true) : c = false := by
+  generalize hy : true = y at h
+  cases h
+  cases c <;> cases hy
+  rfl
+
+end PathInductionDemo
+```
 
 Lean's `Eq` is in `Prop`. By proof irrelevance, Lean treats proofs of the same proposition as definitionally equal. The object language has no corresponding conversion rule for identity evidence. Uniqueness of identity proofs, or UIP, asks whether any two inhabitants of one identity type are themselves propositionally equal. The full eliminator, its general computation rule and the consistency of the extended theory are beyond this book. For the two forms of path induction and the derivation of transport, see [§1.12 and Lemma 2.3.1 of the _Homotopy Type Theory_ book](https://homotopytypetheory.org/book/). For UIP, see [§9.1.6 “Uniqueness of identity proofs” in Mimram’s _Program = Proof_](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438).
 

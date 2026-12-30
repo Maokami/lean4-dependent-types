@@ -39,7 +39,7 @@ function syncStandaloneTheme() {
   document.documentElement.toggleAttribute("data-textbook-dark", enabled);
   document.documentElement.style.colorScheme = mode === "light" || mode === "dark" ? mode : "";
 }
-function localURL(path, base = location.href) {
+function localURL(path, base = document.baseURI) {
   const url = new URL(path, base);
   if (url.origin !== location.origin || url.username || url.password) throw new Error("Workbook URL");
   return url;

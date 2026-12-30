@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -175,6 +176,127 @@ class PlatformVNextTests(unittest.TestCase):
             self.assertIn("chapter-01/index.html#ch01-v2-s1-p-theorem-1-3", xref)
             commands = json.loads((stage / "static/command-index.json").read_text(encoding="utf-8"))
             self.assertTrue(any(row["kind"] == "lean" and row["en"] == "step_det" for row in commands))
+
+    def test_workbook_views_resolves_base_relative_descriptors_on_chapter_pages(self):
+        script = r"""
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const mjsPath = process.argv[1];
+let code = fs.readFileSync(mjsPath, 'utf8');
+code = code.replace(/^import\s+\{[^}]+\}\s+from\s+["']\.\/workbook-drafts\.mjs["'];/m,
+  'const DOCUMENT_LIMIT = 262144; const openDrafts = async () => ({ read: async () => undefined, write: async () => { throw new Error("unused"); }, list: async () => [], history: async () => [] });');
+code = code.replaceAll('import.meta.url', JSON.stringify('https://example.org/lean4-dependent-types/static/workbook-views.mjs'));
+
+function runScenario({ locationHref, baseURI, lang, descriptors }) {
+  const appended = [];
+  const makeEl = (tag) => {
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      children,
+      parentElement: null,
+      dataset: {},
+      style: {},
+      hidden: false,
+      disabled: false,
+      textContent: '',
+      setAttribute(k, v) { this[k] = v; },
+      toggleAttribute() {},
+      prepend(...els) {
+        for (const c of els) c.parentElement = el;
+        children.unshift(...els);
+      },
+      append(...els) {
+        for (const c of els) c.parentElement = el;
+        children.push(...els);
+      },
+      after(...els) {
+        const target = el.parentElement ? el.parentElement.children : children;
+        for (const c of els) c.parentElement = el.parentElement;
+        target.push(...els);
+      },
+      querySelector(sel) { return sel === '.workbook-launch' ? this._launch : null; },
+    };
+    return el;
+  };
+  const roots = descriptors.map((d) => {
+    const r = makeEl('div');
+    r.dataset.workbookDescriptor = d;
+    r._launch = makeEl('div');
+    appended.push(r);
+    return r;
+  });
+  const sandbox = {
+    URL,
+    URLSearchParams,
+    TextEncoder,
+    Blob,
+    Set,
+    Array,
+    Number,
+    Promise,
+    Error,
+    setTimeout: () => 0,
+    clearTimeout: () => {},
+    location: new URL(locationHref),
+    localStorage: { getItem: () => null, setItem: () => {} },
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    fetch: async () => ({ ok: false }),
+    crypto: { randomUUID: () => '00000000-0000-0000-0000-000000000000', subtle: { digest: async () => new ArrayBuffer(32) } },
+    window: { addEventListener() {}, removeEventListener() {} },
+    document: {
+      baseURI,
+      title: '',
+      documentElement: { lang, dataset: { bookId: 'lean4-dependent-types' }, style: {}, toggleAttribute() {} },
+      createElement: makeEl,
+      querySelector: () => null,
+      querySelectorAll: (sel) => (sel === '[data-workbook-descriptor]' ? roots : []),
+    },
+  };
+  vm.runInNewContext(code, sandbox);
+  return roots.map((r) => ({
+    launchLabels: r._launch.children.map((c) => c.textContent),
+    launchHrefs: r._launch.children.filter((c) => c.href).map((c) => c.href),
+    statuses: r.children.filter((c) => c.role === 'status').map((c) => c.textContent),
+  }));
+}
+
+const en = runScenario({
+  locationHref: 'https://example.org/lean4-dependent-types/chapter-01/index.html',
+  baseURI: 'https://example.org/lean4-dependent-types/',
+  lang: 'en',
+  descriptors: [
+    'workbooks/chapter-01-exercise-en.json',
+    '../outside/chapter-01-exercise-en.json',
+    'https://evil.example.org/lean4-dependent-types/workbooks/chapter-01-exercise-en.json',
+  ],
+});
+const ko = runScenario({
+  locationHref: 'https://example.org/lean4-dependent-types/ko/chapter-08/index.html',
+  baseURI: 'https://example.org/lean4-dependent-types/',
+  lang: 'ko',
+  descriptors: ['workbooks/chapter-08-exercise-ko.json'],
+});
+console.log(JSON.stringify({ en, ko }));
+"""
+        proc = subprocess.run(
+            ["node", "--input-type=module", "-e", script, str(ROOT / "verso/static/workbook-views.mjs")],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        out = json.loads(proc.stdout)
+        self.assertIn("Start practice here", out["en"][0]["launchLabels"])
+        self.assertEqual(
+            out["en"][0]["launchHrefs"],
+            ["https://example.org/lean4-dependent-types/static/workbook.html?exercise=%2Flean4-dependent-types%2Fworkbooks%2Fchapter-01-exercise-en.json"],
+        )
+        self.assertNotIn("Invalid workbook address.", out["en"][0]["statuses"])
+        self.assertEqual(out["en"][1]["statuses"], ["Invalid workbook address."])
+        self.assertEqual(out["en"][2]["statuses"], ["Invalid workbook address."])
+        self.assertIn("여기서 실습 시작", out["ko"][0]["launchLabels"])
+        self.assertNotIn("실습 주소가 올바르지 않습니다.", out["ko"][0]["statuses"])
 
     def test_license_checker_rejects_untracked_file(self):
         built_site = ROOT / "verso/site/html-multi"

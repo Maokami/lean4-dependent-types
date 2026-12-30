@@ -121,6 +121,8 @@ The projection of a pair computes, and so does its type. If $`\langle a,v\rangle
 
 *Example 6.3.* Take the packet $`\langle\mathsf{false},\mathsf{flip}\rangle`. Σ-Snd gives $`\mathsf{snd}\ \langle\mathsf{false},\mathsf{flip}\rangle` the type $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)`. Congruence of the conditional with the equation for $`\mathsf{fst}` gives $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)\equiv T(\mathsf{false})`, and Theorem 4.3 gives $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`, a type in $`\mathsf{U}_0`. So the second component of the packet can be applied to the signal $`\mathsf{true}`, although the expression $`\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle` is not a literal. The conversion is used inside a type, never by execution.
 
+*Worked trace: projection substitution in de Bruijn syntax.* To see how self-referential projection typing works mechanically, trace `inst (T (.var 0)) (.fst p)` in two settings. Inside `Packet = .sigma .bool (T (.var 0))`, the family `B = T (.var 0)` is `.ite (.var 0) .bool (arr .bool .bool)`, whose `#0` refers to the pair's bound tag variable. First, in the open context `Packet :: Γ` where the variable `p` is `.var 0`, `Has.snd` computes `inst (T (.var 0)) (.fst (.var 0))`: simultaneous substitution replaces `#0` in the condition with `.fst (.var 0)` and leaves the closed branches `.bool` and `arr .bool .bool` unchanged, returning the open syntax tree `T (.fst (.var 0))`. Second, on the concrete pair `p = .pair (.lit false) flipBit` of Example 6.3, `Has.snd` still does *not* reduce the projection during rule application—it returns the unreduced substitution `T (.fst (.pair (.lit false) flipBit))`, and two explicit conversion steps (`Conv.ite .fstPair .refl .refl` followed by `T_false`) simplify that type to `arr .bool .bool`.
+
 :::annotatedFormula
 Anatomy of Dependent Pair Introduction and Second Projection
 
@@ -210,6 +212,12 @@ The theorem is stated for every context, as Theorem 5.3 was, and with the same c
 In `Packet = Σ(b : Bool), T(b)`, `consume` branches on `fst p` with motive `z. T(z) → Bool` so the selected handler's domain `T(fst p)` matches `snd p : T(fst p)` directly.
 :::
 
+*Common pitfall: why direct branching on the first projection fails without a function motive.* Learners coming from simply typed languages often try to write the packet consumer directly as $`\lambda p.\,\mathsf{if}\ (\mathsf{fst}\ p)\ \mathsf{then}\ (\mathsf{snd}\ p)\ \mathsf{else}\ (\mathsf{snd}\ p)\ \mathsf{true}`, or with the dependent eliminator at a constant return motive $`z.\mathsf{Bool}`:
+
+$$`\lambda p.\,\mathsf{case}\ (\mathsf{fst}\ p)\ \mathsf{return}\ z.\mathsf{Bool}\ \mathsf{of}\ \mathsf{true}\Rightarrow \mathsf{snd}\ p \mid \mathsf{false}\Rightarrow (\mathsf{snd}\ p)\ \mathsf{true}`
+
+Both versions fail to typecheck in $`\Gamma, p{:}\mathsf{Packet}` for the same structural reason. In `Bool-Elim`, specializing the return motive $`z.P` at $`\mathsf{true}` and $`\mathsf{false}` substitutes literals for $`z` *only inside $`P`*—it does not rewrite occurrences of $`\mathsf{fst}\ p` inside the surrounding context or inside the branch expressions themselves! Inside both branches, $`p` remains an open variable of type $`\mathsf{Packet}`, so `Σ-Snd` still assigns $`\mathsf{snd}\ p` the unreduced open type $`T(\mathsf{fst}\ p)`. In the $`\mathsf{true}` branch, $`\mathsf{snd}\ p : T(\mathsf{fst}\ p)` cannot be converted to the expected $`P[\mathsf{true}/z] = \mathsf{Bool}` because $`\mathsf{fst}\ p` is neutral; in the $`\mathsf{false}` branch, $`(\mathsf{snd}\ p)\ \mathsf{true}` cannot even apply `Π-Elim` because $`T(\mathsf{fst}\ p)` is not convertible to $`\mathsf{Bool}\to\mathsf{Bool}`. Theorem 6.3 resolves this deadlock via the *convoy pattern*: lift the motive to the function family $`F(z) = T(z)\to\mathsf{Bool}` so that each branch abstracts a *fresh* payload parameter ($`x : T(\mathsf{true})` or $`g : T(\mathsf{false})`, whose types *do* compute!) before applying the resulting handler of type $`F[\mathsf{fst}\ p/z] = T(\mathsf{fst}\ p)\to\mathsf{Bool}` outside the eliminator to $`\mathsf{snd}\ p : T(\mathsf{fst}\ p)`.
+
 # 6.5 The Lean Encoding and Lean's Σ
 %%%
 tag := "ch06-v2-s5"
@@ -257,6 +265,18 @@ def consume : E :=
     (.elim (arr (T (.var 0)) .bool) (.fst (.var 0))
       (.lam (.var 0)) (.lam (.app (.var 0) (.lit true))))
     (.snd (.var 0)))
+```
+
+Lean confirms by direct evaluation of `inst` and `decide` why the convoy motive aligns syntactically with `Has.snd` while the unreduced projection type differs from `.bool`:
+
+```lean -keep
+example : inst (T (.var 0)) (.fst (.var 0)) =
+    T (.fst (.var 0)) := rfl
+
+example : inst (arr (T (.var 0)) .bool) (.fst (.var 0)) =
+    arr (T (.fst (.var 0))) .bool := rfl
+
+example : T (.fst (.var 0)) ≠ .bool := by decide
 ```
 
 The proof of Theorem 6.3 is the five parts of the paper proof, as a `have` chain. `arrTyped` and `family` are part (1), `onTrue` and `onFalse` are part (2), `fn` is part (3) and `arg` is part (4). The final `exact` is part (5).

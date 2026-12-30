@@ -91,7 +91,7 @@ function syncStandaloneTheme(): void {
   document.documentElement.style.colorScheme = mode === 'light' || mode === 'dark' ? mode : '';
 }
 
-function localURL(path: string, base: string | URL = location.href): URL {
+function localURL(path: string, base: string | URL = document.baseURI): URL {
   const url = new URL(path, base);
   if (url.origin !== location.origin || url.username || url.password) throw new Error('Workbook URL');
   return url;

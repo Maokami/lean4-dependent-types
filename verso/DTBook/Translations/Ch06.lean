@@ -1,5 +1,5 @@
--- English SHA-256: 124be0094149e702d0da7c4b87a2522c7c89f2d89f1ee8fcb60a658448bbde28
--- Terminology SHA-256: 0fa9d02b15d66dd1b8e76696d001bb09f93bf41151f2a1d7ff3c7d7c220711eb
+-- English SHA-256: 186894ad11ad0591fd290363777363416990debcf7146bb5758b73c39472f32f
+-- Terminology SHA-256: 99c1c21e15ebea6ec0e3e0be64d4e8e7afdf67edbb7ef489c132664b32a6cee4
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Translations.Ch05
@@ -123,6 +123,8 @@ $$`\dfrac{p\to_v p'}{\mathsf{fst}\ p\to_v\mathsf{fst}\ p'}\;\textsf{Fst-Arg}\qqu
 
 *예 6.3.* 패킷 $`\langle\mathsf{false},\mathsf{flip}\rangle`을 보자. Σ-Snd는 $`\mathsf{snd}\ \langle\mathsf{false},\mathsf{flip}\rangle`에 타입 $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)`를 준다. 조건식의 합동과 $`\mathsf{fst}`의 계산식에서 $`T(\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle)\equiv T(\mathsf{false})`가 나오고, 정리 4.3에서 $`T(\mathsf{false})\equiv\mathsf{Bool}\to\mathsf{Bool}`가 나오며, 이 타입은 $`\mathsf{U}_0`에 속한다. 그래서 식 $`\mathsf{fst}\ \langle\mathsf{false},\mathsf{flip}\rangle`이 리터럴이 아닌데도 이 패킷의 둘째 성분에 신호 $`\mathsf{true}`를 적용할 수 있다. 변환은 타입 안에서만 쓰였고, 실행은 쓰지 않았다.
 
+*단계별 추적: de Bruijn 구문에서의 사영 치환.* 자기 참조 사영 타입 부여가 기계적으로 어떻게 작동하는지 보려고 두 상황에서 `inst (T (.var 0)) (.fst p)`를 추적해 보자. `Packet = .sigma .bool (T (.var 0))` 안에서 가족 `B = T (.var 0)`은 `.ite (.var 0) .bool (arr .bool .bool)`이고, 그 안의 `#0`은 쌍에 묶인 태그 변수를 가리킨다. 첫째, 변수 `p`가 `.var 0`인 열린 문맥 `Packet :: Γ`에서 `Has.snd`는 `inst (T (.var 0)) (.fst (.var 0))`를 계산한다. 동시 치환이 조건 자리의 `#0`을 `.fst (.var 0)`로 바꾸고 닫힌 두 가지 `.bool`과 `arr .bool .bool`은 그대로 두어 열린 구문 트리 `T (.fst (.var 0))`를 돌려준다. 둘째, 예 6.3의 구체적인 쌍 `p = .pair (.lit false) flipBit`에서도 `Has.snd`는 규칙 적용 시점에 사영을 미리 줄이지 *않고* 축약 전 치환 결과인 `T (.fst (.pair (.lit false) flipBit))`를 그대로 돌려주며, 뒤이어 두 번의 명시적 변환 단계(`Conv.ite .fstPair .refl .refl`과 `T_false`)가 그 타입을 `arr .bool .bool`로 단순화한다.
+
 :::annotatedFormula
 의존 쌍 도입과 둘째 사영 규칙의 구조 해부
 
@@ -212,6 +214,12 @@ $$`\dfrac{\Gamma,p{:}\mathsf{Packet}\vdash\mathsf{case}\ \mathsf{fst}\ p\ \cdots
 `Packet = Σ(b : Bool), T(b)`에서 `consume`는 모티브 `z. T(z) → Bool`로 `fst p`를 분기해 선택된 처리기의 정의역 `T(fst p)`가 `snd p : T(fst p)`와 곧바로 맞물리게 한다.
 :::
 
+*흔한 함정: 함수 모티브 없이 첫째 사영으로 바로 분기하면 실패하는 이유.* 단순 타입 언어에 익숙한 학습자는 패킷 소비 함수를 $`\lambda p.\,\mathsf{if}\ (\mathsf{fst}\ p)\ \mathsf{then}\ (\mathsf{snd}\ p)\ \mathsf{else}\ (\mathsf{snd}\ p)\ \mathsf{true}`처럼 곧바로 적거나, 상수 반환 모티브 $`z.\mathsf{Bool}`을 가진 의존 제거자로 적으려 하기 쉽다.
+
+$$`\lambda p.\,\mathsf{case}\ (\mathsf{fst}\ p)\ \mathsf{return}\ z.\mathsf{Bool}\ \mathsf{of}\ \mathsf{true}\Rightarrow \mathsf{snd}\ p \mid \mathsf{false}\Rightarrow (\mathsf{snd}\ p)\ \mathsf{true}`
+
+두 식 모두 같은 구조적 이유로 문맥 $`\Gamma, p{:}\mathsf{Packet}`에서 타입 검사에 실패한다. `Bool-Elim`에서 반환 모티브 $`z.P`를 $`\mathsf{true}`와 $`\mathsf{false}`에 특수화하는 일은 *오직 $`P` 내부의* $`z` 자리에만 리터럴을 대입할 뿐, 바깥 문맥이나 각 가지 식 내부에 나타나는 $`\mathsf{fst}\ p`까지 다시 써 주지 않기 때문이다! 두 가지 안에서 $`p`는 여전히 타입이 $`\mathsf{Packet}`인 열린 변수로 남으므로, `Σ-Snd`는 여전히 $`\mathsf{snd}\ p`에 줄어들지 않은 열린 타입 $`T(\mathsf{fst}\ p)`를 부여한다. 따라서 $`\mathsf{true}` 가지에서는 $`\mathsf{fst}\ p`가 중립 식이라 $`\mathsf{snd}\ p : T(\mathsf{fst}\ p)`를 기대 타입 $`P[\mathsf{true}/z] = \mathsf{Bool}`로 변환할 수 없고, $`\mathsf{false}` 가지에서는 $`T(\mathsf{fst}\ p)`가 $`\mathsf{Bool}\to\mathsf{Bool}`로 변환되지 않아 $`(\mathsf{snd}\ p)\ \mathsf{true}`에 `Π-Elim`조차 적용할 수 없다. 정리 6.3은 *호송 패턴(convoy pattern)* 으로 이 교착을 푼다. 모티브를 함수 가족 $`F(z) = T(z)\to\mathsf{Bool}`로 끌어올려 각 가지가 타입이 실제로 *계산되는* 새 탑재 매개변수($`x : T(\mathsf{true})` 또는 $`g : T(\mathsf{false})`)를 먼저 추상화하게 만든 다음, 제거자 바깥에서 결과 처리기 타입 $`F[\mathsf{fst}\ p/z] = T(\mathsf{fst}\ p)\to\mathsf{Bool}`을 $`\mathsf{snd}\ p : T(\mathsf{fst}\ p)`에 적용하는 것이다.
+
 # 6.5 Lean 부호화와 Lean의 Σ
 %%%
 tag := "ch06-v2-s5"
@@ -259,6 +267,18 @@ def consume : E :=
     (.elim (arr (T (.var 0)) .bool) (.fst (.var 0))
       (.lam (.var 0)) (.lam (.app (.var 0) (.lit true))))
     (.snd (.var 0)))
+```
+
+`inst`의 직접 계산과 `decide`를 통해 호송 모티브가 `Has.snd`와 구문적으로 정확히 맞물리는 반면 줄어들지 않은 사영 타입은 `.bool`과 다름을 Lean에서 바로 확인할 수 있다.
+
+```lean -keep
+example : inst (T (.var 0)) (.fst (.var 0)) =
+    T (.fst (.var 0)) := rfl
+
+example : inst (arr (T (.var 0)) .bool) (.fst (.var 0)) =
+    arr (T (.fst (.var 0))) .bool := rfl
+
+example : T (.fst (.var 0)) ≠ .bool := by decide
 ```
 
 정리 6.3의 증명은 종이 증명의 다섯 부분을 `have` 사슬로 옮긴 것이다. `arrTyped`와 `family`가 (1)이고, `onTrue`와 `onFalse`가 (2)이며, `fn`이 (3), `arg`가 (4)이다. 마지막 `exact`가 (5)이다.

@@ -1,5 +1,5 @@
--- English SHA-256: 111a632a276e8f2dc42573e7c2912b1a3097a19c40b0e91d543aa05450d06269
--- Terminology SHA-256: e98fa4d36650e8498fdab6318a843391ebff03cd62e84db56090edfcaa54b8b5
+-- English SHA-256: a13c6561d77bb36fcb7d84b96bc0be3c037a9baeca4ade0d9cee258c83c224c7
+-- Terminology SHA-256: 9c6b17fec0af5231fbb049fa5b3b0842f8d07f23f220386a56c430aba5335f15
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Translations.Ch05
@@ -146,6 +146,15 @@ $$`\dfrac{\overbrace{\Gamma, x{:}A \vdash P : \mathsf{U}_j}^{\text{1. endpoint m
 :::figureDiagram "ch07-id-transport"
 열린 모드 `b`와 `c`를 정의적 변환 `≡`만으로 이을 수 없을 때, `transport[T] h r`가 `h : Id_Bool(b, c)`를 가로질러 `r : T(b)`를 `T(c)`로 옮기고 `refl`에서 곧바로 접힌다.
 :::
+
+*흔한 함정: 끝점이 두 번 나타날 때 잘못된 모티브 슬롯을 고르거나 de Bruijn 이동을 잊는 실수.* $`h : \mathrm{Id}_A(a, b)`에서 대칭성 $`\mathrm{Id}_A(b, a)`를 유도하기 위해 $`\mathsf{refl}\ a : \mathrm{Id}_A(a, a)`를 출발점으로 삼을 때처럼 한 타입 안에 끝점 $`a`가 두 번 나타나면, 비타입 등식 직관(“$`a`를 $`b`로 바꿔라”)에 가려져 있던 $`\Gamma, x{:}A` 안의 네 가지 서로 다른 후보 모티브가 갈라진다.
+
+* *어느 자리도 추상화하지 않음($`P_1(x) = \mathrm{Id}_A(a, a)`):* 출발 타입 $`P_1[a/x] = \mathrm{Id}_A(a, a)`는 $`\mathsf{refl}\ a`를 받아들이지만, 도착 타입 $`P_1[b/x] = \mathrm{Id}_A(a, a)`는 어느 끝점도 옮기지 못한다.
+* *두 자리를 모두 추상화함($`P_2(x) = \mathrm{Id}_A(x, x)`):* 출발 타입 $`P_2[a/x] = \mathrm{Id}_A(a, a)`는 $`\mathsf{refl}\ a`를 받아들이지만, 도착 타입 $`P_2[b/x] = \mathrm{Id}_A(b, b)`는 두 끝점을 한꺼번에 지나쳐 버린다.
+* *오른쪽 자리만 추상화함($`P_3(x) = \mathrm{Id}_A(a, x)`):* 출발 타입 $`P_3[a/x] = \mathrm{Id}_A(a, a)`는 $`\mathsf{refl}\ a`를 받아들이고, 도착 타입 $`P_3[b/x] = \mathrm{Id}_A(a, b)`는 $`h` 자신의 타입을 되풀이할 뿐이다.
+* *왼쪽 자리만 추상화함($`P_4(x) = \mathrm{Id}_A(x, a)`):* 출발 타입 $`P_4[a/x] = \mathrm{Id}_A(a, a)`는 $`\mathsf{refl}\ a`를 받아들이면서 도착 타입 $`P_4[b/x] = \mathrm{Id}_A(b, a)`가 등식의 방향을 뒤집는다!
+
+de Bruijn 구문에서 `A :: Γ` 안에 $`P_4`를 형성할 때는 두 번째 함정이 더 붙는다. `#0`이 모티브 바인더 $`x`를 가리키므로, `Γ`에서 가져온 바탕 타입 `A`와 고정된 오른쪽 끝점 `a`는 모두 바인더 너머로 밀어 올려 `.id (ren Nat.succ A) (.var 0) (ren Nat.succ a)`로 적어야 한다. 만약 `Γ`에서 `a`가 `.var 0`인데 `ren Nat.succ`을 잊고 `.id (ren Nat.succ A) (.var 0) (.var 0)`로 적으면 변수 포획 때문에 $`P_4`가 소리 없이 $`P_2`로 바뀌어 $`\mathrm{Id}_A(b, a)` 대신 $`\mathrm{Id}_A(b, b)`가 나온다.
 
 # 7.4 손 유도: 응답 옮기기
 %%%
@@ -472,6 +481,30 @@ number := false
 동일성의 일반 제거자는 흔히 $`J`라고 부른다. 이 제거자의 결과 타입에는 동일성 증거도 나타날 수 있다. 출발점 $`a:A`를 고정하고 $`x:A`와 $`p:\mathrm{Id}_A(a,x)`를 받는 가족 $`C(x,p)`를 두자. 출발점을 고정한 경로 귀납은 각 $`b:A`와 $`h:\mathrm{Id}_A(a,b)`에서 $`C(b,h)`의 항을 만들려면 $`s:C(a,\mathsf{refl}\ a)` 하나를 주면 된다고 말한다. 제거자가 얻는 항은 반사성의 경우에 $`s`로 계산된다. $`h`를 정해진 출발점과 도착점을 잇는 경로로 읽는 데서 *경로 귀납*이라는 이름이 나왔다. 출발점만 고정한 경로 귀납에서는 도착점과 그곳에 이르는 경로가 함께 바뀐다. 양 끝점을 고정하면 두 끝점이 일치할 때만 반사성의 경우를 적형으로 쓸 수 있다.
 
 일반 제거자로 수송을 얻으려면 $`C(x,p)=P(x)`로 두어 $`p`를 사용하지 않으면 된다. 그러면 시작 항은 $`r:P(a)`이고 일반 결론의 타입은 $`P(b)`이다. 이 책의 대상 규칙에서 모티브의 인자는 $`x` 하나다. 예를 들어 $`C(x,p)=\mathrm{Id}_{\mathrm{Id}_A(a,x)}(p,p)`라 쓰면 일반 모티브에는 무엇이 더 들어갈 수 있는지가 보인다. 바깥 동일성 타입의 끝점에 증거 항이 들어가 있다. 이 예의 결론은 직접 반사성으로도 증명된다. 여기서는 일반 모티브의 모양을 보여 주기 위해 이 예를 들었으며, 두 규칙의 표현력을 가르는 정리를 주장하지 않는다.
+
+출발점 $`a : A`를 고정한 명시적 추론 규칙으로 적으면, 시작점 고정 경로 귀납은 변하는 끝점 $`x : A`와 두 끝점을 잇는 증거 $`p : \mathrm{Id}_A(a, x)`라는 *두* 동시 바인더 아래에서 모티브 $`C`에 타입을 주고 $`\mathsf{refl}\ a`에서 계산된다.
+
+$$`\dfrac{\Gamma\vdash a:A \quad \Gamma,x{:}A,p{:}\mathrm{Id}_A(a,x)\vdash C:\mathsf{U}_j \quad \Gamma\vdash s:C[a/x,\mathsf{refl}\ a/p] \quad \Gamma\vdash b:A \quad \Gamma\vdash h:\mathrm{Id}_A(a,b)}{\Gamma\vdash\mathsf{J}[x\,p.\,C]\ s\ b\ h:C[b/x,h/p]}\ \textsf{Id-J} \qquad \mathsf{J}[x\,p.\,C]\ s\ a\ (\mathsf{refl}\ a)\equiv s`
+
+*목표가 `h` 자체를 언급할 때 1-바인더 `transport`가 막히는 이유.* 모티브 $`y.\,\mathrm{Id}_A(a, y)`로 $`h : \mathrm{Id}_A(a, b)`를 따라 $`\mathsf{refl}\ a`를 수송하면 $`h` 자신이 나온다는 명제, 곧 $`\mathrm{Id}_{\mathrm{Id}_A(a,b)}(\mathsf{transport}[y.\,\mathrm{Id}_A(a,y)]\ h\ (\mathsf{refl}\ a),\, h)`를 언어 내부에서 증명하려 한다고 하자. 왜 이 목표 타입을 $`h`에 대한 `Transport`에 곧바로 넣을 수 없을까? `Transport`의 모티브 $`P(x)`는 $`h : \mathrm{Id}_A(a, b)`를 $`\Gamma`에 고정한 채 끝점 $`x : A` 하나만 묶는다. 바깥 동일성 타입의 바탕 타입을 $`\mathrm{Id}_A(a, x)`로 바꾸기 위해 $`b`를 $`x`로 추상화하면, 고정된 오른쪽 끝점 항 $`h`는 $`\mathrm{Id}_A(a, x)`가 아니라 여전히 $`\mathrm{Id}_A(a, b)` 타입이므로 `Id-Form`이 $`P(x)`를 거부한다! 시작점 고정 경로 귀납 `Id-J`는 $`C(x, p) = \mathrm{Id}_{\mathrm{Id}_A(a,x)}(\mathsf{transport}[y.\,\mathrm{Id}_A(a,y)]\ p\ (\mathsf{refl}\ a),\, p)`에서 $`b`를 $`x : A`로, $`h`를 $`p : \mathrm{Id}_A(a, x)`로 *함께* 추상화하여 이 유도를 뚫는다. $`x = a`이고 $`p = \mathsf{refl}\ a`일 때 `Transport-Refl`이 왼쪽 끝점을 $`\mathsf{refl}\ a`로 변환하므로 기저 항 $`s = \mathsf{refl}\ (\mathsf{refl}\ a)`가 증명을 닫는다. 쌍대적인 이유로 `Id-J`(및 Lean의 `cases h` / `Eq.rec`)는 $`h : \mathrm{Id}_A(a, b)`의 변하는 끝점 $`b`가 구체적인 생성자나 함수 호출이 아니라 자유 변수이기를 요구한다. $`h : \mathrm{Id}_{\mathsf{Bool}}(\mathsf{not}\ c, \mathsf{true})`처럼 끝점이 생성자로 고정되어 있을 때는 제거에 앞서 먼저 $`\mathsf{true}`를 새 변수 $`y`와 보조 등식으로 일반화한다.
+
+```lean -keep
+namespace PathInductionDemo
+
+theorem transport_refl_eq {α : Type} {a b : α} (h : a = b) :
+    Eq.rec (motive := fun x _ => a = x) rfl h = h := by
+  cases h
+  rfl
+
+theorem elim_concrete_endpoint (c : Bool)
+    (h : (!c) = true) : c = false := by
+  generalize hy : true = y at h
+  cases h
+  cases c <;> cases hy
+  rfl
+
+end PathInductionDemo
+```
 
 Lean의 `Eq`는 `Prop`에 속한다. Lean에서는 증명 무관성에 따라 같은 명제의 증명들을 정의적으로 같게 본다. 대상 언어에는 동일성 증거를 그렇게 비교하는 변환 규칙이 없다. 같은 동일성 타입의 두 원소가 다시 명제적으로 같은지를 묻는 원리가 동일성 증명의 유일성, 즉 UIP다. 일반 제거자와 그 계산 규칙, 그리고 그 제거자를 더한 체계의 무모순성은 이 책의 범위를 넘는다. 경로 귀납의 두 형태와 수송 유도는 [_Homotopy Type Theory_ §1.12와 보조정리 2.3.1](https://homotopytypetheory.org/book/)을 보라. UIP는 [Mimram의 _Program = Proof_ §9.1.6 ‘Uniqueness of identity proofs’](https://www.lix.polytechnique.fr/Labo/Samuel.Mimram/teaching/pp/course.pdf#page=438)에서 더 읽을 수 있다.
 

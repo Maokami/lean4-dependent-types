@@ -189,6 +189,28 @@ example : Par (.ann .zero .nat) .zero ∧ Par onlyArg .zero :=
 example : cd call = .zero := rfl
 ```
 
+*Worked trace: why a duplicating β-overlap breaks the single-step diamond and how `Par` + `cd` close it in one step.* In `call` above, the body `#0` used its parameter linearly. Now consider `dupCall = (λx. ⟨x, x⟩) ((λy. y) true)`, where the outer λ duplicates its argument into both components of a pair. Contracting only the outer β-redex steps `dupCall ⇒ ⟨(λy. y) true, (λy. y) true⟩`, duplicating the uncontracted inner redex so that single-step reduction needs *two* sequential steps to reach `⟨true, true⟩`, whereas contracting only the inner β-redex steps `dupCall ⇒ (λx. ⟨x, x⟩) true`. Complete development `cd dupCall` contracts *both* visible β-redexes simultaneously to `⟨true, true⟩`, and `Par.pair` reunites the duplicated branch in a *single* parallel step by firing `.beta` in both components at once:
+
+```lean -keep
+def idTrue : E := .app (.lam (.var 0)) (.lit true)
+def dupCall : E :=
+  .app (.lam (.pair (.var 0) (.var 0))) idTrue
+
+example : cd dupCall = .pair (.lit true) (.lit true) := rfl
+
+example :
+    Par dupCall (.pair idTrue idTrue) ∧
+    Par (.pair idTrue idTrue) (cd dupCall) ∧
+    Par dupCall
+      (.app (.lam (.pair (.var 0) (.var 0))) (.lit true)) ∧
+    Par (.app (.lam (.pair (.var 0) (.var 0))) (.lit true))
+      (cd dupCall) :=
+  ⟨.beta (.pair .var .var) (Par.rfl _),
+   .pair (.beta .var .lit) (.beta .var .lit),
+   .app (.lam (.pair .var .var)) (.beta .var .lit),
+   .beta (.pair .var .var) .lit⟩
+```
+
 Masako Takahashi observed that the common destination need not merely *exist*—it can be computed deterministically from the source expression $`t` alone! Define the *complete development* `cd t` by structural recursion on $`t`: whenever $`t` has a visible redex at its root (such as `(λx. b) a`, `if true then t else e`, `fst ⟨a, b⟩`, `transport[P] (refl a) r`, `(t : A)`, or `natrec` on `0` or `S k`), `cd` contracts that root redex using the recursively computed `cd` of its subterms; otherwise `cd` maps over the children of $`t`.
 
 *Proof strategy (`Par.triangle` and `Par.diamond`).* Instead of proving $`\forall u\ v,\ t \Rightarrow u \to t \Rightarrow v \to \exists w,\ u \Rightarrow w \land v \Rightarrow w` by quadratic case analysis on pairs of reductions, prove Takahashi's single-argument *triangle theorem*: for every $`t \Rightarrow u`, we have $`u \Rightarrow \mathrm{cd}(t)`. Induct on $`t` (inspecting two levels for root redexes like `.app (.lam b) a`) and apply `Par.inst` / `Par.inst2` when a root redex fires in `cd t` while `t ⇒ u` used congruence. Applying `triangle` twice—once to $`t \Rightarrow u` and once to $`t \Rightarrow v`—closes the one-step diamond at the single deterministic target $`w = \mathrm{cd}(t)`! Note that `cd` contracts only *currently visible* redexes, not newly created ones:
@@ -300,6 +322,14 @@ theorem recArgTyped (wf : WF Γ) (d : Step t u)
     (d.conv.symm.inst_arg _) (tT.inst_type p)
 ```
 
+*Worked derivation & common pitfall: why one-step inversion fails at `Step.beta` and how `Conv.pi_inj` + `Has.valid` close the gap.* Suppose `WF Γ`, `Has Γ (.app (.lam b) v) T`, and `Value v`, so `Step.beta` steps `(.app (.lam b) v) →ᵥ inst b v`. In Chapter 3's simply typed calculus, `cases` on the application derivation immediately exposed `HasType.lam` with the exact same domain `A` and codomain `B`. In `Dep.Has`, naive `cases` fails because *both* the outer application and the inner function derivation `Has Γ (.lam b) (.pi A B)` may end in arbitrarily long chains of `Has.conv` steps (recall `flip` typed at `T(false)` and converted to `Bool → Bool`!). Rebuilding `Has Γ (inst b v) (inst B v)` takes five coordinated steps:
+
+1. *Conversion-aware λ-inversion (`lam_inv_typed`):* Induct across trailing `Has.conv` steps on `Has Γ (.lam b) (.pi A B)` to recover the original introduction product $`\Pi x{:}A'.\,B'` satisfying $`\Gamma \vdash \Pi x{:}A'.\,B' : \mathsf{U}_k`, $`\Gamma, x{:}A' \vdash b : B'`, and $`\Pi x{:}A'.\,B' \equiv \Pi x{:}A.\,B`.
+2. *Product injectivity (`Conv.pi_inj`):* Apply Corollary 11.2—our payoff from confluence—to split $`\Pi x{:}A'.\,B' \equiv \Pi x{:}A.\,B` into domain conversion $`A' \equiv A` and codomain conversion $`B' \equiv B`.
+3. *Argument domain coercion (`Has.conv`):* Invert $`\Gamma \vdash \Pi x{:}A'.\,B' : \mathsf{U}_k` to obtain the universe guard $`\Gamma \vdash A' : \mathsf{U}_i`, then convert the call's argument from $`\Gamma \vdash v : A` along $`A \equiv A'` to $`\Gamma \vdash v : A'`.
+4. *Dependent substitution (`Has.inst`):* Substitute $`v : A'` into $`\Gamma, x{:}A' \vdash b : B'` (Lemma 5.4) to obtain $`\Gamma \vdash b[v/x] : B'[v/x]`.
+5. *Substituted codomain coercion (`Conv.inst_fn` + `Has.valid`):* Lift $`B' \equiv B` across substitution to $`B'[v/x] \equiv B[v/x]`, extract the target universe guard $`\Gamma \vdash B[v/x] : \mathsf{U}_j` via `Has.valid` in `WF Γ`, and apply `Has.conv` to conclude $`\Gamma \vdash b[v/x] : B[v/x]`.
+
 *Table 11.2 (Simple type safety in Chapter 3 vs dependent type safety in Chapter 11).*
 
 :::table +header
@@ -403,6 +433,8 @@ The companion module `DTBook.Demo.Ch11Comparison` characterizes deep normal form
 Keep the two sources of `.mismatch` distinct: `compare` returning `.mismatch` refutes `Conv A B`, whereas `infer` returning `.mismatch` on `bareCall = (λx. x) true` comes from the missing synthesis rule on bare lambdas even though `Has [] bareCall .bool` is derivable. Exhaustion (`.exhausted`) in either procedure settles neither conversion nor typing; optional Homework 11.7 proves monotonicity of `reduce` once it has succeeded (`reduce deep n t = .ok r → reduce deep (n + 1) t = .ok r`), without claiming termination on arbitrary terms.
 
 Likewise, progress and preservation guarantee *partial* safety—execution never gets stuck—without proving normalization or logical consistency (that no closed term inhabits `Empty`). Note via `empty_never_value` that if a closed term `Has [] t .empty` existed, it could never reach a value and would have to step forever; proving normalization of our dependent language (for instance via dependent logical relations / reducibility candidates across universes) would rule out closed inhabitants of `Empty` and decide `Conv` without fuel.
+
+Notice too how our syntactic deep reducer `compare` (Chapters 8–11) compares with Normalization by Evaluation ([Section 8.8](chapter-08/index.html#ch08-v2-s8)): `compare` reduces de Bruijn trees directly and emits a self-contained `Conv` certificate at every step (deciding β/ι-convertibility without η-rules whenever fuel suffices, by Theorem 11.6), whereas NbE evaluates into semantic closures and quotes back under fresh de Bruijn levels (avoiding repeated index shifting and naturally incorporating type-directed η-expansion for `Π` and `Σ`, recall Section 6.6). Removing the fuel bound from *either* conversion checker rests on the very same normalization metatheorem for well-typed dependent expressions.
 
 ```lean
 end Dep.Ch11Text

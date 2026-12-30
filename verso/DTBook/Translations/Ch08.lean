@@ -1,5 +1,5 @@
--- English SHA-256: 15921865e042a642b217064f8880af237b9c7185f1066a12867c1b90254336f3
--- Terminology SHA-256: bfd1093994aff2235089a441215a6b005e0b54b4caecb74b65e2fa97fd66cc5c
+-- English SHA-256: c5b2bb1c97bbe6d40ee12350be6905c303d0434e053a79c0e9f0cd11f8eff7df
+-- Terminology SHA-256: 4cf5c42ba988c85c007803e1839cf1cafed6c4ffbe65cae62b15730a5b14fb4a
 import VersoManual
 import DTBook.Disclosure
 import DTBook.Demo.Ch08
@@ -582,7 +582,98 @@ example : Check.check 32
 end Dep
 ```
 
+*단계별 추적: 태그와 응답 타입이 축약 뒤에만 만나는 의존 쌍 검사하기.* 저장된 태그는 리터럴 $`\mathsf{true}`인 반면 응답은 아직 줄이지 않은 회로 $`m`에서 만들어진 패킷 $`\langle\mathsf{true},\,(\mathsf{read}:F)\ m\rangle`을 $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`에서 검사하는 과정을 따라가 보자.
+
+1. *목표 분류와 Σ 머리 드러내기:* `checkCore`는 `.univ 0`에서 `Packet`을 분류하고 `Packet`에 `whnf`를 호출하며, 걸음 0번 만에 증거 `Conv.refl`과 함께 `.sigma .bool (T (.var 0))`에서 멈춘다.
+2. *태그 검사와 가족 인스턴스화:* `checkCore`는 첫째 성분 `.lit true`를 `.bool`에서 검사한 뒤(`Lit`가 `.bool`을 합성하고 `compare`가 같은 트리 빠른 분기로 통과함), 바로 그 첫째 성분에서 가족을 인스턴스화해 `inst (T (.var 0)) (.lit true) = T (.lit true)`를 만든다.
+3. *방향 전환과 양방향 `compare`:* `(.app (.ann read F) m)`을 `T (.lit true)`에서 검사하는 호출은 `Conv`로 넘어간다. `classify`가 `T (.lit true) : .univ 0`을 검증하고, `inferCore`가 판독기 호출에서 `T m`을 합성하며, `compare`가 `T m`과 `T (.lit true)`를 넘겨받는다. 두 구문 트리가 다르므로 `reduce true`는 `T m`에서 두 걸음(`m`을 `true`로, 이어서 `T(true)`를 `Bool`로)을 밟아 증거 `ha : Conv (T m) .bool`을 얻고 `T (.lit true)`에서 한 걸음을 밟아 `hb : Conv (T (.lit true)) .bool`을 얻은 뒤, `.bool`에서 `Conv.trans ha (.symm hb)`로 두 증거를 잇는다. 연료가 `1`이면 두 걸음이 필요한 왼쪽 경로가 예산을 다 써 `.exhausted`를 내고, 연료가 `2`이면 `compare`가 성공한다.
+
+```lean -keep
+namespace Dep
+
+example : Check.compare 1 (T m) (T (.lit true)) =
+    .exhausted := rfl
+
+example : (∃ c, Check.compare 2 (T m) (T (.lit true)) =
+    .ok c) := ⟨_, rfl⟩
+
+example : Check.check 32 []
+    (.pair (.lit true)
+      (.app (.ann read readerSignature) m)) Packet =
+    .ok () := rfl
+
+end Dep
+```
+
 보조정리 8.4로 비교의 건전성을 보였다. 이제 남은 질문은 검사기의 성공 답에서 유도를 얻을 수 있느냐다. 문맥이 적형이라는 증거와 목표 타입을 분류한 증거도 얻어야 한다. 9장은 성공한 응답으로부터 유도를 얻는 방향을 증명한다. 완전성이나 제한 없는 변환 절차의 종료는 이 장의 범위를 벗어난다. 평가에 의한 정규화라는 별도의 방법도 있다. 의미 영역에서 계산한 값을 다시 구문으로 읽어 비교하는 방법이다. 구현 예와 값을 읽어 낼 때 중립 식이 하는 일은 Christiansen의 [§5, 21–25쪽](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21)에 나온다.
+
+*단계별 해설: 평가에 의한 정규화(`eval`로 클로저 만들기와 새 레벨 아래의 `quote`).* 구문 축약(`reduce true`)을 되풀이하면 `inst` 걸음마다 de Bruijn 트리를 순회하며 인덱스를 밀어 올려야 한다. Lean 4와 Agda를 비롯한 실제 커널·정교화기는 *평가에 의한 정규화(Normalization by Evaluation, NbE)* 로 반복적인 인덱스 이동을 피한다. NbE는 정규화를 `eval`(de Bruijn *인덱스*를 쓰는 구문에서 의미 영역 `Val`로 평가)과 `quote`(`Val`에서 바인더 깊이 `l`의 de Bruijn *레벨*을 거쳐 정규형 구문으로 되읽기) 두 단계로 나눈다.
+
+1. *의미론적 클로저와 중립 척추(`eval ρ t`):* λ 본체에 곧바로 치환하는 대신 `eval ρ (.lam b)`는 본체와 의미 환경 `ρ : List Val`을 묶은 *클로저* `vlam ρ b`를 만들고, 열린 변수에 막힌 제거 구문들은 가장 가까운 바인더에서 바깥으로 세는 대신 *문맥의 뿌리에서 안쪽으로* 세는 *de Bruijn 레벨* `k`를 지닌 *중립* 값 `vneu`(`nvar k`, `napp n v`)로 쌓아 둔다.
+2. *인덱스 이동 없는 되읽기(`quote l v`):* 바인더 깊이 `l`에서 `vlam ρ b`를 구문으로 되읽을 때, `quote`는 레벨 `l`짜리 새 중립 변수 `x_l = vneu (nvar l)`을 만들어 `x_l :: ρ`에서 `b`를 평가한 뒤 `quote (l + 1) …` 바깥에 `.lam`을 감싼다. 레벨 `k`는 문맥의 뿌리에 고정되어 있으므로 안쪽 바인더 `l + 1, l + 2, …`로 들어가도 `k`가 절대 바뀌지 않아 의미 환경에는 `ren Nat.succ`이 전혀 필요 없다! 오직 `quote l`이 변수 잎 `vneu (nvar k)`에 닿을 때만 레벨 `k`를 de Bruijn 인덱스 `l - k - 1`로 되돌린다.
+3. *두 바인더를 가로지르는 단계별 추적:* de Bruijn 인덱스로 `.lam (.lam (.app (.lam (.var 2)) (.var 0)))`라 적히는 $`t = \lambda x.\,\lambda z.\,(\lambda y.\,x)\ z`를 보자(`λy` 안에서 `#0`은 `y`, `#1`은 `z`, `#2`는 `x`이다). `l = 0`에서 시작하면 `eval [] t`는 `vlam [] (.lam …)`을 돌려준다. 바깥 `quote 0`이 `x₀ = vneu (nvar 0)`을 넣고(`l`은 `1`이 됨), 안쪽 `quote 1`이 `z₁ = vneu (nvar 1)`을 넣는다(`l`은 `2`, 환경은 `[z₁, x₀]`). `(.lam (.var 2))`를 평가하면 `[z₁, x₀]`을 포착한 클로저가 되고, 이를 `z₁`에 적용하면 환경이 `[z₁, z₁, x₀]`으로 확장되어 `.var 2`가 트리 순회 없이 단번에 `x₀ = vneu (nvar 0)`을 조회한다. 마지막으로 `quote 2 (vneu (nvar 0))`이 인덱스 `2 - 0 - 1 = 1`을 계산해 `.lam (.lam (.var 1))`($`\lambda x.\,\lambda z.\,x`)을 돌려준다. 타입 지향 NbE에서는 타입이 $`\Pi x{:}A.\,B`인 *모든* 값 `v`를 `.lam (quote (l + 1) (vapp v x_l))`로 되읽어 η 정규형($`f \mapsto \lambda x.\,f\,x`)까지 한꺼번에 얻는다.
+
+```lean -keep
+namespace NbEWalkthrough
+
+inductive Tm where
+  | var (i : Nat)
+  | lam (b : Tm)
+  | app (f a : Tm)
+  deriving DecidableEq, Repr
+
+mutual
+  inductive Neu where
+    | nvar (lvl : Nat)
+    | napp (fn : Neu) (arg : Val)
+
+  inductive Val where
+    | vneu (n : Neu)
+    | vlam (env : List Val) (body : Tm)
+end
+
+def eval : Nat → List Val → Tm → Option Val
+  | 0, _, _ => none
+  | _ + 1, ρ, .var i => ρ[i]?
+  | _ + 1, ρ, .lam b => some (.vlam ρ b)
+  | n + 1, ρ, .app f a => do
+      let vf ← eval n ρ f
+      let va ← eval n ρ a
+      match vf with
+      | .vlam ρ' b => eval n (va :: ρ') b
+      | .vneu neu => some (.vneu (.napp neu va))
+
+mutual
+  def quote : Nat → Nat → Val → Option Tm
+    | 0, _, _ => none
+    | n + 1, l, .vneu neu => quoteNeu n l neu
+    | n + 1, l, .vlam ρ b => do
+        let vb ← eval n (.vneu (.nvar l) :: ρ) b
+        let tb ← quote n (l + 1) vb
+        some (.lam tb)
+
+  def quoteNeu : Nat → Nat → Neu → Option Tm
+    | 0, _, _ => none
+    | _ + 1, l, .nvar k => some (.var (l - k - 1))
+    | n + 1, l, .napp fn arg => do
+        let tf ← quoteNeu n l fn
+        let ta ← quote n l arg
+        some (.app tf ta)
+end
+
+def nbe (fuel : Nat) (t : Tm) : Option Tm := do
+  let v ← eval fuel [] t
+  quote fuel 0 v
+
+example : nbe 8 (.lam (.app (.lam (.var 0)) (.var 0))) =
+    some (.lam (.var 0)) := rfl
+
+example :
+    nbe 8 (.lam (.lam (.app (.lam (.var 2)) (.var 0)))) =
+      some (.lam (.lam (.var 1))) := rfl
+
+end NbEWalkthrough
+```
 
 연습 8.1에서는 주석 붙은 판독기 호출의 선언적 유도를 만들고 검사기 실행과 대조한다. 연습 8.2와 8.3에서는 비교 결과를 먼저 예측한 뒤 Lean을 실행한다. 과제 8.4에서는 쌍으로 펼쳐 `Packet`에서 검사하는 전송 구문을 추가한다. 과제 8.5에서는 같은 명세를 불 부정에 적용한다. 두 과제의 일반 등식은 모든 문맥과 예산에서 검사 결과를 보존한다. 실행 예로 특정 입력에서 그 등식이 요구하는 결과를 확인할 수 있다.
 

@@ -1,4 +1,4 @@
--- English SHA-256: 17b9516801592004539022f83cddffcdd0fc9c2185fdef27b7e9a962f7926cfd
+-- English SHA-256: c4837087ae8ea246bc797ebdf08fac09f4ba02bbd7913a15c356773d6c97e9e0
 -- Terminology SHA-256: 71eab7302bf95f4cee07b676bcf0a3ff8f5ed4abdd10f84eb956ca33990efa43
 import VersoManual
 import DTBook.Disclosure
@@ -191,6 +191,28 @@ example : Par (.ann .zero .nat) .zero ∧ Par onlyArg .zero :=
 example : cd call = .zero := rfl
 ```
 
+*단계별 추적: 복제하는 β 겹침이 왜 한 걸음 다이아몬드를 깨뜨리며 `Par` + `cd`가 이를 한 걸음에 닫는가.* 위 `call`에서는 본체 `#0`이 매개변수를 한 번만 썼다. 이제 바깥 λ가 인자를 쌍의 두 성분으로 복제하는 `dupCall = (λx. ⟨x, x⟩) ((λy. y) true)`를 보자. 바깥 β 축약 가능식만 줄이면 `dupCall ⇒ ⟨(λy. y) true, (λy. y) true⟩`가 되어 줄어들지 않은 안쪽 축약 가능식이 두 벌로 복제되므로, 한 걸음 환원에서는 `⟨true, true⟩`에 도달하는 데 순차적인 걸음 *두 번*이 필요해지는 반면, 안쪽 β 축약 가능식만 줄이면 `dupCall ⇒ (λx. ⟨x, x⟩) true`가 된다. 완전 전개 `cd dupCall`은 드러난 *두* β 축약 가능식을 동시에 수축해 `⟨true, true⟩`를 계산하고, `Par.pair`는 두 성분에서 `.beta`를 한꺼번에 작동시켜 복제된 갈래를 병렬 걸음 *한 번*에 합류시킨다.
+
+```lean -keep
+def idTrue : E := .app (.lam (.var 0)) (.lit true)
+def dupCall : E :=
+  .app (.lam (.pair (.var 0) (.var 0))) idTrue
+
+example : cd dupCall = .pair (.lit true) (.lit true) := rfl
+
+example :
+    Par dupCall (.pair idTrue idTrue) ∧
+    Par (.pair idTrue idTrue) (cd dupCall) ∧
+    Par dupCall
+      (.app (.lam (.pair (.var 0) (.var 0))) (.lit true)) ∧
+    Par (.app (.lam (.pair (.var 0) (.var 0))) (.lit true))
+      (cd dupCall) :=
+  ⟨.beta (.pair .var .var) (Par.rfl _),
+   .pair (.beta .var .lit) (.beta .var .lit),
+   .app (.lam (.pair .var .var)) (.beta .var .lit),
+   .beta (.pair .var .var) .lit⟩
+```
+
 Masako Takahashi는 공통 도착점이 단순히 *존재*할 뿐 아니라 출발 식 $`t` 하나만으로 결정론적으로 계산된다는 사실을 관찰했다! $`t`에 대한 구조적 재귀로 *완전 전개* `cd t`를 정의하자. $`t`의 뿌리에 드러난 축약 가능식(`(λx. b) a`, `if true then t else e`, `fst ⟨a, b⟩`, `transport[P] (refl a) r`, `(t : A)`, 또는 `0`이나 `S k` 위의 `natrec`)이 있으면 `cd`는 부분항들의 재귀적 `cd`를 써서 그 뿌리 축약 가능식을 수축하고, 그렇지 않으면 $`t`의 자식들에 `cd`를 적용한다.
 
 *증명 전략 (`Par.triangle`과 `Par.diamond`).* 두 환원의 쌍에 대해 이차 경우 분석으로 $`\forall u\ v,\ t \Rightarrow u \to t \Rightarrow v \to \exists w,\ u \Rightarrow w \land v \Rightarrow w`를 증명하는 대신, 인자가 하나뿐인 Takahashi의 *삼각형 정리*—모든 $`t \Rightarrow u`에 대해 $`u \Rightarrow \mathrm{cd}(t)`—를 증명한다. $`t`에 대해 귀납하면서(`.app (.lam b) a` 같은 뿌리 축약 가능식은 두 층까지 살핌) `cd t`가 뿌리를 줄이고 `t ⇒ u`가 합동을 썼을 때 `Par.inst` / `Par.inst2`를 적용한다. `triangle`을 $`t \Rightarrow u`와 $`t \Rightarrow v`에 각각 한 번씩 두 번 적용하면 단일 결정론적 목표 $`w = \mathrm{cd}(t)`에서 한 걸음 다이아몬드가 닫힌다! 참고로 `cd`는 *현재 드러난* 축약 가능식만 줄이며 새로 생겨난 축약 가능식까지 미리 줄이지는 않는다.
@@ -302,6 +324,14 @@ theorem recArgTyped (wf : WF Γ) (d : Step t u)
     (d.conv.symm.inst_arg _) (tT.inst_type p)
 ```
 
+*단계별 유도와 흔한 함정: `Step.beta`에서 한 단계 역전이 실패하는 이유와 `Conv.pi_inj` + `Has.valid`가 틈을 메우는 법.* `WF Γ`, `Has Γ (.app (.lam b) v) T`, `Value v`가 성립해 `Step.beta`가 `(.app (.lam b) v) →ᵥ inst b v`로 한 걸음 나아간다고 하자. 3장의 단순 타입 계산에서는 적용 유도에 `cases`를 쓰면 정확히 같은 정의역 `A`와 공역 `B`를 가진 `HasType.lam`이 즉시 드러났다. 그러나 `Dep.Has`에서는 바깥 적용뿐 아니라 안쪽 함수 유도 `Has Γ (.lam b) (.pi A B)` *자체*도 임의 길이의 `Has.conv` 사슬로 끝날 수 있어(`T(false)`에서 타입을 받아 `Bool → Bool`로 변환된 `flip`을 떠올려 보라!) 순진한 `cases`가 통하지 않는다. `Has Γ (inst b v) (inst B v)`를 다시 조립하려면 다섯 단계가 맞물려야 한다.
+
+1. *변환을 거슬러 올라가는 λ 역전(`lam_inv_typed`):* `Has Γ (.lam b) (.pi A B)` 끝에 이어진 `Has.conv` 단계들에 대해 귀납하여 $`\Gamma \vdash \Pi x{:}A'.\,B' : \mathsf{U}_k`, $`\Gamma, x{:}A' \vdash b : B'`, 그리고 $`\Pi x{:}A'.\,B' \equiv \Pi x{:}A.\,B`를 만족하는 원래 도입 곱 $`\Pi x{:}A'.\,B'`를 복원한다.
+2. *곱 단사성(`Conv.pi_inj`):* 합류성이 안겨 준 따름정리 11.2를 적용해 $`\Pi x{:}A'.\,B' \equiv \Pi x{:}A.\,B`를 정의역 변환 $`A' \equiv A`와 공역 변환 $`B' \equiv B`로 쪼갠다.
+3. *인자 정의역 강제 변환(`Has.conv`):* $`\Gamma \vdash \Pi x{:}A'.\,B' : \mathsf{U}_k`를 역전해 우주 검증 전제 $`\Gamma \vdash A' : \mathsf{U}_i`를 얻은 뒤, 호출 인자 $`\Gamma \vdash v : A`를 $`A \equiv A'`를 따라 $`\Gamma \vdash v : A'`로 옮긴다.
+4. *의존 치환(`Has.inst`):* $`\Gamma, x{:}A' \vdash b : B'`에 $`v : A'`를 대입해(보조정리 5.4) $`\Gamma \vdash b[v/x] : B'[v/x]`를 얻는다.
+5. *대입된 공역의 역변환(`Conv.inst_fn` + `Has.valid`):* $`B' \equiv B`를 대입 너머로 들어 올려 $`B'[v/x] \equiv B[v/x]`를 만들고, `WF Γ`에서 `Has.valid`로 도착 우주 검증 전제 $`\Gamma \vdash B[v/x] : \mathsf{U}_j`를 뽑아내어 `Has.conv`로 $`\Gamma \vdash b[v/x] : B[v/x]`를 결론짓는다.
+
 *표 11.2 (3장의 단순 타입 안전성 vs 11장의 의존 타입 안전성).*
 
 :::table +header
@@ -405,6 +435,8 @@ Lean 4 형식화 · `Dep.Check.compare_mismatch_correct`
 `.mismatch`의 두 출처를 분명히 구별하자. `compare`가 돌려주는 `.mismatch`는 `Conv A B`를 반증하는 반면, `bareCall = (λx. x) true`에서 `infer`가 돌려주는 `.mismatch`는 `Has [] bareCall .bool`이 유도 가능한데도 맨 람다에 합성 규칙이 없기 때문에 발생한다. 어느 절차에서든 소진(`.exhausted`)은 변환도 타이핑도 판가름하지 못한다. 선택 과제 11.7은 `reduce`가 한 번 성공한 뒤에는 연료를 늘려도 결과가 보존된다는 단조성(`reduce deep n t = .ok r → reduce deep (n + 1) t = .ok r`)을 증명하며, 임의 항에서의 종료를 주장하지는 않는다.
 
 마찬가지로 진행과 보존은 실행이 결코 막히지 않는다는 *부분* 안전성을 보장할 뿐, 정규화나 논리적 무모순성(`Empty`에 닫힌 항이 존재하지 않음)까지 증명하지는 않는다. `empty_never_value`를 보면 닫힌 항 `Has [] t .empty`가 존재할 경우 값에 절대 도달할 수 없어 영원히 걸음을 밟아야 함을 알 수 있다. 우주 전반의 의존 논리 관계(가약 후보) 등으로 의존 언어의 정규화를 증명하면 `Empty`의 닫힌 원소를 배제하고 연료 없이 `Conv`를 결정할 수 있다.
+
+아울러 우리의 구문 깊은 축약기 `compare`(8–11장)와 평가에 의한 정규화([8.8절](chapter-08/index.html#ch08-v2-s8))가 어떻게 대비되는지도 눈여겨보자. `compare`는 de Bruijn 트리를 직접 줄이며 걸음마다 자족적인 `Conv` 증거를 방출하는 반면(정리 11.6에 의해 연료가 충분할 때마다 η 규칙 없는 β/ι 변환 가능성을 판정함), NbE는 의미론적 클로저로 평가한 뒤 새 de Bruijn 레벨 아래에서 되읽는다(반복적인 인덱스 이동을 피하고 `Π`와 `Σ`에 대한 타입 지향 η 확장을 자연스럽게 포함함, 6.6절 참고). *어느* 변환 검사기 설계에서든 연료 한도를 완전히 걷어 내는 일은 똑같이 잘 타입된 의존 식의 정규화 메타정리에 달려 있다.
 
 ```lean
 end Dep.Ch11Text

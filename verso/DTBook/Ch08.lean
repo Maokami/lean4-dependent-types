@@ -580,7 +580,98 @@ example : Check.check 32
 end Dep
 ```
 
+*Worked trace: checking a dependent pair when tag and reply types meet only after reduction.* Consider checking the packet $`\langle\mathsf{true},\,(\mathsf{read}:F)\ m\rangle` against $`\mathsf{Packet}=\Sigma b{:}\mathsf{Bool}.\,T(b)`, where the stored tag is the literal $`\mathsf{true}` while the reply was produced at the unreduced circuit $`m`:
+
+1. *Target classification and Σ-exposure:* `checkCore` classifies `Packet` at `.univ 0` and calls `whnf` on `Packet`, which stops in zero steps at `.sigma .bool (T (.var 0))` with certificate `Conv.refl`.
+2. *Tag check and family instantiation:* `checkCore` checks the first component `.lit true` against `.bool` (`Lit` synthesizes `.bool` and `compare` takes the fast identical-tree branch), then instantiates the family at that exact first component: `inst (T (.var 0)) (.lit true) = T (.lit true)`.
+3. *Direction switch and two-sided `compare`:* Checking `(.app (.ann read F) m)` against `T (.lit true)` falls through to `Conv`: `classify` verifies `T (.lit true) : .univ 0`, `inferCore` synthesizes `T m` for the reader call, and `compare` receives `T m` versus `T (.lit true)`. Because those trees differ, `reduce true` runs two steps on `T m` (`m` to `true`, then `T(true)` to `Bool`) with certificate `ha : Conv (T m) .bool` and one step on `T (.lit true)` with `hb : Conv (T (.lit true)) .bool`, joining them at `.bool` via `Conv.trans ha (.symm hb)`. With fuel `1`, the two-step left path runs out of budget and reports `.exhausted`; with fuel `2`, `compare` succeeds:
+
+```lean -keep
+namespace Dep
+
+example : Check.compare 1 (T m) (T (.lit true)) =
+    .exhausted := rfl
+
+example : (∃ c, Check.compare 2 (T m) (T (.lit true)) =
+    .ok c) := ⟨_, rfl⟩
+
+example : Check.check 32 []
+    (.pair (.lit true)
+      (.app (.ann read readerSignature) m)) Packet =
+    .ok () := rfl
+
+end Dep
+```
+
 Lemma 8.4 covers comparison. The harder question is whether each successful checker response yields a derivation, including the well-formedness of the context and the classification of the checking target. Chapter 9 proves that correspondence in the success direction. Completeness and termination of an unbounded conversion procedure are outside this chapter's scope. Another design is normalization by evaluation, which computes in a semantic domain and reads values back as syntax for comparison. For a worked implementation and the role of neutral expressions in read-back, see Christiansen, [§5, pp. 21–25](https://davidchristiansen.dk/tutorials/implementing-types-hs.pdf#page=21).
+
+*Worked walkthrough: Normalization by Evaluation (`eval` into closures and `quote` under fresh levels).* Repeated syntactic reduction (`reduce true`) traverses and shifts de Bruijn trees on every `inst` step. Production kernels and elaborators (including Lean 4 and Agda) avoid repeated shifting via *Normalization by Evaluation (NbE)*, which splits normalization into `eval` (from syntax using de Bruijn *indices* into a semantic domain `Val`) and `quote` (from `Val` back to normal-form syntax at a binder depth `l` using de Bruijn *levels*):
+
+1. *Semantic closures and neutral spines (`eval ρ t`):* Instead of substituting into a λ-body immediately, `eval ρ (.lam b)` allocates a *closure* `vlam ρ b` pairing the body with its semantic environment `ρ : List Val`, while eliminations blocked on open variables accumulate as *neutral* values `vneu` (`nvar k`, `napp n v`) that carry their *de Bruijn level* `k`—counted *inward from the root* of the context rather than outward from the nearest binder.
+2. *Read-back without shifting (`quote l v`):* To read `vlam ρ b` back at binder depth `l`, `quote` creates a fresh neutral variable `x_l = vneu (nvar l)` at level `l`, evaluates `b` in `x_l :: ρ`, and wraps `.lam` around `quote (l + 1) …`. Because a level `k` is anchored to the root of the context, opening deeper binders `l + 1, l + 2, …` never changes `k`, so semantic environments never need `ren Nat.succ`! Only when `quote l` reaches a variable leaf `vneu (nvar k)` does it convert level `k` back into de Bruijn index `l - k - 1`.
+3. *Step-by-step trace across two binders:* Take $`t = \lambda x.\,\lambda z.\,(\lambda y.\,x)\ z`, written with de Bruijn indices as `.lam (.lam (.app (.lam (.var 2)) (.var 0)))` (inside `λy`, `#0` is `y`, `#1` is `z`, and `#2` is `x`). Starting at `l = 0`, `eval [] t` returns `vlam [] (.lam …)`. Outer `quote 0` pushes `x₀ = vneu (nvar 0)` (`l` becomes `1`); inner `quote 1` pushes `z₁ = vneu (nvar 1)` (`l` becomes `2`, environment `[z₁, x₀]`). Evaluating `(.lam (.var 2))` captures `[z₁, x₀]`, and applying that closure to `z₁` extends the environment to `[z₁, z₁, x₀]`, where `.var 2` looks up `x₀ = vneu (nvar 0)` in one step with zero tree traversals. Finally, `quote 2 (vneu (nvar 0))` computes index `2 - 0 - 1 = 1`, returning `.lam (.lam (.var 1))` ($`\lambda x.\,\lambda z.\,x`). In type-directed NbE, quoting *every* value `v` of type $`\Pi x{:}A.\,B` as `.lam (quote (l + 1) (vapp v x_l))` simultaneously yields η-normal forms ($`f \mapsto \lambda x.\,f\,x`).
+
+```lean -keep
+namespace NbEWalkthrough
+
+inductive Tm where
+  | var (i : Nat)
+  | lam (b : Tm)
+  | app (f a : Tm)
+  deriving DecidableEq, Repr
+
+mutual
+  inductive Neu where
+    | nvar (lvl : Nat)
+    | napp (fn : Neu) (arg : Val)
+
+  inductive Val where
+    | vneu (n : Neu)
+    | vlam (env : List Val) (body : Tm)
+end
+
+def eval : Nat → List Val → Tm → Option Val
+  | 0, _, _ => none
+  | _ + 1, ρ, .var i => ρ[i]?
+  | _ + 1, ρ, .lam b => some (.vlam ρ b)
+  | n + 1, ρ, .app f a => do
+      let vf ← eval n ρ f
+      let va ← eval n ρ a
+      match vf with
+      | .vlam ρ' b => eval n (va :: ρ') b
+      | .vneu neu => some (.vneu (.napp neu va))
+
+mutual
+  def quote : Nat → Nat → Val → Option Tm
+    | 0, _, _ => none
+    | n + 1, l, .vneu neu => quoteNeu n l neu
+    | n + 1, l, .vlam ρ b => do
+        let vb ← eval n (.vneu (.nvar l) :: ρ) b
+        let tb ← quote n (l + 1) vb
+        some (.lam tb)
+
+  def quoteNeu : Nat → Nat → Neu → Option Tm
+    | 0, _, _ => none
+    | _ + 1, l, .nvar k => some (.var (l - k - 1))
+    | n + 1, l, .napp fn arg => do
+        let tf ← quoteNeu n l fn
+        let ta ← quote n l arg
+        some (.app tf ta)
+end
+
+def nbe (fuel : Nat) (t : Tm) : Option Tm := do
+  let v ← eval fuel [] t
+  quote fuel 0 v
+
+example : nbe 8 (.lam (.app (.lam (.var 0)) (.var 0))) =
+    some (.lam (.var 0)) := rfl
+
+example :
+    nbe 8 (.lam (.lam (.app (.lam (.var 2)) (.var 0)))) =
+      some (.lam (.lam (.var 1))) := rfl
+
+end NbEWalkthrough
+```
 
 In Exercise 8.1, build a declarative derivation of the annotated reader call before comparing your work with the run of the checker. In Exercises 8.2 and 8.3, predict the two comparisons before running Lean. Homework 8.4 adds an outer send form that checks the expanded pair at `Packet`. Homework 8.5 applies the same contract to Boolean negation. In each homework, the general equations preserve the checker’s answers for every context and budget. The executable examples let you test the consequences of those equations on particular inputs.
 
