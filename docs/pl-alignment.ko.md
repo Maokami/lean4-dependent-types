@@ -682,4 +682,12 @@ PR 없이 버린 접근도 있다. ChatGPT Sites 미러(`8110d35`), Copilot 엔�
 | GitHub App·접수 Worker | 결정 3·9 | **PL 것을 공유한다**(owner 결정, item 131·132). 자동화 App `maokami-pl-textbook`, 접수 Worker `pl-reader-intake`·Turnstile 위젯·접수 App `maokami-pl-reader-intake`를 함께 쓰고, 이 저장소는 설치 범위 추가·변수 등록만 한다. Worker의 교재별 설정은 PL #116과 그 후속 변경에 의존한다. | 교재마다 App과 Worker를 새로 만들면 비밀값·배포·한도 관리가 교재 수만큼 늘어난다. |
 | 기존 mkdocs·도구 | 철거 여부는 결정 4 | 이 PR에서 `mkdocs.yml`, `requirements.txt`, `docs/` 원고·힌트·풀이·시작 파일, `tools/`, `pilot.yml`을 제거한다. #52–#54는 건드리지 않는다. 닫을지는 소유자가 정한다. | Verso 원고가 같은 내용을 보존하고 검사하므로 두 파이프라인을 병행할 이유가 없다. |
 
+### 8.1 공개 전환·vNext 플랫폼 이후 확정 사항 (#69)
+
+저장소와 GitHub Pages(`https://maokami.github.io/lean4-dependent-types/`)가 공개로 전환되고 4부 11장(v2) 체제와 `textbook-template` v0.8.0 리더 플랫폼이 정착하면서, 비공개 전제로 보류했던 [#69](https://github.com/Maokami/lean4-dependent-types/issues/69)의 세 항목은 다음과 같이 정리되었다.
+
+1. **Lean 편집기와 URL 길이 한계 해소:** 구형 `verso/static/workbook.js`(비공개 저장소를 우회하려고 시작 파일 전문을 `live.lean-lang.org` URL 해시에 싣던 스크립트)는 은퇴했다(`verso/check_study.py`가 부재를 강제). 공개 사이트는 장별 독립 시트(`lean/chapter-NN-{exercise,homework,solutions}.lean`, 한국어 주석판 `lean/ko/…`)와 워크북 디스크립터(`workbooks/chapter-NN-{exercise,homework}-{en,ko}.json`)를 정적 파일로 서빙하고, `static/workbook-views.mjs`·`static/workbook-drafts.mjs`·`static/workbook.html`이 동일 출처 `fetch`로 시트를 읽어 IndexedDB에 초안을 자동 저장한 뒤 `lean4web` Playground iframe에 `postMessage`로 전달한다. 따라서 의존 정의가 펼쳐진 후반부 장에서도 URL 길이 한계가 사라졌다.
+2. **독자 의견·질문 경로의 공개 기준 정리:** 비공개 저장소 전제 문구와 구형 giscus 장 토론 임베드를 정리했다. 공개 Pages 독자는 GitHub 계정 없이 인페이지 `composer.js` → 공유 `pl-reader-intake` Worker(`maokami-pl-reader-intake[bot]`)로 질문·정정 Issue를 제출하거나, 공개 GitHub Issues(`question.md`, `correction.md`) 및 Discussions Q&A를 직접 열 수 있다. 공개 질문·답변은 `verso/review_index.py`와 `static/reader.js`가 정적 4상태 카드로 렌더링한다.
+3. **구판 학습 기록과 장 토론 범위:** 세미나 읽기 절·`seminar-brief`·giscus 장 스레드는 두지 않는다는 결정을 유지한다. 4부 11장 새 판(`v2`)이 옛 21장(`v1`) 구성을 대체했으며, 구판(`edition: v1`) `study log` Issue 일괄 종료 시점은 저장소 소유자(owner) 판단으로 관리한다.
+
 모델 사용: 이 대조 문서는 Opus(subagent)가 작성했고 리드(Opus)가 검토했다.

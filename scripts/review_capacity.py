@@ -1,10 +1,13 @@
 """Choose automated or manual review before starting a metered agent."""
+import json
 import os
 import subprocess
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from reader_feedback import REPO, api, collect
+from reader_feedback import REPO, api, collect, event_activity_issue, event_qualifies
 
 GUIDE = f'https://github.com/{REPO}/blob/main/docs/review-recovery.ko.md'
 FAILURE_HOLD_WINDOW = timedelta(hours=24)
@@ -18,6 +21,17 @@ DAILY_HISTORY_LOOKBACK = timedelta(days=1)
 CLAUDE_EXECUTION_STEP = 'Execute Claude Code CLI'
 HISTORY_UNAVAILABLE = ('Actions run history is unavailable. '
                        'Check GitHub status, API rate limits and actions:read access.')
+ANTHROPIC_MODELS_URL = 'https://api.anthropic.com/v1/models?limit=1'
+ANTHROPIC_API_VERSION = '2023-06-01'
+ANTHROPIC_PREFLIGHT_TIMEOUT_SECONDS = 5
+OAUTH_TOKEN_MISMATCH = (
+    'ANTHROPIC_API_KEY uses an OAuth token prefix (sk-ant-oat*), which the Anthropic API rejects. '
+    'Configure an Anthropic Console API key instead.'
+)
+MALFORMED_API_KEY = (
+    'ANTHROPIC_API_KEY contains whitespace or non-ASCII characters. '
+    'Re-save the raw Anthropic Console API key without spaces or newlines.'
+)
 AGENT_CHECKS = """query($ids: [ID!]!) {
   nodes(ids: $ids) {
     ... on CheckSuite {
@@ -35,6 +49,48 @@ def actions_timestamp(value: str) -> datetime:
     return datetime.fromisoformat(value.replace('Z', '+00:00'))
 
 
+def anthropic_key_problem(env, *, opener=None) -> str | None:
+    """Validate ANTHROPIC_API_KEY when present in env without logging any secret bytes."""
+    if 'ANTHROPIC_API_KEY' not in env:
+        return None
+    raw_key = env.get('ANTHROPIC_API_KEY') or ''
+    if not raw_key:
+        return 'No Claude API credential is configured.'
+    if not raw_key.isascii() or any(ch.isspace() for ch in raw_key):
+        return MALFORMED_API_KEY
+    if raw_key.startswith('sk-ant-oat'):
+        return OAUTH_TOKEN_MISMATCH
+    open_url = urllib.request.urlopen if opener is None else opener
+    request = urllib.request.Request(
+        ANTHROPIC_MODELS_URL,
+        headers={
+            'x-api-key': raw_key,
+            'anthropic-version': ANTHROPIC_API_VERSION,
+            'accept': 'application/json',
+        },
+        method='GET',
+    )
+    try:
+        with open_url(request, timeout=ANTHROPIC_PREFLIGHT_TIMEOUT_SECONDS) as response:
+            status = getattr(response, 'status', 200)
+            if status in (401, 403):
+                return (f'Anthropic API key preflight failed with HTTP {status} on /v1/models. '
+                        'Rotate or verify ANTHROPIC_API_KEY.')
+    except urllib.error.HTTPError as exc:
+        code = exc.code
+        try:
+            exc.close()
+        except Exception:
+            pass
+        if code in (401, 403):
+            return (f'Anthropic API key preflight failed with HTTP {code} on /v1/models. '
+                    'Rotate or verify ANTHROPIC_API_KEY.')
+    except (urllib.error.URLError, TimeoutError, OSError):
+        # Transient network issues do not prove an invalid key; let normal retry semantics apply.
+        return None
+    return None
+
+
 def infra_start_failure(run_id, *, read=None):
     read = api if read is None else read
     jobs = read(f'repos/{REPO}/actions/runs/{int(run_id)}/jobs?per_page=100')['jobs']
@@ -46,7 +102,43 @@ def infra_start_failure(run_id, *, read=None):
             and all(j['name'] in ('agent', 'conclusion') for j in jobs if j['conclusion'] == 'failure'))
 
 
-def recent_failure_hold(workflow: str, head_sha: str, now: datetime, *, read=None) -> tuple[dict, datetime] | None:
+def feedback_unblocks_failure_hold(run: dict, env, read) -> datetime | None:
+    """Return failed_created when unreviewed feedback exists after the failed run, else None."""
+    created_raw = run.get('created_at')
+    if not created_raw:
+        return None
+    failed_created = actions_timestamp(created_raw)
+    event_path = env.get('GITHUB_EVENT_PATH')
+    if not event_path:
+        return None
+    try:
+        event = json.loads(Path(event_path).read_text(encoding='utf-8'))
+    except (OSError, ValueError, TypeError):
+        return None
+    if not isinstance(event, dict):
+        return None
+    event_name = env.get('GITHUB_EVENT_NAME', '')
+    if event_name not in ('issues', 'issue_comment', 'schedule', 'workflow_dispatch'):
+        return None
+    if not event_qualifies(event_name, event):
+        return None
+    active_issue = None
+    if event_name in ('issues', 'issue_comment'):
+        active_issue = event_activity_issue(event_name, event)
+        if active_issue is None or active_issue[1] <= failed_created:
+            return None
+    if collect(after=failed_created, active_event_issue=active_issue, read=read):
+        return failed_created
+    return None
+
+
+def recent_failure_hold(
+    workflow: str,
+    head_sha: str,
+    now: datetime,
+    *,
+    read=None,
+) -> tuple[dict, datetime] | None:
     """Return the failed run and hold expiry for this revision, or None."""
     read = api if read is None else read
     # A skipped/noop success must not mask a failed model run.
@@ -168,50 +260,72 @@ def daily_limit_reached(workflow, midnight, limit, read):
         page += 1
 
 
-def hold_reason(workflow, env, now):
+def hold_decision(workflow, env, now) -> tuple[str | None, str]:
+    """Return (hold_reason, hold_since_iso).
+
+    hold_since_iso is non-empty only when reader-feedback unblocked a recent
+    failed run due to newer unreviewed feedback, so reader_feedback.py filters
+    out held older items during collection.
+    """
     # auto: events, schedules and people may start the model.
     # manual: only a person (Run workflow, a human re-run, an owner /revise request) may.
     # Any other value, such as off, stops every model call.
     mode = env.get('TEXTBOOK_AI_MODE', '') or 'auto'
     if mode not in ('auto', 'manual'):
-        return f'TEXTBOOK_AI_MODE={mode}. Use the manual review queue.'
+        return f'TEXTBOOK_AI_MODE={mode}. Use the manual review queue.', ''
     if env.get('HAS_KEY') != 'true':
-        return 'No Claude API credential is configured.'
+        return 'No Claude API credential is configured.', ''
+    key_problem = anthropic_key_problem(env)
+    if key_problem is not None:
+        return key_problem, ''
     if workflow == 'pr-revision':
-        return None  # Each admitted request is an explicit owner retry, not a timer.
+        return None, ''  # Each admitted request is an explicit owner retry, not a timer.
     limit = DAILY_AUTOMATIC_RUN_LIMITS.get(workflow)
     retry = int(env.get('GITHUB_RUN_ATTEMPT', '1')) > 1
     by_person = (human_actor(env.get('GITHUB_TRIGGERING_ACTOR', '')) if retry
                  else human_dispatch(env.get('GITHUB_EVENT_NAME'), env.get('GITHUB_ACTOR', '')))
     if mode == 'manual' and not by_person:
-        return 'TEXTBOOK_AI_MODE=manual. Automatic events wait; start the workflow with Run workflow.'
+        return 'TEXTBOOK_AI_MODE=manual. Automatic events wait; start the workflow with Run workflow.', ''
     automatic_retry = limit and retry
     if automatic_retry:
         if by_person:
-            return None
+            return None, ''
     elif by_person:
-        return None
+        return None, ''
     read = bounded_daily_history() if limit else api
+    hold_since = ''
     try:
         failure = recent_failure_hold(workflow, env['GITHUB_SHA'], now, read=read)
         if failure is not None:
             run, _ = failure
-            return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
+            unblocked_since = (
+                feedback_unblocks_failure_hold(run, env, read)
+                if workflow == 'reader-feedback'
+                else None
+            )
+            if unblocked_since is not None:
+                hold_since = unblocked_since.isoformat()
+            else:
+                return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).', ''
         if limit:
             midnight = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
             if automatic_retry:
                 original = read(f'repos/{REPO}/actions/runs/{int(env["GITHUB_RUN_ID"])}')
                 if actions_timestamp(original['created_at']) < midnight - DAILY_HISTORY_LOOKBACK:
-                    return 'The original run is outside the automatic history window. Use a manual dispatch.'
+                    return 'The original run is outside the automatic history window. Use a manual dispatch.', ''
             if daily_limit_reached(workflow, midnight, limit, read):
-                return f'UTC daily automatic run limit ({limit}) reached. Automatic review can resume after 00:00 UTC.'
+                return f'UTC daily automatic run limit ({limit}) reached. Automatic review can resume after 00:00 UTC.', ''
     except subprocess.CalledProcessError:
-        return HISTORY_UNAVAILABLE
+        return HISTORY_UNAVAILABLE, ''
     except (KeyError, TypeError, ValueError):
         if limit is None:
             raise
-        return HISTORY_UNAVAILABLE
-    return None
+        return HISTORY_UNAVAILABLE, ''
+    return None, hold_since
+
+
+def hold_reason(workflow, env, now):
+    return hold_decision(workflow, env, now)[0]
 
 
 def manual_queue(workflow):
@@ -236,9 +350,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('workflow', choices=['reader-feedback', 'reader-correction', 'maintenance-triage', 'korean-translation', 'pr-revision'])
     workflow = parser.parse_args().workflow
-    reason = hold_reason(workflow, os.environ, datetime.now(timezone.utc))
+    reason, hold_since = hold_decision(workflow, os.environ, datetime.now(timezone.utc))
     with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:
         print('ready=' + str(reason is None).lower(), file=out)
+        if hold_since:
+            print('hold_since=' + hold_since, file=out)
     if reason:
         if workflow in DAILY_AUTOMATIC_RUN_LIMITS:
             print(reason)

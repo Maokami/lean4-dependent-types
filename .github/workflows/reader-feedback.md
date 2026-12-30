@@ -30,6 +30,7 @@ on:
       id: capacity
       env:
         GH_TOKEN: ${{ github.token }}
+        ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
         TEXTBOOK_AI_MODE: ${{ vars.TEXTBOOK_AI_MODE }}
       run: python3 scripts/review_capacity.py reader-feedback
@@ -39,6 +40,7 @@ on:
       env:
         GH_TOKEN: ${{ github.token }}
         HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+        FAILURE_HOLD_SINCE: ${{ steps.capacity.outputs.hold_since }}
         SMOKE_TEST: ${{ inputs.smoke_test || false }}
         FEEDBACK_DEBOUNCE_SECONDS: '60'
       run: python3 scripts/reader_feedback.py

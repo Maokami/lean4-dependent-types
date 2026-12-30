@@ -114,3 +114,46 @@
   overflow-y: auto;
   resize: vertical;
 }
+
+.workbook-launch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .75rem;
+  max-inline-size: 100%;
+}
+.workbook-launch > button {
+  box-sizing: border-box;
+  font: 550 .88rem/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  padding: .44rem .9rem;
+  border: 1px solid #20554a;
+  border-radius: 4px;
+  background: #20554a;
+  color: #ffffff;
+  cursor: pointer;
+  min-block-size: 44px;
+}
+.workbook-launch > button:hover,
+.workbook-launch > button:focus-visible { background: #163e36; border-color: #163e36; }
+.workbook-launch > :focus-visible { outline: 2px solid #20554a; outline-offset: 2px; }
+.workbook-launch > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: #1f4f46;
+  font-size: .88rem;
+  text-underline-offset: .18em;
+}
+@media (max-width: 600px) {
+  .workbook-intro { flex-direction: column; align-items: flex-start; }
+  .workbook-launch { display: grid; grid-template-columns: repeat(2, auto); align-items: stretch; }
+  .workbook-launch > button { grid-column: 1 / -1; justify-self: start; }
+}
+
+@media screen and (forced-colors: none) {
+  :where(html[data-textbook-dark]) .workbook-launch > a,
+  :where(html[data-textbook-dark]) .workbook-launch > :focus-visible {
+    color: #b5e9d7;
+    outline-color: currentColor;
+  }
+}

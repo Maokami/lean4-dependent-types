@@ -279,3 +279,104 @@ class ThirdPartyNoticeTests(unittest.TestCase):
         self.rejects(unregistered_font, "Unregistered.woff2")
         self.rejects(no_ttf, "KaTeX_Main-Regular.ttf")
         self.rejects(w3c_disclaimer, "W3C-20150513")
+
+
+class LeanThemeBootstrapTests(unittest.TestCase):
+    def test_generated_lean_source_page_follows_os_dark_mode_when_storage_is_empty(self):
+        import os
+        import re
+        import lean_playground
+        import ui_enhancements
+
+        with TemporaryDirectory() as directory:
+            site = Path(directory)
+            lean_dir = site / "lean"
+            lean_dir.mkdir(parents=True)
+            (lean_dir / "Ch01.html").write_text(
+                "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+                "<title>Ch01 · Lean sources</title><link rel=\"stylesheet\" href=\"source.css\"></head>"
+                "<body><h1>Ch01</h1><main><pre><code>theorem t : True := trivial</code></pre></main></body></html>",
+                encoding="utf-8",
+            )
+            lean_playground.enhance_lean_playground(site)
+            ui_enhancements.enhance_reader(site)
+            rendered = (lean_dir / "Ch01.html").read_text(encoding="utf-8")
+            m = re.search(r"<script data-textbook-theme-sync>(.*?)</script>", rendered, re.S)
+            self.assertIsNotNone(m, "missing data-textbook-theme-sync bootstrap script")
+
+            node_driver = r"""
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+
+const scriptSource = process.env.BOOTSTRAP_JS;
+
+function runScenario({ dark = false, forced = false, seed = {} }) {
+  const store = Object.assign(Object.create(null), seed);
+  const darkListeners = [];
+  const forcedListeners = [];
+  const storageListeners = [];
+  const attrs = new Set();
+  const root = {
+    style: { colorScheme: '' },
+    hasAttribute(name) { return attrs.has(name); },
+    toggleAttribute(name, force) {
+      const on = force === undefined ? !attrs.has(name) : Boolean(force);
+      if (on) attrs.add(name); else attrs.delete(name);
+      return on;
+    },
+  };
+  const darkMql = {
+    matches: dark,
+    addEventListener(type, fn) { if (type === 'change') darkListeners.push(fn); },
+  };
+  const forcedMql = {
+    matches: forced,
+    addEventListener(type, fn) { if (type === 'change') forcedListeners.push(fn); },
+  };
+  const ctx = vm.createContext({
+    document: { documentElement: root },
+    localStorage: {
+      getItem(k) { return Object.prototype.hasOwnProperty.call(store, k) ? store[k] : null; },
+    },
+    matchMedia(q) {
+      if (q.includes('prefers-color-scheme')) return darkMql;
+      if (q.includes('forced-colors')) return forcedMql;
+      return { matches: false, addEventListener() {} };
+    },
+    addEventListener(type, fn) { if (type === 'storage') storageListeners.push(fn); },
+  });
+  vm.runInContext(scriptSource, ctx);
+  return { root, darkMql, forcedMql, darkListeners, forcedListeners, storageListeners, store };
+}
+
+// 1. OS dark + empty localStorage => dark mode enabled (system default).
+const s1 = runScenario({ dark: true, seed: {} });
+assert.equal(s1.root.hasAttribute('data-textbook-dark'), true);
+assert.equal(s1.root.style.colorScheme, '');
+
+// Live OS switch from dark -> light updates immediately when storage is empty.
+s1.darkMql.matches = false;
+for (const fn of s1.darkListeners) fn();
+assert.equal(s1.root.hasAttribute('data-textbook-dark'), false);
+
+// 2. OS dark + explicit light preference => stays light.
+const s2 = runScenario({ dark: true, seed: { 'textbook-reader:theme': '"light"' } });
+assert.equal(s2.root.hasAttribute('data-textbook-dark'), false);
+assert.equal(s2.root.style.colorScheme, 'light');
+
+// 3. OS light + explicit legacy dt-reader:theme dark => dark enabled.
+const s3 = runScenario({ dark: false, seed: { 'dt-reader:theme': '"dark"' } });
+assert.equal(s3.root.hasAttribute('data-textbook-dark'), true);
+assert.equal(s3.root.style.colorScheme, 'dark');
+
+// 4. Forced colors active suppresses custom dark attribute even when OS is dark.
+const s4 = runScenario({ dark: true, forced: true, seed: {} });
+assert.equal(s4.root.hasAttribute('data-textbook-dark'), false);
+"""
+            proc = subprocess.run(
+                ["node", "-e", node_driver],
+                env={**os.environ, "BOOTSTRAP_JS": m.group(1)},
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)

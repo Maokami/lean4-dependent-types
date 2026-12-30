@@ -1,6 +1,6 @@
 # 독자 의견에서 교재 개정까지
 
-정정 의견은 `textbook feedback` 라벨이 붙은 Issue로 받는다. 교재 문단의 정정 버튼이나 Issue 템플릿 **Textbook correction**으로 열면 장(`Session: NN`), 원문 인용, 문단 링크, 원고 리비전이 함께 전달된다. 저장소가 비공개인 동안 Issue를 열 수 있는 사람은 협업자뿐이다. 질문은 [Discussions 연동 값](#discussions-연동-값)을 설정한 게시본에서는 Discussions의 Q&A로, 설정하지 않은 게시본에서는 제목이 `[Chapter NN]`인 Issue로 받는다. 전체 자동화 목록과 활성화 조건은 [Continuous AI와 저장소 운영 자동화](continuous-ai.ko.md)에 있다.
+정정 의견과 독자 질문은 공개 저장소의 `textbook feedback` 라벨이 붙은 Issue로 받는다. 공개 GitHub Pages 사이트(`https://maokami.github.io/lean4-dependent-types/`)에서는 GitHub 계정 없이도 장 페이지의 질문·정정 작성 창(`composer.js`)에서 바로 제출할 수 있다. 이 경로는 PL 교재와 공유하는 접수 Worker `pl-reader-intake`와 전용 접수 App `maokami-pl-reader-intake[bot]`을 거쳐 개인 식별 정보 없이 공개 Issue를 생성한다([교재 사이트 접수 운영](reader-intake.ko.md)). GitHub 계정으로 직접 열 때는 Issue 템플릿 **Textbook correction**(`correction.md`) 또는 **Textbook question**(`question.md`)이 장 번호(`Session: NN` 또는 `Chapter: NN`), 원문 인용, 문단 링크, 원고 리비전을 함께 전달하며, 공개 Discussions Q&A(`discussions/categories/q-a`)도 열려 있다. 전체 자동화 목록과 활성화 조건은 [Continuous AI와 저장소 운영 자동화](continuous-ai.ko.md)에 있다.
 
 ## 자동 검토
 
@@ -29,7 +29,7 @@
 
 ## 기여 라이선스
 
-기여 조건의 정본 문구는 두 교재(이 교재와 PL)가 같다. 영어: “By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.” 한국어: “기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다.” 이 문구는 README, 사이트 하단 고지와 Sources 부록, 사이트 작성 창의 제출 버튼 위, PR 양식, 정정 Issue 양식(렌더되는 본문)에 있다. 두 양식은 템플릿 관리 파일이라 승인 예외를 `template-overrides.json`에 기록했다.
+기여 조건의 정본 문구는 두 교재(이 교재와 PL)가 같다. 영어: “By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.” 한국어: “기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다.” 이 문구는 README, 사이트 하단 고지와 Sources 부록, 사이트 작성 창의 제출 버튼 위, PR 양식, 질문·정정 Issue 양식(렌더되는 본문)에 있다. `textbook-template` v0.8.0부터 PR·질문·정정 양식에 이 기여 조항이 기본 내장되어 별도 `template-overrides.json` 예외 없이 관리된다.
 
 ## 사람이 직접 고치는 경우
 
@@ -99,31 +99,15 @@ PR 생성 권한이 없으면 gh-aw 1.2.2는 `fallback-as-issue: false`여도 �
 
 ## 교재 게시 위치
 
-게시 주소는 `https://maokami.github.io/lean4-dependent-types/`로 예정되어 있다. Pages 설정과 `pages.yml`이 기본 브랜치에 들어오기 전에는 게시 알림과 `close after publication` 종료가 동작하지 않는다. 그 전까지 원래 글의 봇 댓글은 ‘관리자가 승인했습니다. 교재 게시를 기다립니다.’에 머문다.
+저장소와 교재 사이트는 공개로 운영되며 게시 주소는 `https://maokami.github.io/lean4-dependent-types/`(한국어판 `ko/`)다. `main`에 원고나 검토 기록이 병합되면 **Publish textbook**(`pages.yml`)이 사이트를 빌드·검증하고(`PAGES_ENABLED=true`), 배포된 `release.json`의 `source_commit`을 확인한 뒤 **Reader feedback checks and decisions**(`reader-feedback-followup.yml`)에 `published_sha`를 전달해 원래 글의 봇 알림 갱신과 `close after publication` Issue 종료를 수행한다.
 
-## Discussions 연동 값
+## 공개 질문 카드와 Discussions
 
-PL 교재처럼 질문을 Q&A Discussion으로 받고 장마다 giscus 댓글창을 붙이려면 저장소 변수 세 개가 모두 필요하다. `pages.yml`이 빌드와 `check_study.py`에 넘긴다. 하나라도 비어 있으면 빌드 로그에 경고를 남기고 질문을 `[Chapter NN]` Issue로 받는 지금 화면을 만든다. 형식이 틀린 값은 빌드를 실패시킨다.
+구형 giscus 장 토론 임베드는 vNext 리더 전환과 함께 은퇴했다(`verso/check_study.py`가 `giscus.app` 부재를 검증한다). 대신 게시 빌드가 검토 기록(`feedback/reviews/*.json`), 열린 질문 스냅숏(`open-notes.json`), Discussions 스냅숏을 읽어 문단 옆 4상태 정적 질문 카드(`검토 중` · `답변 완료` · `본문 반영됨` · `완료됨`)와 장 하단 `#chapter-discussion` 공개 질문 목록(`verso/review_index.py`, `static/reader.js`)으로 렌더링한다.
 
-| 변수 | 값 | 쓰는 곳 |
-|---|---|---|
-| `DISCUSSIONS_REPO_ID` | 저장소 node ID (`R_…`) | giscus `data-repo-id` |
-| `DISCUSSIONS_CATEGORY_ID` | **Q&A** 범주 ID (`DIC_…`) | 질문 목록의 범주 확인, 질문별 댓글창 |
-| `DISCUSSIONS_CHAPTER_CATEGORY_ID` | **General** 범주 ID (`DIC_…`) | 장 토론 giscus `data-category-id` |
-
-장 토론을 Q&A가 아닌 General에 두는 이유는 PL과 같다. giscus가 만드는 `Chapter NN · 장 제목` 글이 Q&A에 있으면 정리 현황의 미답 질문 표에 섞인다.
-
-먼저 저장소를 공개하고 **Settings → General → Features → Discussions**를 켠다. 기본 범주 **Q&A**(slug `q-a`)와 **General**의 이름을 바꾸지 않는다. 교재 질문 링크와 목록이 이 slug와 이름을 쓴다. 댓글을 교재에서 쓰려면 [giscus App](https://github.com/apps/giscus)을 이 저장소에 설치한다. 그다음 값을 읽는다.
-
-```sh
-gh api graphql -f o=Maokami -f n=lean4-dependent-types -f query='
-query($o:String!,$n:String!){repository(owner:$o,name:$n){
-  id hasDiscussionsEnabled discussionCategories(first:25){nodes{id name slug}}}}'
-```
-
-`data.repository.id`가 `DISCUSSIONS_REPO_ID`, `slug`가 `q-a`인 범주의 `id`가 `DISCUSSIONS_CATEGORY_ID`, `name`이 `General`인 범주의 `id`가 `DISCUSSIONS_CHAPTER_CATEGORY_ID`다. [giscus.app](https://giscus.app)에서 저장소와 범주를 고르면 생성되는 스크립트의 `data-repo-id`, `data-category-id`도 같은 값이다. 등록은 `gh variable set DISCUSSIONS_REPO_ID --repo Maokami/lean4-dependent-types --body R_…`처럼 한다. 다음 `main` 게시부터 반영되며, 바로 반영하려면 **Publish textbook → Run workflow**를 실행한다.
-
-질문 목록과 최근 의견 목록은 GitHub API를 로그인 없이 읽으므로 저장소가 공개일 때만 표시된다. Discussions의 질문과 댓글은 자동 정정 검토 대상이 아니다. 답이 없는 Q&A는 정리 현황 Issue의 미답 질문 표에 나온다. 교재 수정이 필요하면 원래 댓글의 영구 링크를 넣어 정정 Issue를 연다.
+- 독자는 서드파티 댓글 위젯 로그인 없이 모든 공개 질문·답변 카드를 읽고, 인페이지 작성 창(`composer.js` + `pl-reader-intake` Worker)으로 문단 인용 질문이나 정정 제안을 바로 제출할 수 있다.
+- 공개 저장소의 GitHub Discussions **Q&A**(slug `q-a`) 범주는 일반 질문·토론 창구로 계속 열려 있다. Discussions의 질문과 댓글은 자동 정정 검토(`Continuous reader feedback`) 대상이 아니며, 원고 수정이 필요한 항목은 해당 링크를 넣어 `textbook feedback` 정정 Issue로 접수한다.
+- 장 끝 **의견과 원고 이력**(`feedback-progress`)의 최근 의견 피드는 공개 저장소에서 `data-feeds="on"`(`BOOK_REPO_PUBLIC=true`)으로 켜지며, 로컬 미리보기나 포크 빌드에서는 `off`로 둘 수 있다.
 
 ## PR 연결 표식
 

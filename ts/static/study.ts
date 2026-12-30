@@ -1,3 +1,6 @@
+// Public Pages passage tools: deep-link copying, device-local saved passages (localStorage),
+// and `compose` event handoff to composer.js (submitting via the privacy-safe pl-reader-intake
+// bot Worker or opening public GitHub Issue forms).
 (() => {
   interface StudyNoteSelection {
     id: string;

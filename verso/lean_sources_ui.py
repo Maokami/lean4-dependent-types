@@ -5,7 +5,7 @@ import re
 import shutil
 
 LEAN_MODULE = "DTBook"
-DEFAULT_EXCLUDED_DIRS = frozenset({"Translations", "Ko", "Sheets"})
+DEFAULT_EXCLUDED_DIRS = frozenset({"Translations", "Ko", "Sheets", "Diagrams"})
 
 DECLARATION = re.compile(
     r"^(?:@\[[^\]]+\] )*(?:(?:private|noncomputable|protected) )*"
@@ -339,7 +339,7 @@ code span:target {
   }
 }
 
-@media screen and (prefers-color-scheme: dark) {
+@media screen and (forced-colors: none) {
   html[data-textbook-dark] {
     color-scheme: dark;
     --lean-ink: #e6edf3;
