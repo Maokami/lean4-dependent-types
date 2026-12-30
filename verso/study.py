@@ -38,7 +38,13 @@ INTAKE_SITEKEY = r'[A-Za-z0-9_-]{10,100}'
 
 
 def reader_intake_config():
-    """The in-site form is enabled only when both repository variables are set."""
+    """Return (endpoint, sitekey) for the privacy-safe pl-reader-intake Worker on public Pages.
+
+    When both repository variables are configured for DEFAULT_SITE, chapter pages submit
+    questions and corrections in-page via composer.js without requiring a GitHub account
+    (maokami-pl-reader-intake[bot] opens public `textbook feedback` Issues). When unset or
+    built for a non-canonical preview URL, buttons fall back to public GitHub Issue forms.
+    """
     endpoint = os.environ.get('READER_INTAKE_ENDPOINT', '')
     sitekey = os.environ.get('READER_INTAKE_SITEKEY', '')
     if not endpoint or not sitekey:
@@ -55,6 +61,7 @@ def reader_intake_config():
 
 
 def public_feeds():
+    """Enable live anonymous GitHub feed lookups on the public repository (off for local/fork previews)."""
     return os.environ.get('BOOK_REPO_PUBLIC', '').lower() == 'true'
 
 

@@ -1,15 +1,20 @@
 {
   "schema_version": 1,
   "entries": {
-    ".github/ISSUE_TEMPLATE/correction.md": {
-      "base_sha256": "187e1b77bc8093e61de0b1562fbfeba7acb07ae3db03be70e001e2e2f4cd7dce",
-      "local_sha256": "3aaf7fb143aab83bb774a8caf28eee363a28b8b606d190320306dd62a541031d",
-      "reason": "Owner decision (PM item 135, 2026-12): show the canonical contribution terms and the third-party material notice shared with Maokami/programming-languages (inbound = outbound)."
+    ".github/ISSUE_TEMPLATE/question.md": {
+      "base_sha256": "c9296064b5d74d387e9ca021e7e26a32b9627041f42e2f821f6c73d780c4346b",
+      "local_sha256": "27b15e0678482774b403412d5d63262d4b03259eb3d6b03ba2bbd44715c311aa",
+      "reason": "Use Chapter: NN (01\u201311) to match verso/study.py and DT chapter issue routing."
     },
-    ".github/pull_request_template.md": {
-      "base_sha256": "a8d3ae2ac9754ebf2c46baa45f7751ca8eaa3a3bf96c8e948070e40048b3350e",
-      "local_sha256": "4c855fa9eb6f38d09309ee3e5d188bf4cc572152e1d2dcd4494d4db3574e0cc8",
-      "reason": "Owner decision (PM item 135, 2026-12): show the canonical contribution terms and the third-party material notice shared with Maokami/programming-languages (inbound = outbound)."
+    "verso/static/workbook-views.mjs": {
+      "base_sha256": "492297869b441906a53233a1e062736c1e54cdf1bd790aa76f0be426c80e7adb",
+      "local_sha256": "625c2294dda689c78ce7ae47bcd98c804693994f20a9a12c03a9c3fdff51141a",
+      "reason": "Compile strict TypeScript source ts/static/workbook-views.ts with legacy dt-reader:theme migration and standalone workbook theme sync."
+    },
+    "verso/static/workbook.html": {
+      "base_sha256": "970c546ff1bf8c70fd3e97ffc6853b670698bd7033e3b3dfad21cac67efb85a5",
+      "local_sha256": "b83747e27d2267e65860fb2513be72f9a286eb33789ee4131eecbaab751d520b",
+      "reason": "Apply textbook-reader:theme with transparent dt-reader:theme migration and data-book-id on standalone workbook."
     }
   }
 }

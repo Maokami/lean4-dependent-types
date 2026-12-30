@@ -1,3 +1,7 @@
+// vNext browser workbook controller: fetches standalone `.lean` sheets over same-origin HTTP
+// from public GitHub Pages (`workbooks/*.json` -> `lean/*.lean`), persists drafts up to 512 KiB
+// in IndexedDB (`workbook-drafts.ts`), and syncs buffers with the `lean4web` Playground iframe
+// over `postMessage` (eliminating the legacy `workbook.js` `#code=` URL-length ceiling).
 import {
   DOCUMENT_LIMIT,
   openDrafts,

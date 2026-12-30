@@ -6,7 +6,7 @@
 
 신호 판독기라는 예 하나가 1장부터 9장까지 자란다. 본문의 Lean 정의와 정리는 모두 Verso 빌드에서 검사된다. 장마다 연습 시트, 과제 시트, 해답이 별도의 Lean 파일로 장 아래 패널에 있고, 출처는 본문이 쓰는 자리에서 밝히며 [원서와 이용 조건](verso/DTBook/Sources.lean)에 모은다. [교재 원고](verso/DTBook.lean) · [용어집](verso/DTBook/Glossary.lean)
 
-[공개 교재(영어)](https://maokami.github.io/lean4-dependent-types/) · [한국어판](https://maokami.github.io/lean4-dependent-types/ko/) · [독자 이용 안내](docs/reader-guide.ko.md)
+[시리즈 포털](https://maokami.github.io/) · [공개 교재(영어)](https://maokami.github.io/lean4-dependent-types/) · [한국어판](https://maokami.github.io/lean4-dependent-types/ko/) · [독자 이용 안내](docs/reader-guide.ko.md)
 
 [한국어 첫 실습](https://maokami.github.io/lean4-dependent-types/ko/#first-exercise) · [영어 첫 실습](https://maokami.github.io/lean4-dependent-types/#first-exercise)
 

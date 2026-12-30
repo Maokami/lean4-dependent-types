@@ -133,3 +133,210 @@ class RecoveryTests(unittest.TestCase):
                 patch.object(actions, 'api', return_value={'node_id': 'thread'}), patch.object(actions, 'graphql') as graphql:
             actions.notify_discussion('1', source, 'marker', 'decision')
             self.assertEqual(graphql.call_args.args[1], {'id': 'thread', 'parent': 'root', 'body': 'decision'})
+
+    def test_anthropic_oauth_token_and_401_403_preflight_hold_without_leaking_secrets(self):
+        import io
+        import urllib.error
+        now = datetime.now(timezone.utc)
+        oauth_secret = 'sk-ant-oat01-SUPER-SECRET-TOKEN-VALUE'
+        api_secret = 'sk-ant-api03-SUPER-SECRET-KEY-VALUE'
+
+        with patch('urllib.request.urlopen') as urlopen, patch.object(capacity, 'api') as gh_api:
+            reason = capacity.hold_reason(
+                'maintenance-triage',
+                {'HAS_KEY': 'true', 'ANTHROPIC_API_KEY': oauth_secret, 'GITHUB_SHA': 'a' * 40},
+                now,
+            )
+            self.assertIsNotNone(reason)
+            self.assertIn('sk-ant-oat*', reason)
+            self.assertNotIn('SUPER-SECRET', reason)
+            self.assertNotIn(oauth_secret, reason)
+            urlopen.assert_not_called()
+            gh_api.assert_not_called()
+
+        for status_code in (401, 403):
+            http_err = urllib.error.HTTPError(
+                capacity.ANTHROPIC_MODELS_URL,
+                status_code,
+                'Unauthorized',
+                hdrs=None,
+                fp=io.BytesIO(f'{{"error":"invalid key {api_secret}"}}'.encode()),
+            )
+            with patch('urllib.request.urlopen', side_effect=http_err), patch.object(capacity, 'api') as gh_api:
+                reason = capacity.hold_reason(
+                    'reader-feedback',
+                    {'HAS_KEY': 'true', 'ANTHROPIC_API_KEY': api_secret, 'GITHUB_SHA': 'a' * 40},
+                    now,
+                )
+                self.assertIsNotNone(reason)
+                self.assertIn(f'HTTP {status_code}', reason)
+                self.assertNotIn('SUPER-SECRET', reason)
+                self.assertNotIn(api_secret, reason)
+                gh_api.assert_not_called()
+
+        class OkResponse:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+
+        with patch('urllib.request.urlopen', return_value=OkResponse()) as urlopen, \
+                patch.object(capacity, 'api', return_value={'workflow_runs': []}):
+            self.assertIsNone(
+                capacity.hold_reason(
+                    'reader-feedback',
+                    {'HAS_KEY': 'true', 'ANTHROPIC_API_KEY': api_secret, 'GITHUB_SHA': 'a' * 40},
+                    now,
+                )
+            )
+            self.assertEqual(urlopen.call_count, 1)
+
+        with patch('urllib.request.urlopen', side_effect=urllib.error.URLError('transient dns')), \
+                patch.object(capacity, 'api', return_value={'workflow_runs': []}):
+            self.assertIsNone(
+                capacity.hold_reason(
+                    'reader-feedback',
+                    {'HAS_KEY': 'true', 'ANTHROPIC_API_KEY': api_secret, 'GITHUB_SHA': 'a' * 40},
+                    now,
+                )
+            )
+
+    def test_reader_feedback_failure_hold_is_scoped_per_issue(self):
+        from tempfile import TemporaryDirectory
+        failed_at = datetime(2026, 12, 30, 10, 0, tzinfo=timezone.utc)
+        now = failed_at + timedelta(hours=2)
+        sha = 'b' * 40
+        failed_run = {
+            'id': 10,
+            'head_sha': sha,
+            'html_url': 'https://example.invalid/runs/10',
+            'created_at': failed_at.isoformat(),
+            'updated_at': failed_at.isoformat(),
+            'event': 'issues',
+            'actor': {'login': 'reader1'},
+            'status': 'completed',
+            'run_attempt': 1,
+            'conclusion': 'failure',
+        }
+
+        with TemporaryDirectory() as tmp:
+            older_event = Path(tmp) / 'older.json'
+            older_event.write_text(json.dumps({
+                'action': 'created',
+                'issue': {
+                    'number': 100,
+                    'state': 'open',
+                    'created_at': (failed_at - timedelta(minutes=10)).isoformat(),
+                    'labels': [{'name': 'textbook feedback'}],
+                },
+            }))
+            newer_event = Path(tmp) / 'newer.json'
+            newer_event.write_text(json.dumps({
+                'action': 'opened',
+                'issue': {
+                    'number': 101,
+                    'state': 'open',
+                    'created_at': (failed_at + timedelta(minutes=30)).isoformat(),
+                    'labels': [{'name': 'textbook feedback'}],
+                },
+            }))
+            schedule_event = Path(tmp) / 'schedule.json'
+            schedule_event.write_text('{}')
+
+            def make_api(open_issues):
+                def _api(path, payload=None):
+                    if '/workflows/' in path:
+                        return {'workflow_runs': [failed_run] if 'per_page=50' in path else []}
+                    if '/issues?' in path:
+                        return open_issues
+                    return {'jobs': []}
+                return _api
+
+            # Older issue (created before failed run) remains held for 24h.
+            with patch.object(capacity, 'api', side_effect=make_api([])), \
+                    patch.object(capacity, 'infra_start_failure', return_value=False):
+                held = capacity.hold_reason(
+                    'reader-feedback',
+                    {
+                        'HAS_KEY': 'true',
+                        'GITHUB_SHA': sha,
+                        'GITHUB_EVENT_NAME': 'issue_comment',
+                        'GITHUB_EVENT_PATH': str(older_event),
+                    },
+                    now,
+                )
+                self.assertIn('runs/10', held or '')
+
+            # Newer issue (created after failed run) is NOT blocked on issues event.
+            with patch.object(capacity, 'api', side_effect=make_api([])), \
+                    patch.object(capacity, 'infra_start_failure', return_value=False):
+                admitted = capacity.hold_reason(
+                    'reader-feedback',
+                    {
+                        'HAS_KEY': 'true',
+                        'GITHUB_SHA': sha,
+                        'GITHUB_EVENT_NAME': 'issues',
+                        'GITHUB_EVENT_PATH': str(newer_event),
+                    },
+                    now,
+                )
+                self.assertIsNone(admitted)
+
+            # Schedule sweep admits when a newer open feedback issue exists, and holds when none exists.
+            newer_issue_item = {
+                'number': 101,
+                'state': 'open',
+                'created_at': (failed_at + timedelta(minutes=30)).isoformat(),
+                'labels': [{'name': 'textbook feedback'}],
+            }
+            older_issue_item = {
+                'number': 100,
+                'state': 'open',
+                'created_at': (failed_at - timedelta(minutes=10)).isoformat(),
+                'labels': [{'name': 'textbook feedback'}],
+            }
+            with patch.object(capacity, 'api', side_effect=make_api([newer_issue_item, older_issue_item])), \
+                    patch.object(capacity, 'infra_start_failure', return_value=False):
+                self.assertIsNone(
+                    capacity.hold_reason(
+                        'reader-feedback',
+                        {
+                            'HAS_KEY': 'true',
+                            'GITHUB_SHA': sha,
+                            'GITHUB_EVENT_NAME': 'schedule',
+                            'GITHUB_EVENT_PATH': str(schedule_event),
+                        },
+                        now,
+                    )
+                )
+            with patch.object(capacity, 'api', side_effect=make_api([older_issue_item])), \
+                    patch.object(capacity, 'infra_start_failure', return_value=False):
+                self.assertIn(
+                    'runs/10',
+                    capacity.hold_reason(
+                        'reader-feedback',
+                        {
+                            'HAS_KEY': 'true',
+                            'GITHUB_SHA': sha,
+                            'GITHUB_EVENT_NAME': 'schedule',
+                            'GITHUB_EVENT_PATH': str(schedule_event),
+                        },
+                        now,
+                    ) or '',
+                )
+
+            # Non-reader-feedback workflows keep revision-wide failure hold even with a newer issue payload.
+            with patch.object(capacity, 'api', side_effect=make_api([newer_issue_item])), \
+                    patch.object(capacity, 'infra_start_failure', return_value=False):
+                self.assertIn(
+                    'runs/10',
+                    capacity.hold_reason(
+                        'maintenance-triage',
+                        {
+                            'HAS_KEY': 'true',
+                            'GITHUB_SHA': sha,
+                            'GITHUB_EVENT_NAME': 'issues',
+                            'GITHUB_EVENT_PATH': str(newer_event),
+                        },
+                        now,
+                    ) or '',
+                )
